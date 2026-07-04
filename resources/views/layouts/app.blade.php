@@ -49,12 +49,30 @@
         table td.document-actions > form {
             padding: 0 !important;
         }
+        table td.row-actions > .action-menu,
+        table td.document-actions > .action-menu {
+            display: inline-block !important;
+            vertical-align: middle !important;
+            margin: 0 !important;
+        }
+        .action-menu:not([open]) > .action-menu-panel {
+            display: none !important;
+        }
+        .action-menu-panel > form {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
         @media (max-width: 700px) {
             .mobile-table td.row-actions,
             .mobile-table td.document-actions {
                 display: flex !important;
                 flex-wrap: wrap;
                 gap: 7px;
+            }
+            .mobile-table td.row-actions > .action-menu,
+            .mobile-table td.document-actions > .action-menu {
+                flex: 1 1 100%;
+                margin: 0 !important;
             }
             .mobile-table td.row-actions > .button,
             .mobile-table td.row-actions > button,

@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.9.59',
+    'version' => '1.9.60',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.9.60' => [
+            $text('Gom c&#7909;m Thao t&#225;c trong danh s&#225;ch Mua v&#224;o, B&#225;n ra v&#224; B&#225;o gi&#225; th&#224;nh menu thu g&#7885;n, gi&#7843;m r&#7889;i m&#7855;t nh&#432;ng v&#7851;n gi&#7919; &#273;&#7911; Xem/S&#7917;a/In/PDF/X&#243;a v&#224; x&#225;c nh&#7853;n thanh to&#225;n.'),
+            $text('Thi&#7871;t k&#7871; l&#7841;i Nh&#7853;t k&#253; thao t&#225;c v&#7899;i badge h&#224;nh &#273;&#7897;ng, b&#7897; l&#7885;c g&#7885;n v&#224; khung chi ti&#7871;t m&#7903; r&#7897;ng d&#7877; &#273;&#7885;c h&#417;n tr&#234;n desktop/mobile.'),
+            $text('B&#7893; sung CSS b&#7843;o v&#7879; cho menu thao t&#225;c v&#224; b&#7843;ng audit, gi&#250;p giao di&#7879;n &#237;t ph&#7909; thu&#7897;c v&#224;o cache CSS c&#361; tr&#234;n hosting.'),
+        ],
         '1.9.59' => [
             $text('Gia c&#7889; giao di&#7879;n mobile cho danh s&#225;ch Mua v&#224;o, B&#225;n ra, B&#225;o gi&#225; v&#224; T&#7891;n kho b&#7857;ng style nh&#250;ng tr&#7921;c ti&#7871;p trong view, gi&#7843;m ph&#7909; thu&#7897;c v&#224;o cache CSS tr&#234;n hosting.'),
             $text('T&#225;ch h&#7859;n b&#7843;ng desktop v&#224; danh s&#225;ch mobile, b&#7843;o &#273;&#7843;m m&#224;n h&#236;nh nh&#7887; ch&#7881; hi&#7875;n d&#7841;ng d&#242;ng t&#243;m t&#7855;t c&#243; th&#7875; m&#7903; chi ti&#7871;t.'),

@@ -20,10 +20,7 @@
 .compact-mobile-detail>div:last-child{border-bottom:0}
 .compact-mobile-detail dt{font-weight:700;color:var(--muted);font-size:12px;text-transform:uppercase}
 .compact-mobile-detail dd{margin:0;min-width:0;overflow-wrap:break-word}
-.compact-mobile-detail-actions dd{display:flex;flex-wrap:wrap;gap:7px}
-.compact-mobile-detail-actions form{display:inline-flex;margin:0}
-.document-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.document-actions form{display:inline-flex;margin:0}
+.compact-mobile-detail-actions dd{display:block}
 @media(max-width:700px){
     .compact-browser .compact-desktop-table{display:none!important}
     .compact-browser .compact-mobile-list{display:block!important;border-top:1px solid var(--border)}
@@ -44,11 +41,6 @@
         text-overflow:ellipsis;
         white-space:nowrap;
         word-break:normal;
-    }
-    .compact-browser .compact-mobile-detail-actions dd{
-        display:grid!important;
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:7px;
     }
     .compact-browser .compact-mobile-detail-actions dd>*{width:100%;min-width:0}
 }
@@ -119,7 +111,14 @@
                     <td><span class="status {{ $statusClass }}">{{ $statusText }}</span></td>
                     <td>{{ number_format($document->grand_total, 0, ',', '.') }}đ</td>
                     <td>{{ $document->creator?->name }}</td>
-                    <td class="row-actions document-actions">@include('documents.partials.actions', ['document' => $document, 'type' => $type])</td>
+                    <td class="row-actions document-actions">
+                        <details class="action-menu">
+                            <summary>Thao tác</summary>
+                            <div class="action-menu-panel">
+                                @include('documents.partials.actions', ['document' => $document, 'type' => $type])
+                            </div>
+                        </details>
+                    </td>
                 </tr>
             @empty
                 <tr><td colspan="8">Chưa có dữ liệu.</td></tr>
@@ -156,7 +155,17 @@
                     @if($type !== 'quotation' && config('inventory.warehouses_enabled'))<div><dt>Kho</dt><dd>{{ $document->warehouse?->name ?: '-' }}</dd></div>@endif
                     <div><dt>Tổng tiền</dt><dd>{{ number_format($document->grand_total, 0, ',', '.') }}đ</dd></div>
                     <div><dt>Người tạo</dt><dd>{{ $document->creator?->name ?: '-' }}</dd></div>
-                    <div class="compact-mobile-detail-actions"><dt>Thao tác</dt><dd>@include('documents.partials.actions', ['document' => $document, 'type' => $type])</dd></div>
+                    <div class="compact-mobile-detail-actions">
+                        <dt>Thao tác</dt>
+                        <dd>
+                            <details class="action-menu mobile-action-menu">
+                                <summary>Thao tác</summary>
+                                <div class="action-menu-panel">
+                                    @include('documents.partials.actions', ['document' => $document, 'type' => $type])
+                                </div>
+                            </details>
+                        </dd>
+                    </div>
                 </dl>
             </article>
         @empty
