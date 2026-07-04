@@ -62,7 +62,105 @@
             margin: 0 !important;
             padding: 0 !important;
         }
+        .workspace-tabs {
+            margin: -8px 0 18px;
+        }
+        .workspace-tabs-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .workspace-tabs-list {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+            overflow-x: auto;
+            padding: 2px 0 6px;
+            flex: 1;
+        }
+        .workspace-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 120px;
+            max-width: 240px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+            overflow: hidden;
+        }
+        .workspace-tab a {
+            display: block;
+            min-width: 0;
+            flex: 1;
+            padding: 8px 3px 8px 11px;
+            color: var(--text);
+            font-weight: 700;
+            text-decoration: none;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .workspace-tab-close {
+            flex: 0 0 auto;
+            width: 30px;
+            height: 30px;
+            border: 0;
+            border-left: 1px solid var(--border);
+            border-radius: 0;
+            background: transparent;
+            color: var(--muted);
+            padding: 0;
+            font-size: 18px;
+            line-height: 1;
+        }
+        .workspace-tabs-clear,
+        .workspace-tabs-mobile-toggle {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            border-radius: 9px;
+            padding: 8px 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .workspace-tabs-mobile-toggle {
+            display: none;
+        }
         @media (max-width: 700px) {
+            .workspace-tabs {
+                margin: -4px 0 14px;
+            }
+            .workspace-tabs-mobile-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+            }
+            .workspace-tabs-row {
+                display: grid;
+                gap: 8px;
+                margin-top: 8px;
+            }
+            .workspace-tabs-row[hidden] {
+                display: none !important;
+            }
+            .workspace-tabs-list {
+                display: grid;
+                gap: 7px;
+                padding: 0;
+                max-height: 260px;
+                overflow: auto;
+            }
+            .workspace-tab {
+                max-width: none;
+                width: 100%;
+            }
+            .workspace-tabs-clear {
+                width: 100%;
+            }
             .mobile-table td.row-actions,
             .mobile-table td.document-actions {
                 display: flex !important;

@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.1',
+    'version' => '1.10.2',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.2' => [
+            $text('Gia c&#7889; b&#7897; c&#7853;p nh&#7853;t &#273;&#7875; &#273;&#7885;c &#273;&#250;ng patch ZIP tr&#234;n hosting d&#249; file &#273;&#432;&#7907;c n&#233;n t&#7915; Windows, cPanel ho&#7863;c c&#243; th&#432; m&#7909;c b&#7885;c ngo&#224;i.'),
+            $text('Chu&#7849;n h&#243;a c&#244;ng c&#7909; build patch n&#7897;i b&#7897; &#273;&#7875; lu&#244;n ghi payload b&#7857;ng d&#7845;u /, tr&#225;nh l&#7895;i thi&#7871;u file khi upload l&#234;n hosting Linux.'),
+            $text('Ph&#225;t h&#224;nh patch rollup t&#7915; 1.10.0 l&#234;n 1.10.2, bao g&#7891;m giao di&#7879;n tab l&#224;m vi&#7879;c, danh s&#225;ch thu g&#7885;n v&#224; c&#225;c b&#7843;o v&#7879; cache sau c&#7853;p nh&#7853;t.'),
+        ],
         '1.10.1' => [
             $text('Đưa thao tác tạo sản phẩm về popup ngay trên danh sách Sản phẩm, vẫn hỗ trợ SKU tự động hoặc nhập tay không trùng.'),
             $text('Chuẩn hóa Nhật ký đăng nhập theo dạng bảng gọn trên desktop và thẻ thu gọn trên mobile, không còn ép thông tin thiết bị thành chữ dọc.'),

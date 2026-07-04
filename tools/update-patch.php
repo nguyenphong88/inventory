@@ -137,6 +137,78 @@ if ($command === 'build') {
     exit(0);
 }
 
-fwrite(STDERR, "Commands:\n  php tools/update-patch.php snapshot [VERSION]\n  php tools/update-patch.php build FROM_VERSION OUTPUT.zip [notes.txt]\n");
+if ($command === 'build-files') {
+    $from = $argv[2] ?? null;
+    $output = $argv[3] ?? null;
+    $paths = array_slice($argv, 4);
+    if (! $from || ! $output || $paths === []) {
+        fwrite(STDERR, "Usage: php tools/update-patch.php build-files FROM_VERSION OUTPUT.zip FILE [FILE...]\n");
+        exit(1);
+    }
+    $to = $version();
+    if (version_compare($to, $from, '<=')) {
+        fwrite(STDERR, "Target version {$to} must be newer than {$from}.\n");
+        exit(1);
+    }
+
+    $selected = [];
+    foreach ($paths as $path) {
+        $path = trim($normalize($path), '/');
+        if ($path === '' || str_contains($path, '..') || str_starts_with($path, '/') || ! in_array(strtok($path, '/'), $allowedRoots, true)) {
+            fwrite(STDERR, "Invalid patch path: {$path}\n");
+            exit(1);
+        }
+        if (array_filter($excludedPrefixes, fn (string $prefix) => str_starts_with($path, $prefix))) {
+            fwrite(STDERR, "Excluded patch path: {$path}\n");
+            exit(1);
+        }
+        $absolute = $root.'/'.$path;
+        if (! is_file($absolute)) {
+            fwrite(STDERR, "Missing file: {$path}\n");
+            exit(1);
+        }
+        $selected[$path] = [
+            'sha256' => hash_file('sha256', $absolute),
+            'size' => filesize($absolute),
+        ];
+    }
+    ksort($selected);
+
+    $manifest = [
+        'format' => 1,
+        'product' => 'inventory-management',
+        'from_version' => $from,
+        'to_version' => $to,
+        'php_min' => '8.2.0',
+        'created_at' => date(DATE_ATOM),
+        'run_migrations' => (bool) array_filter(array_keys($selected), fn (string $path) => str_starts_with($path, 'database/migrations/')),
+        'notes' => [],
+        'files' => array_map(fn (string $path, array $metadata) => ['path' => $path] + $metadata, array_keys($selected), array_values($selected)),
+        'delete' => [],
+    ];
+
+    $output = str_replace('\\', '/', $output);
+    if (! preg_match('#^([A-Za-z]:)?/#', $output)) {
+        $output = $root.'/'.$output;
+    }
+    if (! is_dir(dirname($output))) {
+        mkdir(dirname($output), 0775, true);
+    }
+    $zip = new ZipArchive();
+    if ($zip->open($output, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+        fwrite(STDERR, "Cannot create {$output}\n");
+        exit(1);
+    }
+    $zip->addFromString('manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    foreach (array_keys($selected) as $path) {
+        $zip->addFile($root.'/'.$path, 'payload/'.$path);
+    }
+    $zip->close();
+    echo "Patch {$from} -> {$to}: ".count($selected)." selected files -> {$output}\n";
+    echo 'SHA-256: '.hash_file('sha256', $output)."\n";
+    exit(0);
+}
+
+fwrite(STDERR, "Commands:\n  php tools/update-patch.php snapshot [VERSION]\n  php tools/update-patch.php build FROM_VERSION OUTPUT.zip [notes.txt]\n  php tools/update-patch.php build-files FROM_VERSION OUTPUT.zip FILE [FILE...]\n");
 exit(1);
 

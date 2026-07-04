@@ -36,7 +36,7 @@ class SystemUpdateService
                 throw new RuntimeException('Không thể mở gói ZIP.');
             }
 
-            $manifestRaw = $zip->getFromName('manifest.json');
+            $manifestRaw = $this->zipContents($zip, 'manifest.json');
             if ($manifestRaw === false) {
                 $zip->close();
                 throw new RuntimeException('Gói cập nhật thiếu manifest.json.');
@@ -49,7 +49,7 @@ class SystemUpdateService
             foreach ($manifest['files'] as $file) {
                 $path = $this->safePath($file['path']);
                 $entry = 'payload/'.$path;
-                $contents = $zip->getFromName($entry);
+                $contents = $this->zipContents($zip, $entry);
                 if ($contents === false) {
                     throw new RuntimeException("Thiếu file trong patch: {$path}");
                 }
@@ -299,6 +299,37 @@ class SystemUpdateService
         }
 
         return $path;
+    }
+
+    private function zipContents(ZipArchive $zip, string $entry): string|false
+    {
+        $entry = $this->normalizeZipEntry($entry);
+        $contents = $zip->getFromName($entry);
+        if ($contents !== false) {
+            return $contents;
+        }
+
+        for ($index = 0; $index < $zip->numFiles; $index++) {
+            $name = $zip->getNameIndex($index);
+            if (! is_string($name)) {
+                continue;
+            }
+
+            $normalized = $this->normalizeZipEntry($name);
+            if ($normalized === $entry || str_ends_with($normalized, '/'.$entry)) {
+                return $zip->getFromIndex($index);
+            }
+        }
+
+        return false;
+    }
+
+    private function normalizeZipEntry(string $entry): string
+    {
+        $entry = str_replace('\\', '/', trim($entry));
+        $entry = preg_replace('#/+#', '/', $entry) ?: $entry;
+
+        return ltrim($entry, './');
     }
 
     private function describe(string $id, array $manifest): array
