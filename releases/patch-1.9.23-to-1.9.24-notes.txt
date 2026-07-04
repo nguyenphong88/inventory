@@ -1,0 +1,4 @@
+Sửa Chat nội bộ hiện nút nhưng API không hoạt động trên hosting do controller còn đọc trạng thái từ cache cấu hình.
+Bổ sung migration sửa chữa để tự tạo bảng chat còn thiếu khi cập nhật trên hosting.
+Hiển thị lỗi rõ trong khung chat nếu API hoặc database chat chưa sẵn sàng, thay vì bấm nút không có phản hồi.
+Tạo notes patch bằng UTF-8 để mô tả cập nhật không bị lỗi font.

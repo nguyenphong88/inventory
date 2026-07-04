@@ -1,0 +1,5 @@
+Patch 1.9.56
+
+- Rút gọn tên cột Cây nhóm / loại sản phẩm thành Nhóm / loại sản phẩm để dễ nhìn hơn trên desktop và mobile.
+- Nhúng style breadcrumb chip trực tiếp vào trang Nhóm / loại sản phẩm, giúp local và hosting hiển thị cột này đồng nhất.
+- Làm sạch lại view Nhóm / loại sản phẩm bằng UTF-8, giảm rủi ro sai font khi triển khai patch trên hosting.

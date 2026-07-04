@@ -1,0 +1,3 @@
+﻿Sửa lỗi mô tả tiếng Việt trong gói patch bị chuyển thành dấu hỏi trên màn hình cập nhật.
+Bổ sung BOM UTF-8 cho file CSV mẫu import sản phẩm để Excel/Windows đọc đúng tiếng Việt.
+Rà lại các file nằm trong patch để tránh lỗi font sau khi cập nhật lên hosting.

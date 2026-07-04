@@ -1,0 +1,5 @@
+Patch 1.9.48
+
+- Thu gon cot Thao tac trong danh sach San pham.
+- Cho cum nut Sua/Xoa bam trai trong cot thao tac de khong con khoang rong trong nhu mot cot trong.
+- Giu nguyen co che cache-busting bang hash noi dung tu 1.9.46.

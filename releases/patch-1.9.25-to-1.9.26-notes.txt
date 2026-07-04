@@ -1,0 +1,3 @@
+Đổi cơ chế mở Chat nội bộ sang checkbox/CSS thuần để panel mở được ngay cả khi JavaScript gặp lỗi.
+Cập nhật app.js để đồng bộ trạng thái mở chat với checkbox mới và tiếp tục tải tin nhắn khi panel đang mở.
+Chỉnh giao diện checkbox trong Cài đặt để ô tick giữ kích thước đều, phần mô tả không làm bóp chữ tiêu đề.

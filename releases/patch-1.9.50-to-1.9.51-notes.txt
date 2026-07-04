@@ -1,0 +1,5 @@
+Patch 1.9.51
+
+- Bổ sung phân trang 10/20/30/50 dòng cho các danh sách chính: Sản phẩm, Loại sản phẩm, Bảng giá, Đối tác, Mua/Bán/Báo giá, VAT, Tài khoản, Vận chuyển, Nhật ký và các danh sách nghiệp vụ liên quan.
+- Mặc định hiển thị 20 dòng mỗi trang để giảm cuộn dài khi dữ liệu tăng lên.
+- Giữ nguyên bộ lọc, từ khóa tìm kiếm và trạng thái khi đổi số dòng hiển thị hoặc chuyển trang.

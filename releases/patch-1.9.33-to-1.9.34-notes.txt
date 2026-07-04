@@ -1,0 +1,5 @@
+Chuẩn hóa màn Nhập tồn kho:
+- Sửa toàn bộ nhãn, mô tả và thông báo trên màn Nhập tồn kho sang tiếng Việt có dấu.
+- Sắp xếp lại luồng nhập hàng cũ: quét serial mỗi dòng trước, sau đó nhập bảo hành Hãng/NPP bằng mặc định hoặc theo từng serial.
+- Không cần nhập thủ công dấu phân tách khi serial hàng cũ còn bảo hành Hãng/NPP.
+- Giữ xử lý cũ ở tầng lưu dữ liệu để tránh lỗi với dữ liệu đã nhập theo định dạng cũ.

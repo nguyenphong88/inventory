@@ -1,0 +1,5 @@
+Patch 1.9.52
+
+- Chuẩn hóa cột Thao tác bằng CSS bảo vệ trong layout chung để các bảng danh sách giữ nút cùng hàng với đường kẻ trên local và hosting.
+- Cải thiện màn Nhóm / loại sản phẩm: cột cây danh mục hiển thị dạng chip breadcrumb giống cột Loại trong danh sách Sản phẩm.
+- Làm sạch ký tự thể hiện cấp danh mục trong model loại sản phẩm, tránh sai mã hóa khi hiển thị trên hosting.

@@ -1,0 +1,3 @@
+Đưa lại toàn bộ widget Chat nội bộ vào patch để hosting nhận đúng HTML panel, nút mở/ẩn và cấu hình API.
+Thêm cơ chế fallback ngay trong widget để nút Chat vẫn mở được panel nếu app.js hoặc API chat gặp lỗi.
+Rà lại nội dung widget và notes patch bằng UTF-8 để tránh lỗi font trên màn hình cập nhật.

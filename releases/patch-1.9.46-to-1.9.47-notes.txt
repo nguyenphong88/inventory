@@ -1,0 +1,5 @@
+Patch 1.9.47
+
+- Canh lai rieng cot Thao tac trong danh sach San pham.
+- Header cot, cum nut Sua/Xoa va tung nut duoc co dinh cung tam, cung chieu cao.
+- Giu nguyen co che chong cache CSS/JS cua 1.9.46.

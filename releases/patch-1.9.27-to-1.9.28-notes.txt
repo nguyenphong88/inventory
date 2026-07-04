@@ -1,0 +1,3 @@
+Khóa lại toàn bộ layout Chat nội bộ ngay trong widget để khung chat hiển thị đúng trên hosting, không phụ thuộc cache CSS.
+Bổ sung CSS dạng hai cột cho danh sách tài khoản, vùng tin nhắn, emoji và ô nhập tin nhắn trên desktop/mobile.
+Chuẩn hóa nội dung widget và changelog bằng UTF-8 an toàn để tránh lỗi font sau khi upload patch.

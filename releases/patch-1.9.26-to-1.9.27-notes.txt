@@ -1,0 +1,4 @@
+Gia cố CSS Chat nội bộ ngay trong widget và app.css để panel luôn nổi đúng góc dưới, không chảy vào nội dung trang.
+Bổ sung middleware header chung: charset UTF-8, X-Content-Type-Options và Cache-Control cho các response JSON nội bộ.
+Bổ sung header trong public/.htaccess cho CSS/JS tĩnh trên hosting Apache/cPanel.
+Giảm các cảnh báo DevTools liên quan Content-Type, X-Content-Type-Options và cache trên các route Laravel.

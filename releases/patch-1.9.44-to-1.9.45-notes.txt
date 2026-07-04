@@ -1,0 +1,6 @@
+Patch 1.9.44 -> 1.9.45
+
+- Khóa tỷ lệ cột danh sách Sản phẩm trên desktop để tên sản phẩm dài không làm vỡ layout.
+- Giới hạn tên sản phẩm dài tối đa 2 dòng ở desktop, 3 dòng ở mobile; phần còn lại được ẩn gọn và vẫn xem đủ bằng tooltip.
+- Giữ cụm nút thao tác Sửa/Xóa thẳng hàng khi tên sản phẩm rất dài.
+- Tăng version cache-busting lên 1.9.45.

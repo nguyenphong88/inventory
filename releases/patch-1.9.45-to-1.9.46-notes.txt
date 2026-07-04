@@ -1,0 +1,7 @@
+Patch 1.9.46
+
+- Doi co che cache-busting CSS/JS sang hash theo noi dung file thay vi chi dung phien ban.
+- Giam Cache-Control cua file CSS/JS tren hosting tu immutable 1 nam xuong must-revalidate.
+- Nhung CSS quan trong truc tiep trong trang San pham de tranh hosting dung app.css cu lam vo layout.
+
+Sau khi cap nhat: chay Don cache manh mot lan. Neu trang hosting van khong doi, kha nang cao patch chua ghi de dung source dang chay.

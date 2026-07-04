@@ -1,0 +1,5 @@
+Inventory 1.9.19
+
+- Sua loi DomPDF tren hosting bao Cannot resolve public path khi web root khong nam o thu muc public mac dinh.
+- Tu do public path theo APP_PUBLIC_PATH, thu muc public cua project hoac DOCUMENT_ROOT truoc khi tao PDF.
+- Bo sung bien APP_PUBLIC_PATH trong file cau hinh mau cho cac hosting dung public_html rieng.

@@ -1,0 +1,4 @@
+Tra cứu bảo hành chỉ cần serial number và hiển thị tất cả kết quả nếu cùng serial xuất hiện ở nhiều sản phẩm/loại sản phẩm.
+Phiếu mua tự cập nhật số lượng theo số serial đã nhập/chọn và có bảng tạo nhanh serial ngay trong popup serial.
+Tồn kho có thể tìm nhanh theo tên sản phẩm, SKU hoặc serial còn tồn trong kho.
+Mẫu phiếu mua/bán/báo giá và mẫu bảo hành/sửa dịch vụ có thêm lựa chọn font chữ hỗ trợ tiếng Việt.

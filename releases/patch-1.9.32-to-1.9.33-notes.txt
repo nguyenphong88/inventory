@@ -1,0 +1,13 @@
+Patch 1.9.32 -> 1.9.33
+
+- Phieu ban tu cap nhat so luong theo so serial da chon, vi du chon 2 serial thi so luong tu nhay len 2.
+- Moi phieu mua/ban chi cho phep mot thong tin van chuyen; server cung chi nhan ban ghi van chuyen dau tien de tranh du lieu sai.
+- Them canh bao dang nhap sai: sai 5 lan se khoa IP trong 5 phut.
+- Chinh nut Chat tren mobile sang goc phai, khong che nut Dang xuat trong menu.
+- Giam canh bao console cua app: them type cho cac nut chinh, cau hinh cookie secure tu dong khi APP_URL la HTTPS.
+
+Sau khi cai patch:
+1. Vao He thong -> Cap nhat he thong -> Don cache / Tao lai cache neu can.
+2. Thu tao phieu ban, chon nhieu serial va kiem tra so luong tu cap nhat.
+3. Kiem tra phieu mua/ban chi con mot khu vuc van chuyen.
+4. Neu hosting dung HTTPS, dam bao APP_URL trong .env bat dau bang https:// de cookie Secure tu bat.

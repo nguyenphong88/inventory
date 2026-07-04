@@ -1,0 +1,7 @@
+Patch 1.9.41 -> 1.9.42
+
+- Tối ưu màn Tồn kho: tổng tồn theo loại sản phẩm và danh sách sản phẩm được sắp xếp theo số lượng tồn giảm dần.
+- Bổ sung phân trang và lựa chọn số dòng hiển thị cho tổng tồn theo loại sản phẩm và danh sách sản phẩm.
+- Chỉnh layout tổng tồn kho theo loại sản phẩm để vừa khung desktop/mobile, tránh kéo dài toàn trang khi nhiều loại.
+- Vá tương thích luồng tạo sản phẩm cũ có kèm tồn đầu, đảm bảo bảo hành Hãng/NPP vẫn lưu đúng theo từng serial.
+- Kiểm tra lại route mua/bán, view cache, phân quyền nhân viên, thanh toán, serial và tương thích hosting/PDF.

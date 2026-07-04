@@ -1,0 +1,5 @@
+Phiên bản 1.9.59
+
+- Gia cố giao diện mobile cho danh sách Mua vào, Bán ra, Báo giá và Tồn kho bằng style nhúng trực tiếp trong view, giảm phụ thuộc vào cache CSS trên hosting.
+- Tách rõ bảng desktop và danh sách mobile để màn hình nhỏ luôn hiển thị dạng dòng tóm tắt, không bị quay lại bảng nhiều cột.
+- Bổ sung quy tắc chống tràn chữ cho thông tin chính trên danh sách mobile.

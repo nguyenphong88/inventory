@@ -1,0 +1,5 @@
+Tăng bảo mật upload và xác nhận cập nhật:
+- Chặn file giả dạng bằng kiểm tra phần mở rộng, MIME/signature thật và nội dung text nguy hiểm.
+- Kiểm tra cấu trúc ZIP trước khi nhận file thư viện hoặc patch cập nhật.
+- Áp dụng kiểm tra upload cho quản lý file, import sản phẩm, logo/nền đăng nhập, mẫu phiếu, file đính kèm bảo hành và patch hệ thống.
+- Thay câu xác nhận cập nhật cố định bằng mã xác nhận ngẫu nhiên riêng cho từng gói patch.

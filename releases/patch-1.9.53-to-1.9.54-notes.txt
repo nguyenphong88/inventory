@@ -1,0 +1,5 @@
+Patch 1.9.54
+
+- Chuẩn hóa bảng Nhóm / loại sản phẩm, Đơn vị tính và các danh sách dùng chung trên mobile theo dạng thẻ, tránh bẻ chữ từng ký tự.
+- Bổ sung quy tắc CSS chung cho mobile-table để nhãn cột, nội dung và nút thao tác hiển thị đồng bộ giữa các chức năng.
+- Hiển thị giá trị Không áp dụng theo dạng badge nhẹ, giúp bảng dễ nhìn hơn trên màn hình nhỏ.

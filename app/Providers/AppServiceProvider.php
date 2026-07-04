@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\UserNotification;
+use App\Services\SystemNotificationService;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Throwable;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void {}
+
+    public function boot(): void
+    {
+        Paginator::defaultView('pagination::default');
+        Paginator::defaultSimpleView('pagination::simple-default');
+
+        if ($this->tableExists('settings')) {
+            $settings = DB::table('settings')->pluck('value', 'key');
+            config([
+                'inventory.low_stock_quantity' => (int) ($settings['inventory_alert_quantity'] ?? config('inventory.low_stock_quantity')),
+                'inventory.stock_age_warning_days' => (int) ($settings['inventory_alert_days'] ?? config('inventory.stock_age_warning_days')),
+                'inventory.vat_enabled' => ($settings['vat_enabled'] ?? '0') === '1',
+                'inventory.used_goods_enabled' => ($settings['used_new_enabled'] ?? '0') === '1',
+                'inventory.warehouses_enabled' => ($settings['warehouses_enabled'] ?? '0') === '1',
+                'inventory.equipment_usage_enabled' => ($settings['equipment_usage_enabled'] ?? '0') === '1',
+                'inventory.shipping_enabled' => ($settings['shipping_enabled'] ?? '1') === '1',
+                'inventory.internal_chat_enabled' => ($settings['internal_chat_enabled'] ?? '0') === '1',
+                'inventory.accounting_enabled' => ($settings['accounting_enabled'] ?? '0') === '1',
+                'inventory.warranty_management_enabled' => ($settings['warranty_management_enabled'] ?? '1') === '1',
+                'inventory.warranty_storage_provider' => $settings['warranty_storage_provider'] ?? 'local',
+                'inventory.warranty_cloud_folder_url' => $settings['warranty_cloud_folder_url'] ?? null,
+                'inventory.store_logo' => $settings['store_logo'] ?? 'images/store-logo.png',
+                'inventory.store_name' => $settings['store_name'] ?? 'Inventory',
+                'inventory.login_background' => $settings['login_background'] ?? null,
+            ]);
+        }
+
+        View::composer('layouts.app', function ($view): void {
+            $internalChatEnabled = config('inventory.internal_chat_enabled');
+            if ($this->tableExists('settings')) {
+                $internalChatEnabled = DB::table('settings')
+                    ->where('key', 'internal_chat_enabled')
+                    ->value('value') === '1';
+            }
+
+            if (! auth()->check() || ! $this->tableExists('user_notifications')) {
+                $view->with('systemNotifications', collect())
+                    ->with('unreadNotificationCount', 0)
+                    ->with('internalChatEnabled', $internalChatEnabled);
+                return;
+            }
+            app(SystemNotificationService::class)->sync(auth()->user());
+            $notifications = UserNotification::query()
+                ->where('user_id', auth()->id())
+                ->whereNull('dismissed_at')
+                ->latest('updated_at')
+                ->get();
+            $view->with('systemNotifications', $notifications)
+                ->with('unreadNotificationCount', $notifications->whereNull('read_at')->count())
+                ->with('internalChatEnabled', $internalChatEnabled);
+        });
+    }
+
+    private function tableExists(string $table): bool
+    {
+        try {
+            return Schema::hasTable($table);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+}

@@ -1,0 +1,6 @@
+Patch 1.9.43 -> 1.9.44
+
+- Tối ưu hiển thị tên sản phẩm dài ở Tồn kho và Sản phẩm: giới hạn số dòng, tránh làm hàng bị phình quá xấu nhưng vẫn giữ tooltip tên đầy đủ.
+- Hiển thị Nhóm/Loại sản phẩm dạng breadcrumb chip để nhìn rõ cây cha/con/cháu.
+- Chỉnh danh sách Loại sản phẩm dùng thụt cấp bằng CSS, không dùng ký tự cây dễ lỗi font trên hosting.
+- Tăng version cache-busting lên 1.9.44.

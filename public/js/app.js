@@ -1,0 +1,333 @@
+(() => {
+    window.inventoryDuplicateBeep = () => {
+        try {
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const gain = context.createGain();
+            gain.gain.setValueAtTime(0.0001, context.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.38);
+            gain.connect(context.destination);
+            [440, 330].forEach((frequency, index) => {
+                const oscillator = context.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.value = frequency;
+                oscillator.connect(gain);
+                oscillator.start(context.currentTime + index * 0.16);
+                oscillator.stop(context.currentTime + index * 0.16 + 0.2);
+            });
+        } catch (_) {}
+    };
+    const root = document.documentElement;
+    const themeButton = document.getElementById('theme-toggle');
+    const updateThemeLabel = () => {
+        if (!themeButton) return;
+        themeButton.querySelector('.theme-label').textContent = root.dataset.theme === 'dark' ? 'Sáng' : 'Tối';
+    };
+    themeButton?.addEventListener('click', () => {
+        root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('inventory-theme', root.dataset.theme);
+        updateThemeLabel();
+    });
+    updateThemeLabel();
+
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('mobile-backdrop');
+    const setMenu = open => {
+        sidebar?.classList.toggle('open', open);
+        backdrop?.classList.toggle('open', open);
+        document.body.classList.toggle('menu-open', open);
+    };
+    document.getElementById('menu-toggle')?.addEventListener('click', () => setMenu(true));
+    document.getElementById('sidebar-close')?.addEventListener('click', () => setMenu(false));
+    backdrop?.addEventListener('click', () => setMenu(false));
+    document.querySelectorAll('input[name="phone"],input[name="customer_phone"]').forEach(input => {
+        input.setAttribute('inputmode','numeric'); input.setAttribute('minlength','10'); input.setAttribute('maxlength','11'); input.setAttribute('pattern','(0[0-9]{9}|84[0-9]{9})');
+        input.addEventListener('invalid',()=>input.setCustomValidity(input.validity.patternMismatch||input.validity.tooShort?'Số điện thoại phải gồm 10 số bắt đầu bằng 0 hoặc 11 số bắt đầu bằng 84.':''));
+        input.addEventListener('input',()=>input.setCustomValidity(''));
+    });
+    const navGroups = [...document.querySelectorAll('.sidebar nav details[data-nav-group]')];
+    const navStateKey = 'inventory-desktop-nav-state';
+    let savedNavState = null;
+    try { savedNavState = JSON.parse(localStorage.getItem(navStateKey)); } catch (_) {}
+    const currentPath = location.pathname.replace(/\/$/, '') || '/';
+    navGroups.forEach(group => {
+        const name = group.dataset.navGroup;
+        if (savedNavState && Object.prototype.hasOwnProperty.call(savedNavState, name)) {
+            group.open = Boolean(savedNavState[name]);
+        } else {
+            group.open = [...group.querySelectorAll('a')].some(link => {
+                const path = new URL(link.href, location.origin).pathname.replace(/\/$/, '') || '/';
+                return path === currentPath || (path !== '/' && currentPath.startsWith(`${path}/`));
+            });
+        }
+        group.addEventListener('toggle', () => {
+            const state = Object.fromEntries(navGroups.map(item => [item.dataset.navGroup, item.open]));
+            localStorage.setItem(navStateKey, JSON.stringify(state));
+        });
+    });
+    document.querySelectorAll('.business-lookup').forEach(box => {
+        const form = box.closest('form');
+        const button = box.querySelector('.business-lookup-button');
+        const status = box.querySelector('.business-lookup-status');
+        const field = name => form?.querySelector(`[name="${name}"]`);
+        button?.addEventListener('click', async () => {
+            const taxCode = String(field('tax_code')?.value || '').trim();
+            if (!/^\d{10}(-?\d{3})?$/.test(taxCode)) {
+                status.textContent = 'Mã số thuế phải gồm 10 số hoặc mã chi nhánh 13 số.';
+                status.className = 'business-lookup-status field-error';
+                return;
+            }
+            button.disabled = true; status.textContent = 'Đang tra cứu...'; status.className = 'business-lookup-status';
+            try {
+                const response = await fetch(box.dataset.lookupUrl, {method:'POST',headers:{'X-CSRF-TOKEN':window.sessionConflictConfig.csrf,'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({tax_code:taxCode})});
+                const data = await response.json();
+                if (!response.ok) throw data;
+                ['name','address','representative','tax_status','tax_authority'].forEach(name => { if (data[name] && field(name)) field(name).value = data[name]; });
+                if (field('tax_code')) field('tax_code').value = data.tax_code || taxCode;
+                if (field('tax_lookup_source')) field('tax_lookup_source').value = data.source || '';
+                if (field('tax_lookup_at')) field('tax_lookup_at').value = new Date().toISOString();
+                status.innerHTML = `Đã lấy dữ liệu từ ${data.source || 'dịch vụ tra cứu'}. <a href="${data.official_url}" target="_blank" rel="noopener">Đối chiếu tại Cục Thuế</a>`;
+                status.className = 'business-lookup-status positive';
+            } catch (error) {
+                const official = error.official_url || 'https://tracuunnt.gdt.gov.vn/tcnnt/mstdn.jsp';
+                status.innerHTML = `${error.message || 'Không thể tra cứu tự động.'} <a href="${official}" target="_blank" rel="noopener">Tra cứu tại Cục Thuế</a>`;
+                status.className = 'business-lookup-status field-error';
+            } finally { button.disabled = false; }
+        });
+    });
+    document.querySelectorAll('[data-nav-panel]').forEach(button => button.addEventListener('click', () => {
+        const name = button.dataset.navPanel;
+        const wasActive = button.classList.contains('active');
+        document.querySelectorAll('[data-nav-panel]').forEach(item => item.classList.remove('active'));
+        document.querySelectorAll('.mobile-nav-panel').forEach(panel => panel.classList.remove('active'));
+        if (!wasActive) {
+            const panel = document.querySelector(`.mobile-nav-panel[data-panel="${name}"]`);
+            button.classList.add('active');
+            panel?.classList.add('active');
+            button.insertAdjacentElement('afterend', panel);
+        }
+    }));
+    const chatConfig = window.internalChatConfig;
+    const chatRoot = document.getElementById('internal-chat');
+    if (chatRoot && chatConfig?.enabled) {
+        const toggle = document.getElementById('chat-toggle');
+        const openControl = document.getElementById('chat-open-control');
+        const panel = document.getElementById('chat-panel');
+        const hide = document.getElementById('chat-hide');
+        const list = document.getElementById('chat-list');
+        const messagesBox = document.getElementById('chat-messages');
+        const form = document.getElementById('chat-form');
+        const input = document.getElementById('chat-input');
+        const send = document.getElementById('chat-send');
+        const unreadBadge = document.getElementById('chat-unread');
+        const filter = document.getElementById('chat-user-filter');
+        let users = [], conversations = [], activeConversation = null, lastMessageId = 0, pollTimer = null, previousUnread = null;
+        const headers = {'X-CSRF-TOKEN': chatConfig.csrf, 'Accept': 'application/json', 'Content-Type': 'application/json'};
+        const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
+        const playMessageSound = () => {
+            try {
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                const gain = context.createGain();
+                gain.gain.setValueAtTime(0.0001, context.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.08, context.currentTime + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.42);
+                gain.connect(context.destination);
+                [660, 880].forEach((frequency, index) => {
+                    const oscillator = context.createOscillator();
+                    oscillator.type = 'sine';
+                    oscillator.frequency.value = frequency;
+                    oscillator.connect(gain);
+                    oscillator.start(context.currentTime + index * 0.11);
+                    oscillator.stop(context.currentTime + index * 0.11 + 0.16);
+                });
+            } catch (_) {}
+        };
+        const setOpen = open => {
+            chatRoot.dataset.open = open ? '1' : '0';
+            if (openControl) openControl.checked = open;
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            localStorage.setItem('inventory-chat-open', open ? '1' : '0');
+            if (open && activeConversation) loadMessages(false);
+        };
+        const setUnread = (count, notify = false) => {
+            const total = Number(count || 0);
+            if (notify && previousUnread !== null && total > previousUnread) playMessageSound();
+            previousUnread = total;
+            unreadBadge.hidden = total <= 0;
+            unreadBadge.textContent = total > 99 ? '99+' : String(total);
+        };
+        const showChatError = message => {
+            list.innerHTML = '';
+            messagesBox.innerHTML = `<p class="muted">${escapeHtml(message)}</p>`;
+        };
+        const responseMessage = async response => {
+            try {
+                const data = await response.json();
+                return data.message || data.error || `Chat lỗi ${response.status}.`;
+            } catch (_) {
+                return `Chat lỗi ${response.status}.`;
+            }
+        };
+        const renderList = () => {
+            const keyword = String(filter.value || '').toLowerCase().trim();
+            const rows = [];
+            const seen = new Set();
+            const keyFor = item => item.user_id ? `user:${item.user_id}` : `name:${String(item.name || '').toLowerCase()}|role:${String(item.role || '').toLowerCase()}`;
+            conversations.filter(item => !keyword || item.name.toLowerCase().includes(keyword)).forEach(item => {
+                const key = keyFor(item);
+                if (seen.has(key)) return;
+                seen.add(key);
+                rows.push({...item, type:'conversation'});
+            });
+            users.filter(user => !keyword || user.name.toLowerCase().includes(keyword)).forEach(user => {
+                const key = `user:${user.id}`;
+                const fallbackKey = `name:${String(user.name || '').toLowerCase()}|role:${String(user.role || '').toLowerCase()}`;
+                if (seen.has(key) || seen.has(fallbackKey)) return;
+                seen.add(key);
+                rows.push({...user, type:'user'});
+            });
+            list.innerHTML = rows.length ? rows.map(item => {
+                const badge = item.unread > 0 ? `<b>${item.unread > 99 ? '99+' : item.unread}</b>` : '';
+                return `<button type="button" class="chat-list-item ${activeConversation?.id === item.id && item.type === 'conversation' ? 'active' : ''}" data-type="${item.type}" data-id="${item.id}"><span>${escapeHtml(item.name)}<small>${escapeHtml(item.role || item.last_message_at || '')}</small></span>${badge}</button>`;
+            }).join('') : '<p class="muted">Không có người dùng phù hợp.</p>';
+        };
+        const appendMessages = messages => {
+            if (!messages.length && !lastMessageId) {
+                messagesBox.innerHTML = '<p class="muted">Chưa có tin nhắn. Hãy gửi lời chào đầu tiên.</p>';
+                return;
+            }
+            if (!lastMessageId) messagesBox.innerHTML = '';
+            messages.forEach(message => {
+                lastMessageId = Math.max(lastMessageId, Number(message.id));
+                const article = document.createElement('article');
+                article.className = `chat-message ${message.mine ? 'mine' : ''}`;
+                article.innerHTML = `<div><strong>${escapeHtml(message.sender)}</strong><p>${escapeHtml(message.body).replace(/\n/g,'<br>')}</p><time>${escapeHtml(message.created_at)}</time></div>`;
+                messagesBox.appendChild(article);
+            });
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+        };
+        const loadMessages = async onlyNew => {
+            if (!activeConversation) return;
+            try {
+                const response = await fetch(`${chatConfig.messagesBase}/${activeConversation.id}/messages?after_id=${onlyNew ? lastMessageId : 0}`, {headers:{Accept:'application/json'}});
+                if (!response.ok) {
+                    showChatError(await responseMessage(response));
+                    return;
+                }
+                const data = await response.json();
+                if (!onlyNew) lastMessageId = 0;
+                const messages = data.messages || [];
+                appendMessages(messages);
+                if (onlyNew && messages.some(message => !message.mine)) playMessageSound();
+                setUnread(data.unread, false);
+                conversations = conversations.map(item => item.id === activeConversation.id ? {...item, unread:0} : item);
+                renderList();
+            } catch (_) {
+                showChatError('Không kết nối được Chat nội bộ. Vui lòng tải lại trang hoặc kiểm tra cập nhật hệ thống.');
+            }
+        };
+        const activateConversation = async conversation => {
+            activeConversation = conversation;
+            lastMessageId = 0;
+            input.disabled = false;
+            send.disabled = false;
+            messagesBox.innerHTML = '<p class="muted">Đang tải tin nhắn...</p>';
+            renderList();
+            await loadMessages(false);
+        };
+        const bootstrap = async () => {
+            try {
+                const response = await fetch(chatConfig.bootstrapUrl, {headers:{Accept:'application/json'}});
+                if (!response.ok) {
+                    showChatError(await responseMessage(response));
+                    return;
+                }
+                const data = await response.json();
+                users = data.users || [];
+                conversations = data.conversations || [];
+                chatRoot.dataset.appClientReady = '1';
+                setUnread(data.unread, previousUnread !== null);
+                renderList();
+            } catch (_) {
+                showChatError('Không kết nối được Chat nội bộ. Vui lòng tải lại trang hoặc kiểm tra cập nhật hệ thống.');
+            }
+        };
+        list.addEventListener('click', async event => {
+            const button = event.target.closest('.chat-list-item');
+            if (!button) return;
+            const id = Number(button.dataset.id);
+            if (button.dataset.type === 'conversation') {
+                const conversation = conversations.find(item => Number(item.id) === id);
+                if (conversation) activateConversation(conversation);
+                return;
+            }
+            try {
+                const response = await fetch(chatConfig.conversationsUrl, {method:'POST',headers,body:JSON.stringify({user_id:id})});
+                if (!response.ok) {
+                    showChatError(await responseMessage(response));
+                    return;
+                }
+                const data = await response.json();
+                const conversation = data.conversation;
+                conversations = [conversation, ...conversations.filter(item => item.id !== conversation.id)];
+                activateConversation(conversation);
+            } catch (_) {
+                showChatError('Không tạo được cuộc trò chuyện. Vui lòng thử lại.');
+            }
+        });
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const body = input.value.trim();
+            if (!body || !activeConversation) return;
+            input.value = '';
+            try {
+                const response = await fetch(`${chatConfig.messagesBase}/${activeConversation.id}/messages`, {method:'POST',headers,body:JSON.stringify({body})});
+                if (!response.ok) { input.value = body; showChatError(await responseMessage(response)); return; }
+                const data = await response.json();
+                appendMessages([data.message]);
+                conversations = data.conversations || conversations;
+                renderList();
+            } catch (_) { input.value = body; showChatError('Không gửi được tin nhắn. Vui lòng thử lại.'); }
+        });
+        document.querySelectorAll('.chat-emoji [data-emoji]').forEach(button => button.addEventListener('click', () => {
+            input.value += button.dataset.emoji;
+            input.focus();
+        }));
+        filter.addEventListener('input', renderList);
+        openControl?.addEventListener('change', () => setOpen(openControl.checked));
+        toggle.addEventListener('click', () => setTimeout(() => setOpen(openControl ? openControl.checked : chatRoot.dataset.open !== '1'), 0));
+        hide.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); setOpen(false); });
+        bootstrap().then(() => setOpen(localStorage.getItem('inventory-chat-open') === '1'));
+        pollTimer = setInterval(async () => {
+            await bootstrap();
+            if (chatRoot.dataset.open === '1' && activeConversation) await loadMessages(true);
+        }, 6000);
+        window.addEventListener('beforeunload', () => clearInterval(pollTimer));
+    }
+    const conflictDialog = document.getElementById('session-conflict-dialog');
+    if (conflictDialog && window.sessionConflictConfig) {
+        let conflictId = null, remaining = 20, countdownTimer = null, resolving = false;
+        const resolveConflict = async action => {
+            if (!conflictId || resolving) return;
+            resolving = true;
+            clearInterval(countdownTimer);
+            conflictDialog.querySelectorAll('button').forEach(button => button.disabled = true);
+            try {
+                const response = await fetch(`${window.sessionConflictConfig.approveBase}/${conflictId}/${action}`, {method:'POST',headers:{'X-CSRF-TOKEN':window.sessionConflictConfig.csrf,'Accept':'application/json'}});
+                const data = response.ok ? await response.json() : {};
+                if (response.ok && action === 'approve') location.replace(data.redirect || window.sessionConflictConfig.loginUrl);
+                else if (response.ok) conflictDialog.close();
+                else throw new Error('session-conflict');
+            } catch (_) {
+                resolving = false;
+                conflictDialog.querySelectorAll('button').forEach(button => button.disabled = false);
+            }
+        };
+        const showConflict = data => {
+            if (conflictDialog.open && conflictId === data.id) return;
+            resolving=false;conflictDialog.querySelectorAll('button').forEach(button => button.disabled = false);conflictId=data.id;remaining=Math.max(0,Math.ceil(Number(data.remaining??20)));document.getElementById('conflict-ip').textContent=data.ip;document.getElementById('conflict-countdown').textContent=remaining;conflictDialog.showModal();clearInterval(countdownTimer);countdownTimer=setInterval(()=>{remaining=Math.max(0,remaining-1);document.getElementById('conflict-countdown').textContent=remaining;if(remaining<=0)resolveConflict('approve')},1000);
+        };
+        document.getElementById('conflict-approve').onclick=()=>resolveConflict('approve');document.getElementById('conflict-reject').onclick=()=>resolveConflict('reject');
+        const pollConflict=async()=>{try{const response=await fetch(window.sessionConflictConfig.pendingUrl,{headers:{Accept:'application/json'}});if(response.ok){const data=await response.json();if(data.pending)showConflict(data)}}catch(_){}setTimeout(pollConflict,2000)};pollConflict();
+    }
+})();

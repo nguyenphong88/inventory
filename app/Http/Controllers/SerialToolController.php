@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product;
+use App\Models\SerialBatch;
+use App\Models\SerialNumber;
+use App\Models\Warehouse;
+use App\Services\ActivityLogger;
+use App\Services\Barcode39;
+use App\Services\SerialGenerator;
+use App\Support\Pagination;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class SerialToolController extends Controller
+{
+    public function index(Request $request)
+    {
+        $this->cleanupStalePendingBatches();
+        $targets = [];
+        $warehouses = Warehouse::query()->where('active', true)->orderByDesc('is_default')->orderBy('name')->get();
+        foreach (Product::query()->with('unit')->orderBy('name')->get() as $product) {
+            foreach ($warehouses as $warehouse) {
+                $required = max(0, $product->stockInWarehouse($warehouse->id) * max(1, (int) $product->unit->serial_factor));
+                $assigned = $product->serialNumbers()->where('warehouse_id', $warehouse->id)->whereIn('status', ['available', 'sold', 'in_use'])->count();
+                $missing = max(0, $required - $assigned);
+                if ($missing > 0) {
+                    $targets[] = ['product' => $product, 'warehouse' => $warehouse, 'missing' => $missing];
+                }
+            }
+        }
+
+        return view('serials.index', [
+            'targets' => $targets,
+            'batches' => SerialBatch::query()->assigned()->with(['product', 'creator'])->latest()->paginate(Pagination::perPage($request))->withQueryString(),
+        ]);
+    }
+
+    public function store(Request $request, SerialGenerator $generator)
+    {
+        $data = $request->validate([
+            'product_id' => ['required', 'exists:products,id'],
+            'warehouse_id' => ['required', 'exists:warehouses,id'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:1000'],
+            'condition' => ['required', 'in:new,used'],
+            'label_type' => ['required', 'in:qr,barcode'],
+        ]);
+
+        $data['manufacturer_warranty_provider'] = null;
+        $data['manufacturer_warranty_until'] = null;
+
+        $product = Product::query()->with('unit')->findOrFail($data['product_id']);
+        $serials = $generator->generate($product, (int) $data['quantity']);
+        $warehouseId = (int) $data['warehouse_id'];
+
+        $batch = DB::transaction(function () use ($product, $data, $serials, $warehouseId) {
+            $batch = SerialBatch::query()->create([
+                'product_id' => $product->id,
+                'created_by' => auth()->id(),
+                'label_type' => $data['label_type'],
+                'quantity' => count($serials),
+                'assigned_to_stock' => true,
+                'serials' => $serials,
+            ]);
+            foreach ($serials as $serial) {
+                SerialNumber::query()->create([
+                    'product_id' => $product->id,
+                    'warehouse_id' => $warehouseId,
+                    'serial' => $serial,
+                    'condition' => $data['condition'],
+                    'status' => 'available',
+                    'manufacturer_warranty_provider' => $data['manufacturer_warranty_provider'] ?? null,
+                    'manufacturer_warranty_until' => $data['manufacturer_warranty_until'] ?? null,
+                    'received_at' => now(),
+                ]);
+            }
+
+            return $batch;
+        });
+        ActivityLogger::record('serial_batch.created', $batch, null, $batch->toArray());
+
+        return redirect()->route('serials.print', $batch)->with('success', 'Đã tạo ' . count($serials) . ' serial.');
+    }
+
+    public function quickPurchase(Request $request, SerialGenerator $generator): JsonResponse
+    {
+        $this->cleanupStalePendingBatches();
+        $data = $request->validate([
+            'product_id' => ['required', 'exists:products,id'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:1000'],
+            'label_type' => ['nullable', 'in:qr,barcode'],
+        ]);
+
+        $product = Product::query()->with('unit')->findOrFail($data['product_id']);
+        $serials = $generator->generateLoose($product, (int) $data['quantity']);
+        $batch = SerialBatch::query()->create([
+            'product_id' => $product->id,
+            'created_by' => auth()->id(),
+            'label_type' => $data['label_type'] ?? 'qr',
+            'quantity' => count($serials),
+            'assigned_to_stock' => false,
+            'serials' => $serials,
+        ]);
+        ActivityLogger::record('serial_batch.quick_purchase_created', $batch, null, $batch->toArray());
+
+        return response()->json([
+            'serials' => $serials,
+            'batch_id' => $batch->id,
+            'print_url' => route('serials.print', $batch),
+        ], 201);
+    }
+
+    public function discardQuickPurchase(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'batch_ids' => ['nullable', 'array'],
+            'batch_ids.*' => ['integer'],
+        ]);
+
+        $ids = collect($data['batch_ids'] ?? [])->filter()->unique()->values();
+        if ($ids->isNotEmpty()) {
+            SerialBatch::query()
+                ->pending()
+                ->where('created_by', auth()->id())
+                ->whereIn('id', $ids)
+                ->delete();
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function print(SerialBatch $batch, Barcode39 $barcode)
+    {
+        $batch->load('product');
+        $labels = [];
+        $qrWriter = new Writer(new ImageRenderer(new RendererStyle(180, 1), new SvgImageBackEnd()));
+        foreach ($batch->serials as $serial) {
+            $labels[] = [
+                'serial' => $serial,
+                'svg' => $batch->label_type === 'qr' ? $qrWriter->writeString($serial) : $barcode->svg($serial),
+            ];
+        }
+
+        return view('serials.print', compact('batch', 'labels'));
+    }
+
+    private function cleanupStalePendingBatches(): void
+    {
+        SerialBatch::query()
+            ->pending()
+            ->where('created_at', '<', now()->subDay())
+            ->delete();
+    }
+}

@@ -1,0 +1,5 @@
+Tạo nhanh serial trong phiếu mua dùng chung chuẩn với Công cụ Serial / QR / Barcode và lưu batch để in tem.
+Hiển thị Nhóm sản phẩm / Loại sản phẩm theo cây nhiều tầng.
+Bắt buộc chọn Loại sản phẩm khi tạo sản phẩm và tạo nhanh sản phẩm.
+Thêm nút Xóa nháp trên phiếu mua/bán để xóa dữ liệu tạm đang lưu trong trình duyệt.
+Thêm font nội bộ Be Vietnam Pro, Noto Sans và Source Sans 3 cho mẫu in/PDF.

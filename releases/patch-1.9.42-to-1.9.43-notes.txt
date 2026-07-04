@@ -1,0 +1,5 @@
+Patch 1.9.42 -> 1.9.43
+
+- Gia cố giao diện Tồn kho trên hosting: nhúng CSS riêng của màn Tồn kho ngay trong view để tránh trường hợp app.css bị cache hoặc không cập nhật kịp.
+- Thêm @stack('styles') vào layout chung để các trang sau có thể bổ sung CSS riêng an toàn hơn.
+- Tăng version cache-busting lên 1.9.43.

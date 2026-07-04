@@ -1,0 +1,6 @@
+Patch 1.9.37 -> 1.9.38
+
+- Phiếu mua hàng cũ: bỏ khung nhập bảo hành Hãng/NPP mặc định bên ngoài dòng sản phẩm.
+- Dữ liệu bảo hành Hãng/NPP của hàng cũ tiếp tục nhập theo từng serial trong popup Serial number.
+- Thêm checkbox theo từng dòng để chọn có hiển thị thông tin còn bảo hành Hãng/NPP trên phiếu in/PDF hay không.
+- Kiểm tra Blade cache thành công trước khi đóng gói.

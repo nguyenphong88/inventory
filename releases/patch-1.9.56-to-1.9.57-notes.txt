@@ -1,0 +1,5 @@
+Phiên bản 1.9.57
+
+- Batch tạo nhanh trong phiếu mua được giữ ở trạng thái tạm và chưa hiển thị trong Công cụ Serial / QR / Barcode cho tới khi phiếu mua được lưu thành công.
+- Khi lưu phiếu mua, hệ thống kiểm tra batch tạm đúng sản phẩm, đúng serial rồi mới chuyển batch sang trạng thái đã gắn với tồn kho.
+- Khi xóa nháp, hủy phiếu hoặc rời trang trước khi lưu, hệ thống dọn batch tạm để tránh serial/tem mồ côi.

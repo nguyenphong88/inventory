@@ -1,0 +1,7 @@
+Patch 1.9.38 -> 1.9.39
+
+- Chuẩn hóa ngày bảo hành Hãng/NPP trong phiếu mua/bán trước khi validate, ví dụ 11/6/27 -> 11/06/2027.
+- Phiếu bán hàng cũ cho phép nhiều serial khác Hãng/NPP hoặc khác ngày bảo hành nằm chung một dòng sản phẩm.
+- Popup chọn serial bán ra hiển thị thông tin bảo hành Hãng/NPP còn hiệu lực theo từng serial.
+- Phiếu in/PDF ghi chú bảo hành Hãng/NPP theo từng serial khi dòng sản phẩm được chọn hiển thị.
+- Thêm tùy chọn hiển thị bảo hành Hãng/NPP trên phiếu in/PDF ngay trong dòng bán hàng cũ.

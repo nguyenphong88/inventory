@@ -1,0 +1,5 @@
+Patch 1.9.49
+
+- Chuẩn hóa cột Thao tác trong danh sách Sản phẩm.
+- Giữ ô thao tác là table-cell trên desktop; nút Sửa/Xóa được bọc trong vùng hiển thị riêng.
+- Giúp đường kẻ hàng và cụm nút hiển thị thẳng hàng, đồng bộ với các ô dữ liệu còn lại.

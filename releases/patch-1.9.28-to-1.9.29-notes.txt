@@ -1,0 +1,2 @@
+Bổ sung client dự phòng ngay trong widget Chat nội bộ để tải danh sách tài khoản và tin nhắn khi app.js trên hosting bị cache hoặc không chạy tới đoạn chat.
+Giữ nguyên layout chat đã ổn định, đồng thời hiển thị lỗi rõ hơn nếu API chat không phản hồi.

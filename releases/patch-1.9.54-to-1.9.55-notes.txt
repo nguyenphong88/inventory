@@ -1,0 +1,5 @@
+Patch 1.9.55
+
+- Thay giao diện phân trang mặc định của Laravel bằng phân trang nội bộ gọn, không dùng SVG mũi tên phóng to.
+- Chuẩn hóa nút Trước, Sau và số trang trên desktop/mobile để không làm vỡ layout danh sách.
+- Bổ sung CSS bảo vệ cho phân trang, giúp các bảng có nhiều trang hiển thị đồng bộ sau khi cập nhật patch.

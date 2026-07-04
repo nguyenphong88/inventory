@@ -1,0 +1,5 @@
+Patch 1.9.50
+
+- Chuẩn hóa cột Thao tác cho các bảng Mua/Bán, Loại sản phẩm, Đơn vị tính, Bảo hành, VAT, Đối tác và Tài khoản.
+- Giữ ô thao tác là table-cell trên desktop; nút và form bên trong hiển thị dạng inline-flex để thẳng hàng với các ô còn lại.
+- Chuẩn hóa nội dung changelog và ghi chú patch bằng tiếng Việt có dấu, rõ ràng và phù hợp khi triển khai cho khách hàng.

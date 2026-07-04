@@ -1,0 +1,31 @@
+Patch 1.9.31 -> 1.9.32
+
+- Them tong ton kho theo loai san pham tren trang Ton kho.
+- Them loai san pham cha/con, vi du CPU / CPU AMD.
+- Tach tao ten san pham khoi nhap ton dau ky; them man Nhap ton kho rieng.
+- Gioi han nhap ton toi da 1.000 san pham/lan; gioi han so luong mua/ban va so tien an toan.
+- Import san pham ho tro nhieu dong cung mot san pham voi nhieu serial khac nhau.
+- Phieu mua/ban ho tro tao nhanh san pham va quet serial truoc de tu nhan san pham khi ban.
+- Bo tao nhanh san pham tren phieu ban vi ban ra bat buoc phai co ton/serial san co.
+- Sua import mau: nhieu dong cung san pham, dong sau khong ghi ton se duoc tinh theo so serial.
+- Dua Nhap ton kho sang nhom Kho, them danh sach cac lan nhap ton gan day.
+- Tang bao ve serial: serial la duy nhat toan he thong, nhap ton kho tu chan serial trung chinh xac.
+- Lam ro van chuyen: tach chi phi thuc tra va phi tinh vao phieu.
+- Luu draft phieu mua/ban day du hon khi F5, gom thong tin phieu, san pham va van chuyen.
+- Sua nut Tao lai cache: khong tao config/route cache, dong thoi xoa route cache con sot de tranh loi 404 va doc nham DB sqlite tren local/hosting.
+- Doi DB mac dinh cua project ve mysql va bo qua doc settings neu DB chua san sang, tranh loi sqlite database.sqlite.
+- Sua loi tao phieu mua/ban bi 404 khi bat Ke toan nhung chua co tai khoan quy/ngan hang; he thong se tu tao tai khoan mac dinh khi thieu.
+- Phieu ban tu cap nhat so luong theo so serial da chon, vi du chon 2 serial thi so luong tu nhay len 2.
+- Moi phieu mua/ban chi cho phep mot thong tin van chuyen; server cung chi nhan ban ghi van chuyen dau tien de tranh du lieu sai.
+- Them canh bao dang nhap sai: sai 5 lan se khoa IP trong 5 phut.
+- Chinh nut Chat tren mobile sang goc phai, khong che nut Dang xuat trong menu.
+- Giam canh bao console cua app: them type cho cac nut chinh, cau hinh cookie secure tu dong khi APP_URL la HTTPS.
+- Cap nhat huong dan su dung, gom quy trinh bao hanh/sua chua dich vu.
+- Sap xep lai route phieu mua/ban de tranh cache cu gay 404 sau khi update.
+
+Sau khi cai patch:
+1. He thong se tu chay migration de them truong parent_id cho loai san pham.
+2. Neu upload source thu cong, can chay migrate hoac vao He thong -> Cap nhat he thong -> Don cache/chay lenh he thong.
+3. Kiem tra San pham -> Nhap ton kho.
+4. Kiem tra Ton kho -> Tong ton theo loai.
+5. Thu tao Loai san pham cha/con truoc khi import du lieu moi.

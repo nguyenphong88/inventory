@@ -1,0 +1,3 @@
+Loại trùng danh sách tài khoản trong Chat nội bộ bằng user_id và khóa tên/vai trò dự phòng.
+Cập nhật cache-busting CSS/JS theo phiên bản hệ thống để hosting không giữ app.js/app.css cũ.
+Nhúng CSS riêng cho checkbox trang Cài đặt, giúp các nút bật/tắt có mô tả dài hiển thị đồng đều.

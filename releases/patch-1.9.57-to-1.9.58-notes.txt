@@ -1,0 +1,5 @@
+Phiên bản 1.9.58
+
+- Bổ sung ô SKU trong popup tạo sản phẩm nhanh tại phiếu mua. Nếu bỏ trống, hệ thống tự tạo SKU; nếu nhập tay, hệ thống kiểm tra SKU không trùng trước khi lưu.
+- Rút gọn giao diện mobile của danh sách Mua vào, Bán ra và Báo giá theo dạng dòng tóm tắt có thể mở chi tiết.
+- Rút gọn giao diện mobile của Tồn kho để thông tin chính nằm gọn trên một dòng, các thông tin phụ nằm trong phần mở rộng.

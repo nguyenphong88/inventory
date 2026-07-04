@@ -1,0 +1,3 @@
+Sửa lỗi cú pháp trong client dự phòng Chat nội bộ làm danh sách tài khoản không được tải trên hosting.
+Nút đóng X của khung chat giờ thu nhỏ panel đúng vai trò, không cần bấm lại nút Chat.
+Căn lại checkbox trong Cài đặt thành dạng card đồng đều, không bị bóp kích thước khi có mô tả dài.

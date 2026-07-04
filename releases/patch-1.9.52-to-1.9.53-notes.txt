@@ -1,0 +1,5 @@
+Patch 1.9.53
+
+- Chuẩn hóa selector Hiển thị số dòng trong phân trang bằng markup và CSS tự bảo vệ để local và hosting hiển thị đồng nhất.
+- Giữ label Hiển thị và danh sách chọn số dòng cùng một hàng trên desktop, không bị kéo full-width do cache CSS cũ trên hosting.
+- Làm sạch nội dung tiếng Việt trong partial phân trang, tránh hiển thị sai font ở các trang danh sách.

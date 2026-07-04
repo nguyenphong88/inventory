@@ -1,0 +1,3 @@
+﻿- Thêm chat nội bộ có thể bật/tắt trong Cài đặt, kèm bảng dữ liệu chat và mã hóa tin nhắn.
+- Bổ sung âm thanh báo khi có tin nhắn chat mới đến và badge tin chưa đọc.
+- Đưa upload/khôi phục ảnh nền đăng nhập quay lại trang Cài đặt.

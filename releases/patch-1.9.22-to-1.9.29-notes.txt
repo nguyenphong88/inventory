@@ -1,0 +1,3 @@
+Cập nhật gộp từ 1.9.22 lên 1.9.29 cho các website chưa dám update từng bản.
+Bao gồm các bản sửa chat nội bộ, layout widget độc lập cache CSS, header hosting, sửa API chat và các thay đổi ổn định sau 1.9.22.
+Không xóa dữ liệu và chỉ chạy migration khi patch có file migration mới cần thiết.

@@ -1,0 +1,7 @@
+Patch 1.9.40 -> 1.9.41
+
+- Công cụ tạo Serial / QR / Barcode chỉ dùng để tạo serial nội bộ và gán vào tồn kho đang thiếu serial.
+- Bỏ khung nhập bảo hành Hãng/NPP trong tool tạo serial để tránh tạo dữ liệu bảo hành sai cho hàng cũ.
+- Làm rõ lựa chọn hàng cũ trong tool tạo serial là hàng cũ không theo dõi bảo hành Hãng/NPP.
+- Hàng cũ còn bảo hành Hãng/NPP phải nhập serial thật trong phiếu mua/nhập tồn và khai báo bảo hành theo từng serial.
+- Kiểm tra Blade cache thành công trước khi đóng gói.

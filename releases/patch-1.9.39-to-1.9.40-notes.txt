@@ -1,0 +1,7 @@
+Patch 1.9.39 -> 1.9.40
+
+- Phiếu mua/bán hàng cũ chỉ còn checkbox chọn hiển thị bảo hành Hãng/NPP trên phiếu in/PDF.
+- Bỏ khung Hãng/NPP và ngày bảo hành đại diện bên ngoài dòng sản phẩm để tránh nhầm với dữ liệu theo từng serial.
+- Checkbox mua vào lấy đúng dữ liệu còn bảo hành Hãng/NPP từ popup serial theo từng serial.
+- Ghi chú trên phiếu in/PDF được tách thành mục Bảo hành Hãng/NPP, mỗi serial một dòng.
+- Kiểm tra Blade cache thành công trước khi đóng gói.
