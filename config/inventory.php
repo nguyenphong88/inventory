@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.2',
+    'version' => '1.10.3',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.3' => [
+            $text('B&#7893; sung controller S&#7843;n ph&#7849;m v&#224;o patch rollup &#273;&#7875; trang danh s&#225;ch s&#7843;n ph&#7849;m nh&#7853;n &#273;&#7911; d&#7919; li&#7879;u cho popup t&#7841;o nhanh.'),
+            $text('Th&#234;m tab hi&#7875;n th&#7883; d&#7921; ph&#242;ng ngay trong HTML, gi&#250;p kh&#244;ng gian l&#224;m vi&#7879;c v&#7851;n c&#243; tab hi&#7879;n t&#7841;i khi tr&#236;nh duy&#7879;t ho&#7863;c hosting ch&#432;a t&#7843;i xong JavaScript m&#7899;i.'),
+            $text('&#7848;n n&#250;t &#272;&#243;ng tab kh&#225;c m&#7863;c &#273;&#7883;nh cho t&#7899;i khi JavaScript x&#225;c nh&#7853;n c&#243; nhi&#7873;u tab, tr&#225;nh giao di&#7879;n th&#7915;a n&#250;t sau khi c&#7853;p nh&#7853;t.'),
+        ],
         '1.10.2' => [
             $text('Gia c&#7889; b&#7897; c&#7853;p nh&#7853;t &#273;&#7875; &#273;&#7885;c &#273;&#250;ng patch ZIP tr&#234;n hosting d&#249; file &#273;&#432;&#7907;c n&#233;n t&#7915; Windows, cPanel ho&#7863;c c&#243; th&#432; m&#7909;c b&#7885;c ngo&#224;i.'),
             $text('Chu&#7849;n h&#243;a c&#244;ng c&#7909; build patch n&#7897;i b&#7897; &#273;&#7875; lu&#244;n ghi payload b&#7857;ng d&#7845;u /, tr&#225;nh l&#7895;i thi&#7871;u file khi upload l&#234;n hosting Linux.'),

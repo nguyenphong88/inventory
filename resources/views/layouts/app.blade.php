@@ -446,8 +446,12 @@
             Tab gần đây <span id="workspace-tabs-count">0</span>
         </button>
         <div class="workspace-tabs-row" id="workspace-tabs-row">
-            <div class="workspace-tabs-list" id="workspace-tabs-list" role="list"></div>
-            <button type="button" class="workspace-tabs-clear" id="workspace-tabs-clear">Đóng tab khác</button>
+            <div class="workspace-tabs-list" id="workspace-tabs-list" role="list">
+                <div class="workspace-tab is-active" role="listitem">
+                    <a href="{{ request()->getRequestUri() }}" title="@yield('title')">@yield('title')</a>
+                </div>
+            </div>
+            <button type="button" class="workspace-tabs-clear" id="workspace-tabs-clear" hidden>Đóng tab khác</button>
         </div>
     </section>
 
