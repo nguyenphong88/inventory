@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.0',
+    'version' => '1.10.1',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.1' => [
+            $text('Đưa thao tác tạo sản phẩm về popup ngay trên danh sách Sản phẩm, vẫn hỗ trợ SKU tự động hoặc nhập tay không trùng.'),
+            $text('Chuẩn hóa Nhật ký đăng nhập theo dạng bảng gọn trên desktop và thẻ thu gọn trên mobile, không còn ép thông tin thiết bị thành chữ dọc.'),
+            $text('Đổi Nhóm / loại sản phẩm sang danh sách thu gọn giống Sản phẩm trên mobile, đồng thời giữ breadcrumb chip rõ ràng trên desktop.'),
+        ],
         '1.10.0' => [
             $text('Thêm không gian làm việc dạng tab ngang trên desktop, giúp mở lại nhanh các trang đang dùng như Sản phẩm, Mua vào, Tồn kho hoặc Cài đặt.'),
             $text('Ghi nhớ tối đa 10 tab gần đây theo từng trình duyệt, có thể đóng từng tab hoặc đóng nhanh các tab khác mà không ảnh hưởng dữ liệu trong hệ thống.'),

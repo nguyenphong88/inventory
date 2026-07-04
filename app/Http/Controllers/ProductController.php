@@ -37,6 +37,8 @@ class ProductController extends Controller
         return view('products.index', [
             'products' => $query->orderBy('name')->paginate(Pagination::perPage($request))->withQueryString(),
             'suggestions' => Product::query()->orderBy('name')->get(['name', 'sku']),
+            'categories' => ProductCategory::treeOptions()->pluck('tree_label', 'id'),
+            'units' => Unit::query()->orderBy('name')->pluck('name', 'id'),
         ]);
     }
 

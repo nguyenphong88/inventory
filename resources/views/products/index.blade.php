@@ -38,7 +38,7 @@
     <div class="product-header-actions">
         <a class="button product-import" href="{{ route('products.import') }}">↑ Import</a>
         <a class="button" href="{{ route('products.opening-stock') }}">Nhập tồn kho</a>
-        <a class="button primary" href="{{ route('products.create') }}">+ Tạo sản phẩm</a>
+        <button type="button" class="button primary" id="open-product-create">+ Tạo sản phẩm</button>
     </div>
 </div>
 
@@ -111,6 +111,42 @@
 
     <div class="product-pagination">{{ $products->links() }}</div>
 </section>
+
+<dialog id="product-create-dialog" class="app-dialog">
+    <div class="dialog-header">
+        <h2>Tạo sản phẩm</h2>
+        <button type="button" id="close-product-create" aria-label="Đóng">×</button>
+    </div>
+    <form id="product-create-form" class="dialog-body form-grid">
+        <label>Tên sản phẩm
+            <input name="name" required maxlength="255" autocomplete="off">
+        </label>
+        <label>SKU
+            <input name="sku" maxlength="120" placeholder="Để trống để tự tạo">
+        </label>
+        <label>Loại sản phẩm
+            <select name="product_category_id" required>
+                <option value="">Chọn loại sản phẩm</option>
+                @foreach($categories as $id => $name)
+                    <option value="{{ $id }}">{{ $name }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label>Đơn vị tính
+            <select name="unit_id" required>
+                <option value="">Chọn đơn vị</option>
+                @foreach($units as $id => $name)
+                    <option value="{{ $id }}">{{ $name }}</option>
+                @endforeach
+            </select>
+        </label>
+        <div id="product-create-errors" class="full field-error"></div>
+        <div class="full actions">
+            <button type="button" id="cancel-product-create">Hủy</button>
+            <button type="submit" class="primary">Lưu sản phẩm</button>
+        </div>
+    </form>
+</dialog>
 @endsection
 
 @push('scripts')
@@ -122,5 +158,45 @@ document.querySelectorAll('.product-expand').forEach(button => button.addEventLi
     button.textContent = open ? '▸' : '▾';
     detail.hidden = open;
 }));
+
+(() => {
+    const dialog = document.getElementById('product-create-dialog');
+    const form = document.getElementById('product-create-form');
+    const errors = document.getElementById('product-create-errors');
+    const openButton = document.getElementById('open-product-create');
+    const close = () => {
+        dialog.close();
+        form.reset();
+        errors.textContent = '';
+    };
+
+    openButton?.addEventListener('click', () => dialog.showModal());
+    document.getElementById('close-product-create')?.addEventListener('click', close);
+    document.getElementById('cancel-product-create')?.addEventListener('click', close);
+
+    form?.addEventListener('submit', async event => {
+        event.preventDefault();
+        errors.textContent = '';
+        const submit = form.querySelector('button[type="submit"]');
+        submit.disabled = true;
+        try {
+            const response = await fetch(@json(route('products.quick')), {
+                method: 'POST',
+                headers: {'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json'},
+                body: new FormData(form)
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                errors.textContent = Object.values(data.errors || {}).flat().join(' ') || 'Không thể lưu sản phẩm.';
+                return;
+            }
+            window.location.href = @json(route('products.index')) + '?q=' + encodeURIComponent(data.sku || data.name || '');
+        } catch (error) {
+            errors.textContent = 'Không thể kết nối máy chủ. Vui lòng thử lại.';
+        } finally {
+            submit.disabled = false;
+        }
+    });
+})();
 </script>
 @endpush
