@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.3',
+    'version' => '1.10.4',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.4' => [
+            $text('B&#7893; sung header b&#7843;o m&#7853;t v&#224; charset UTF-8 &#7893;n &#273;&#7883;nh cho response HTML/JSON do Laravel tr&#7843; v&#7873;.'),
+            $text('Gia c&#7889; .htaccess cho CSS, JavaScript, h&#236;nh &#7843;nh v&#224; font: th&#234;m X-Content-Type-Options, Content-Type ph&#249; h&#7907;p v&#224; cache-control d&#7921;a tr&#234;n version query.'),
+            $text('Gi&#7843;m c&#225;c c&#7843;nh b&#225;o DevTools li&#234;n quan Content-Type, Cache-Control, Pragma/Expires v&#224; X-Content-Type-Options tr&#234;n hosting cPanel.'),
+        ],
         '1.10.3' => [
             $text('B&#7893; sung controller S&#7843;n ph&#7849;m v&#224;o patch rollup &#273;&#7875; trang danh s&#225;ch s&#7843;n ph&#7849;m nh&#7853;n &#273;&#7911; d&#7919; li&#7879;u cho popup t&#7841;o nhanh.'),
             $text('Th&#234;m tab hi&#7875;n th&#7883; d&#7921; ph&#242;ng ngay trong HTML, gi&#250;p kh&#244;ng gian l&#224;m vi&#7879;c v&#7851;n c&#243; tab hi&#7879;n t&#7841;i khi tr&#236;nh duy&#7879;t ho&#7863;c hosting ch&#432;a t&#7843;i xong JavaScript m&#7899;i.'),
