@@ -67,7 +67,9 @@
     });
     const workspaceTabs = document.getElementById('workspace-tabs');
     if (workspaceTabs) {
-        const storageKey = 'inventory-workspace-tabs-v1';
+        const scope = String(workspaceTabs.dataset.scope || location.origin).replace(/\/+$/, '');
+        const storageKey = 'inventory-workspace-tabs-v2:' + scope;
+        const legacyKey = 'inventory-workspace-tabs-v1';
         const list = document.getElementById('workspace-tabs-list');
         const row = document.getElementById('workspace-tabs-row');
         const clearButton = document.getElementById('workspace-tabs-clear');
@@ -97,7 +99,11 @@
         const readTabs = () => {
             try {
                 const data = JSON.parse(localStorage.getItem(storageKey));
-                return Array.isArray(data) ? data.filter(item => item?.url && item?.title) : [];
+                if (Array.isArray(data) && data.length) {
+                    return data.filter(item => item?.url && item?.title);
+                }
+                const legacy = JSON.parse(localStorage.getItem(legacyKey));
+                return Array.isArray(legacy) ? legacy.filter(item => item?.url && item?.title) : [];
             } catch (_) {
                 return [];
             }
