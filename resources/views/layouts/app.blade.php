@@ -343,6 +343,16 @@
         </div>
     </header>
 
+    <section class="workspace-tabs" id="workspace-tabs" data-current-title="@yield('title')" data-home-url="{{ route('dashboard') }}" aria-label="Không gian làm việc">
+        <button type="button" class="workspace-tabs-mobile-toggle" id="workspace-tabs-mobile-toggle" aria-expanded="false">
+            Tab gần đây <span id="workspace-tabs-count">0</span>
+        </button>
+        <div class="workspace-tabs-row" id="workspace-tabs-row">
+            <div class="workspace-tabs-list" id="workspace-tabs-list" role="list"></div>
+            <button type="button" class="workspace-tabs-clear" id="workspace-tabs-clear">Đóng tab khác</button>
+        </div>
+    </section>
+
     @if(session('success'))<div class="alert success">{{ session('success') }}</div>@endif
     @if($errors->any())
         <div class="alert error"><strong>Không thể lưu:</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>

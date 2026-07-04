@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.9.60',
+    'version' => '1.10.0',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.0' => [
+            $text('Thêm không gian làm việc dạng tab ngang trên desktop, giúp mở lại nhanh các trang đang dùng như Sản phẩm, Mua vào, Tồn kho hoặc Cài đặt.'),
+            $text('Ghi nhớ tối đa 10 tab gần đây theo từng trình duyệt, có thể đóng từng tab hoặc đóng nhanh các tab khác mà không ảnh hưởng dữ liệu trong hệ thống.'),
+            $text('Tối ưu mobile bằng nút Tab gần đây dạng thu gọn, tránh làm vỡ giao diện và không tạo thanh kéo ngang toàn trang.'),
+        ],
         '1.9.60' => [
             $text('Gom c&#7909;m Thao t&#225;c trong danh s&#225;ch Mua v&#224;o, B&#225;n ra v&#224; B&#225;o gi&#225; th&#224;nh menu thu g&#7885;n, gi&#7843;m r&#7889;i m&#7855;t nh&#432;ng v&#7851;n gi&#7919; &#273;&#7911; Xem/S&#7917;a/In/PDF/X&#243;a v&#224; x&#225;c nh&#7853;n thanh to&#225;n.'),
             $text('Thi&#7871;t k&#7871; l&#7841;i Nh&#7853;t k&#253; thao t&#225;c v&#7899;i badge h&#224;nh &#273;&#7897;ng, b&#7897; l&#7885;c g&#7885;n v&#224; khung chi ti&#7871;t m&#7903; r&#7897;ng d&#7877; &#273;&#7885;c h&#417;n tr&#234;n desktop/mobile.'),

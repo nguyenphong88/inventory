@@ -65,6 +65,95 @@
             localStorage.setItem(navStateKey, JSON.stringify(state));
         });
     });
+    const workspaceTabs = document.getElementById('workspace-tabs');
+    if (workspaceTabs) {
+        const storageKey = 'inventory-workspace-tabs-v1';
+        const list = document.getElementById('workspace-tabs-list');
+        const row = document.getElementById('workspace-tabs-row');
+        const clearButton = document.getElementById('workspace-tabs-clear');
+        const mobileToggle = document.getElementById('workspace-tabs-mobile-toggle');
+        const countBadge = document.getElementById('workspace-tabs-count');
+        const maxTabs = 10;
+        const currentUrl = `${location.pathname}${location.search}`;
+        const excluded = [
+            '/login',
+            '/logout',
+            '/session-conflict',
+            '/documents/print',
+            '/pdf',
+        ];
+        const normalize = value => String(value || '').replace(/\/$/, '') || '/';
+        const shouldTrack = !excluded.some(path => normalize(currentUrl).includes(path));
+        const cleanTitle = value => String(value || '')
+            .replace(/\s+/g, ' ')
+            .replace(/\s+[|·-]\s+Inventory.*$/i, '')
+            .trim();
+        const escapeAttr = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
+        const getTitle = () => cleanTitle(workspaceTabs.dataset.currentTitle)
+            || cleanTitle(document.querySelector('.header-title strong')?.textContent)
+            || cleanTitle(document.querySelector('h1')?.textContent)
+            || cleanTitle(document.title)
+            || 'Trang đang mở';
+        const readTabs = () => {
+            try {
+                const data = JSON.parse(localStorage.getItem(storageKey));
+                return Array.isArray(data) ? data.filter(item => item?.url && item?.title) : [];
+            } catch (_) {
+                return [];
+            }
+        };
+        const saveTabs = tabs => localStorage.setItem(storageKey, JSON.stringify(tabs.slice(0, maxTabs)));
+        const renderTabs = tabs => {
+            if (!list) return;
+            const activeUrl = normalize(currentUrl);
+            countBadge.textContent = String(tabs.length);
+            list.innerHTML = tabs.map(tab => {
+                const active = normalize(tab.url) === activeUrl ? ' is-active' : '';
+                const url = escapeAttr(tab.url);
+                const title = escapeAttr(tab.title);
+                return `<div class="workspace-tab${active}" role="listitem" data-url="${url}">
+                    <a href="${url}" title="${title}">${title}</a>
+                    <button type="button" class="workspace-tab-close" data-close-tab="${url}" aria-label="Đóng tab ${title}">&times;</button>
+                </div>`;
+            }).join('');
+            workspaceTabs.hidden = tabs.length <= 1 && window.matchMedia('(max-width: 700px)').matches;
+            clearButton.hidden = tabs.length <= 1;
+        };
+        let tabs = readTabs();
+        if (shouldTrack) {
+            const title = getTitle();
+            tabs = tabs.filter(item => normalize(item.url) !== normalize(currentUrl));
+            tabs.unshift({url: currentUrl, title, at: Date.now()});
+            saveTabs(tabs);
+        }
+        renderTabs(tabs);
+        list?.addEventListener('click', event => {
+            const button = event.target.closest('[data-close-tab]');
+            if (!button) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const url = normalize(button.dataset.closeTab);
+            tabs = readTabs().filter(item => normalize(item.url) !== url);
+            saveTabs(tabs);
+            renderTabs(tabs);
+            if (url === normalize(currentUrl)) {
+                const next = tabs[0]?.url || workspaceTabs.dataset.homeUrl || '/';
+                location.href = next;
+            }
+        });
+        clearButton?.addEventListener('click', () => {
+            tabs = readTabs().filter(item => normalize(item.url) === normalize(currentUrl));
+            saveTabs(tabs);
+            renderTabs(tabs);
+        });
+        mobileToggle?.addEventListener('click', () => {
+            const open = workspaceTabs.dataset.open !== '1';
+            workspaceTabs.dataset.open = open ? '1' : '0';
+            mobileToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            row.hidden = !open && window.matchMedia('(max-width: 700px)').matches;
+        });
+        if (window.matchMedia('(max-width: 700px)').matches && row) row.hidden = true;
+    }
     document.querySelectorAll('.business-lookup').forEach(box => {
         const form = box.closest('form');
         const button = box.querySelector('.business-lookup-button');
