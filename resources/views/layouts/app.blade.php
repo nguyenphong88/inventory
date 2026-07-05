@@ -205,6 +205,7 @@
         @if(config('inventory.warranty_management_enabled'))
             <button type="button" class="nav-tile" data-nav-panel="warranty"><span>&#10003;</span>Bảo hành</button>
         @endif
+        <button type="button" class="nav-tile" data-nav-panel="reports"><span>&#9636;</span>Báo cáo</button>
         <button type="button" class="nav-tile" data-nav-panel="tools"><span>&#9671;</span>Công cụ</button>
         @if(auth()->user()->isAdmin() && config('inventory.accounting_enabled'))
             <button type="button" class="nav-tile" data-nav-panel="accounting"><span>&#8363;</span>Kế toán</button>
@@ -261,6 +262,15 @@
                 <a href="{{ route('warranty.index') }}">Tra cứu bảo hành</a>
             </div>
         @endif
+        <div class="mobile-nav-panel" data-panel="reports">
+            <a href="{{ route('reports.index', ['type' => 'inventory']) }}">Báo cáo tồn kho</a>
+            @if(auth()->user()->isAdmin() && config('inventory.accounting_enabled'))
+                <a href="{{ route('reports.index', ['type' => 'cashflow']) }}">Báo cáo thu chi</a>
+            @endif
+            @if(auth()->user()->isAdmin() && config('inventory.warranty_management_enabled'))
+                <a href="{{ route('reports.index', ['type' => 'warranty']) }}">Báo cáo bảo hành</a>
+            @endif
+        </div>
         <div class="mobile-nav-panel" data-panel="tools">
             <a href="{{ route('serials.index') }}">Tạo Serial / QR</a>
             <a href="{{ route('products.import') }}">Import sản phẩm</a>
@@ -338,6 +348,16 @@
                 <a href="{{ route('warranty.index') }}">Tra cứu bảo hành</a>
             </details>
         @endif
+        <details class="nav-group" data-nav-group="reports">
+            <summary>Báo cáo</summary>
+            <a href="{{ route('reports.index', ['type' => 'inventory']) }}">Báo cáo tồn kho</a>
+            @if(auth()->user()->isAdmin() && config('inventory.accounting_enabled'))
+                <a href="{{ route('reports.index', ['type' => 'cashflow']) }}">Báo cáo thu chi</a>
+            @endif
+            @if(auth()->user()->isAdmin() && config('inventory.warranty_management_enabled'))
+                <a href="{{ route('reports.index', ['type' => 'warranty']) }}">Báo cáo bảo hành</a>
+            @endif
+        </details>
         <details class="nav-group" data-nav-group="tools">
             <summary>Công cụ</summary>
             <a href="{{ route('serials.index') }}">Tạo Serial / QR</a>

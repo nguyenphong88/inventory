@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.5',
+    'version' => '1.10.6',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.6' => [
+            $text('B&#7893; sung module B&#225;o c&#225;o v&#7899;i ba nh&#243;m: t&#7891;n kho, thu chi v&#224; b&#7843;o h&#224;nh, k&#232;m b&#7897; l&#7885;c theo kho, th&#7901;i gian, tr&#7841;ng th&#225;i v&#224; lo&#7841;i h&#7891; s&#417;.'),
+            $text('Th&#234;m ch&#7913;c n&#259;ng in v&#224; xu&#7845;t PDF cho t&#7915;ng b&#225;o c&#225;o, d&#249;ng m&#7851;u ri&#234;ng &#273;&#7875; gi&#7919; b&#7889; c&#7909;c A4 &#7893;n &#273;&#7883;nh tr&#234;n local v&#224; hosting.'),
+            $text('B&#7893; sung nh&#243;m menu B&#225;o c&#225;o tr&#234;n desktop v&#224; mobile; nh&#226;n vi&#234;n ch&#7881; xem b&#225;o c&#225;o t&#7891;n kho, admin v&#224; super admin xem th&#234;m thu chi, b&#7843;o h&#224;nh.'),
+        ],
         '1.10.5' => [
             $text('B&#7893; sung l&#7899;p kh&#244;i ph&#7909;c tab l&#224;m vi&#7879;c ngay trong layout, gi&#250;p danh s&#225;ch tab v&#7851;n ho&#7841;t &#273;&#7897;ng khi app.js tr&#234;n hosting c&#242;n b&#7883; cache.'),
             $text('T&#225;ch kh&#243;a l&#432;u tab theo t&#7915;ng domain v&#224; &#273;&#432;&#7901;ng d&#7851;n web app, tr&#225;nh c&#225;c b&#7843;n hosting kh&#225;c nhau ghi &#273;&#232; l&#7883;ch s&#7917; tab c&#7911;a nhau.'),
