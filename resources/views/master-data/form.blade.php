@@ -9,7 +9,7 @@
     @if($entity === 'categories')
         <label>Nhóm cha
             <select name="parent_id">
-                <option value="">Không chọn - đây là Nhóm sản phẩm cấp gốc</option>
+                <option value="">Không chọn - đây là Nhóm sản phẩm gốc</option>
                 @foreach($parentCategories as $category)
                     <option value="{{ $category->id }}" @selected((string) old('parent_id', $item->parent_id) === (string) $category->id)>{{ $category->tree_label }}</option>
                 @endforeach
