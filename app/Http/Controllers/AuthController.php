@@ -111,7 +111,7 @@ class AuthController extends Controller
         Auth::login($user, $request->boolean('remember'));
         $user->forceFill(['active_session_id' => $request->session()->getId()])->save();
 
-        return redirect()->route('dashboard');
+        return redirect()->route($user->homeRouteName() ?? 'dashboard');
     }
 
     public function logout(Request $request): RedirectResponse

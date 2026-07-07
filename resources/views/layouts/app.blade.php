@@ -188,6 +188,8 @@
 <div class="mobile-backdrop" id="mobile-backdrop"></div>
 @php
     $currentUser = auth()->user();
+    $homeRouteName = $currentUser?->homeRouteName() ?? 'dashboard';
+    $homeUrl = route($homeRouteName);
     $canOpenSystem = $currentUser && (
         $currentUser->canDo('settings', 'view')
         || $currentUser->canDo('templates', 'view')
@@ -205,7 +207,9 @@
     </div>
 
     <div class="mobile-nav-grid">
-        <button type="button" class="nav-tile" data-nav-panel="dashboard"><span>&#8962;</span>{{ __('ui.navigation.overview') }}</button>
+        @if($currentUser?->canDo('dashboard', 'view'))
+            <button type="button" class="nav-tile" data-nav-panel="dashboard"><span>&#8962;</span>{{ __('ui.navigation.overview') }}</button>
+        @endif
         <button type="button" class="nav-tile" data-nav-panel="products"><span>&#9638;</span>{{ __('ui.navigation.products') }}</button>
         <button type="button" class="nav-tile" data-nav-panel="partners"><span>&#9678;</span>{{ __('ui.navigation.partners') }}</button>
         <button type="button" class="nav-tile" data-nav-panel="trade"><span>&#8644;</span>{{ __('ui.navigation.trade') }}</button>
@@ -226,10 +230,12 @@
     </div>
 
     <div class="mobile-nav-panels">
-        <div class="mobile-nav-panel" data-panel="dashboard">
-            <a href="{{ route('dashboard') }}">{{ __('ui.navigation.dashboard') }}</a>
-            <a href="{{ route('guide.index') }}">{{ __('ui.navigation.user_guide') }}</a>
-        </div>
+        @if($currentUser?->canDo('dashboard', 'view'))
+            <div class="mobile-nav-panel" data-panel="dashboard">
+                <a href="{{ route('dashboard') }}">{{ __('ui.navigation.dashboard') }}</a>
+                <a href="{{ route('guide.index') }}">{{ __('ui.navigation.user_guide') }}</a>
+            </div>
+        @endif
         <div class="mobile-nav-panel" data-panel="products">
             @if($currentUser?->canDo('products', 'view'))<a href="{{ route('products.index') }}">{{ __('ui.navigation.products') }}</a>@endif
             @if($currentUser?->canDo('product_categories', 'view'))<a href="{{ route('master.index','categories') }}">{{ __('ui.navigation.product_categories') }}</a>@endif
@@ -306,7 +312,7 @@
     </div>
 
     <nav>
-        <a href="{{ route('dashboard') }}">{{ __('ui.navigation.dashboard') }}</a>
+        @if($currentUser?->canDo('dashboard', 'view'))<a href="{{ route('dashboard') }}">{{ __('ui.navigation.dashboard') }}</a>@endif
         <a href="{{ route('guide.index') }}">{{ __('ui.navigation.user_guide') }}</a>
         <details class="nav-group" data-nav-group="products">
             <summary>{{ __('ui.navigation.products') }}</summary>
@@ -402,7 +408,7 @@
         <?php
             $routeName = request()->route()?->getName();
             $routeParams = request()->route()?->parameters() ?? [];
-            $backUrl = route('dashboard');
+            $backUrl = $homeUrl;
             if (str_starts_with((string) $routeName, 'documents.')) {
                 $backUrl = route('documents.index', $routeParams['type'] ?? 'sale');
             } elseif (str_starts_with((string) $routeName, 'warranty-cases.')) {
@@ -412,7 +418,7 @@
             } elseif (str_starts_with((string) $routeName, 'templates.')) {
                 $backUrl = route('settings.edit');
             } elseif (str_starts_with((string) $routeName, 'guide.')) {
-                $backUrl = route('dashboard');
+                $backUrl = $homeUrl;
             } elseif (str_starts_with((string) $routeName, 'partners.')) {
                 $backUrl = route('partners.index');
             } elseif (str_starts_with((string) $routeName, 'products.')) {
@@ -429,7 +435,7 @@
         ?>
         <div class="header-title">
             <button type="button" class="icon-button menu-toggle" id="menu-toggle" aria-label="{{ __('ui.navigation.open_menu') }}">&#9776;</button>
-            <a class="icon-button back-button" id="back-button" href="{{ $backUrl ?? route('dashboard') }}" aria-label="{{ __('ui.navigation.previous_feature') }}">&lsaquo;</a>
+            <a class="icon-button back-button" id="back-button" href="{{ $backUrl ?? $homeUrl }}" aria-label="{{ __('ui.navigation.previous_feature') }}">&lsaquo;</a>
             <strong>@yield('title')</strong>
         </div>
         <div class="header-tools">
@@ -466,7 +472,7 @@
         </div>
     </header>
 
-    <section class="workspace-tabs" id="workspace-tabs" data-current-title="@yield('title')" data-home-url="{{ route('dashboard') }}" data-scope="{{ url('/') }}" aria-label="{{ __('ui.workspace.label') }}">
+    <section class="workspace-tabs" id="workspace-tabs" data-current-title="@yield('title')" data-home-url="{{ $homeUrl }}" data-scope="{{ url('/') }}" aria-label="{{ __('ui.workspace.label') }}">
         <button type="button" class="workspace-tabs-mobile-toggle" id="workspace-tabs-mobile-toggle" aria-expanded="false">
             {{ __('ui.workspace.recent_tabs') }} <span id="workspace-tabs-count">0</span>
         </button>

@@ -81,4 +81,26 @@ class User extends Authenticatable
             fn (UserPermission $permission): bool => $permission->module === $module && $permission->action === $action
         );
     }
+
+    public function homeRouteName(): ?string
+    {
+        foreach ([
+            ['dashboard', 'view', 'dashboard'],
+            ['inventory', 'view', 'inventory.index'],
+            ['products', 'view', 'products.index'],
+            ['partners', 'view', 'partners.index'],
+            ['purchase', 'view', 'documents.purchase.index'],
+            ['sale', 'view', 'documents.sale.index'],
+            ['quotation', 'view', 'documents.quotation.index'],
+            ['warranty_cases', 'view', 'warranty-cases.index'],
+            ['accounting', 'view', 'accounting.index'],
+            ['settings', 'view', 'settings.edit'],
+        ] as [$module, $action, $routeName]) {
+            if ($this->canDo($module, $action)) {
+                return $routeName;
+            }
+        }
+
+        return null;
+    }
 }

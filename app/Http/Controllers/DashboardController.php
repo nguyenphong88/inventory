@@ -10,6 +10,13 @@ use Illuminate\Http\Request;
 class DashboardController extends Controller
 {
     public function __invoke(Request $request){
+        if (! $request->user()?->canDo('dashboard', 'view')) {
+            $homeRoute = $request->user()?->homeRouteName();
+            abort_unless($homeRoute, 403, __('ui.errors.forbidden'));
+
+            return redirect()->route($homeRoute);
+        }
+
         $from=$request->date('from')?->startOfDay()??today()->startOfDay();$to=$request->date('to')?->endOfDay()??today()->endOfDay();
         $sales=InventoryDocument::query()->where('type','sale')->whereBetween('document_date',[$from->toDateString(),$to->toDateString()]);
         $daily=(clone $sales)->selectRaw('document_date,SUM(grand_total) total')->groupBy('document_date')->orderBy('document_date')->pluck('total','document_date');

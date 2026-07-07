@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.12',
+    'version' => '1.10.13',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.13' => [
+            $text('Điều hướng tài khoản theo quyền được cấp: tài khoản không có quyền xem Bảng điều khiển sẽ tự vào trang được phép như Tồn kho hoặc chức năng đầu tiên được phân quyền.'),
+            $text('Ẩn liên kết Bảng điều khiển trên menu desktop/mobile khi tài khoản không được cấp quyền xem, tránh lộ dữ liệu tổng hợp vượt quyền.'),
+            $text('Cập nhật nút quay lại và tab làm việc để dùng trang mặc định theo quyền, giúp tài khoản bị giới hạn không bị đưa về khu vực không được phép.'),
+        ],
         '1.10.12' => [
             $text('S&#7917;a Chat n&#7897;i b&#7897; &#273;&#7875; kh&#244;ng t&#7921; cu&#7897;n xu&#7889;ng tin nh&#7855;n m&#7899;i nh&#7845;t khi ng&#432;&#7901;i d&#249;ng &#273;ang &#273;&#7885;c tin c&#361;, &#273;&#7891;ng th&#7901;i b&#7893; sung n&#250;t Tin m&#7899;i nh&#7845;t trong khung h&#7897;i tho&#7841;i.'),
             $text('B&#7893; sung t&#236;m nhanh &#273;&#7889;i t&#225;c v&#224; s&#7843;n ph&#7849;m khi l&#7853;p phi&#7871;u mua, phi&#7871;u b&#225;n, b&#225;o gi&#225; &#273;&#7875; g&#245; t&#234;n, SKU ho&#7863;c s&#7889; &#273;i&#7879;n tho&#7841;i v&#224; ch&#7885;n t&#7915; g&#7907;i &#253;.'),

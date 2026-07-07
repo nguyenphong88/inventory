@@ -64,9 +64,10 @@ class SessionConflictController extends Controller
         if ($loginRequest->status === 'approved') {
             abort_unless($loginRequest->new_session_id === $request->session()->getId(), 403);
             Auth::loginUsingId($loginRequest->user_id, (bool) $request->session()->pull('pending_login_remember', false));
-            $request->user()->forceFill(['active_session_id' => $request->session()->getId()])->save();
+            $user = $request->user();
+            $user->forceFill(['active_session_id' => $request->session()->getId()])->save();
             $request->session()->forget('pending_login_token');
-            return response()->json(['status' => 'approved', 'redirect' => route('dashboard')]);
+            return response()->json(['status' => 'approved', 'redirect' => route($user->homeRouteName() ?? 'dashboard')]);
         }
         if (in_array($loginRequest->status, ['rejected', 'expired'], true)) {
             $request->session()->forget(['pending_login_token', 'pending_login_remember']);
