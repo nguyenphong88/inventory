@@ -20,11 +20,14 @@ use App\Services\ShipmentService;
 use App\Services\VietnameseNumber;
 use App\Support\Pagination;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class DocumentController extends Controller
 {
@@ -134,7 +137,7 @@ class DocumentController extends Controller
     {
         $type = $this->validType($type);
         $this->authorizeDocumentAction($type, 'create');
-        $document = $inventory->createDocument($this->validatedDocument($request, $type), (int) $request->user()->getKey());
+        $document = $this->persistDocument($request, $type, $inventory);
 
         return $this->afterSave($request, $type, $document, __('ui.documents.saved'));
     }
@@ -143,7 +146,7 @@ class DocumentController extends Controller
     {
         $this->guardDocument($type, $document);
         $this->authorizeDocumentAction($type, 'edit');
-        $document = $inventory->updateDocument($document, $this->validatedDocument($request, $type), (int) $request->user()->getKey());
+        $document = $this->persistDocument($request, $type, $inventory, $document);
 
         return $this->afterSave($request, $type, $document, __('ui.documents.updated'));
     }
@@ -229,7 +232,7 @@ class DocumentController extends Controller
             'debt_days' => ['nullable', 'required_if:payment_method,debt', 'integer', 'min:1', 'max:3650'],
             'validity_days' => [$type === 'quotation' ? 'required' : 'nullable', 'integer', 'min:1', 'max:3650'],
             'reference' => ['nullable', 'string', 'max:100'],
-            'shipments' => ['nullable', 'array'],
+            'shipments' => ['nullable', 'array', 'max:1'],
             'shipments.*.shipping_method_id' => ['nullable', 'exists:shipping_methods,id'],
             'shipments.*.staff_id' => ['nullable', 'exists:users,id'],
             'shipments.*.stage' => ['nullable', 'in:incoming,outgoing,purchase_inbound'],
@@ -246,7 +249,7 @@ class DocumentController extends Controller
             'shipments.*.show_on_print' => ['nullable', 'boolean'],
             'shipments.*.note' => ['nullable', 'string'],
             'note' => ['nullable', 'string'],
-            'items' => ['required', 'array', 'min:1'],
+            'items' => ['required', 'array', 'min:1', 'max:1000'],
             'items.*.product_id' => ['required', 'exists:products,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99999'],
             'items.*.serials' => [$type === 'quotation' ? 'nullable' : 'required'],
@@ -260,6 +263,32 @@ class DocumentController extends Controller
             'items.*.show_manufacturer_warranty' => ['nullable', 'boolean'],
             'items.*.vat_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'items.*.vat_tax_id' => ['nullable', 'exists:vat_taxes,id'],
+        ], [
+            'partner_id.required' => __('ui.documents.validation_partner_required'),
+            'partner_id.exists' => __('ui.documents.validation_partner_exists'),
+            'warehouse_id.exists' => __('ui.documents.validation_warehouse_exists'),
+            'document_date.required' => __('ui.documents.validation_document_date_required'),
+            'document_date.date_format' => __('ui.documents.validation_document_date_format'),
+            'payment_method.required' => __('ui.documents.validation_payment_method_required'),
+            'payment_channel.required_if' => __('ui.documents.validation_payment_channel_required'),
+            'debt_days.required_if' => __('ui.documents.validation_debt_days_required'),
+            'validity_days.required' => __('ui.documents.validation_validity_days_required'),
+            'shipments.max' => __('ui.documents.validation_shipments_max'),
+            'items.required' => __('ui.documents.validation_items_required'),
+            'items.min' => __('ui.documents.validation_items_required'),
+            'items.max' => __('ui.documents.validation_items_max', ['max' => 1000]),
+            'items.*.product_id.required' => __('ui.documents.validation_item_product_required'),
+            'items.*.product_id.exists' => __('ui.documents.validation_item_product_exists'),
+            'items.*.quantity.required' => __('ui.documents.validation_item_quantity_required'),
+            'items.*.quantity.integer' => __('ui.documents.validation_item_quantity_integer'),
+            'items.*.quantity.min' => __('ui.documents.validation_item_quantity_min'),
+            'items.*.quantity.max' => __('ui.documents.validation_item_quantity_max'),
+            'items.*.serials.required' => __('ui.documents.validation_item_serials_required'),
+            'items.*.unit_price.required' => __('ui.documents.validation_item_price_required'),
+            'items.*.unit_price.integer' => __('ui.documents.validation_item_price_integer'),
+            'items.*.unit_price.max' => __('ui.documents.validation_item_price_max'),
+            'items.*.manufacturer_warranty_until.date_format' => __('ui.documents.validation_manufacturer_warranty_format'),
+            'items.*.vat_tax_id.exists' => __('ui.documents.validation_vat_exists'),
         ]);
 
         $data['type'] = $type;
@@ -313,6 +342,54 @@ class DocumentController extends Controller
         }
 
         return $data;
+    }
+
+    private function persistDocument(Request $request, string $type, InventoryService $inventory, ?InventoryDocument $document = null): InventoryDocument
+    {
+        try {
+            $data = $this->validatedDocument($request, $type);
+
+            return $document
+                ? $inventory->updateDocument($document, $data, (int) $request->user()->getKey())
+                : $inventory->createDocument($data, (int) $request->user()->getKey());
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (QueryException $exception) {
+            report($exception);
+            throw ValidationException::withMessages([
+                'document' => $this->databaseSaveMessage($exception),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+            throw ValidationException::withMessages([
+                'document' => __('ui.documents.save_failed'),
+            ]);
+        }
+    }
+
+    private function databaseSaveMessage(QueryException $exception): string
+    {
+        $sqlState = (string) ($exception->errorInfo[0] ?? '');
+        $driverCode = (string) ($exception->errorInfo[1] ?? '');
+        $message = strtolower($exception->getMessage());
+
+        if (in_array($driverCode, ['1451', '1452'], true) || str_contains($message, 'foreign key')) {
+            return __('ui.documents.save_failed_reference');
+        }
+
+        if ($driverCode === '1062' || str_contains($message, 'duplicate')) {
+            return __('ui.documents.save_failed_duplicate');
+        }
+
+        if ($sqlState === '22003' || str_contains($message, 'out of range')) {
+            return __('ui.documents.save_failed_number');
+        }
+
+        if (str_contains($message, 'deadlock') || str_contains($message, 'lock wait timeout')) {
+            return __('ui.documents.save_failed_busy');
+        }
+
+        return __('ui.documents.save_failed');
     }
 
     private function normalizeDateInputs(Request $request): void

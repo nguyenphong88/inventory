@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.14',
+    'version' => '1.10.15',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.15' => [
+            $text('Gia cố luồng lưu phiếu mua, phiếu bán và báo giá để lỗi database hoặc lỗi runtime được trả về thành thông báo rõ ràng thay vì trang 500.'),
+            $text('Bổ sung thông báo validation cụ thể cho đối tác, kho, ngày lập phiếu, thanh toán, vận chuyển, sản phẩm, serial number, đơn giá và VAT.'),
+            $text('Giới hạn mỗi phiếu tối đa 1.000 dòng sản phẩm và một thông tin vận chuyển, đồng thời chặn tổng giá trị phiếu vượt 999.999.999.999 để tránh lỗi khi nhập dữ liệu lớn.'),
+        ],
         '1.10.14' => [
             $text('Gộp các nhóm ngôn ngữ bị khai báo lặp để tránh PHP ghi đè khóa dịch khi chạy trên hosting.'),
             $text('Bổ sung đầy đủ khóa ngôn ngữ cho nhật ký thao tác, chat nội bộ, thông báo, tồn kho và bảng điều khiển.'),

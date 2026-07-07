@@ -166,6 +166,8 @@ class InventoryService
             $grandTotal += (int) $document->shipping_cost;
         }
 
+        $this->ensureDocumentTotalWithinLimit($subtotal, $taxTotal, $grandTotal);
+
         $document->update([
             'subtotal' => $subtotal,
             'tax_total' => $taxTotal,
@@ -218,6 +220,17 @@ class InventoryService
             throw ValidationException::withMessages([
                 'items' => __('ui.inventory_service.line_total_too_large'),
             ]);
+        }
+    }
+
+    private function ensureDocumentTotalWithinLimit(int $subtotal, int $taxTotal, int $grandTotal): void
+    {
+        foreach ([$subtotal, $taxTotal, $grandTotal] as $amount) {
+            if ($amount > self::MAX_MONEY) {
+                throw ValidationException::withMessages([
+                    'document' => __('ui.inventory_service.document_total_too_large'),
+                ]);
+            }
         }
     }
 
