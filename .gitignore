@@ -13,6 +13,7 @@
 /storage/app/public/
 /storage/app/updates/
 /storage/app/update-baselines/
+/storage/app/patches/
 /storage/app/inventory-render-check.html
 /storage/framework/cache/data/*
 /storage/framework/sessions/*

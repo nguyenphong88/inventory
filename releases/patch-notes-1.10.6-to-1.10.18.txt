@@ -1,0 +1,5 @@
+Gia cố quy trình lưu phiếu mua, phiếu bán và báo giá để trả về thông báo rõ ràng khi dữ liệu thiếu hoặc sai, hạn chế màn hình lỗi 500 khi nhập nhiều sản phẩm hoặc nhiều serial.
+Chuẩn hóa validation cho sản phẩm, nhập tồn kho, đối tác, danh mục nền và tài khoản để người dùng biết chính xác trường cần sửa.
+Hoàn thiện nền tảng đa ngôn ngữ và phân quyền chi tiết cho các nhóm chức năng, chuẩn bị cho việc cấu hình quyền theo từng vai trò.
+Bổ sung và hoàn thiện các báo cáo tồn kho, thu chi, bảo hành trong đúng nhóm chức năng liên quan, kèm hỗ trợ in và xuất PDF.
+Gia cố bộ cập nhật, cache, route, giao diện tab làm việc và các danh sách thu gọn để giảm khác biệt hiển thị giữa local và hosting.
