@@ -15,56 +15,67 @@ class SystemUpdateService
     private const PRODUCT = 'inventory-management';
     private const ALLOWED_ROOTS = ['app', 'bootstrap', 'config', 'database', 'lang', 'public', 'resources', 'routes'];
     private const PROTECTED_PREFIXES = [
-        '.env', '.git', 'storage', 'vendor', 'node_modules', 'public/uploads', 'bootstrap/cache',
+        '.env',
+        '.git',
+        'storage',
+        'vendor',
+        'node_modules',
+        'public/uploads',
+        'bootstrap/cache',
     ];
 
     public function stage(UploadedFile $upload): array
     {
         if (! class_exists(ZipArchive::class)) {
-            throw new RuntimeException('Hosting chưa bật PHP ZipArchive.');
+            throw new RuntimeException(__('ui.system_update_service.ziparchive_missing'));
         }
 
-        $id = now()->format('YmdHis').'-'.bin2hex(random_bytes(5));
+        $id = now()->format('YmdHis') . '-' . bin2hex(random_bytes(5));
         $root = $this->stagingPath($id);
         File::ensureDirectoryExists($root, 0775, true);
-        $packagePath = $root.'/package.zip';
+        $packagePath = $root . '/package.zip';
         $upload->move($root, 'package.zip');
 
         try {
             $zip = new ZipArchive();
             if ($zip->open($packagePath) !== true) {
-                throw new RuntimeException('Không thể mở gói ZIP.');
+                throw new RuntimeException(__('ui.system_update_service.zip_open_failed'));
             }
 
             $manifestRaw = $this->zipContents($zip, 'manifest.json');
             if ($manifestRaw === false) {
                 $zip->close();
-                throw new RuntimeException('Gói cập nhật thiếu manifest.json.');
+                throw new RuntimeException(__('ui.system_update_service.missing_manifest'));
             }
+
             $manifest = json_decode($manifestRaw, true, flags: JSON_THROW_ON_ERROR);
             $this->validateManifest($manifest);
 
-            $payloadRoot = $root.'/payload';
+            $payloadRoot = $root . '/payload';
             File::ensureDirectoryExists($payloadRoot, 0775, true);
+
             foreach ($manifest['files'] as $file) {
                 $path = $this->safePath($file['path']);
-                $entry = 'payload/'.$path;
-                $contents = $this->zipContents($zip, $entry);
+                $contents = $this->zipContents($zip, 'payload/' . $path);
+
                 if ($contents === false) {
-                    throw new RuntimeException("Thiếu file trong patch: {$path}");
+                    throw new RuntimeException(__('ui.system_update_service.missing_patch_file', ['path' => $path]));
                 }
+
                 if (! hash_equals(strtolower($file['sha256']), hash('sha256', $contents))) {
-                    throw new RuntimeException("Checksum không đúng: {$path}");
+                    throw new RuntimeException(__('ui.system_update_service.checksum_mismatch', ['path' => $path]));
                 }
-                $destination = $payloadRoot.'/'.$path;
+
+                $destination = $payloadRoot . '/' . $path;
                 File::ensureDirectoryExists(dirname($destination), 0775, true);
                 File::put($destination, $contents);
             }
+
             $zip->close();
 
-            File::put($root.'/manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
-            File::put($root.'/package.sha256', hash_file('sha256', $packagePath));
-            File::put($root.'/confirmation.txt', $this->newConfirmationPhrase($manifest['to_version']));
+            File::put($root . '/manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+            File::put($root . '/package.sha256', hash_file('sha256', $packagePath));
+            File::put($root . '/confirmation.txt', $this->newConfirmationPhrase($manifest['to_version']));
 
             return $this->describe($id, $manifest);
         } catch (Throwable $e) {
@@ -76,10 +87,12 @@ class SystemUpdateService
     public function staged(string $id): array
     {
         $id = $this->safeId($id);
-        $manifestPath = $this->stagingPath($id).'/manifest.json';
+        $manifestPath = $this->stagingPath($id) . '/manifest.json';
+
         if (! is_file($manifestPath)) {
-            throw new RuntimeException('Gói cập nhật không còn tồn tại hoặc đã hết hạn.');
+            throw new RuntimeException(__('ui.system_update_service.staged_missing'));
         }
+
         $manifest = json_decode((string) File::get($manifestPath), true, flags: JSON_THROW_ON_ERROR);
         $this->validateManifest($manifest);
 
@@ -89,9 +102,10 @@ class SystemUpdateService
     public function confirmationPhrase(string $id): string
     {
         $id = $this->safeId($id);
-        $path = $this->stagingPath($id).'/confirmation.txt';
+        $path = $this->stagingPath($id) . '/confirmation.txt';
+
         if (! is_file($path)) {
-            throw new RuntimeException('Mã xác nhận của gói cập nhật không còn tồn tại. Vui lòng kiểm tra lại patch.');
+            throw new RuntimeException(__('ui.system_update_service.confirmation_missing'));
         }
 
         return trim((string) File::get($path));
@@ -102,19 +116,24 @@ class SystemUpdateService
         $staged = $this->staged($id);
         $manifest = $staged['manifest'];
         $currentVersion = (string) config('inventory.version');
+
         if ($manifest['from_version'] !== $currentVersion) {
-            throw new RuntimeException("Patch yêu cầu phiên bản {$manifest['from_version']}, hệ thống hiện là {$currentVersion}.");
+            throw new RuntimeException(__('ui.system_update_service.version_mismatch', [
+                'expected' => $manifest['from_version'],
+                'current' => $currentVersion,
+            ]));
         }
 
         $lockPath = storage_path('app/updates/update.lock');
         File::ensureDirectoryExists(dirname($lockPath), 0775, true);
         $lock = fopen($lockPath, 'c+');
+
         if (! $lock || ! flock($lock, LOCK_EX | LOCK_NB)) {
-            throw new RuntimeException('Một tiến trình cập nhật khác đang chạy.');
+            throw new RuntimeException(__('ui.system_update_service.update_locked'));
         }
 
-        $backupId = now()->format('YmdHis').'-'.$id;
-        $backupRoot = storage_path('app/updates/backups/'.$backupId);
+        $backupId = now()->format('YmdHis') . '-' . $id;
+        $backupRoot = storage_path('app/updates/backups/' . $backupId);
         $log = [
             'id' => $id,
             'from_version' => $manifest['from_version'],
@@ -130,13 +149,18 @@ class SystemUpdateService
 
         try {
             @set_time_limit(300);
-            File::ensureDirectoryExists($backupRoot.'/files', 0775, true);
-            $affected = array_values(array_unique(array_merge(array_column($manifest['files'], 'path'), $manifest['delete'])));
+            File::ensureDirectoryExists($backupRoot . '/files', 0775, true);
+            $affected = array_values(array_unique(array_merge(
+                array_column($manifest['files'], 'path'),
+                $manifest['delete']
+            )));
+
             foreach ($affected as $relative) {
                 $relative = $this->safePath($relative);
                 $source = base_path($relative);
+
                 if (is_file($source)) {
-                    $backup = $backupRoot.'/files/'.$relative;
+                    $backup = $backupRoot . '/files/' . $relative;
                     File::ensureDirectoryExists(dirname($backup), 0775, true);
                     File::copy($source, $backup);
                     $backedUp[] = $relative;
@@ -144,7 +168,8 @@ class SystemUpdateService
                     $created[] = $relative;
                 }
             }
-            File::put($backupRoot.'/backup.json', json_encode([
+
+            File::put($backupRoot . '/backup.json', json_encode([
                 'backed_up' => $backedUp,
                 'created' => $created,
                 'manifest' => $manifest,
@@ -155,14 +180,16 @@ class SystemUpdateService
 
             foreach ($manifest['files'] as $file) {
                 $relative = $this->safePath($file['path']);
-                $source = $this->stagingPath($id).'/payload/'.$relative;
+                $source = $this->stagingPath($id) . '/payload/' . $relative;
                 $destination = base_path($relative);
                 File::ensureDirectoryExists(dirname($destination), 0775, true);
-                $temporary = $destination.'.update-'.$id;
+                $temporary = $destination . '.update-' . $id;
+
                 File::copy($source, $temporary);
                 if (is_file($destination)) {
                     File::delete($destination);
                 }
+
                 if (! @rename($temporary, $destination)) {
                     File::copy($temporary, $destination);
                     File::delete($temporary);
@@ -180,7 +207,7 @@ class SystemUpdateService
                 $exit = Artisan::call('migrate', ['--force' => true]);
                 $log['output'][] = trim(Artisan::output());
                 if ($exit !== 0) {
-                    throw new RuntimeException('Migration thất bại.');
+                    throw new RuntimeException(__('ui.system_update_service.migration_failed'));
                 }
             }
 
@@ -191,7 +218,7 @@ class SystemUpdateService
 
             $updatedConfig = include config_path('inventory.php');
             if (($updatedConfig['version'] ?? null) !== $manifest['to_version']) {
-                throw new RuntimeException('File phiên bản sau cập nhật không khớp manifest.');
+                throw new RuntimeException(__('ui.system_update_service.version_file_mismatch'));
             }
 
             $log['status'] = 'completed';
@@ -202,21 +229,23 @@ class SystemUpdateService
             return $log;
         } catch (Throwable $e) {
             foreach ($backedUp as $relative) {
-                $backup = $backupRoot.'/files/'.$relative;
+                $backup = $backupRoot . '/files/' . $relative;
                 $destination = base_path($relative);
                 File::ensureDirectoryExists(dirname($destination), 0775, true);
                 File::copy($backup, $destination);
             }
+
             foreach ($created as $relative) {
                 $path = base_path($relative);
                 if (is_file($path)) {
                     File::delete($path);
                 }
             }
+
             $log['status'] = 'failed';
             $log['failed_at'] = now()->toIso8601String();
             $log['error'] = $e->getMessage();
-            $log['warning'] = 'File đã được khôi phục. Migration database có thể cần kiểm tra thủ công nếu lỗi xảy ra sau khi migration bắt đầu.';
+            $log['warning'] = __('ui.system_update_service.rollback_warning');
             $this->writeLog($log);
             throw $e;
         } finally {
@@ -224,6 +253,7 @@ class SystemUpdateService
                 Artisan::call('up');
                 $this->resetOpcache();
             }
+
             flock($lock, LOCK_UN);
             fclose($lock);
         }
@@ -249,27 +279,36 @@ class SystemUpdateService
     {
         foreach (['format', 'product', 'from_version', 'to_version', 'php_min', 'files', 'delete'] as $key) {
             if (! array_key_exists($key, $manifest)) {
-                throw new RuntimeException("Manifest thiếu trường: {$key}");
+                throw new RuntimeException(__('ui.system_update_service.manifest_missing_field', ['field' => $key]));
             }
         }
+
         if ((int) $manifest['format'] !== self::FORMAT || $manifest['product'] !== self::PRODUCT) {
-            throw new RuntimeException('Định dạng hoặc sản phẩm của patch không hợp lệ.');
+            throw new RuntimeException(__('ui.system_update_service.invalid_format_product'));
         }
+
         if (! is_array($manifest['files']) || ! is_array($manifest['delete'])) {
-            throw new RuntimeException('Danh sách file trong manifest không hợp lệ.');
+            throw new RuntimeException(__('ui.system_update_service.invalid_file_list'));
         }
+
         if (version_compare(PHP_VERSION, (string) $manifest['php_min'], '<')) {
-            throw new RuntimeException("Patch yêu cầu PHP {$manifest['php_min']} trở lên.");
+            throw new RuntimeException(__('ui.system_update_service.php_min_required', [
+                'version' => $manifest['php_min'],
+            ]));
         }
+
         if (version_compare((string) $manifest['to_version'], (string) $manifest['from_version'], '<=')) {
-            throw new RuntimeException('Phiên bản đích phải mới hơn phiên bản nguồn.');
+            throw new RuntimeException(__('ui.system_update_service.invalid_version_order'));
         }
+
         foreach ($manifest['files'] as $file) {
             if (! is_array($file) || empty($file['path']) || ! preg_match('/^[a-f0-9]{64}$/i', (string) ($file['sha256'] ?? ''))) {
-                throw new RuntimeException('Thông tin file trong manifest không hợp lệ.');
+                throw new RuntimeException(__('ui.system_update_service.invalid_manifest_file'));
             }
+
             $this->safePath($file['path']);
         }
+
         foreach ($manifest['delete'] as $path) {
             $this->safePath($path);
         }
@@ -278,24 +317,29 @@ class SystemUpdateService
     private function safePath(string $path): string
     {
         $path = str_replace('\\', '/', trim($path));
+
         if ($path === '' || str_starts_with($path, '/') || preg_match('#^[A-Za-z]:/#', $path) || str_contains($path, "\0")) {
-            throw new RuntimeException("Đường dẫn patch không hợp lệ: {$path}");
+            throw new RuntimeException(__('ui.system_update_service.invalid_patch_path', ['path' => $path]));
         }
+
         $parts = explode('/', $path);
         if (in_array('..', $parts, true) || in_array('', $parts, true)) {
-            throw new RuntimeException("Đường dẫn patch không an toàn: {$path}");
+            throw new RuntimeException(__('ui.system_update_service.unsafe_patch_path', ['path' => $path]));
         }
+
         $root = $parts[0];
         if (! in_array($root, self::ALLOWED_ROOTS, true)) {
-            throw new RuntimeException("Patch không được thay đổi thư mục: {$root}");
+            throw new RuntimeException(__('ui.system_update_service.disallowed_patch_root', ['root' => $root]));
         }
+
         foreach (self::PROTECTED_PREFIXES as $protected) {
-            if ($path === $protected || str_starts_with($path, $protected.'/')) {
-                throw new RuntimeException("Patch không được thay đổi: {$path}");
+            if ($path === $protected || str_starts_with($path, $protected . '/')) {
+                throw new RuntimeException(__('ui.system_update_service.protected_patch_path', ['path' => $path]));
             }
         }
+
         if (preg_match('#^public/images/store-logo-custom\.(png|jpe?g|webp)$#i', $path)) {
-            throw new RuntimeException("Patch không được thay đổi logo tùy chỉnh: {$path}");
+            throw new RuntimeException(__('ui.system_update_service.custom_logo_protected', ['path' => $path]));
         }
 
         return $path;
@@ -316,7 +360,7 @@ class SystemUpdateService
             }
 
             $normalized = $this->normalizeZipEntry($name);
-            if ($normalized === $entry || str_ends_with($normalized, '/'.$entry)) {
+            if ($normalized === $entry || str_ends_with($normalized, '/' . $entry)) {
                 return $zip->getFromIndex($index);
             }
         }
@@ -339,31 +383,32 @@ class SystemUpdateService
             'manifest' => $manifest,
             'file_count' => count($manifest['files']),
             'delete_count' => count($manifest['delete']),
-            'package_sha256' => is_file($this->stagingPath($id).'/package.sha256')
-                ? trim((string) File::get($this->stagingPath($id).'/package.sha256'))
+            'package_sha256' => is_file($this->stagingPath($id) . '/package.sha256')
+                ? trim((string) File::get($this->stagingPath($id) . '/package.sha256'))
                 : '',
-            'confirmation_phrase' => is_file($this->stagingPath($id).'/confirmation.txt')
-                ? trim((string) File::get($this->stagingPath($id).'/confirmation.txt'))
+            'confirmation_phrase' => is_file($this->stagingPath($id) . '/confirmation.txt')
+                ? trim((string) File::get($this->stagingPath($id) . '/confirmation.txt'))
                 : '',
         ];
     }
 
     private function newConfirmationPhrase(string $toVersion): string
     {
-        return 'CAP-NHAT-'.$toVersion.'-'.strtoupper(bin2hex(random_bytes(4)));
+        return 'CAP-NHAT-' . $toVersion . '-' . strtoupper(bin2hex(random_bytes(4)));
     }
 
     private function safeId(string $id): string
     {
         if (! preg_match('/^[0-9]{14}-[a-f0-9]{10}$/', $id)) {
-            throw new RuntimeException('Mã gói cập nhật không hợp lệ.');
+            throw new RuntimeException(__('ui.system_update_service.invalid_package_id'));
         }
+
         return $id;
     }
 
     private function stagingPath(string $id): string
     {
-        return storage_path('app/updates/staging/'.$id);
+        return storage_path('app/updates/staging/' . $id);
     }
 
     private function deleteBootstrapRuntimeCache(): void
@@ -386,6 +431,6 @@ class SystemUpdateService
     {
         $directory = storage_path('app/updates/logs');
         File::ensureDirectoryExists($directory, 0775, true);
-        File::put($directory.'/'.now()->format('YmdHis').'-'.$log['id'].'.json', json_encode($log, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        File::put($directory . '/' . now()->format('YmdHis') . '-' . $log['id'] . '.json', json_encode($log, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }
 }

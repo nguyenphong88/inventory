@@ -13,11 +13,14 @@ class BusinessLookupService
         $taxCode = preg_replace('/\D/', '', $taxCode);
         $url = str_replace('{tax_code}', $taxCode, config('services.business_lookup.url'));
         $response = Http::acceptJson()->timeout(8)->retry(1, 250)->get($url);
-        if (! $response->successful()) throw new RuntimeException('Dịch vụ tra cứu đang tạm thời không phản hồi.');
+        if (! $response->successful()) {
+            throw new RuntimeException(__('ui.business_lookup.service_unavailable'));
+        }
+
         $payload = $response->json();
         $data = Arr::get($payload, 'data', $payload);
         if (! is_array($data) || ! $this->value($data, ['name', 'companyName', 'legalName'])) {
-            throw new RuntimeException('Không tìm thấy doanh nghiệp với mã số thuế này.');
+            throw new RuntimeException(__('ui.business_lookup.not_found'));
         }
 
         return [
@@ -36,8 +39,11 @@ class BusinessLookupService
     {
         foreach ($keys as $key) {
             $value = Arr::get($data, $key);
-            if (is_scalar($value) && trim((string) $value) !== '') return trim((string) $value);
+            if (is_scalar($value) && trim((string) $value) !== '') {
+                return trim((string) $value);
+            }
         }
+
         return null;
     }
 }

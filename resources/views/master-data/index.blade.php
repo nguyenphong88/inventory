@@ -49,9 +49,13 @@
 @section('title', $meta['title'])
 
 @section('content')
+@php
+    $module = ['categories' => 'product_categories', 'units' => 'units', 'warranties' => 'warranties'][$entity] ?? null;
+    $currentUser = auth()->user();
+@endphp
 <div class="topbar">
     <h1>{{ $meta['title'] }}</h1>
-    <a class="button primary" href="{{ route('master.create', $entity) }}">Thêm mới</a>
+    @if($module && $currentUser?->canDo($module, 'create'))<a class="button primary" href="{{ route('master.create', $entity) }}">{{ __('ui.actions.create') }}</a>@endif
 </div>
 
 <section class="panel master-browser">
@@ -62,10 +66,10 @@
             <thead>
                 <tr>
                     <th>ID</th>
-                    <th>{{ $entity === 'categories' ? 'Nhóm / loại sản phẩm' : 'Tên' }}</th>
-                    @if($entity === 'categories')<th>Cấp</th>@endif
+                    <th>{{ $entity === 'categories' ? __('ui.master_data.category_tree') : __('ui.master_data.name') }}</th>
+                    @if($entity === 'categories')<th>{{ __('ui.master_data.level') }}</th>@endif
                     <th>{{ $meta['extra_label'] }}</th>
-                    <th>Thao tác</th>
+                    <th>{{ __('ui.actions.actions') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -82,7 +86,7 @@
                     @if($entity === 'categories')
                         <td>
                             <span class="category-level-badge {{ (int)($item->tree_depth ?? 0) === 0 ? 'root' : '' }}">
-                                {{ (int)($item->tree_depth ?? 0) === 0 ? 'Nhóm sản phẩm' : 'Loại sản phẩm cấp ' . (int)($item->tree_depth ?? 0) }}
+                                {{ (int)($item->tree_depth ?? 0) === 0 ? __('ui.master_data.group_level') : __('ui.master_data.category_level', ['level' => (int)($item->tree_depth ?? 0)]) }}
                             </span>
                         </td>
                     @endif
@@ -91,24 +95,24 @@
                             @if($item->vatTax)
                                 <span class="soft-value-badge">{{ $item->vatTax->display_name }}</span>
                             @else
-                                <span class="soft-value-badge muted">Không áp dụng</span>
+                                <span class="soft-value-badge muted">{{ __('ui.master_data.not_applicable') }}</span>
                             @endif
                         @else
                             {{ $item->{$meta['extra']} }}
                         @endif
                     </td>
                     <td class="row-actions">
-                        <a class="button" href="{{ route('master.edit', [$entity, $item->id]) }}">Sửa</a>
-                        @if(auth()->user()->isAdmin())
-                            <form method="POST" action="{{ route('master.destroy', [$entity, $item->id]) }}" onsubmit="return confirm('Bạn chắc chắn muốn xóa?')">
+                        @if($module && $currentUser?->canDo($module, 'edit'))<a class="button" href="{{ route('master.edit', [$entity, $item->id]) }}">{{ __('ui.actions.edit') }}</a>@endif
+                        @if($module && $currentUser?->canDo($module, 'delete'))
+                            <form method="POST" action="{{ route('master.destroy', [$entity, $item->id]) }}" onsubmit="return confirm('{{ __('ui.master_data.delete_confirm') }}')">
                                 @csrf @method('DELETE')
-                                <button class="danger-button">Xóa</button>
+                                <button type="submit" class="danger-button">{{ __('ui.actions.delete') }}</button>
                             </form>
                         @endif
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="{{ $entity === 'categories' ? 5 : 4 }}">Chưa có dữ liệu.</td></tr>
+                <tr><td colspan="{{ $entity === 'categories' ? 5 : 4 }}">{{ __('ui.common.no_data') }}</td></tr>
             @endforelse
             </tbody>
         </table>
@@ -128,18 +132,18 @@
                         @endif
                     </div>
                     <div class="master-mobile-actions">
-                        <a class="button" href="{{ route('master.edit', [$entity, $item->id]) }}">Sửa</a>
-                        @if(auth()->user()->isAdmin())
-                            <form method="POST" action="{{ route('master.destroy', [$entity, $item->id]) }}" onsubmit="return confirm('Bạn chắc chắn muốn xóa?')">
+                        @if($module && $currentUser?->canDo($module, 'edit'))<a class="button" href="{{ route('master.edit', [$entity, $item->id]) }}">{{ __('ui.actions.edit') }}</a>@endif
+                        @if($module && $currentUser?->canDo($module, 'delete'))
+                            <form method="POST" action="{{ route('master.destroy', [$entity, $item->id]) }}" onsubmit="return confirm('{{ __('ui.master_data.delete_confirm') }}')">
                                 @csrf @method('DELETE')
-                                <button class="danger-button">Xóa</button>
+                                <button type="submit" class="danger-button">{{ __('ui.actions.delete') }}</button>
                             </form>
                         @endif
                     </div>
                 </div>
                 <dl class="master-mobile-detail" id="master-detail-{{ $entity }}-{{ $item->id }}" hidden>
                     <div>
-                        <dt>{{ $entity === 'categories' ? 'Nhóm / loại sản phẩm' : 'Tên' }}</dt>
+                        <dt>{{ $entity === 'categories' ? __('ui.master_data.category_tree') : __('ui.master_data.name') }}</dt>
                         <dd class="master-mobile-value">
                             @if($entity === 'categories')
                                 @include('partials.category-breadcrumb', ['category' => $item])
@@ -150,8 +154,8 @@
                     </div>
                     @if($entity === 'categories')
                         <div>
-                            <dt>Cấp</dt>
-                            <dd><span class="category-level-badge {{ (int)($item->tree_depth ?? 0) === 0 ? 'root' : '' }}">{{ (int)($item->tree_depth ?? 0) === 0 ? 'Nhóm sản phẩm' : 'Loại sản phẩm cấp ' . (int)($item->tree_depth ?? 0) }}</span></dd>
+                            <dt>{{ __('ui.master_data.level') }}</dt>
+                            <dd><span class="category-level-badge {{ (int)($item->tree_depth ?? 0) === 0 ? 'root' : '' }}">{{ (int)($item->tree_depth ?? 0) === 0 ? __('ui.master_data.group_level') : __('ui.master_data.category_level', ['level' => (int)($item->tree_depth ?? 0)]) }}</span></dd>
                         </div>
                     @endif
                     <div>
@@ -161,7 +165,7 @@
                                 @if($item->vatTax)
                                     <span class="soft-value-badge">{{ $item->vatTax->display_name }}</span>
                                 @else
-                                    <span class="soft-value-badge muted">Không áp dụng</span>
+                                    <span class="soft-value-badge muted">{{ __('ui.master_data.not_applicable') }}</span>
                                 @endif
                             @else
                                 {{ $item->{$meta['extra']} }}
@@ -171,7 +175,7 @@
                 </dl>
             </article>
         @empty
-            <p>Chưa có dữ liệu.</p>
+            <p>{{ __('ui.common.no_data') }}</p>
         @endforelse
     </div>
 

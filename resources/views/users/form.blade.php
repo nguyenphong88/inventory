@@ -1,51 +1,85 @@
 @extends('layouts.app')
-@section('title',$user->exists?'Sửa tài khoản':'Tạo tài khoản')
+@section('title', $user->exists ? __('ui.users.edit_title') : __('ui.users.create_title'))
 @section('content')
+<style>
+.permission-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.permission-row{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface-2)}
+.permission-row legend{padding:0 6px;font-weight:700}
+.permission-options{display:grid;gap:8px;margin-top:8px}
+.permission-options .check{display:flex;align-items:center;gap:8px;min-height:32px}
+.permission-options input{width:16px;height:16px;min-width:16px}
+</style>
+
 <h1>@yield('title')</h1>
-<form class="panel form-grid" method="POST" action="{{ $user->exists ? route('users.update',$user) : route('users.store') }}">
+<form class="panel form-grid" method="POST" action="{{ $user->exists ? route('users.update', $user) : route('users.store') }}">
     @csrf
     @if($user->exists) @method('PUT') @endif
 
-    <label>Họ tên
-        <input name="name" value="{{ old('name',$user->name) }}" required>
+    <label>{{ __('ui.users.name') }}
+        <input name="name" value="{{ old('name', $user->name) }}" required>
     </label>
-    <label>Email
-        <input type="email" name="email" value="{{ old('email',$user->email) }}" required>
+    <label>{{ __('ui.users.email') }}
+        <input type="email" name="email" value="{{ old('email', $user->email) }}" required>
     </label>
-    <label>Vai trò
+    <label>{{ __('ui.users.role') }}
         <select name="role">
-            <option value="employee" @selected(old('role',$user->role ?: 'employee')==='employee')>Nhân viên</option>
-            <option value="admin" @selected(old('role',$user->role)==='admin')>Quản trị</option>
+            <option value="employee" @selected(old('role', $user->role ?: 'employee') === 'employee')>{{ __('ui.users.role_employee') }}</option>
+            <option value="admin" @selected(old('role', $user->role) === 'admin')>{{ __('ui.users.role_admin') }}</option>
             @if(auth()->user()->isSuperAdmin())
-                <option value="super_admin" @selected(old('role',$user->role)==='super_admin')>Super Admin</option>
+                <option value="super_admin" @selected(old('role', $user->role) === 'super_admin')>{{ __('ui.users.role_super_admin') }}</option>
             @endif
         </select>
     </label>
 
     @if(auth()->user()->isSuperAdmin() && ! ($user->exists && auth()->user()->is($user)))
-        <label class="check">Trạng thái
+        <label class="check">{{ __('ui.users.status') }}
             <input type="hidden" name="active" value="0">
-            <input type="checkbox" name="active" value="1" @checked(old('active',$user->exists ? $user->active : true))>
-            Đang hoạt động
+            <input type="checkbox" name="active" value="1" @checked(old('active', $user->exists ? $user->active : true))>
+            {{ __('ui.users.active') }}
         </label>
     @elseif(auth()->user()->isSuperAdmin())
-        <label>Trạng thái
-            <input value="Đang hoạt động" disabled>
+        <label>{{ __('ui.users.status') }}
+            <input value="{{ __('ui.users.active') }}" disabled>
         </label>
     @else
         <div></div>
     @endif
 
-    <label>Mật khẩu {{ $user->exists ? '(để trống nếu không đổi)' : '' }}
+    <label>{{ $user->exists ? __('ui.users.password_optional') : __('ui.users.password') }}
         <input type="password" name="password" @required(! $user->exists)>
     </label>
-    <label>Xác nhận mật khẩu
+    <label>{{ __('ui.users.password_confirmation') }}
         <input type="password" name="password_confirmation" @required(! $user->exists)>
     </label>
 
+    @if(auth()->user()->isSuperAdmin() && ! $user->isSuperAdmin())
+        <section class="full">
+            <h2>{{ __('ui.users.permissions') }}</h2>
+            <p class="muted">{{ __('ui.users.permissions_help') }}</p>
+            <div class="permission-grid">
+                @foreach($permissionModules as $module => $meta)
+                    <fieldset class="permission-row">
+                        <legend>{{ __($meta['label']) }}</legend>
+                        <div class="permission-options">
+                            @foreach(($meta['actions'] ?? []) as $key => $value)
+                                @php($action = is_int($key) ? $value : $key)
+                                @php($labelKey = is_int($key) ? ($permissionActions[$action] ?? 'ui.users.permission_'.$action) : $value)
+                                @php($permissionKey = $module.'.'.$action)
+                                <label class="check">
+                                    <input type="checkbox" name="permissions[]" value="{{ $permissionKey }}" @checked(in_array($permissionKey, $userPermissionKeys, true))>
+                                    <span>{{ __($labelKey) }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <div class="full actions">
-        <button class="primary">Lưu</button>
-        <a class="button" href="{{ route('users.index') }}">Hủy</a>
+        <button class="primary" type="submit">{{ __('ui.actions.save') }}</button>
+        <a class="button" href="{{ route('users.index') }}">{{ __('ui.actions.cancel') }}</a>
     </div>
 </form>
 @endsection

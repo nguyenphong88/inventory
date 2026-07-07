@@ -12,14 +12,17 @@ class AccountingService
 {
     public function syncDocument(InventoryDocument $document, int $userId): void
     {
-        if (! config('inventory.accounting_enabled') || $document->type === 'quotation') return;
+        if (! config('inventory.accounting_enabled') || $document->type === 'quotation') {
+            return;
+        }
 
         $payableTotal = $this->payableTotal($document);
         AccountingTransaction::query()->where('document_id', $document->id)->where('source', 'document')->delete();
         if ($document->payment_method === 'paid') {
             if (AccountingTransaction::query()->where('document_id', $document->id)->where('source', 'debt')->exists()) {
-                throw ValidationException::withMessages(['payment_method' => 'Phiếu đã phát sinh thu/chi công nợ nên không thể đổi sang Thanh toán ngay.']);
+                throw ValidationException::withMessages(['payment_method' => __('ui.accounting_service.cannot_switch_paid')]);
             }
+
             $account = $this->accountForChannel($document->payment_channel);
             AccountingTransaction::query()->create([
                 'account_id' => $account->id,
@@ -28,18 +31,19 @@ class AccountingService
                 'created_by' => $userId,
                 'direction' => $document->type === 'sale' ? 'receipt' : 'payment',
                 'source' => 'document',
-                'category' => $document->type === 'sale' ? 'Thu bán hàng' : 'Chi mua hàng',
+                'category' => $document->type === 'sale' ? __('ui.accounting_service.sale_revenue') : __('ui.accounting_service.purchase_cost'),
                 'transaction_date' => $document->document_date,
                 'amount' => $payableTotal,
                 'reference' => $document->code,
-                'note' => 'Tự động ghi nhận từ chứng từ thanh toán ngay.',
+                'note' => __('ui.accounting_service.auto_paid_note'),
             ]);
         } else {
             $settled = $this->businessPaidAmount($document);
             if ($settled > $payableTotal) {
-                throw ValidationException::withMessages(['document' => 'Không thể giảm tổng phiếu thấp hơn số công nợ đã thanh toán.']);
+                throw ValidationException::withMessages(['document' => __('ui.accounting_service.cannot_reduce_below_paid')]);
             }
         }
+
         $this->syncShippingExpense($document, $userId);
         $this->refreshDocumentPayment($document);
     }
@@ -49,22 +53,35 @@ class AccountingService
         return DB::transaction(function () use ($document, $data, $userId): AccountingTransaction {
             $document = InventoryDocument::query()->lockForUpdate()->findOrFail($document->id);
             if ($document->type === 'quotation' || $document->payment_method !== 'debt') {
-                throw ValidationException::withMessages(['document' => 'Chứng từ này không phải công nợ.']);
+                throw ValidationException::withMessages(['document' => __('ui.accounting_service.not_debt_document')]);
             }
+
             $paid = $this->businessPaidAmount($document);
             $remaining = max(0, $this->payableTotal($document) - $paid);
             if ((int) $data['amount'] > $remaining) {
-                throw ValidationException::withMessages(['amount' => 'Số tiền vượt quá công nợ còn lại '.number_format($remaining, 0, ',', '.').'đ.']);
+                throw ValidationException::withMessages([
+                    'amount' => __('ui.accounting_service.amount_exceeds_remaining', [
+                        'amount' => number_format($remaining, 0, ',', '.').__('ui.common.currency_suffix'),
+                    ]),
+                ]);
             }
+
             $transaction = AccountingTransaction::query()->create([
-                'account_id' => $data['account_id'], 'document_id' => $document->id, 'partner_id' => $document->partner_id,
-                'created_by' => $userId, 'direction' => $document->type === 'sale' ? 'receipt' : 'payment', 'source' => 'debt',
-                'category' => $document->type === 'sale' ? 'Thu công nợ khách hàng' : 'Chi công nợ nhà cung cấp',
-                'transaction_date' => $data['transaction_date'], 'amount' => $data['amount'],
-                'reference' => $data['reference'] ?: $document->code, 'note' => $data['note'] ?? null,
+                'account_id' => $data['account_id'],
+                'document_id' => $document->id,
+                'partner_id' => $document->partner_id,
+                'created_by' => $userId,
+                'direction' => $document->type === 'sale' ? 'receipt' : 'payment',
+                'source' => 'debt',
+                'category' => $document->type === 'sale' ? __('ui.accounting_service.customer_debt_receipt') : __('ui.accounting_service.supplier_debt_payment'),
+                'transaction_date' => $data['transaction_date'],
+                'amount' => $data['amount'],
+                'reference' => $data['reference'] ?: $document->code,
+                'note' => $data['note'] ?? null,
             ]);
             $this->refreshDocumentPayment($document);
             ActivityLogger::record('accounting.debt_settled', $transaction, null, $transaction->toArray());
+
             return $transaction;
         });
     }
@@ -93,7 +110,7 @@ class AccountingService
     {
         return (int) AccountingTransaction::query()
             ->where('document_id', $document->id)
-            ->where('category', '!=', 'Chi phí vận chuyển')
+            ->where('category', '!=', __('ui.accounting_service.shipping_expense'))
             ->sum('amount');
     }
 
@@ -102,10 +119,12 @@ class AccountingService
         if (! config('inventory.shipping_enabled')) {
             return;
         }
+
         $cost = (int) $document->shipments()->sum('cost');
         if ($cost <= 0) {
             return;
         }
+
         $account = $this->accountForChannel($document->payment_channel);
         AccountingTransaction::query()->create([
             'account_id' => $account->id,
@@ -114,21 +133,22 @@ class AccountingService
             'created_by' => $userId,
             'direction' => 'payment',
             'source' => 'document',
-            'category' => 'Chi phí vận chuyển',
+            'category' => __('ui.accounting_service.shipping_expense'),
             'transaction_date' => $document->document_date,
             'amount' => $cost,
             'reference' => $document->code,
-            'note' => 'Tự động ghi nhận phí vận chuyển cửa hàng chịu.',
+            'note' => __('ui.accounting_service.shipping_expense_note'),
         ]);
     }
 
     private function accountForChannel(?string $channel): AccountingAccount
     {
         $type = $channel === 'bank' ? 'bank' : 'cash';
+
         return AccountingAccount::query()->where('type', $type)->where('active', true)->first()
             ?? AccountingAccount::query()->where('type', $type)->first()
             ?? AccountingAccount::query()->create([
-                'name' => $type === 'bank' ? 'Tai khoan ngan hang' : 'Quy tien mat',
+                'name' => $type === 'bank' ? __('ui.accounting_service.bank_account') : __('ui.accounting_service.cash_account'),
                 'type' => $type,
                 'opening_balance' => 0,
                 'active' => true,

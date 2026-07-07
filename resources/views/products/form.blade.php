@@ -1,38 +1,41 @@
 @extends('layouts.app')
-@section('title', $product->exists ? 'Sửa sản phẩm' : 'Tạo sản phẩm')
+@section('title', $product->exists ? __('ui.products.form.edit_title') : __('ui.products.form.create_title'))
 @section('content')
 <div class="topbar">
     <h1>@yield('title')</h1>
-    <a class="button" href="{{ route('products.index') }}">Quay lại</a>
+    <a class="button" href="{{ route('products.index') }}">{{ __('ui.common.back') }}</a>
 </div>
 @if($product->exists && $assignedSerialCount > 0)
-    <div class="alert success"><strong>Sản phẩm đã được gán {{ $assignedSerialCount }} serial.</strong> Hiện còn {{ $availableSerialCount }} serial trong kho. Không cần nhập lại serial từ tool QR/Serial; hệ thống đã ghi nhận để tránh trùng lặp.</div>
+    <div class="alert success">
+        <strong>{{ __('ui.products.form.assigned_serials', ['count' => $assignedSerialCount]) }}</strong>
+        {{ __('ui.products.form.available_serials_notice', ['count' => $availableSerialCount]) }}
+    </div>
 @endif
 <form class="panel form-grid" method="POST" action="{{ $product->exists ? route('products.update', $product) : route('products.store') }}">
     @csrf
     @if($product->exists)@method('PUT')@endif
-    <label>Tên sản phẩm<input name="name" value="{{ old('name', $product->name) }}" required></label>
-    <label>SKU<input name="sku" value="{{ old('sku', $product->sku) }}" placeholder="Để trống để tạo tự động"></label>
-    <label>Loại sản phẩm
+    <label>{{ __('ui.products.fields.name') }}<input name="name" value="{{ old('name', $product->name) }}" required></label>
+    <label>{{ __('ui.products.fields.sku') }}<input name="sku" value="{{ old('sku', $product->sku) }}" placeholder="{{ __('ui.products.form.auto_sku_placeholder') }}"></label>
+    <label>{{ __('ui.products.fields.category') }}
         <select name="product_category_id" required>
-            <option value="">Chọn loại sản phẩm</option>
+            <option value="">{{ __('ui.products.form.choose_category') }}</option>
             @foreach($categories as $id => $name)
                 <option value="{{ $id }}" @selected(old('product_category_id', $product->product_category_id) == $id)>{{ $name }}</option>
             @endforeach
         </select>
     </label>
-    <label>Đơn vị tính
+    <label>{{ __('ui.products.fields.unit') }}
         <select name="unit_id" id="unit-id" required>
-            <option value="">Chọn đơn vị</option>
+            <option value="">{{ __('ui.products.form.choose_unit') }}</option>
             @foreach($units as $id => $name)
-                <option value="{{ $id }}" data-factor="{{ $unitFactors[$id] }}" @selected(old('unit_id', $product->unit_id) == $id)>{{ $name }} ({{ $unitFactors[$id] }} serial/đơn vị)</option>
+                <option value="{{ $id }}" data-factor="{{ $unitFactors[$id] }}" @selected(old('unit_id', $product->unit_id) == $id)>{{ __('ui.products.form.unit_serial_factor', ['name' => $name, 'factor' => $unitFactors[$id]]) }}</option>
             @endforeach
         </select>
     </label>
-    <label class="full">Mô tả<textarea name="description" rows="4">{{ old('description', $product->description) }}</textarea></label>
+    <label class="full">{{ __('ui.products.fields.description') }}<textarea name="description" rows="4">{{ old('description', $product->description) }}</textarea></label>
     <div class="full alert info">
-        Tồn đầu kỳ được nhập ở màn riêng để tránh nhầm lẫn khi chỉ muốn tạo tên sản phẩm/SKU. Sau khi lưu sản phẩm, vào <strong>Kho -> Nhập tồn kho</strong> để nhập số lượng và serial.
+        {!! __('ui.products.form.opening_stock_notice') !!}
     </div>
-    <div class="full actions"><button class="primary">Lưu sản phẩm</button><a class="button" href="{{ route('products.index') }}">Hủy</a></div>
+    <div class="full actions"><button class="primary">{{ __('ui.products.form.save') }}</button><a class="button" href="{{ route('products.index') }}">{{ __('ui.common.cancel') }}</a></div>
 </form>
 @endsection

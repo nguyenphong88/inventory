@@ -11,7 +11,7 @@ class ProtectEmployeeDeletes
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->isMethod('DELETE') && $request->user() && ! $request->user()->isAdmin()) {
-            abort(403, 'Tài khoản nhân viên không được phép xóa dữ liệu.');
+            abort(403, __('ui.errors.employee_delete_forbidden'));
         }
 
         return $next($request);

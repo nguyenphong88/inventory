@@ -85,7 +85,7 @@ class SerialToolController extends Controller
         });
         ActivityLogger::record('serial_batch.created', $batch, null, $batch->toArray());
 
-        return redirect()->route('serials.print', $batch)->with('success', 'Đã tạo ' . count($serials) . ' serial.');
+        return redirect()->route('serials.print', $batch)->with('success', __('ui.serials.created', ['count' => count($serials)]));
     }
 
     public function quickPurchase(Request $request, SerialGenerator $generator): JsonResponse

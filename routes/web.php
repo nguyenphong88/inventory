@@ -64,125 +64,179 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::patch('notifications-read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('notifications/{notification}/dismiss', [NotificationController::class, 'destroy'])->name('notifications.destroy');
     Route::post('notifications-clear', [NotificationController::class, 'clear'])->name('notifications.clear');
-    Route::resource('products', ProductController::class)->except(['show', 'destroy']);
-    Route::get('products-opening-stock', [ProductController::class, 'openingStock'])->name('products.opening-stock');
-    Route::post('products-opening-stock', [ProductController::class, 'storeOpeningStock'])->name('products.opening-stock.store');
-    Route::post('products-quick', [ProductController::class, 'quickStore'])->name('products.quick');
-    Route::get('products-import', [ProductImportController::class,'index'])->name('products.import');
-    Route::post('products-import/preview', [ProductImportController::class,'preview'])->name('products.import.preview');
-    Route::post('products-import', [ProductImportController::class,'store'])->name('products.import.store');
-    Route::get('products-import/template', [ProductImportController::class,'template'])->name('products.import.template');
-    Route::delete('products/{product}', [ProductController::class, 'destroy'])->middleware('role:admin')->name('products.destroy');
+    Route::get('products', [ProductController::class, 'index'])->middleware('permission:products,view')->name('products.index');
+    Route::get('products/create', [ProductController::class, 'create'])->middleware('permission:products,create')->name('products.create');
+    Route::post('products', [ProductController::class, 'store'])->middleware('permission:products,create')->name('products.store');
+    Route::get('products/{product}/edit', [ProductController::class, 'edit'])->middleware('permission:products,edit')->name('products.edit');
+    Route::put('products/{product}', [ProductController::class, 'update'])->middleware('permission:products,edit')->name('products.update');
+    Route::patch('products/{product}', [ProductController::class, 'update'])->middleware('permission:products,edit');
+    Route::get('products-opening-stock', [ProductController::class, 'openingStock'])->middleware('permission:products,create')->name('products.opening-stock');
+    Route::post('products-opening-stock', [ProductController::class, 'storeOpeningStock'])->middleware('permission:products,create')->name('products.opening-stock.store');
+    Route::post('products-quick', [ProductController::class, 'quickStore'])->middleware('permission:products,create')->name('products.quick');
+    Route::get('products-import', [ProductImportController::class,'index'])->middleware('permission:products,import')->name('products.import');
+    Route::post('products-import/preview', [ProductImportController::class,'preview'])->middleware('permission:products,import')->name('products.import.preview');
+    Route::post('products-import', [ProductImportController::class,'store'])->middleware('permission:products,import')->name('products.import.store');
+    Route::get('products-import/template', [ProductImportController::class,'template'])->middleware('permission:products,import')->name('products.import.template');
+    Route::delete('products/{product}', [ProductController::class, 'destroy'])->middleware('permission:products,delete')->name('products.destroy');
     Route::get('master/{entity}', [MasterDataController::class, 'index'])->whereIn('entity', ['categories','units','warranties'])->name('master.index');
     Route::get('master/{entity}/create', [MasterDataController::class, 'create'])->whereIn('entity', ['categories','units','warranties'])->name('master.create');
     Route::post('master/{entity}', [MasterDataController::class, 'store'])->whereIn('entity', ['categories','units','warranties'])->name('master.store');
     Route::get('master/{entity}/{id}/edit', [MasterDataController::class, 'edit'])->whereIn('entity', ['categories','units','warranties'])->name('master.edit');
     Route::put('master/{entity}/{id}', [MasterDataController::class, 'update'])->whereIn('entity', ['categories','units','warranties'])->name('master.update');
-    Route::delete('master/{entity}/{id}', [MasterDataController::class, 'destroy'])->whereIn('entity', ['categories','units','warranties'])->middleware('role:admin')->name('master.destroy');
-    Route::get('vat-taxes', [VatTaxController::class, 'index'])->name('vat-taxes.index');
-    Route::middleware('role:admin')->group(function (): void {
-        Route::get('vat-taxes/create', [VatTaxController::class, 'create'])->name('vat-taxes.create');
-        Route::post('vat-taxes', [VatTaxController::class, 'store'])->name('vat-taxes.store');
-        Route::get('vat-taxes/{vatTax}/edit', [VatTaxController::class, 'edit'])->name('vat-taxes.edit');
-        Route::put('vat-taxes/{vatTax}', [VatTaxController::class, 'update'])->name('vat-taxes.update');
-        Route::delete('vat-taxes/{vatTax}', [VatTaxController::class, 'destroy'])->name('vat-taxes.destroy');
-    });
-    Route::resource('partners', PartnerController::class)->except(['show', 'destroy']);
-    Route::delete('partners/{partner}', [PartnerController::class, 'destroy'])->middleware('role:admin')->name('partners.destroy');
-    Route::post('partners-quick', [PartnerController::class, 'quickStore'])->name('partners.quick');
-    Route::post('partners/business-lookup', BusinessLookupController::class)->middleware('throttle:30,1')->name('partners.business-lookup');
-    Route::get('documents/purchase', [DocumentController::class, 'purchaseIndex'])->name('documents.purchase.index');
-    Route::get('documents/sale', [DocumentController::class, 'saleIndex'])->name('documents.sale.index');
-    Route::get('documents/quotation', [DocumentController::class, 'quotationIndex'])->name('documents.quotation.index');
+    Route::delete('master/{entity}/{id}', [MasterDataController::class, 'destroy'])->whereIn('entity', ['categories','units','warranties'])->name('master.destroy');
+    Route::get('vat-taxes', [VatTaxController::class, 'index'])->middleware('permission:product_categories,view')->name('vat-taxes.index');
+    Route::get('vat-taxes/create', [VatTaxController::class, 'create'])->middleware('permission:product_categories,create')->name('vat-taxes.create');
+    Route::post('vat-taxes', [VatTaxController::class, 'store'])->middleware('permission:product_categories,create')->name('vat-taxes.store');
+    Route::get('vat-taxes/{vatTax}/edit', [VatTaxController::class, 'edit'])->middleware('permission:product_categories,edit')->name('vat-taxes.edit');
+    Route::put('vat-taxes/{vatTax}', [VatTaxController::class, 'update'])->middleware('permission:product_categories,edit')->name('vat-taxes.update');
+    Route::delete('vat-taxes/{vatTax}', [VatTaxController::class, 'destroy'])->middleware('permission:product_categories,delete')->name('vat-taxes.destroy');
+    Route::get('partners', [PartnerController::class, 'index'])->middleware('permission:partners,view')->name('partners.index');
+    Route::get('partners/create', [PartnerController::class, 'create'])->middleware('permission:partners,create')->name('partners.create');
+    Route::post('partners', [PartnerController::class, 'store'])->middleware('permission:partners,create')->name('partners.store');
+    Route::get('partners/{partner}/edit', [PartnerController::class, 'edit'])->middleware('permission:partners,edit')->name('partners.edit');
+    Route::put('partners/{partner}', [PartnerController::class, 'update'])->middleware('permission:partners,edit')->name('partners.update');
+    Route::patch('partners/{partner}', [PartnerController::class, 'update'])->middleware('permission:partners,edit');
+    Route::delete('partners/{partner}', [PartnerController::class, 'destroy'])->middleware('permission:partners,delete')->name('partners.destroy');
+    Route::post('partners-quick', [PartnerController::class, 'quickStore'])->middleware('permission:partners,create')->name('partners.quick');
+    Route::post('partners/business-lookup', BusinessLookupController::class)->middleware(['permission:partners,create', 'throttle:30,1'])->name('partners.business-lookup');
+    Route::get('documents/purchase', [DocumentController::class, 'purchaseIndex'])->middleware('permission:purchase,view')->name('documents.purchase.index');
+    Route::get('documents/sale', [DocumentController::class, 'saleIndex'])->middleware('permission:sale,view')->name('documents.sale.index');
+    Route::get('documents/quotation', [DocumentController::class, 'quotationIndex'])->middleware('permission:quotation,view')->name('documents.quotation.index');
     Route::get('documents/{type}/serial-lookup', [DocumentController::class, 'serialLookup'])->whereIn('type', ['purchase', 'sale', 'quotation'])->name('documents.serial-lookup');
     Route::get('documents/{type}/create', [DocumentController::class, 'create'])->whereIn('type', ['purchase', 'sale', 'quotation'])->name('documents.create');
     Route::get('documents/{type}', [DocumentController::class, 'index'])->whereIn('type', ['purchase', 'sale', 'quotation'])->name('documents.index');
     Route::post('documents/{type}', [DocumentController::class, 'store'])->whereIn('type', ['purchase', 'sale', 'quotation'])->name('documents.store');
-    Route::get('documents/{type}/{document}/edit', [DocumentController::class, 'edit'])->whereIn('type',['purchase','sale','quotation'])->middleware('role:admin')->name('documents.edit');
-    Route::put('documents/{type}/{document}', [DocumentController::class, 'update'])->whereIn('type',['purchase','sale','quotation'])->middleware('role:admin')->name('documents.update');
+    Route::get('documents/{type}/{document}/edit', [DocumentController::class, 'edit'])->whereIn('type',['purchase','sale','quotation'])->name('documents.edit');
+    Route::put('documents/{type}/{document}', [DocumentController::class, 'update'])->whereIn('type',['purchase','sale','quotation'])->name('documents.update');
     Route::get('documents/{type}/{document}/view', [DocumentController::class, 'show'])->whereIn('type',['purchase','sale','quotation'])->name('documents.show');
     Route::get('documents/{type}/{document}/print', [DocumentController::class, 'print'])->whereIn('type',['purchase','sale','quotation'])->name('documents.print');
     Route::get('documents/{type}/{document}/pdf', [DocumentController::class, 'pdf'])->whereIn('type',['purchase','sale','quotation'])->name('documents.pdf');
-    Route::get('inventory', [InventoryController::class, 'index'])->name('inventory.index');
-    Route::get('inventory/{product}', [InventoryController::class, 'show'])->name('inventory.show');
-    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
-    Route::get('reports/{type}/print', [ReportController::class, 'print'])->whereIn('type', ['inventory', 'cashflow', 'warranty'])->name('reports.print');
-    Route::get('reports/{type}/pdf', [ReportController::class, 'pdf'])->whereIn('type', ['inventory', 'cashflow', 'warranty'])->name('reports.pdf');
+    Route::get('inventory', [InventoryController::class, 'index'])->middleware('permission:inventory,view')->name('inventory.index');
+    Route::get('inventory/{product}', [InventoryController::class, 'show'])->middleware('permission:inventory,view')->name('inventory.show');
+    Route::get('reports', [ReportController::class, 'index'])->middleware('permission:reports,view')->name('reports.index');
+    Route::get('reports/{type}/print', [ReportController::class, 'print'])->middleware('permission:reports,print')->whereIn('type', ['inventory', 'cashflow', 'warranty'])->name('reports.print');
+    Route::get('reports/{type}/pdf', [ReportController::class, 'pdf'])->middleware('permission:reports,print')->whereIn('type', ['inventory', 'cashflow', 'warranty'])->name('reports.pdf');
     Route::get('transaction-options/{product}', [TransactionOptionController::class, 'show'])->name('transaction.options');
-    Route::get('serial-tools', [SerialToolController::class, 'index'])->name('serials.index');
-    Route::post('serial-tools', [SerialToolController::class, 'store'])->name('serials.store');
-    Route::post('serial-tools/quick-purchase', [SerialToolController::class, 'quickPurchase'])->name('serials.quick-purchase');
-    Route::delete('serial-tools/quick-purchase', [SerialToolController::class, 'discardQuickPurchase'])->name('serials.quick-purchase.discard');
-    Route::get('serial-tools/{batch}/print', [SerialToolController::class, 'print'])->name('serials.print');
-    Route::get('warranty', [WarrantyController::class, 'index'])->name('warranty.index');
-    Route::get('warranty-management', [WarrantyCaseController::class, 'index'])->name('warranty-cases.index');
-    Route::get('warranty-management/create', [WarrantyCaseController::class, 'create'])->name('warranty-cases.create');
-    Route::get('warranty-management/serial', [WarrantyCaseController::class, 'serial'])->name('warranty-cases.serial');
-    Route::post('warranty-management/quick-product', [WarrantyCaseController::class, 'quickProduct'])->name('warranty-cases.quick-product');
-    Route::post('warranty-management', [WarrantyCaseController::class, 'store'])->name('warranty-cases.store');
-    Route::get('warranty-management/{warrantyCase}', [WarrantyCaseController::class, 'show'])->name('warranty-cases.show');
-    Route::patch('warranty-management/{warrantyCase}', [WarrantyCaseController::class, 'transition'])->name('warranty-cases.transition');
-    Route::delete('warranty-management/{warrantyCase}', [WarrantyCaseController::class, 'destroy'])->middleware('role:admin')->name('warranty-cases.destroy');
-    Route::get('warranty-management/{warrantyCase}/print/{document}', [WarrantyCaseController::class, 'print'])->name('warranty-cases.print');
-    Route::get('warranty-management/{warrantyCase}/pdf/{document}', [WarrantyCaseController::class, 'pdf'])->name('warranty-cases.pdf');
-    Route::get('prices', [ProductPriceController::class, 'index'])->name('prices.index');
-    Route::post('prices', [ProductPriceController::class, 'store'])->name('prices.store');
-    Route::delete('prices/{price}', [ProductPriceController::class, 'destroy'])->middleware('role:admin')->name('prices.destroy');
-    Route::get('shipping', [ShippingController::class, 'index'])->name('shipping.index');
-    Route::middleware('role:admin')->group(function (): void {
+    Route::get('serial-tools', [SerialToolController::class, 'index'])->middleware('permission:products,create')->name('serials.index');
+    Route::post('serial-tools', [SerialToolController::class, 'store'])->middleware('permission:products,create')->name('serials.store');
+    Route::post('serial-tools/quick-purchase', [SerialToolController::class, 'quickPurchase'])->middleware('permission:purchase,create')->name('serials.quick-purchase');
+    Route::delete('serial-tools/quick-purchase', [SerialToolController::class, 'discardQuickPurchase'])->middleware('permission:purchase,create')->name('serials.quick-purchase.discard');
+    Route::get('serial-tools/{batch}/print', [SerialToolController::class, 'print'])->middleware('permission:products,create')->name('serials.print');
+    Route::get('warranty', [WarrantyController::class, 'index'])->middleware('permission:warranty_cases,view')->name('warranty.index');
+    Route::get('warranty-management', [WarrantyCaseController::class, 'index'])->middleware('permission:warranty_cases,view')->name('warranty-cases.index');
+    Route::get('warranty-management/create', [WarrantyCaseController::class, 'create'])->middleware('permission:warranty_cases,create')->name('warranty-cases.create');
+    Route::get('warranty-management/serial', [WarrantyCaseController::class, 'serial'])->middleware('permission:warranty_cases,create')->name('warranty-cases.serial');
+    Route::post('warranty-management/quick-product', [WarrantyCaseController::class, 'quickProduct'])->middleware('permission:warranty_cases,create')->name('warranty-cases.quick-product');
+    Route::post('warranty-management', [WarrantyCaseController::class, 'store'])->middleware('permission:warranty_cases,create')->name('warranty-cases.store');
+    Route::get('warranty-management/{warrantyCase}', [WarrantyCaseController::class, 'show'])->middleware('permission:warranty_cases,view')->name('warranty-cases.show');
+    Route::patch('warranty-management/{warrantyCase}', [WarrantyCaseController::class, 'transition'])->middleware('permission:warranty_cases,edit')->name('warranty-cases.transition');
+    Route::delete('warranty-management/{warrantyCase}', [WarrantyCaseController::class, 'destroy'])->middleware('permission:warranty_cases,delete')->name('warranty-cases.destroy');
+    Route::get('warranty-management/{warrantyCase}/print/{document}', [WarrantyCaseController::class, 'print'])->middleware('permission:warranty_cases,print')->name('warranty-cases.print');
+    Route::get('warranty-management/{warrantyCase}/pdf/{document}', [WarrantyCaseController::class, 'pdf'])->middleware('permission:warranty_cases,print')->name('warranty-cases.pdf');
+    Route::get('prices', [ProductPriceController::class, 'index'])->middleware('permission:prices,view')->name('prices.index');
+    Route::post('prices', [ProductPriceController::class, 'store'])->middleware('permission:prices,create')->name('prices.store');
+    Route::delete('prices/{price}', [ProductPriceController::class, 'destroy'])->middleware('permission:prices,delete')->name('prices.destroy');
+    Route::get('shipping', [ShippingController::class, 'index'])->middleware('permission:shipping,view')->name('shipping.index');
+    Route::middleware('permission:shipping,create')->group(function (): void {
         Route::post('shipping', [ShippingController::class, 'store'])->name('shipping.store');
+    });
+    Route::middleware('permission:shipping,edit')->group(function (): void {
         Route::put('shipping/{shippingMethod}', [ShippingController::class, 'update'])->name('shipping.update');
+    });
+    Route::middleware('permission:shipping,delete')->group(function (): void {
         Route::delete('shipping/{shippingMethod}', [ShippingController::class, 'destroy'])->name('shipping.destroy');
     });
-    Route::get('equipment-usage', [EquipmentUsageController::class, 'index'])->name('equipment.index');
-    Route::middleware('role:admin')->group(function (): void {
+    Route::get('equipment-usage', [EquipmentUsageController::class, 'index'])->middleware('permission:equipment,view')->name('equipment.index');
+    Route::middleware('permission:warehouse,view')->group(function (): void {
         Route::get('warehouses', [WarehouseController::class, 'index'])->name('warehouses.index');
-        Route::post('warehouses', [WarehouseController::class, 'store'])->name('warehouses.store');
-        Route::put('warehouses/{warehouse}', [WarehouseController::class, 'update'])->name('warehouses.update');
         Route::get('warehouse-transfers', [WarehouseTransferController::class, 'index'])->name('warehouse-transfers.index');
+    });
+    Route::middleware('permission:warehouse,create')->group(function (): void {
+        Route::post('warehouses', [WarehouseController::class, 'store'])->name('warehouses.store');
         Route::post('warehouse-transfers', [WarehouseTransferController::class, 'store'])->name('warehouse-transfers.store');
+    });
+    Route::middleware('permission:warehouse,edit')->group(function (): void {
+        Route::put('warehouses/{warehouse}', [WarehouseController::class, 'update'])->name('warehouses.update');
+    });
+    Route::middleware('permission:equipment,create')->group(function (): void {
         Route::post('equipment-usage', [EquipmentUsageController::class, 'store'])->name('equipment.store');
+    });
+    Route::middleware('permission:equipment,edit')->group(function (): void {
         Route::patch('equipment-usage/{equipment}/return', [EquipmentUsageController::class, 'returnItem'])->name('equipment.return');
     });
-    Route::get('warehouse-stock-options', WarehouseStockOptionController::class)->name('warehouse-stock.options');
+    Route::get('warehouse-stock-options', WarehouseStockOptionController::class)->middleware('permission:inventory,view')->name('warehouse-stock.options');
     Route::patch('documents/{type}/{document}/payment', [DocumentController::class, 'updatePayment'])->whereIn('type', ['purchase', 'sale'])->name('documents.payment');
-    Route::delete('documents/{type}/{document}', [DocumentController::class, 'destroy'])->whereIn('type', ['purchase', 'sale', 'quotation'])->middleware('role:admin')->name('documents.destroy');
-    Route::middleware('role:admin')->group(function (): void {
+    Route::delete('documents/{type}/{document}', [DocumentController::class, 'destroy'])->whereIn('type', ['purchase', 'sale', 'quotation'])->name('documents.destroy');
+    Route::middleware('permission:accounting,view')->group(function (): void {
         Route::get('accounting', [AccountingController::class, 'index'])->name('accounting.index');
         Route::get('accounting/tax-reports', [TaxReportController::class, 'index'])->name('tax-reports.index');
-        Route::get('accounting/tax-reports/export', [TaxReportController::class, 'export'])->name('tax-reports.export');
+    });
+    Route::get('accounting/tax-reports/export', [TaxReportController::class, 'export'])->middleware('permission:accounting,export')->name('tax-reports.export');
+    Route::middleware('permission:accounting,create')->group(function (): void {
         Route::post('accounting/accounts', [AccountingController::class, 'storeAccount'])->name('accounting.accounts.store');
-        Route::put('accounting/accounts/{account}', [AccountingController::class, 'updateAccount'])->name('accounting.accounts.update');
         Route::post('accounting/transactions', [AccountingController::class, 'storeTransaction'])->name('accounting.transactions.store');
-        Route::delete('accounting/transactions/{transaction}', [AccountingController::class, 'destroyTransaction'])->name('accounting.transactions.destroy');
         Route::post('accounting/debts/{document}', [AccountingController::class, 'settle'])->name('accounting.debts.settle');
+    });
+    Route::put('accounting/accounts/{account}', [AccountingController::class, 'updateAccount'])->middleware('permission:accounting,edit')->name('accounting.accounts.update');
+    Route::delete('accounting/transactions/{transaction}', [AccountingController::class, 'destroyTransaction'])->middleware('permission:accounting,delete')->name('accounting.transactions.destroy');
+    Route::middleware('permission:settings,view')->group(function (): void {
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
-        Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
         Route::get('settings/warranty-cloud/{provider}/connect', [WarrantyCloudController::class,'connect'])->name('warranty-cloud.connect');
         Route::get('settings/warranty-cloud/{provider}/callback', [WarrantyCloudController::class,'callback'])->name('warranty-cloud.callback');
+    });
+    Route::middleware('permission:settings,edit')->group(function (): void {
+        Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
         Route::delete('settings/warranty-cloud/{provider}', [WarrantyCloudController::class,'disconnect'])->name('warranty-cloud.disconnect');
+    });
+    Route::middleware('permission:logs,view')->group(function (): void {
         Route::get('system/activity-logs', [AuditController::class, 'activity'])->name('audit.activity');
-        Route::delete('system/activity-logs', [AuditController::class, 'clearActivity'])->name('audit.activity.clear');
         Route::get('system/login-logs', [AuditController::class, 'logins'])->name('audit.logins');
+    });
+    Route::delete('system/activity-logs', [AuditController::class, 'clearActivity'])->middleware('permission:logs,delete')->name('audit.activity.clear');
+    Route::middleware('permission:updates,view')->group(function (): void {
         Route::get('system/info', [SystemController::class, 'info'])->name('system.info');
-        Route::post('system/reset-data', [SystemController::class, 'resetData'])->middleware('role:super_admin')->name('system.reset-data');
         Route::get('system/updates', [SystemUpdateController::class, 'index'])->name('system.updates');
+        Route::get('system/updates/pdf-test', [SystemUpdateController::class, 'pdfTest'])->name('system.updates.pdf-test');
+        Route::get('system/license', [SystemController::class, 'license'])->name('system.license');
+    });
+    Route::post('system/reset-data', [SystemController::class, 'resetData'])->middleware('role:super_admin')->name('system.reset-data');
+    Route::middleware('permission:updates,manage')->group(function (): void {
         Route::post('system/updates/inspect', [SystemUpdateController::class, 'inspect'])->name('system.updates.inspect');
         Route::post('system/updates/apply', [SystemUpdateController::class, 'apply'])->name('system.updates.apply');
         Route::post('system/updates/maintenance', [SystemUpdateController::class, 'maintenance'])->name('system.updates.maintenance');
-        Route::get('system/updates/pdf-test', [SystemUpdateController::class, 'pdfTest'])->name('system.updates.pdf-test');
-        Route::get('system/license', [SystemController::class, 'license'])->name('system.license');
+    });
+    Route::middleware('permission:templates,view')->group(function (): void {
         Route::get('templates', [TemplateController::class, 'edit'])->name('templates.edit');
+        Route::get('warranty-templates', [WarrantyTemplateController::class, 'edit'])->name('warranty-templates.edit');
+    });
+    Route::middleware('permission:templates,edit')->group(function (): void {
         Route::put('templates', [TemplateController::class, 'update'])->name('templates.update');
         Route::delete('templates/reset', [TemplateController::class, 'reset'])->name('templates.reset');
-        Route::get('warranty-templates', [WarrantyTemplateController::class, 'edit'])->name('warranty-templates.edit');
         Route::put('warranty-templates', [WarrantyTemplateController::class, 'update'])->name('warranty-templates.update');
         Route::delete('warranty-templates/reset', [WarrantyTemplateController::class, 'reset'])->name('warranty-templates.reset');
-        Route::resource('system/users', UserController::class)->except(['show'])->names('users');
+    });
+    Route::middleware('permission:users,view')->group(function (): void {
+        Route::get('system/users', [UserController::class, 'index'])->name('users.index');
+    });
+    Route::middleware('permission:users,create')->group(function (): void {
+        Route::get('system/users/create', [UserController::class, 'create'])->name('users.create');
+        Route::post('system/users', [UserController::class, 'store'])->name('users.store');
+    });
+    Route::middleware('permission:users,edit')->group(function (): void {
+        Route::get('system/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+        Route::put('system/users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::patch('system/users/{user}', [UserController::class, 'update']);
+    });
+    Route::delete('system/users/{user}', [UserController::class, 'destroy'])->middleware('permission:users,delete')->name('users.destroy');
+    Route::middleware('permission:files,view')->group(function (): void {
         Route::get('system/files', [FileManagerController::class, 'index'])->name('files.index');
+    });
+    Route::middleware('permission:files,create')->group(function (): void {
         Route::post('system/files', [FileManagerController::class, 'store'])->name('files.store');
         Route::patch('system/files/{file}/login-background', [FileManagerController::class, 'background'])->name('files.background');
         Route::delete('system/files/login-background', [FileManagerController::class, 'clearBackground'])->name('files.background.clear');
+    });
+    Route::middleware('permission:files,delete')->group(function (): void {
         Route::delete('system/files/{file}', [FileManagerController::class, 'destroy'])->name('files.destroy');
     });
 });

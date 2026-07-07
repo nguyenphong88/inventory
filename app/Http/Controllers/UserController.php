@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\UserPermission;
 use App\Services\ActivityLogger;
 use App\Support\Pagination;
 use Illuminate\Database\QueryException;
@@ -16,19 +17,25 @@ class UserController extends Controller
 {
     public function index(Request $request): View
     {
-        return view('users.index', ['users' => User::query()->orderBy('name')->paginate(Pagination::perPage($request))->withQueryString()]);
+        return view('users.index', [
+            'users' => User::query()
+                ->with('permissions')
+                ->orderBy('name')
+                ->paginate(Pagination::perPage($request))
+                ->withQueryString(),
+        ]);
     }
 
     public function create(): View
     {
-        return view('users.form', ['user' => new User(['active' => true])]);
+        return $this->formView(new User(['active' => true]));
     }
 
     public function edit(Request $request, User $user): View
     {
         abort_if($user->isSuperAdmin() && ! $request->user()->isSuperAdmin(), 403);
 
-        return view('users.form', compact('user'));
+        return $this->formView($user);
     }
 
     public function store(Request $request): RedirectResponse
@@ -44,7 +51,7 @@ class UserController extends Controller
     public function destroy(Request $request, User $user): RedirectResponse
     {
         abort_unless($request->user()->isSuperAdmin(), 403);
-        abort_if($request->user()->is($user), 422, 'Không thể xóa chính tài khoản đang đăng nhập.');
+        abort_if($request->user()->is($user), 422, __('ui.users.cannot_delete_self'));
 
         $before = $user->toArray();
 
@@ -52,13 +59,13 @@ class UserController extends Controller
             $user->delete();
             ActivityLogger::record('user.deleted', $user, $before, null);
 
-            return redirect()->route('users.index')->with('success', 'Đã xóa tài khoản.');
+            return redirect()->route('users.index')->with('success', __('ui.users.deleted'));
         } catch (QueryException) {
             $user->forceFill(['active' => false, 'active_session_id' => null])->save();
             DB::table('sessions')->where('user_id', $user->id)->delete();
             ActivityLogger::record('user.locked', $user, $before, $user->fresh()->toArray());
 
-            return redirect()->route('users.index')->with('success', 'Tài khoản đã có lịch sử nên đã khóa thay vì xóa.');
+            return redirect()->route('users.index')->with('success', __('ui.users.locked'));
         }
     }
 
@@ -73,14 +80,16 @@ class UserController extends Controller
             'role' => ['required', $roleRule],
             'active' => ['nullable', 'boolean'],
             'password' => [$user->exists ? 'nullable' : 'required', 'nullable', 'min:8', 'confirmed'],
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['string'],
         ]);
 
         if ($user->exists && $request->user()->is($user) && ($data['role'] ?? null) !== $user->role) {
-            return back()->withErrors(['role' => 'Không thể tự đổi vai trò của chính tài khoản đang đăng nhập.'])->withInput();
+            return back()->withErrors(['role' => __('ui.users.cannot_change_self_role')])->withInput();
         }
 
         if (! $request->user()->isSuperAdmin() && $user->exists && $user->isAdmin() && ($data['role'] ?? null) === 'employee') {
-            return back()->withErrors(['role' => 'Chỉ super admin mới được hạ quyền tài khoản quản trị.'])->withInput();
+            return back()->withErrors(['role' => __('ui.users.only_super_admin_can_demote')])->withInput();
         }
 
         if ($request->user()->isSuperAdmin()) {
@@ -94,23 +103,92 @@ class UserController extends Controller
         }
 
         if ($user->exists && $request->user()->is($user) && array_key_exists('active', $data) && ! $data['active']) {
-            return back()->withErrors(['active' => 'Không thể tự khóa tài khoản đang đăng nhập.'])->withInput();
+            return back()->withErrors(['active' => __('ui.users.cannot_lock_self')])->withInput();
         }
+
+        $permissions = $this->normalizePermissions($request->input('permissions', []));
+        if ($request->user()->isSuperAdmin() && ! (($data['role'] ?? $user->role) === 'super_admin') && $permissions === []) {
+            return back()->withErrors(['permissions' => __('ui.users.permissions_required')])->withInput();
+        }
+        unset($data['permissions']);
 
         if (! ($data['password'] ?? null)) {
             unset($data['password']);
         }
 
         $before = $user->exists ? $user->toArray() : null;
-        $user->fill($data)->save();
 
-        if (array_key_exists('active', $data) && ! $data['active']) {
-            $user->forceFill(['active_session_id' => null])->save();
-            DB::table('sessions')->where('user_id', $user->id)->delete();
-        }
+        DB::transaction(function () use ($data, $permissions, $request, $user): void {
+            $user->fill($data)->save();
+
+            if ($request->user()->isSuperAdmin() && ! $user->isSuperAdmin()) {
+                $user->permissions()->delete();
+                foreach ($permissions as $permission) {
+                    [$module, $action] = explode('.', $permission, 2);
+                    UserPermission::query()->create([
+                        'user_id' => $user->id,
+                        'module' => $module,
+                        'action' => $action,
+                    ]);
+                }
+            }
+
+            if (array_key_exists('active', $data) && ! $data['active']) {
+                $user->forceFill(['active_session_id' => null])->save();
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+            }
+        });
 
         ActivityLogger::record($before ? 'user.updated' : 'user.created', $user, $before, $user->fresh()->toArray());
 
-        return redirect()->route('users.index')->with('success', 'Đã lưu tài khoản.');
+        return redirect()->route('users.index')->with('success', __('ui.users.saved'));
+    }
+
+    private function formView(User $user): View
+    {
+        $permissionKeys = old('permissions');
+        if ($permissionKeys === null) {
+            $permissionKeys = $user->exists ? $user->permissionKeys() : [];
+            if ($permissionKeys === []) {
+                $permissionKeys = $this->defaultPermissions($user->role ?: 'employee');
+            }
+        }
+
+        return view('users.form', [
+            'user' => $user,
+            'permissionModules' => config('permissions.modules', []),
+            'permissionActions' => config('permissions.actions', []),
+            'userPermissionKeys' => $permissionKeys,
+        ]);
+    }
+
+    private function normalizePermissions(array $permissions): array
+    {
+        $allowed = [];
+        foreach (config('permissions.modules', []) as $module => $meta) {
+            foreach (($meta['actions'] ?? []) as $key => $value) {
+                $action = is_int($key) ? $value : $key;
+                $allowed[] = $module.'.'.$action;
+            }
+        }
+
+        return array_values(array_intersect(array_unique($permissions), $allowed));
+    }
+
+    private function defaultPermissions(string $role): array
+    {
+        if ($role === 'admin') {
+            $permissions = [];
+            foreach (config('permissions.modules', []) as $module => $meta) {
+                foreach (($meta['actions'] ?? []) as $key => $value) {
+                    $action = is_int($key) ? $value : $key;
+                    $permissions[] = $module.'.'.$action;
+                }
+            }
+
+            return $permissions;
+        }
+
+        return ['inventory.view'];
     }
 }

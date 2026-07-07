@@ -1,61 +1,50 @@
 @extends('layouts.app')
-@section('title', 'Báo cáo')
+@section('title', $title)
 @section('content')
 @php
-    $money = fn ($value) => number_format((int) $value, 0, ',', '.').'đ';
+    $money = fn ($value) => number_format((int) $value, 0, ',', '.') . __('ui.common.currency_suffix');
     $query = request()->query();
 @endphp
 
 <div class="topbar">
-    <h1>Báo cáo</h1>
+    <h1>{{ $title }}</h1>
     <div class="actions">
-        <a class="button" target="_blank" href="{{ route('reports.print', array_merge(['type' => $type], $query)) }}">In báo cáo</a>
-        <a class="button primary" target="_blank" href="{{ route('reports.pdf', array_merge(['type' => $type], $query)) }}">Xuất PDF</a>
+        <a class="button" target="_blank" href="{{ route('reports.print', array_merge(['type' => $type], $query)) }}">{{ __('ui.reports.print') }}</a>
+        <a class="button primary" target="_blank" href="{{ route('reports.pdf', array_merge(['type' => $type], $query)) }}">{{ __('ui.reports.pdf') }}</a>
     </div>
 </div>
-
-<section class="panel">
-    <div class="report-tabs">
-        @foreach($reportTypes as $key => $label)
-            @continue($key !== 'inventory' && ! auth()->user()->isAdmin())
-            @continue($key === 'cashflow' && ! config('inventory.accounting_enabled'))
-            @continue($key === 'warranty' && ! config('inventory.warranty_management_enabled'))
-            <a class="button {{ $type === $key ? 'primary' : '' }}" href="{{ route('reports.index', ['type' => $key]) }}">{{ $label }}</a>
-        @endforeach
-    </div>
-</section>
 
 <form class="panel filters form-grid" method="GET" action="{{ route('reports.index') }}">
     <input type="hidden" name="type" value="{{ $type }}">
     @if($type === 'inventory')
-        <label>Kho
+        <label>{{ __('ui.reports.warehouse') }}
             <select name="warehouse_id">
-                <option value="">Tất cả kho</option>
+                <option value="">{{ __('ui.reports.all_warehouses') }}</option>
                 @foreach($warehouses as $warehouse)
                     <option value="{{ $warehouse->id }}" @selected((string) $filters['warehouse_id'] === (string) $warehouse->id)>{{ $warehouse->name }}</option>
                 @endforeach
             </select>
         </label>
     @else
-        <label>Từ ngày
+        <label>{{ __('ui.reports.from_date') }}
             <input type="date" name="from" value="{{ $filters['from'] }}">
         </label>
-        <label>Đến ngày
+        <label>{{ __('ui.reports.to_date') }}
             <input type="date" name="to" value="{{ $filters['to'] }}">
         </label>
     @endif
     @if($type === 'warranty')
-        <label>Trạng thái
+        <label>{{ __('ui.reports.status') }}
             <select name="status">
-                <option value="">Tất cả</option>
+                <option value="">{{ __('ui.common.all') }}</option>
                 @foreach($statusLabels as $value => $label)
                     <option value="{{ $value }}" @selected($filters['status'] === $value)>{{ $label }}</option>
                 @endforeach
             </select>
         </label>
-        <label>Loại hồ sơ
+        <label>{{ __('ui.reports.service_type') }}
             <select name="service_type">
-                <option value="">Tất cả</option>
+                <option value="">{{ __('ui.common.all') }}</option>
                 @foreach($serviceTypeLabels as $value => $label)
                     <option value="{{ $value }}" @selected($filters['service_type'] === $value)>{{ $label }}</option>
                 @endforeach
@@ -63,24 +52,24 @@
         </label>
     @endif
     <div class="actions">
-        <button class="primary" type="submit">Lọc báo cáo</button>
-        <a class="button" href="{{ route('reports.index', ['type' => $type]) }}">Xóa lọc</a>
+        <button class="primary" type="submit">{{ __('ui.reports.filter') }}</button>
+        <a class="button" href="{{ route('reports.index', ['type' => $type]) }}">{{ __('ui.actions.clear_filter') }}</a>
     </div>
 </form>
 
 @if($type === 'inventory')
     <section class="metrics">
-        <div class="metric-card"><span>Sản phẩm</span><strong>{{ $data['summary']['products'] }}</strong></div>
-        <div class="metric-card"><span>Tổng tồn</span><strong>{{ number_format($data['summary']['quantity'], 0, ',', '.') }}</strong></div>
-        <div class="metric-card"><span>Serial còn tồn</span><strong>{{ number_format($data['summary']['serial_count'], 0, ',', '.') }}</strong></div>
-        <div class="metric-card"><span>Giá trị tồn</span><strong>{{ $money($data['summary']['stock_value']) }}</strong></div>
+        <div class="metric-card"><span>{{ __('ui.reports.product_count') }}</span><strong>{{ $data['summary']['products'] }}</strong></div>
+        <div class="metric-card"><span>{{ __('ui.reports.total_stock') }}</span><strong>{{ number_format($data['summary']['quantity'], 0, ',', '.') }}</strong></div>
+        <div class="metric-card"><span>{{ __('ui.reports.serial_available') }}</span><strong>{{ number_format($data['summary']['serial_count'], 0, ',', '.') }}</strong></div>
+        <div class="metric-card"><span>{{ __('ui.reports.stock_value') }}</span><strong>{{ $money($data['summary']['stock_value']) }}</strong></div>
     </section>
 
     <section class="panel">
-        <h2>Tổng tồn theo nhóm / loại sản phẩm</h2>
+        <h2>{{ __('ui.reports.stock_by_category') }}</h2>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Nhóm / loại sản phẩm</th><th>Tồn kho</th><th>Serial còn tồn</th><th>Giá trị tồn</th></tr></thead>
+                <thead><tr><th>{{ __('ui.reports.category') }}</th><th>{{ __('ui.reports.quantity') }}</th><th>{{ __('ui.reports.serial_available') }}</th><th>{{ __('ui.reports.stock_value') }}</th></tr></thead>
                 <tbody>
                 @forelse($data['categoryTotals'] as $row)
                     <tr>
@@ -90,7 +79,7 @@
                         <td>{{ $money($row['stock_value']) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="4">Chưa có dữ liệu tồn kho.</td></tr>
+                    <tr><td colspan="4">{{ __('ui.reports.empty_inventory') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -98,10 +87,10 @@
     </section>
 
     <section class="panel">
-        <h2>Chi tiết tồn kho</h2>
+        <h2>{{ __('ui.reports.inventory_detail') }}</h2>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Sản phẩm</th><th>SKU</th><th>Nhóm / loại</th><th>Đơn vị</th><th>Tồn kho</th><th>Serial còn tồn</th><th>Giá trị tồn</th></tr></thead>
+                <thead><tr><th>{{ __('ui.reports.product') }}</th><th>{{ __('ui.reports.sku') }}</th><th>{{ __('ui.reports.category') }}</th><th>{{ __('ui.reports.unit') }}</th><th>{{ __('ui.reports.quantity') }}</th><th>{{ __('ui.reports.serial_available') }}</th><th>{{ __('ui.reports.stock_value') }}</th></tr></thead>
                 <tbody>
                 @forelse($data['items'] as $row)
                     <tr>
@@ -114,7 +103,7 @@
                         <td>{{ $money($row['stock_value']) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7">Chưa có dữ liệu tồn kho.</td></tr>
+                    <tr><td colspan="7">{{ __('ui.reports.empty_inventory') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -122,22 +111,28 @@
     </section>
 @elseif($type === 'cashflow')
     <section class="metrics">
-        <div class="metric-card"><span>Tổng thu</span><strong>{{ $money($data['summary']['income']) }}</strong></div>
-        <div class="metric-card danger"><span>Tổng chi</span><strong>{{ $money($data['summary']['expense']) }}</strong></div>
-        <div class="metric-card"><span>Chênh lệch</span><strong>{{ $money($data['summary']['balance']) }}</strong></div>
-        <div class="metric-card"><span>Số giao dịch</span><strong>{{ $data['summary']['count'] }}</strong></div>
+        <div class="metric-card"><span>{{ __('ui.reports.income') }}</span><strong>{{ $money($data['summary']['income']) }}</strong></div>
+        <div class="metric-card danger"><span>{{ __('ui.reports.expense') }}</span><strong>{{ $money($data['summary']['expense']) }}</strong></div>
+        <div class="metric-card"><span>{{ __('ui.reports.balance') }}</span><strong>{{ $money($data['summary']['balance']) }}</strong></div>
+        <div class="metric-card"><span>{{ __('ui.reports.transaction_count') }}</span><strong>{{ $data['summary']['count'] }}</strong></div>
     </section>
 
     <section class="panel">
-        <h2>Thu chi theo nhóm</h2>
+        <h2>{{ __('ui.reports.cashflow_by_date') }}</h2>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Nhóm giao dịch</th><th>Thu</th><th>Chi</th><th>Chênh lệch</th></tr></thead>
+                <thead><tr><th>{{ __('ui.reports.date') }}</th><th>{{ __('ui.reports.receipt') }}</th><th>{{ __('ui.reports.payment') }}</th><th>{{ __('ui.reports.balance') }}</th><th>{{ __('ui.reports.transaction_count') }}</th></tr></thead>
                 <tbody>
-                @forelse($data['byCategory'] as $row)
-                    <tr><td>{{ $row['category'] }}</td><td>{{ $money($row['income']) }}</td><td>{{ $money($row['expense']) }}</td><td>{{ $money($row['income'] - $row['expense']) }}</td></tr>
+                @forelse($data['byDate'] as $row)
+                    <tr>
+                        <td>{{ $row['date'] !== 'unknown' ? \Illuminate\Support\Carbon::parse($row['date'])->format('d/m/Y') : '-' }}</td>
+                        <td>{{ $money($row['income']) }}</td>
+                        <td>{{ $money($row['expense']) }}</td>
+                        <td>{{ $money($row['income'] - $row['expense']) }}</td>
+                        <td>{{ $row['count'] }}</td>
+                    </tr>
                 @empty
-                    <tr><td colspan="4">Chưa có giao dịch trong kỳ.</td></tr>
+                    <tr><td colspan="5">{{ __('ui.reports.empty_transactions') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -145,23 +140,39 @@
     </section>
 
     <section class="panel">
-        <h2>Chi tiết thu chi</h2>
+        <h2>{{ __('ui.reports.cashflow_by_category') }}</h2>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Ngày</th><th>Loại</th><th>Tài khoản</th><th>Đối tác</th><th>Nhóm</th><th>Số tiền</th><th>Người tạo</th></tr></thead>
+                <thead><tr><th>{{ __('ui.reports.transaction_group') }}</th><th>{{ __('ui.reports.receipt') }}</th><th>{{ __('ui.reports.payment') }}</th><th>{{ __('ui.reports.balance') }}</th></tr></thead>
+                <tbody>
+                @forelse($data['byCategory'] as $row)
+                    <tr><td>{{ $row['category'] }}</td><td>{{ $money($row['income']) }}</td><td>{{ $money($row['expense']) }}</td><td>{{ $money($row['income'] - $row['expense']) }}</td></tr>
+                @empty
+                    <tr><td colspan="4">{{ __('ui.reports.empty_transactions') }}</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>{{ __('ui.reports.cashflow_detail') }}</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>{{ __('ui.reports.date') }}</th><th>{{ __('ui.reports.direction') }}</th><th>{{ __('ui.reports.account') }}</th><th>{{ __('ui.reports.partner') }}</th><th>{{ __('ui.reports.transaction_group') }}</th><th>{{ __('ui.reports.amount') }}</th><th>{{ __('ui.reports.creator') }}</th></tr></thead>
                 <tbody>
                 @forelse($data['items'] as $item)
                     <tr>
                         <td>{{ optional($item->transaction_date)->format('d/m/Y') }}</td>
-                        <td>{{ $item->direction === 'in' ? 'Thu' : 'Chi' }}</td>
+                        <td>{{ $item->direction === 'receipt' ? __('ui.reports.receipt') : __('ui.reports.payment') }}</td>
                         <td>{{ $item->account?->name ?: '-' }}</td>
                         <td>{{ $item->partner?->name ?: '-' }}</td>
-                        <td>{{ $item->category ?: 'Khác' }}</td>
+                        <td>{{ $item->category ?: __('ui.reports.other') }}</td>
                         <td>{{ $money($item->amount) }}</td>
                         <td>{{ $item->creator?->name ?: '-' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7">Chưa có giao dịch trong kỳ.</td></tr>
+                    <tr><td colspan="7">{{ __('ui.reports.empty_transactions') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -169,17 +180,17 @@
     </section>
 @else
     <section class="metrics">
-        <div class="metric-card"><span>Tổng hồ sơ</span><strong>{{ $data['summary']['count'] }}</strong></div>
-        <div class="metric-card"><span>Đang xử lý</span><strong>{{ $data['summary']['open'] }}</strong></div>
-        <div class="metric-card"><span>Đã hoàn tất</span><strong>{{ $data['summary']['completed'] }}</strong></div>
-        <div class="metric-card danger"><span>Từ chối</span><strong>{{ $data['summary']['rejected'] }}</strong></div>
+        <div class="metric-card"><span>{{ __('ui.reports.case_count') }}</span><strong>{{ $data['summary']['count'] }}</strong></div>
+        <div class="metric-card"><span>{{ __('ui.reports.open_cases') }}</span><strong>{{ $data['summary']['open'] }}</strong></div>
+        <div class="metric-card"><span>{{ __('ui.reports.completed_cases') }}</span><strong>{{ $data['summary']['completed'] }}</strong></div>
+        <div class="metric-card danger"><span>{{ __('ui.reports.rejected_cases') }}</span><strong>{{ $data['summary']['rejected'] }}</strong></div>
     </section>
 
     <section class="panel">
-        <h2>Thống kê bảo hành</h2>
+        <h2>{{ __('ui.reports.warranty_stats') }}</h2>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Trạng thái</th><th>Số hồ sơ</th><th>Loại hồ sơ</th><th>Số hồ sơ</th></tr></thead>
+                <thead><tr><th>{{ __('ui.reports.status') }}</th><th>{{ __('ui.reports.case_count') }}</th><th>{{ __('ui.reports.service_type') }}</th><th>{{ __('ui.reports.case_count') }}</th></tr></thead>
                 <tbody>
                     @php $maxRows = max($data['byStatus']->count(), $data['byType']->count()); @endphp
                     @for($i = 0; $i < $maxRows; $i++)
@@ -191,7 +202,7 @@
                         </tr>
                     @endfor
                     @if($maxRows === 0)
-                        <tr><td colspan="4">Chưa có hồ sơ trong kỳ.</td></tr>
+                        <tr><td colspan="4">{{ __('ui.reports.empty_cases') }}</td></tr>
                     @endif
                 </tbody>
             </table>
@@ -199,10 +210,10 @@
     </section>
 
     <section class="panel">
-        <h2>Chi tiết hồ sơ bảo hành</h2>
+        <h2>{{ __('ui.reports.case_detail') }}</h2>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Mã hồ sơ</th><th>Ngày nhận</th><th>Khách hàng</th><th>Sản phẩm / serial</th><th>Loại</th><th>Trạng thái</th><th>Phụ trách</th></tr></thead>
+                <thead><tr><th>{{ __('ui.reports.case_code') }}</th><th>{{ __('ui.reports.received_date') }}</th><th>{{ __('ui.reports.customer') }}</th><th>{{ __('ui.reports.product_serial') }}</th><th>{{ __('ui.reports.service_type') }}</th><th>{{ __('ui.reports.status') }}</th><th>{{ __('ui.reports.assignee') }}</th></tr></thead>
                 <tbody>
                 @forelse($data['items'] as $item)
                     <tr>
@@ -215,7 +226,7 @@
                         <td>{{ $item->assignee?->name ?: '-' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7">Chưa có hồ sơ trong kỳ.</td></tr>
+                    <tr><td colspan="7">{{ __('ui.reports.empty_cases') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>

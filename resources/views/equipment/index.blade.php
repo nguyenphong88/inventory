@@ -1,38 +1,49 @@
 @extends('layouts.app')
-@section('title','Vật tư sử dụng')
+@section('title', __('ui.equipment_page.title'))
 @section('content')
-@php($canManageEquipment = auth()->user()->isAdmin())
-<h1>Vật tư sử dụng</h1>
-@if($canManageEquipment)
+@php
+    $currentUser = auth()->user();
+    $canCreateEquipment = $currentUser?->canDo('equipment', 'create');
+    $canEditEquipment = $currentUser?->canDo('equipment', 'edit');
+@endphp
+<h1>{{ __('ui.equipment_page.title') }}</h1>
+@if($canCreateEquipment)
 <form class="panel stock-picker" method="POST" action="{{ route('equipment.store') }}" id="equipment-form">
     @csrf
     <div class="form-grid">
         @if(config('inventory.warehouses_enabled'))
-            <label>Kho xuất<select name="warehouse_out_id" id="equipment-warehouse" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}">{{ $warehouse->name }}{{ $warehouse->is_default?' · Mặc định':'' }}</option>@endforeach</select></label>
+            <label>{{ __('ui.equipment_page.warehouse_out') }}<select name="warehouse_out_id" id="equipment-warehouse" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}">{{ $warehouse->name }}{{ $warehouse->is_default?' · ' . __('ui.warehouse_page.default'):'' }}</option>@endforeach</select></label>
         @else
             <input type="hidden" id="equipment-warehouse" value="{{ $warehouses->firstWhere('is_default',true)?->id??$warehouses->first()?->id }}">
         @endif
-        <label>Nhân viên sử dụng / quản lý<select name="assigned_to" required>@foreach($users as $user)<option value="{{ $user->id }}">{{ $user->name }}</option>@endforeach</select></label>
+        <label>{{ __('ui.equipment_page.assigned_to') }}<select name="assigned_to" required>@foreach($users as $user)<option value="{{ $user->id }}">{{ $user->name }}</option>@endforeach</select></label>
     </div>
     <div class="form-grid picker-step">
-        <label>Tìm sản phẩm còn tồn<input id="equipment-product-search" list="equipment-products" placeholder="Gõ tên hoặc SKU..." autocomplete="off"><datalist id="equipment-products"></datalist><input type="hidden" name="product_id" id="equipment-product-id" required><small id="equipment-product-help"></small></label>
-        <label>Chọn serial còn tồn<select name="serial" id="equipment-serial" required disabled><option value="">Chọn sản phẩm trước</option></select><input id="equipment-serial-search" placeholder="Lọc nhanh serial..." autocomplete="off"></label>
+        <label>{{ __('ui.equipment_page.product_search') }}<input id="equipment-product-search" list="equipment-products" placeholder="{{ __('ui.equipment_page.product_search_placeholder') }}" autocomplete="off"><datalist id="equipment-products"></datalist><input type="hidden" name="product_id" id="equipment-product-id" required><small id="equipment-product-help"></small></label>
+        <label>{{ __('ui.equipment_page.serial_select') }}<select name="serial" id="equipment-serial" required disabled><option value="">{{ __('ui.equipment_page.serial_before_product') }}</option></select><input id="equipment-serial-search" placeholder="{{ __('ui.equipment_page.serial_filter') }}" autocomplete="off"></label>
     </div>
-    <div class="form-grid"><label>Ngày mượn<input type="date" name="borrowed_at" value="{{ old('borrowed_at',now()->toDateString()) }}" required></label><label>Ngày dự kiến trả<input type="date" name="expected_return_at" value="{{ old('expected_return_at') }}"></label></div>
-    <label>Ghi chú<textarea name="note">{{ old('note') }}</textarea></label><button class="primary">Xuất làm vật tư</button>
+    <div class="form-grid"><label>{{ __('ui.equipment_page.borrowed_at') }}<input type="date" name="borrowed_at" value="{{ old('borrowed_at',now()->toDateString()) }}" required></label><label>{{ __('ui.equipment_page.expected_return_at') }}<input type="date" name="expected_return_at" value="{{ old('expected_return_at') }}"></label></div>
+    <label>{{ __('ui.equipment_page.note') }}<textarea name="note">{{ old('note') }}</textarea></label><button type="submit" class="primary">{{ __('ui.equipment_page.checkout') }}</button>
 </form>
 @else
-<div class="panel muted">Tài khoản nhân viên chỉ được xem danh sách vật tư sử dụng.</div>
+<div class="panel muted">{{ __('ui.equipment_page.view_only') }}</div>
 @endif
-<section class="panel mobile-table"><div class="list-tools">@include('partials.per-page')</div><table><thead><tr><th>Sản phẩm</th><th>Loại</th><th>Serial</th><th>Nhân viên</th><th>Ngày mượn</th><th>Ngày trả</th>@if(config('inventory.warehouses_enabled'))<th>Kho</th>@endif<th>Trạng thái</th>@if($canManageEquipment)<th>Thao tác</th>@endif</tr></thead><tbody>
-@forelse($items as $item)<tr><td data-label="Sản phẩm">{{ $item->product->name }}</td><td data-label="Loại">{{ $item->product->category?->display_name?:'-' }}</td><td data-label="Serial">{{ $item->serialNumber->serial }}</td><td data-label="Nhân viên">{{ $item->assignee->name }}</td><td data-label="Ngày mượn">{{ $item->borrowed_at->format('d/m/Y') }}</td><td data-label="Ngày trả">{{ $item->returned_at?->format('d/m/Y')?:($item->expected_return_at?->format('d/m/Y')?:'-') }}</td>@if(config('inventory.warehouses_enabled'))<td data-label="Kho">{{ $item->status==='in_use'?$item->warehouseOut->name:($item->warehouseReturn?->name?:'-') }}</td>@endif<td data-label="Trạng thái">{{ $item->status==='in_use'?'Đang sử dụng':'Đã trả kho' }}</td>@if($canManageEquipment)<td data-label="Thao tác">@if($item->status==='in_use')<form method="POST" action="{{ route('equipment.return',$item) }}">@csrf @method('PATCH')@if(config('inventory.warehouses_enabled'))<select name="warehouse_return_id" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}">Trả về {{ $warehouse->name }}</option>@endforeach</select>@endif<input type="date" name="returned_at" value="{{ now()->toDateString() }}" required><button>Trả kho</button></form>@endif</td>@endif</tr>@empty<tr><td colspan="{{ 7 + (config('inventory.warehouses_enabled') ? 1 : 0) + ($canManageEquipment ? 1 : 0) }}">Chưa có vật tư sử dụng.</td></tr>@endforelse
+<section class="panel mobile-table"><div class="list-tools">@include('partials.per-page')</div><table><thead><tr><th>{{ __('ui.equipment_page.product') }}</th><th>{{ __('ui.equipment_page.category') }}</th><th>{{ __('ui.equipment_page.serial') }}</th><th>{{ __('ui.equipment_page.employee') }}</th><th>{{ __('ui.equipment_page.borrowed_at') }}</th><th>{{ __('ui.equipment_page.returned_at') }}</th>@if(config('inventory.warehouses_enabled'))<th>{{ __('ui.equipment_page.warehouse') }}</th>@endif<th>{{ __('ui.equipment_page.status') }}</th>@if($canEditEquipment)<th>{{ __('ui.actions.actions') }}</th>@endif</tr></thead><tbody>
+@forelse($items as $item)<tr><td data-label="{{ __('ui.equipment_page.product') }}">{{ $item->product->name }}</td><td data-label="{{ __('ui.equipment_page.category') }}">{{ $item->product->category?->display_name?:'-' }}</td><td data-label="{{ __('ui.equipment_page.serial') }}">{{ $item->serialNumber->serial }}</td><td data-label="{{ __('ui.equipment_page.employee') }}">{{ $item->assignee->name }}</td><td data-label="{{ __('ui.equipment_page.borrowed_at') }}">{{ $item->borrowed_at->format('d/m/Y') }}</td><td data-label="{{ __('ui.equipment_page.returned_at') }}">{{ $item->returned_at?->format('d/m/Y')?:($item->expected_return_at?->format('d/m/Y')?:'-') }}</td>@if(config('inventory.warehouses_enabled'))<td data-label="{{ __('ui.equipment_page.warehouse') }}">{{ $item->status==='in_use'?$item->warehouseOut->name:($item->warehouseReturn?->name?:'-') }}</td>@endif<td data-label="{{ __('ui.equipment_page.status') }}">{{ $item->status==='in_use'?__('ui.equipment_page.in_use'):__('ui.equipment_page.returned') }}</td>@if($canEditEquipment)<td data-label="{{ __('ui.actions.actions') }}">@if($item->status==='in_use')<form method="POST" action="{{ route('equipment.return',$item) }}">@csrf @method('PATCH')@if(config('inventory.warehouses_enabled'))<select name="warehouse_return_id" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}">{{ __('ui.equipment_page.return_to', ['warehouse' => $warehouse->name]) }}</option>@endforeach</select>@endif<input type="date" name="returned_at" value="{{ now()->toDateString() }}" required><button type="submit">{{ __('ui.equipment_page.return_stock') }}</button></form>@endif</td>@endif</tr>@empty<tr><td colspan="{{ 7 + (config('inventory.warehouses_enabled') ? 1 : 0) + ($canEditEquipment ? 1 : 0) }}">{{ __('ui.equipment_page.none') }}</td></tr>@endforelse
 </tbody></table>{{ $items->links() }}</section>
 @endsection
-@if($canManageEquipment)
+@if($canCreateEquipment)
 @push('scripts')
 <script>
 (() => {
     const api = @json(route('warehouse-stock.options'));
+    const messages = @json([
+        'chooseSerial' => __('ui.equipment_page.serial_select'),
+        'availableProducts' => __('ui.equipment_page.available_products'),
+        'noAvailableProducts' => __('ui.equipment_page.no_available_products'),
+        'serialRequired' => __('ui.equipment_page.serial_required'),
+        'productOptionSummary' => __('ui.equipment_page.product_option_summary'),
+    ]);
     const warehouse = document.getElementById('equipment-warehouse');
     const search = document.getElementById('equipment-product-search');
     const productId = document.getElementById('equipment-product-id');
@@ -45,7 +56,7 @@
     const renderSerials = () => {
         const term = serialSearch.value.trim().toLowerCase();
         const filtered = serials.filter(value => value.toLowerCase().includes(term));
-        serial.innerHTML = '<option value="">-- Chọn serial --</option>' + filtered.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
+        serial.innerHTML = `<option value="">-- ${escapeHtml(messages.chooseSerial)} --</option>` + filtered.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
         serial.disabled = !filtered.length;
     };
     const reset = () => { search.value=''; productId.value=''; serials=[]; serialSearch.value=''; renderSerials(); };
@@ -53,8 +64,11 @@
         reset();
         const data = await fetch(`${api}?warehouse_id=${warehouse.value}&purpose=equipment`).then(response => response.json());
         products = data.products || [];
-        list.innerHTML = products.map(product => `<option value="${escapeHtml(product.name+' - '+product.sku)}">Còn ${product.quantity} đơn vị · ${product.serial_count} serial</option>`).join('');
-        help.textContent = products.length ? `Có ${products.length} sản phẩm có thể xuất sử dụng.` : 'Kho này không còn sản phẩm phù hợp.';
+        list.innerHTML = products.map(product => {
+            const summary = messages.productOptionSummary.replace(':quantity', product.quantity).replace(':serials', product.serial_count);
+            return `<option value="${escapeHtml(product.name+' - '+product.sku)}">${escapeHtml(summary)}</option>`;
+        }).join('');
+        help.textContent = products.length ? messages.availableProducts.replace(':count', products.length) : messages.noAvailableProducts;
     };
     const loadSerials = async product => {
         productId.value = product.id;
@@ -64,7 +78,7 @@
     warehouse.onchange = loadProducts;
     search.onchange = () => { const product=products.find(item=>`${item.name} - ${item.sku}`===search.value); product ? loadSerials(product) : reset(); };
     serialSearch.oninput = renderSerials;
-    document.getElementById('equipment-form').onsubmit = event => { if(!productId.value || !serial.value){ event.preventDefault(); alert('Vui lòng chọn sản phẩm và serial còn tồn từ danh sách.'); } };
+    document.getElementById('equipment-form').onsubmit = event => { if(!productId.value || !serial.value){ event.preventDefault(); alert(messages.serialRequired); } };
     loadProducts();
 })();
 </script>

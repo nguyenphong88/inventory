@@ -56,7 +56,7 @@ class WarrantyCaseController extends Controller
         $case=$service->create($data,(int)$request->user()->id);
         app(ShipmentService::class)->replaceForWarranty($case,$data['shipments']??[]);
         $this->validateAttachments($request);$attachments->save($request,$case,'intake');
-        return redirect()->route('warranty-cases.show',$case)->with('success','Đã tạo phiếu nhận '.$case->code.'.');
+        return redirect()->route('warranty-cases.show',$case)->with('success', __('ui.warranty_cases.created', ['code' => $case->code]));
     }
     public function show(WarrantyCase $warrantyCase,?WarrantyCaseService $service=null): View{$this->ensureEnabled();$service??=app(WarrantyCaseService::class);return view('warranty-cases.show',['case'=>$warrantyCase->load(['product.category.parent','customer','originalCustomer','saleDocument','creator','assignee','externalPartner','replacementSerial','shipments.method','shipments.staff','events.user','attachments.uploader']),'statuses'=>$this->statuses(),'nextStatuses'=>$service->transitionsFor($warrantyCase),'suppliers'=>Partner::query()->whereIn('role',['supplier','both'])->orderBy('name')->get(),'users'=>User::query()->orderBy('name')->get(),'replacementSerials'=>\App\Models\SerialNumber::query()->with('warehouse')->where('product_id',$warrantyCase->product_id)->where('status','available')->orderBy('serial')->get()]);}
     public function transition(Request $request,WarrantyCase $warrantyCase,WarrantyCaseService $service,WarrantyAttachmentService $attachments): RedirectResponse
@@ -64,16 +64,16 @@ class WarrantyCaseController extends Controller
         $this->ensureEnabled();
         $data=$request->validate(['status'=>['required','string','max:40'],'action'=>['nullable','string','max:60'],'note'=>['nullable','string'],'assigned_to'=>['nullable','exists:users,id'],'external_partner_id'=>['nullable','exists:partners,id'],'provider_outcome'=>['nullable','in:repaired,replaced,refunded,rejected,returned_unchanged'],'provider_compensation_amount'=>['nullable','integer','min:0'],'provider_note'=>['nullable','string'],'diagnosis'=>['nullable','string'],'denial_reason'=>['nullable','string'],'resolution'=>['nullable','in:repaired,replaced,returned_unchanged,refunded,service_completed'],'resolution_note'=>['nullable','string'],'expected_return_date'=>['nullable','date'],'service_estimate'=>['nullable','integer','min:0'],'service_cost'=>['nullable','integer','min:0'],'refund_amount'=>['nullable','integer','min:0'],'replacement_serial_id'=>['nullable','exists:serial_numbers,id'],'external_provider'=>['nullable','in:dropbox,box,external'],'external_url'=>['nullable','url','max:1000'],'external_label'=>['nullable','string','max:255']]);
         $this->validateAttachments($request);$service->transition($warrantyCase,$data,(int)$request->user()->id);$attachments->save($request,$warrantyCase,$data['status']);
-        return back()->with('success','Đã cập nhật hồ sơ bảo hành.');
+        return back()->with('success', __('ui.warranty_cases.updated'));
     }
     public function destroy(WarrantyCase $warrantyCase): RedirectResponse
     {
         $this->ensureEnabled();
-        if($warrantyCase->replacement_serial_id||$warrantyCase->completed_at)return back()->withErrors(['delete'=>'Không thể xóa hồ sơ đã hoàn tất hoặc đã phát sinh đổi serial. Hãy giữ hồ sơ để bảo toàn lịch sử kho và bảo hành.']);
+        if($warrantyCase->replacement_serial_id||$warrantyCase->completed_at)return back()->withErrors(['delete'=>__('ui.warranty_cases.cannot_delete_completed')]);
         $warrantyCase->load('attachments');$before=$warrantyCase->toArray()+['event_count'=>$warrantyCase->events()->count(),'attachment_count'=>$warrantyCase->attachments->count()];
         foreach($warrantyCase->attachments->where('storage_provider','local') as $attachment)if($attachment->path)File::delete(public_path($attachment->path));
         $warrantyCase->delete();ActivityLogger::record('warranty_case.deleted','warranty_case',$before,null);
-        return redirect()->route('warranty-cases.index')->with('success','Đã xóa hồ sơ và lưu nhật ký thao tác.');
+        return redirect()->route('warranty-cases.index')->with('success', __('ui.warranty_cases.deleted'));
     }
     public function print(WarrantyCase $warrantyCase,string $document): View
     {
@@ -86,7 +86,7 @@ class WarrantyCaseController extends Controller
         $this->ensureEnabled();
         abort_unless(in_array($document,['intake','return','rejection'],true),404);
         try{$html=view('warranty-cases.print',$this->printPayload($warrantyCase,$document,false))->render();return $pdf->inline($html, strtolower($warrantyCase->code).'-'.$document.'.pdf');}
-        catch(\Throwable $e){report($e);return response('Không thể tạo PDF trên máy chủ. Hãy chạy kiểm tra PDF trong trang Cập nhật hệ thống.',503,['Content-Type'=>'text/plain; charset=UTF-8']);}
+        catch(\Throwable $e){report($e);return response(__('ui.warranty_cases.pdf_failed'),503,['Content-Type'=>'text/plain; charset=UTF-8']);}
     }
     private function printPayload(WarrantyCase $warrantyCase,string $document,bool $autoPrint): array
     {
@@ -105,6 +105,6 @@ class WarrantyCaseController extends Controller
         }
     }
     private function formData(): array{return ['products'=>Product::query()->with('category.parent')->orderBy('name')->get(),'categories'=>ProductCategory::query()->with('parent')->orderBy('name')->get(),'units'=>Unit::query()->orderBy('name')->get(),'customers'=>Partner::query()->whereIn('role',['customer','both'])->orderBy('name')->get(),'users'=>User::query()->orderBy('name')->get(),'shippingMethods'=>config('inventory.shipping_enabled')?ShippingMethod::query()->where('active',true)->orderBy('name')->get():collect()];}
-    private function statuses(): array{return ['received'=>'Đã tiếp nhận','inspecting'=>'Đang kiểm tra','sent_provider'=>'Đã gửi Hãng/NPP','provider_rejected'=>'Hãng/NPP từ chối','repairing'=>'Đang sửa chữa','awaiting_replacement'=>'Chờ đổi sản phẩm','ready_return'=>'Sẵn sàng trả khách','rejected'=>'Từ chối bảo hành','returned'=>'Đã trả khách','refunded'=>'Đã hoàn tiền'];}
+    private function statuses(): array{return ['received'=>__('ui.warranty_cases.status_received'),'inspecting'=>__('ui.warranty_cases.status_inspecting'),'sent_provider'=>__('ui.warranty_cases.status_sent_provider'),'provider_rejected'=>__('ui.warranty_cases.status_provider_rejected'),'repairing'=>__('ui.warranty_cases.status_repairing'),'awaiting_replacement'=>__('ui.warranty_cases.status_awaiting_replacement'),'ready_return'=>__('ui.warranty_cases.status_ready_return'),'rejected'=>__('ui.warranty_cases.status_rejected'),'returned'=>__('ui.warranty_cases.status_returned'),'refunded'=>__('ui.warranty_cases.status_refunded')];}
     private function ensureEnabled(): void{abort_unless(config('inventory.warranty_management_enabled'),404);}
 }

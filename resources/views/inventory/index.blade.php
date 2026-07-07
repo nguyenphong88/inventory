@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Tồn kho')
+@section('title', __('ui.inventory_page.title'))
 
 @push('styles')
 <style>
@@ -77,18 +77,19 @@
 @endphp
 
 <div class="topbar">
-    <h1>Tồn kho</h1>
-    @if(config('inventory.warehouses_enabled'))
-        <div class="actions">
-            <a class="button" href="{{ route('warehouses.index') }}">Quản lý kho</a>
-            <a class="button primary" href="{{ route('warehouse-transfers.index') }}">Chuyển kho</a>
-        </div>
-    @endif
+    <h1>{{ __('ui.inventory_page.title') }}</h1>
+    <div class="actions">
+        @if(config('inventory.warehouses_enabled'))
+            <a class="button" href="{{ route('warehouses.index') }}">{{ __('ui.navigation.warehouse_management') }}</a>
+            <a class="button primary" href="{{ route('warehouse-transfers.index') }}">{{ __('ui.navigation.warehouse_transfers') }}</a>
+        @endif
+        <a class="button" href="{{ route('reports.index', ['type' => 'inventory', 'warehouse_id' => $warehouseId]) }}">{{ __('ui.navigation.inventory_report') }}</a>
+    </div>
 </div>
 
 <form class="panel filters" method="GET">
-    <label>Tìm sản phẩm / serial
-        <input name="q" value="{{ request('q') }}" list="inventory-suggestions" placeholder="Nhập tên, SKU hoặc serial..." autocomplete="off">
+    <label>{{ __('ui.inventory_page.search_label') }}
+        <input name="q" value="{{ request('q') }}" list="inventory-suggestions" placeholder="{{ __('ui.inventory_page.search_placeholder') }}" autocomplete="off">
         <datalist id="inventory-suggestions">
             @foreach($suggestions as $item)
                 <option value="{{ $item->name }}">{{ $item->sku }}</option>
@@ -97,7 +98,7 @@
         </datalist>
     </label>
     @if(config('inventory.warehouses_enabled'))
-        <label>Kho
+        <label>{{ __('ui.inventory_page.warehouse') }}
             <select name="warehouse_id">
                 @foreach($warehouses as $warehouse)
                     <option value="{{ $warehouse->id }}" @selected($warehouseId === $warehouse->id)>{{ $warehouse->name }}</option>
@@ -105,34 +106,34 @@
             </select>
         </label>
     @endif
-    <label>Loại sản phẩm
+    <label>{{ __('ui.inventory_page.category') }}
         <select name="category_id">
-            <option value="">Tất cả</option>
+            <option value="">{{ __('ui.common.all') }}</option>
             @foreach($categories as $id => $name)
                 <option value="{{ $id }}" @selected(request('category_id') == $id)>{{ $name }}</option>
             @endforeach
         </select>
     </label>
-    <label>Tình trạng tồn
+    <label>{{ __('ui.inventory_page.stock_status') }}
         <select name="stock_status">
-            <option value="">Tất cả</option>
-            <option value="in" @selected(request('stock_status') === 'in')>Còn trên {{ config('inventory.low_stock_quantity') }}</option>
-            <option value="low" @selected(request('stock_status') === 'low')>Sắp hết: 1-{{ config('inventory.low_stock_quantity') }}</option>
-            <option value="out" @selected(request('stock_status') === 'out')>Hết hàng</option>
-            <option value="aged" @selected(request('stock_status') === 'aged')>Tồn quá {{ config('inventory.stock_age_warning_days') }} ngày</option>
+            <option value="">{{ __('ui.common.all') }}</option>
+            <option value="in" @selected(request('stock_status') === 'in')>{{ __('ui.inventory_page.stock_status_in', ['quantity' => config('inventory.low_stock_quantity')]) }}</option>
+            <option value="low" @selected(request('stock_status') === 'low')>{{ __('ui.inventory_page.stock_status_low', ['quantity' => config('inventory.low_stock_quantity')]) }}</option>
+            <option value="out" @selected(request('stock_status') === 'out')>{{ __('ui.inventory_page.stock_status_out') }}</option>
+            <option value="aged" @selected(request('stock_status') === 'aged')>{{ __('ui.inventory_page.stock_status_aged', ['days' => config('inventory.stock_age_warning_days')]) }}</option>
         </select>
     </label>
     <input type="hidden" name="per_page" value="{{ $productPerPage }}">
     <input type="hidden" name="category_per_page" value="{{ $categoryPerPage }}">
-    <button class="primary" type="submit">Lọc</button>
-    <a class="button" href="{{ route('inventory.index') }}">Xóa lọc</a>
+    <button class="primary" type="submit">{{ __('ui.actions.filter') }}</button>
+    <a class="button" href="{{ route('inventory.index') }}">{{ __('ui.actions.clear_filter') }}</a>
 </form>
 
 <section class="panel inventory-summary-panel">
     <div class="inventory-section-head">
         <div>
-            <h2>Tổng tồn kho theo loại sản phẩm</h2>
-            <small>Sắp xếp theo số lượng tồn từ cao xuống thấp.</small>
+            <h2>{{ __('ui.inventory_page.category_total_title') }}</h2>
+            <small>{{ __('ui.inventory_page.category_total_help') }}</small>
         </div>
         <form class="per-page-form" method="GET">
             @foreach($baseFilters as $name => $value)
@@ -141,10 +142,10 @@
                 @endif
             @endforeach
             <input type="hidden" name="per_page" value="{{ $productPerPage }}">
-            <label>Hiển thị
+            <label>{{ __('ui.pagination.per_page_label') }}
                 <select name="category_per_page" onchange="this.form.submit()">
                     @foreach([4, 8, 12, 20] as $option)
-                        <option value="{{ $option }}" @selected($categoryPerPage === $option)>{{ $option }} loại</option>
+                        <option value="{{ $option }}" @selected($categoryPerPage === $option)>{{ __('ui.inventory_page.category_per_page', ['count' => $option]) }}</option>
                     @endforeach
                 </select>
             </label>
@@ -156,10 +157,10 @@
             <article class="inventory-total-card">
                 <span>{{ $total['name'] }}</span>
                 <strong>{{ number_format($total['quantity'], 0, ',', '.') }}</strong>
-                <small>{{ number_format($total['serial_count'], 0, ',', '.') }} serial còn tồn</small>
+                <small>{{ __('ui.inventory_page.serial_available_count', ['count' => number_format($total['serial_count'], 0, ',', '.')]) }}</small>
             </article>
         @empty
-            <p>Chưa có tồn kho.</p>
+            <p>{{ __('ui.inventory_page.no_stock') }}</p>
         @endforelse
     </div>
 
@@ -173,8 +174,8 @@
 <section class="panel compact-browser">
     <div class="inventory-section-head">
         <div>
-            <h2>Danh sách sản phẩm tồn kho</h2>
-            <small>{{ number_format($products->total(), 0, ',', '.') }} sản phẩm, sắp xếp theo tồn kho giảm dần.</small>
+            <h2>{{ __('ui.inventory_page.product_list_title') }}</h2>
+            <small>{{ __('ui.inventory_page.product_list_help', ['count' => number_format($products->total(), 0, ',', '.')]) }}</small>
         </div>
         <form class="per-page-form" method="GET">
             @foreach($baseFilters as $name => $value)
@@ -183,10 +184,10 @@
                 @endif
             @endforeach
             <input type="hidden" name="category_per_page" value="{{ $categoryPerPage }}">
-            <label>Hiển thị
+            <label>{{ __('ui.pagination.per_page_label') }}
                 <select name="per_page" onchange="this.form.submit()">
                     @foreach([10, 20, 50, 100] as $option)
-                        <option value="{{ $option }}" @selected($productPerPage === $option)>{{ $option }} sản phẩm</option>
+                        <option value="{{ $option }}" @selected($productPerPage === $option)>{{ __('ui.inventory_page.product_per_page', ['count' => $option]) }}</option>
                     @endforeach
                 </select>
             </label>
@@ -197,34 +198,34 @@
     <table>
         <thead>
             <tr>
-                <th>Sản phẩm</th>
+                <th>{{ __('ui.inventory_page.product') }}</th>
                 <th>SKU</th>
-                <th>Loại</th>
-                <th>Đơn vị</th>
-                @if(config('inventory.warehouses_enabled'))<th>Kho</th>@endif
-                <th>Tồn kho</th>
-                <th>Serial còn tồn</th>
-                <th>Giá trị tồn</th>
+                <th>{{ __('ui.inventory_page.category') }}</th>
+                <th>{{ __('ui.inventory_page.unit') }}</th>
+                @if(config('inventory.warehouses_enabled'))<th>{{ __('ui.inventory_page.warehouse') }}</th>@endif
+                <th>{{ __('ui.inventory_page.stock_quantity') }}</th>
+                <th>{{ __('ui.inventory_page.serial_available') }}</th>
+                <th>{{ __('ui.inventory_page.stock_value') }}</th>
             </tr>
         </thead>
         <tbody>
         @forelse($products as $product)
             @php($unitCost = $product->stock_quantity > 0 ? intdiv($product->stock_value, $product->stock_quantity) : 0)
             <tr>
-                <td data-label="Sản phẩm" class="product-name-cell">
+                <td data-label="{{ __('ui.inventory_page.product') }}" class="product-name-cell">
                     <a class="text-clamp product-name-link" href="{{ route('inventory.show', [$product, 'warehouse_id' => $warehouseId]) }}" title="{{ $product->name }}">{{ $product->name }}</a>
                 </td>
                 <td data-label="SKU">{{ $product->sku }}</td>
-                <td data-label="Loại">@include('partials.category-breadcrumb', ['category' => $product->category])</td>
-                <td data-label="Đơn vị">{{ $product->unit?->name ?: 'Chưa gán' }}</td>
-                @if(config('inventory.warehouses_enabled'))<td data-label="Kho">{{ $warehouses->firstWhere('id', $warehouseId)?->name }}</td>@endif
-                <td data-label="Tồn kho">{{ number_format($product->warehouse_stock_quantity, 0, ',', '.') }}</td>
-                <td data-label="Serial còn tồn">{{ number_format($product->warehouse_serial_count, 0, ',', '.') }}</td>
-                <td data-label="Giá trị tồn">{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}đ</td>
+                <td data-label="{{ __('ui.inventory_page.category') }}">@include('partials.category-breadcrumb', ['category' => $product->category])</td>
+                <td data-label="{{ __('ui.inventory_page.unit') }}">{{ $product->unit?->name ?: __('ui.common.unassigned') }}</td>
+                @if(config('inventory.warehouses_enabled'))<td data-label="{{ __('ui.inventory_page.warehouse') }}">{{ $warehouses->firstWhere('id', $warehouseId)?->name }}</td>@endif
+                <td data-label="{{ __('ui.inventory_page.stock_quantity') }}">{{ number_format($product->warehouse_stock_quantity, 0, ',', '.') }}</td>
+                <td data-label="{{ __('ui.inventory_page.serial_available') }}">{{ number_format($product->warehouse_serial_count, 0, ',', '.') }}</td>
+                <td data-label="{{ __('ui.inventory_page.stock_value') }}">{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}{{ __('ui.common.currency_suffix') }}</td>
             </tr>
         @empty
             <tr>
-                <td colspan="{{ config('inventory.warehouses_enabled') ? 8 : 7 }}">Không có sản phẩm phù hợp.</td>
+                <td colspan="{{ config('inventory.warehouses_enabled') ? 8 : 7 }}">{{ __('ui.inventory_page.no_matching_products') }}</td>
             </tr>
         @endforelse
         </tbody>
@@ -239,19 +240,19 @@
                     <button type="button" class="compact-expand" aria-expanded="false" aria-controls="inventory-detail-{{ $product->id }}">▸</button>
                     <div class="compact-mobile-main">
                         <a class="compact-mobile-title text-clamp" href="{{ route('inventory.show', [$product, 'warehouse_id' => $warehouseId]) }}" title="{{ $product->name }}">{{ $product->name }}</a>
-                        <small>{{ $product->sku }} · {{ $product->unit?->name ?: 'Chưa gán' }}</small>
+                        <small>{{ $product->sku }} · {{ $product->unit?->name ?: __('ui.common.unassigned') }}</small>
                     </div>
                     <strong class="compact-mobile-number">{{ number_format($product->warehouse_stock_quantity, 0, ',', '.') }}</strong>
                 </div>
                 <dl class="compact-mobile-detail" id="inventory-detail-{{ $product->id }}" hidden>
-                    <div><dt>Loại sản phẩm</dt><dd>@include('partials.category-breadcrumb', ['category' => $product->category])</dd></div>
-                    @if(config('inventory.warehouses_enabled'))<div><dt>Kho</dt><dd>{{ $warehouses->firstWhere('id', $warehouseId)?->name }}</dd></div>@endif
-                    <div><dt>Serial còn tồn</dt><dd>{{ number_format($product->warehouse_serial_count, 0, ',', '.') }}</dd></div>
-                    <div><dt>Giá trị tồn</dt><dd>{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}đ</dd></div>
+                    <div><dt>{{ __('ui.inventory_page.category') }}</dt><dd>@include('partials.category-breadcrumb', ['category' => $product->category])</dd></div>
+                    @if(config('inventory.warehouses_enabled'))<div><dt>{{ __('ui.inventory_page.warehouse') }}</dt><dd>{{ $warehouses->firstWhere('id', $warehouseId)?->name }}</dd></div>@endif
+                    <div><dt>{{ __('ui.inventory_page.serial_available') }}</dt><dd>{{ number_format($product->warehouse_serial_count, 0, ',', '.') }}</dd></div>
+                    <div><dt>{{ __('ui.inventory_page.stock_value') }}</dt><dd>{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}{{ __('ui.common.currency_suffix') }}</dd></div>
                 </dl>
             </article>
         @empty
-            <p class="compact-empty">Không có sản phẩm phù hợp.</p>
+            <p class="compact-empty">{{ __('ui.inventory_page.no_matching_products') }}</p>
         @endforelse
     </div>
 

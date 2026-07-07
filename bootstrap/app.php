@@ -2,8 +2,10 @@
 
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureCurrentSession;
+use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\ProtectEmployeeDeletes;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,8 +18,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        $middleware->append(SetLocale::class);
         $middleware->alias([
             'role' => EnsureRole::class,
+            'permission' => EnsurePermission::class,
             'current.session' => EnsureCurrentSession::class,
             'protect.employee.deletes' => ProtectEmployeeDeletes::class,
         ]);

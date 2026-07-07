@@ -31,53 +31,54 @@
 }
 </style>
 @endpush
-@section('title', 'Sản phẩm')
+@section('title', __('ui.products.index.title'))
 @section('content')
+@php($currentUser = auth()->user())
 <div class="topbar product-topbar">
-    <h1>Sản phẩm</h1>
+    <h1>{{ __('ui.products.index.title') }}</h1>
     <div class="product-header-actions">
-        <a class="button product-import" href="{{ route('products.import') }}">↑ Import</a>
-        <a class="button" href="{{ route('products.opening-stock') }}">Nhập tồn kho</a>
-        <button type="button" class="button primary" id="open-product-create">+ Tạo sản phẩm</button>
+        @if($currentUser?->canDo('products', 'import'))<a class="button product-import" href="{{ route('products.import') }}">{{ __('ui.products.index.import') }}</a>@endif
+        @if($currentUser?->canDo('products', 'create'))<a class="button" href="{{ route('products.opening-stock') }}">{{ __('ui.products.index.opening_stock') }}</a>@endif
+        @if($currentUser?->canDo('products', 'create'))<button type="button" class="button primary" id="open-product-create">{{ __('ui.products.index.create') }}</button>@endif
     </div>
 </div>
 
 <section class="panel product-browser">
     <form class="product-search" method="GET">
-        <label class="sr-only" for="product-search-input">Tìm sản phẩm</label>
+        <label class="sr-only" for="product-search-input">{{ __('ui.products.index.search_label') }}</label>
         <div class="product-search-input">
-            <input id="product-search-input" name="q" value="{{ request('q') }}" list="product-suggestions" placeholder="Tìm theo tên hoặc SKU..." autocomplete="off">
-            <button class="product-search-button" aria-label="Tìm kiếm" title="Tìm kiếm">⌕</button>
+            <input id="product-search-input" name="q" value="{{ request('q') }}" list="product-suggestions" placeholder="{{ __('ui.products.index.search_placeholder') }}" autocomplete="off">
+            <button class="product-search-button" aria-label="{{ __('ui.common.search') }}" title="{{ __('ui.common.search') }}">&#8981;</button>
         </div>
         <datalist id="product-suggestions">@foreach($suggestions as $item)<option value="{{ $item->name }}">{{ $item->sku }}</option><option value="{{ $item->sku }}">{{ $item->name }}</option>@endforeach</datalist>
-        @if(request('q'))<a class="button product-reset" href="{{ route('products.index') }}">↻ Tải lại</a>@endif
+        @if(request('q'))<a class="button product-reset" href="{{ route('products.index') }}">{{ __('ui.common.reload') }}</a>@endif
     </form>
 
     <div class="list-tools">@include('partials.per-page')</div>
 
     <div class="product-desktop-table">
         <table>
-            <thead><tr><th>Tên sản phẩm</th><th>SKU</th><th>Loại</th><th>Đơn vị</th><th>Tồn</th><th>Serial tồn</th><th>Thao tác</th></tr></thead>
+            <thead><tr><th>{{ __('ui.products.fields.name') }}</th><th>{{ __('ui.products.fields.sku') }}</th><th>{{ __('ui.products.index.category_column') }}</th><th>{{ __('ui.products.fields.unit') }}</th><th>{{ __('ui.products.index.stock') }}</th><th>{{ __('ui.products.index.available_serials') }}</th><th>{{ __('ui.common.actions') }}</th></tr></thead>
             <tbody>
             @forelse($products as $product)
                 <tr>
                     <td class="product-name-cell"><span class="text-clamp" title="{{ $product->name }}">{{ $product->name }}</span></td>
                     <td>{{ $product->sku }}</td>
                     <td>@include('partials.category-breadcrumb', ['category' => $product->category])</td>
-                    <td>{{ $product->unit?->name ?: 'Chưa gán' }}</td>
+                    <td>{{ $product->unit?->name ?: __('ui.products.index.not_assigned') }}</td>
                     <td>{{ $product->stock_quantity }}</td>
                     <td>{{ $product->available_serial_count }}</td>
                     <td class="product-actions-cell">
                         <div class="product-action-buttons">
-                        <a class="button" href="{{ route('products.edit', $product) }}">Sửa</a>
-                        @if(auth()->user()->isAdmin())
-                            <form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm('Bạn chắc chắn muốn xóa sản phẩm?')">@csrf @method('DELETE')<button class="danger-button">Xóa</button></form>
+                        @if($currentUser?->canDo('products', 'edit'))<a class="button" href="{{ route('products.edit', $product) }}">{{ __('ui.common.edit') }}</a>@endif
+                        @if($currentUser?->canDo('products', 'delete'))
+                            <form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm(@js(__('ui.products.index.delete_confirm')))">@csrf @method('DELETE')<button type="submit" class="danger-button">{{ __('ui.common.delete') }}</button></form>
                         @endif
                         </div>
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7">Không tìm thấy sản phẩm.</td></tr>
+                <tr><td colspan="7">{{ __('ui.products.index.empty') }}</td></tr>
             @endforelse
             </tbody>
         </table>
@@ -87,54 +88,59 @@
         @forelse($products as $product)
             <article class="product-mobile-item">
                 <div class="product-mobile-summary">
-                    <button type="button" class="product-expand" aria-expanded="false" aria-controls="product-detail-{{ $product->id }}" title="Xem chi tiết">▸</button>
+                    <button type="button" class="product-expand" aria-expanded="false" aria-controls="product-detail-{{ $product->id }}" title="{{ __('ui.common.detail') }}">&#9656;</button>
                     <div class="product-mobile-id">{{ $product->id }}</div>
-                    <a class="product-mobile-name text-clamp" href="{{ route('products.edit', $product) }}" title="{{ $product->name }}">{{ $product->name }}</a>
+                    @if($currentUser?->canDo('products', 'edit'))
+                        <a class="product-mobile-name text-clamp" href="{{ route('products.edit', $product) }}" title="{{ $product->name }}">{{ $product->name }}</a>
+                    @else
+                        <span class="product-mobile-name text-clamp" title="{{ $product->name }}">{{ $product->name }}</span>
+                    @endif
                     <div class="product-mobile-actions">
-                        <a class="product-icon-button edit" href="{{ route('products.edit', $product) }}" aria-label="Sửa {{ $product->name }}" title="Sửa">✎</a>
-                        @if(auth()->user()->isAdmin())<form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm('Bạn chắc chắn muốn xóa sản phẩm?')">@csrf @method('DELETE')<button class="product-icon-button delete" aria-label="Xóa {{ $product->name }}" title="Xóa">🗑</button></form>@endif
+                        @if($currentUser?->canDo('products', 'edit'))<a class="product-icon-button edit" href="{{ route('products.edit', $product) }}" aria-label="{{ __('ui.products.index.edit_aria', ['name' => $product->name]) }}" title="{{ __('ui.common.edit') }}">&#9998;</a>@endif
+                        @if($currentUser?->canDo('products', 'delete'))<form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm(@js(__('ui.products.index.delete_confirm')))">@csrf @method('DELETE')<button type="submit" class="product-icon-button delete" aria-label="{{ __('ui.products.index.delete_aria', ['name' => $product->name]) }}" title="{{ __('ui.common.delete') }}">&#128465;</button></form>@endif
                     </div>
                 </div>
                 <dl class="product-mobile-detail" id="product-detail-{{ $product->id }}" hidden>
-                    <div><dt>Loại sản phẩm</dt><dd>@include('partials.category-breadcrumb', ['category' => $product->category])</dd></div>
-                    <div><dt>Mã SKU</dt><dd>{{ $product->sku }}</dd></div>
-                    <div><dt>Đơn vị</dt><dd>{{ $product->unit?->name ?: 'Chưa gán' }}</dd></div>
-                    <div><dt>Tồn kho</dt><dd>{{ $product->stock_quantity }}</dd></div>
-                    <div><dt>Serial còn tồn</dt><dd>{{ $product->available_serial_count }}</dd></div>
-                    <div><dt>Trạng thái</dt><dd><span class="status {{ $product->active ? 'paid' : 'unpaid' }}">{{ $product->active ? 'Đang sử dụng' : 'Tạm ngừng' }}</span></dd></div>
+                    <div><dt>{{ __('ui.products.fields.category') }}</dt><dd>@include('partials.category-breadcrumb', ['category' => $product->category])</dd></div>
+                    <div><dt>{{ __('ui.products.index.sku_code') }}</dt><dd>{{ $product->sku }}</dd></div>
+                    <div><dt>{{ __('ui.products.fields.unit') }}</dt><dd>{{ $product->unit?->name ?: __('ui.products.index.not_assigned') }}</dd></div>
+                    <div><dt>{{ __('ui.products.index.stock_quantity') }}</dt><dd>{{ $product->stock_quantity }}</dd></div>
+                    <div><dt>{{ __('ui.products.index.available_serials') }}</dt><dd>{{ $product->available_serial_count }}</dd></div>
+                    <div><dt>{{ __('ui.products.index.status') }}</dt><dd><span class="status {{ $product->active ? 'paid' : 'unpaid' }}">{{ $product->active ? __('ui.products.index.active') : __('ui.products.index.inactive') }}</span></dd></div>
                 </dl>
             </article>
         @empty
-            <p class="product-empty">Không tìm thấy sản phẩm.</p>
+            <p class="product-empty">{{ __('ui.products.index.empty') }}</p>
         @endforelse
     </div>
 
     <div class="product-pagination">{{ $products->links() }}</div>
 </section>
 
+@if($currentUser?->canDo('products', 'create'))
 <dialog id="product-create-dialog" class="app-dialog">
     <div class="dialog-header">
-        <h2>Tạo sản phẩm</h2>
-        <button type="button" id="close-product-create" aria-label="Đóng">×</button>
+        <h2>{{ __('ui.products.form.create_title') }}</h2>
+        <button type="button" id="close-product-create" aria-label="{{ __('ui.common.close') }}">&times;</button>
     </div>
     <form id="product-create-form" class="dialog-body form-grid">
-        <label>Tên sản phẩm
+        <label>{{ __('ui.products.fields.name') }}
             <input name="name" required maxlength="255" autocomplete="off">
         </label>
-        <label>SKU
-            <input name="sku" maxlength="120" placeholder="Để trống để tự tạo">
+        <label>{{ __('ui.products.fields.sku') }}
+            <input name="sku" maxlength="120" placeholder="{{ __('ui.products.form.auto_sku_placeholder') }}">
         </label>
-        <label>Loại sản phẩm
+        <label>{{ __('ui.products.fields.category') }}
             <select name="product_category_id" required>
-                <option value="">Chọn loại sản phẩm</option>
+                <option value="">{{ __('ui.products.form.choose_category') }}</option>
                 @foreach($categories as $id => $name)
                     <option value="{{ $id }}">{{ $name }}</option>
                 @endforeach
             </select>
         </label>
-        <label>Đơn vị tính
+        <label>{{ __('ui.products.fields.unit') }}
             <select name="unit_id" required>
-                <option value="">Chọn đơn vị</option>
+                <option value="">{{ __('ui.products.form.choose_unit') }}</option>
                 @foreach($units as $id => $name)
                     <option value="{{ $id }}">{{ $name }}</option>
                 @endforeach
@@ -142,11 +148,12 @@
         </label>
         <div id="product-create-errors" class="full field-error"></div>
         <div class="full actions">
-            <button type="button" id="cancel-product-create">Hủy</button>
-            <button type="submit" class="primary">Lưu sản phẩm</button>
+            <button type="button" id="cancel-product-create">{{ __('ui.common.cancel') }}</button>
+            <button type="submit" class="primary">{{ __('ui.products.form.save') }}</button>
         </div>
     </form>
 </dialog>
+@endif
 @endsection
 
 @push('scripts')
@@ -161,6 +168,7 @@ document.querySelectorAll('.product-expand').forEach(button => button.addEventLi
 
 (() => {
     const dialog = document.getElementById('product-create-dialog');
+    if (!dialog) return;
     const form = document.getElementById('product-create-form');
     const errors = document.getElementById('product-create-errors');
     const openButton = document.getElementById('open-product-create');
@@ -187,12 +195,12 @@ document.querySelectorAll('.product-expand').forEach(button => button.addEventLi
             });
             const data = await response.json();
             if (!response.ok) {
-                errors.textContent = Object.values(data.errors || {}).flat().join(' ') || 'Không thể lưu sản phẩm.';
+                errors.textContent = Object.values(data.errors || {}).flat().join(' ') || @json(__('ui.products.index.quick_save_failed'));
                 return;
             }
             window.location.href = @json(route('products.index')) + '?q=' + encodeURIComponent(data.sku || data.name || '');
         } catch (error) {
-            errors.textContent = 'Không thể kết nối máy chủ. Vui lòng thử lại.';
+            errors.textContent = @json(__('ui.products.index.server_connect_failed'));
         } finally {
             submit.disabled = false;
         }

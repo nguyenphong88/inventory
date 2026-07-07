@@ -18,7 +18,7 @@ class EnsureCurrentSession
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['email' => 'Tài khoản đã bị khóa. Vui lòng liên hệ super admin.']);
+            return redirect()->route('login')->withErrors(['email' => __('ui.session.inactive_account')]);
         }
 
         if ($user && $user->active_session_id && $user->active_session_id !== $request->session()->getId()) {
@@ -26,7 +26,7 @@ class EnsureCurrentSession
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['email' => 'Tài khoản đã đăng nhập trên thiết bị khác.']);
+            return redirect()->route('login')->withErrors(['email' => __('ui.session.logged_in_elsewhere')]);
         }
 
         return $next($request);

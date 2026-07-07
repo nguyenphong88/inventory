@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Mẫu phiếu mua bán')
+@section('title', __('ui.trade_templates.title'))
 @php
     $fontOptions = [
-        'dejavu_sans' => 'DejaVu Sans - khuyến nghị cho PDF',
+        'dejavu_sans' => __('ui.trade_templates.font_dejavu_sans'),
         'arial' => 'Arial',
         'inter' => 'Inter',
         'roboto' => 'Roboto',
@@ -10,21 +10,40 @@
         'be_vietnam_pro' => 'Be Vietnam Pro',
         'open_sans' => 'Open Sans',
         'source_sans_3' => 'Source Sans 3',
-        'google_sans_flex' => 'Google Sans Flex / Google Sans nếu máy chủ có font',
+        'google_sans_flex' => __('ui.trade_templates.font_google_sans_flex'),
     ];
     $defaultWidths = ['product'=>18,'category'=>12,'warranty'=>10,'serial'=>18,'unit'=>8,'quantity'=>7,'unit_price'=>12,'total'=>15];
+    $infoRows = [
+        'show_partner' => __('ui.trade_templates.info_partner'),
+        'show_payment' => __('ui.trade_templates.info_payment'),
+        'show_phone' => __('ui.trade_templates.info_phone'),
+        'show_due_date' => __('ui.trade_templates.info_due_date'),
+        'show_address' => __('ui.trade_templates.info_address'),
+        'show_reference' => __('ui.trade_templates.info_reference'),
+        'show_tax_code' => __('ui.trade_templates.info_tax_code'),
+    ];
+    $productColumns = [
+        'product' => __('ui.trade_templates.col_product'),
+        'category' => __('ui.trade_templates.col_category'),
+        'warranty' => __('ui.trade_templates.col_warranty'),
+        'serial' => __('ui.trade_templates.col_serial'),
+        'unit' => __('ui.trade_templates.col_unit'),
+        'quantity' => __('ui.trade_templates.col_quantity'),
+        'unit_price' => __('ui.trade_templates.col_unit_price'),
+        'total' => __('ui.trade_templates.col_total'),
+    ];
 @endphp
 @section('content')
 <div class="topbar">
     <div>
-        <h1>Mẫu phiếu mua, bán và báo giá</h1>
-        <p class="muted">Cấu hình này chỉ áp dụng cho chứng từ mua bán và báo giá.</p>
+        <h1>{{ __('ui.trade_templates.heading') }}</h1>
+        <p class="muted">{{ __('ui.trade_templates.subtitle') }}</p>
     </div>
     <div class="actions">
-        <a class="button" href="{{ route('warranty-templates.edit') }}">Mẫu bảo hành / dịch vụ</a>
-        <form method="POST" action="{{ route('templates.reset') }}" onsubmit="return confirm('Khôi phục mẫu mua bán mặc định?')">
+        <a class="button" href="{{ route('warranty-templates.edit') }}">{{ __('ui.trade_templates.warranty_templates') }}</a>
+        <form method="POST" action="{{ route('templates.reset') }}" onsubmit="return confirm(@js(__('ui.trade_templates.reset_confirm')))">
             @csrf @method('DELETE')
-            <button>Khôi phục mặc định</button>
+            <button type="submit">{{ __('ui.trade_templates.restore_default') }}</button>
         </form>
     </div>
 </div>
@@ -32,26 +51,26 @@
 <form method="POST" enctype="multipart/form-data" action="{{ route('templates.update') }}" class="template-editor" id="template-form">
     @csrf @method('PUT')
     <section class="panel form-grid template-controls">
-        <h2 class="full">Bố cục chung</h2>
-        <label>Kiểu mẫu
+        <h2 class="full">{{ __('ui.trade_templates.layout') }}</h2>
+        <label>{{ __('ui.trade_templates.template_style') }}
             <select name="print_template">
-                <option value="1" @selected(($settings['print_template']??'2')==='1')>Tối giản</option>
-                <option value="2" @selected(($settings['print_template']??'2')==='2')>Khung A4</option>
+                <option value="1" @selected(($settings['print_template']??'2')==='1')>{{ __('ui.trade_templates.style_minimal') }}</option>
+                <option value="2" @selected(($settings['print_template']??'2')==='2')>{{ __('ui.trade_templates.style_a4_frame') }}</option>
             </select>
         </label>
-        <label>Loại phiếu preview
+        <label>{{ __('ui.trade_templates.preview_type') }}
             <select id="preview-type">
-                <option value="sale">Phiếu bán hàng</option>
-                <option value="purchase">Phiếu mua hàng</option>
-                <option value="quotation">Báo giá</option>
+                <option value="sale">{{ __('ui.trade_templates.preview_sale') }}</option>
+                <option value="purchase">{{ __('ui.trade_templates.preview_purchase') }}</option>
+                <option value="quotation">{{ __('ui.trade_templates.preview_quotation') }}</option>
             </select>
         </label>
-        <label>Rộng logo (px)<input type="number" name="logo_width" min="30" max="300" value="{{ $settings['logo_width']??100 }}"></label>
-        <label>Cao logo (px)<input type="number" name="logo_height" min="20" max="200" value="{{ $settings['logo_height']??80 }}"></label>
-        <label class="full">Thay logo<input type="file" name="store_logo" accept="image/png,image/jpeg,image/webp"></label>
-        <label>Lề trang (mm)<input type="number" name="print_margin" min="5" max="20" value="{{ $settings['print_margin']??8 }}"></label>
-        <label>Cỡ chữ nội dung<input type="number" step="0.5" name="print_font_size" min="8" max="14" value="{{ $settings['print_font_size']??10.5 }}"></label>
-        <label>Font chữ
+        <label>{{ __('ui.trade_templates.logo_width') }}<input type="number" name="logo_width" min="30" max="300" value="{{ $settings['logo_width']??100 }}"></label>
+        <label>{{ __('ui.trade_templates.logo_height') }}<input type="number" name="logo_height" min="20" max="200" value="{{ $settings['logo_height']??80 }}"></label>
+        <label class="full">{{ __('ui.trade_templates.change_logo') }}<input type="file" name="store_logo" accept="image/png,image/jpeg,image/webp"></label>
+        <label>{{ __('ui.trade_templates.page_margin') }}<input type="number" name="print_margin" min="5" max="20" value="{{ $settings['print_margin']??8 }}"></label>
+        <label>{{ __('ui.trade_templates.body_font_size') }}<input type="number" step="0.5" name="print_font_size" min="8" max="14" value="{{ $settings['print_font_size']??10.5 }}"></label>
+        <label>{{ __('ui.trade_templates.font') }}
             <select name="print_font_family">
                 @foreach($fontOptions as $value => $label)
                     <option value="{{ $value }}" @selected(($settings['print_font_family']??'dejavu_sans')===$value)>{{ $label }}</option>
@@ -59,42 +78,42 @@
             </select>
         </label>
 
-        <h2 class="full">Tiêu đề và header</h2>
-        <label>Tiêu đề phiếu mua<input name="title_purchase" value="{{ $settings['title_purchase']??'PHIẾU MUA HÀNG' }}"></label>
-        <label>Tiêu đề phiếu bán<input name="title_sale" value="{{ $settings['title_sale']??'PHIẾU BÁN HÀNG' }}"></label>
-        <label>Tiêu đề báo giá<input name="title_quotation" value="{{ $settings['title_quotation']??'BÁO GIÁ' }}"></label>
-        <label>Vị trí tiêu đề
+        <h2 class="full">{{ __('ui.trade_templates.title_header') }}</h2>
+        <label>{{ __('ui.trade_templates.title_purchase') }}<input name="title_purchase" value="{{ $settings['title_purchase']??__('ui.trade_templates.default_title_purchase') }}"></label>
+        <label>{{ __('ui.trade_templates.title_sale') }}<input name="title_sale" value="{{ $settings['title_sale']??__('ui.trade_templates.default_title_sale') }}"></label>
+        <label>{{ __('ui.trade_templates.title_quotation') }}<input name="title_quotation" value="{{ $settings['title_quotation']??__('ui.trade_templates.default_title_quotation') }}"></label>
+        <label>{{ __('ui.trade_templates.title_align') }}
             <select name="title_align">
-                <option value="left" @selected(($settings['title_align']??'center')==='left')>Trái</option>
-                <option value="center" @selected(($settings['title_align']??'center')==='center')>Giữa</option>
-                <option value="right" @selected(($settings['title_align']??'center')==='right')>Phải</option>
+                <option value="left" @selected(($settings['title_align']??'center')==='left')>{{ __('ui.trade_templates.align_left') }}</option>
+                <option value="center" @selected(($settings['title_align']??'center')==='center')>{{ __('ui.trade_templates.align_center') }}</option>
+                <option value="right" @selected(($settings['title_align']??'center')==='right')>{{ __('ui.trade_templates.align_right') }}</option>
             </select>
         </label>
-        <label>Cỡ chữ tiêu đề<input type="number" name="title_font_size" min="14" max="32" value="{{ $settings['title_font_size']??20 }}"></label>
-        <label class="check"><input type="checkbox" name="title_bold" value="1" @checked(($settings['title_bold']??'1')==='1')> Đậm</label>
-        <label class="check"><input type="checkbox" name="title_italic" value="1" @checked(($settings['title_italic']??'0')==='1')> Nghiêng</label>
+        <label>{{ __('ui.trade_templates.title_font_size') }}<input type="number" name="title_font_size" min="14" max="32" value="{{ $settings['title_font_size']??20 }}"></label>
+        <label class="check"><input type="checkbox" name="title_bold" value="1" @checked(($settings['title_bold']??'1')==='1')> {{ __('ui.trade_templates.bold') }}</label>
+        <label class="check"><input type="checkbox" name="title_italic" value="1" @checked(($settings['title_italic']??'0')==='1')> {{ __('ui.trade_templates.italic') }}</label>
         <div class="full">
-            <strong>Header</strong>
+            <strong>{{ __('ui.trade_templates.header') }}</strong>
             <div class="format-toolbar">
                 <button type="button" data-command="bold"><b>B</b></button>
                 <button type="button" data-command="italic"><i>I</i></button>
-                <button type="button" data-size="2">Nhỏ</button>
-                <button type="button" data-size="3">Vừa</button>
-                <button type="button" data-size="5">Lớn</button>
+                <button type="button" data-size="2">{{ __('ui.trade_templates.size_small') }}</button>
+                <button type="button" data-size="3">{{ __('ui.trade_templates.size_medium') }}</button>
+                <button type="button" data-size="5">{{ __('ui.trade_templates.size_large') }}</button>
             </div>
-            <div id="header-editor" class="rich-editor" contenteditable="true">{!! $settings['print_header_html']??'<strong>Tên cửa hàng</strong><br>Địa chỉ<br>Số điện thoại' !!}</div>
+            <div id="header-editor" class="rich-editor" contenteditable="true">{!! $settings['print_header_html']??__('ui.trade_templates.default_header_html') !!}</div>
             <textarea name="print_header_html" id="header-html" hidden></textarea>
         </div>
 
-        <h2 class="full">Dòng thông tin</h2>
-        @foreach(['show_partner'=>'Đối tác','show_payment'=>'Thanh toán','show_phone'=>'Số điện thoại','show_due_date'=>'Ngày đến hạn','show_address'=>'Địa chỉ','show_reference'=>'Mã chứng từ','show_tax_code'=>'Mã số thuế'] as $key=>$label)
+        <h2 class="full">{{ __('ui.trade_templates.info_rows') }}</h2>
+        @foreach($infoRows as $key=>$label)
             <label class="check"><input type="checkbox" name="{{ $key }}" value="1" @checked(($settings[$key]??($key==='show_reference'||$key==='show_tax_code'?'0':'1'))==='1')> {{ $label }}</label>
         @endforeach
-        <label>Cột thông tin trái (%)<input type="number" name="meta_left_width" min="25" max="75" value="{{ $settings['meta_left_width']??50 }}"></label>
-        <label>Cột thông tin phải (%)<input type="number" name="meta_right_width" min="25" max="75" value="{{ $settings['meta_right_width']??50 }}"></label>
+        <label>{{ __('ui.trade_templates.meta_left_width') }}<input type="number" name="meta_left_width" min="25" max="75" value="{{ $settings['meta_left_width']??50 }}"></label>
+        <label>{{ __('ui.trade_templates.meta_right_width') }}<input type="number" name="meta_right_width" min="25" max="75" value="{{ $settings['meta_right_width']??50 }}"></label>
 
-        <h2 class="full">Cột sản phẩm</h2>
-        @foreach(['product'=>'Sản phẩm','category'=>'Loại sản phẩm','warranty'=>'Bảo hành','serial'=>'Serial number','unit'=>'Đơn vị','quantity'=>'Số lượng','unit_price'=>'Đơn giá','total'=>'Thành tiền'] as $key=>$label)
+        <h2 class="full">{{ __('ui.trade_templates.product_columns') }}</h2>
+        @foreach($productColumns as $key=>$label)
             <div class="column-option full">
                 <label class="check"><input type="checkbox" name="show_col_{{ $key }}" value="1" @checked(($settings['show_col_'.$key]??'1')==='1') @disabled(in_array($key,['product','category','total']))> {{ $label }}</label>
                 @if(in_array($key,['product','category','total']))<input type="hidden" name="show_col_{{ $key }}" value="1">@endif
@@ -102,27 +121,27 @@
             </div>
         @endforeach
 
-        <h2 class="full">Cuối phiếu</h2>
-        <label class="check"><input type="checkbox" name="show_amount_words" value="1" @checked(($settings['show_amount_words']??'1')==='1')> Hiện số tiền bằng chữ</label>
-        <label class="check"><input type="checkbox" name="show_notes" value="1" @checked(($settings['show_notes']??'1')==='1')> Hiện ghi chú</label>
-        <label class="check"><input type="checkbox" name="show_signatures" value="1" @checked(($settings['show_signatures']??'1')==='1')> Hiện chữ ký</label>
-        <label>Nhãn người lập<input name="creator_label" value="{{ $settings['creator_label']??'Người lập phiếu' }}"></label>
-        <label>Nhãn người nhận<input name="receiver_label" value="{{ $settings['receiver_label']??'Người nhận' }}"></label>
-        <label class="full">Footer<textarea name="store_footer" rows="3">{{ $settings['store_footer']??'' }}</textarea></label>
-        <div class="full"><button class="primary">Lưu mẫu mua bán</button></div>
+        <h2 class="full">{{ __('ui.trade_templates.footer_section') }}</h2>
+        <label class="check"><input type="checkbox" name="show_amount_words" value="1" @checked(($settings['show_amount_words']??'1')==='1')> {{ __('ui.trade_templates.show_amount_words') }}</label>
+        <label class="check"><input type="checkbox" name="show_notes" value="1" @checked(($settings['show_notes']??'1')==='1')> {{ __('ui.trade_templates.show_notes') }}</label>
+        <label class="check"><input type="checkbox" name="show_signatures" value="1" @checked(($settings['show_signatures']??'1')==='1')> {{ __('ui.trade_templates.show_signatures') }}</label>
+        <label>{{ __('ui.trade_templates.creator_label') }}<input name="creator_label" value="{{ $settings['creator_label']??__('ui.trade_templates.default_creator_label') }}"></label>
+        <label>{{ __('ui.trade_templates.receiver_label') }}<input name="receiver_label" value="{{ $settings['receiver_label']??__('ui.trade_templates.default_receiver_label') }}"></label>
+        <label class="full">{{ __('ui.trade_templates.footer') }}<textarea name="store_footer" rows="3">{{ $settings['store_footer']??'' }}</textarea></label>
+        <div class="full"><button type="submit" class="primary">{{ __('ui.trade_templates.save') }}</button></div>
     </section>
 
     <section class="panel preview-panel">
-        <h2>Preview đúng bố cục in/PDF</h2>
+        <h2>{{ __('ui.trade_templates.preview_heading') }}</h2>
         <div id="template-preview" class="print-preview-sheet">
             <table class="print-preview-store"><tr><td class="logo"><img id="preview-logo" src="{{ asset($settings['store_logo']??'images/store-logo.png') }}" alt="Logo"></td><td id="header-preview"></td></tr></table>
             <h2 id="preview-title"></h2>
-            <div class="print-preview-code">Ngày: <strong>13/06/2026</strong><br>Mã phiếu: <strong>BH000001</strong></div>
-            <table class="print-preview-meta"><tr><td>Khách hàng: <strong>Nguyễn Văn A</strong><br>Số điện thoại: <strong>0900000000</strong><br>Địa chỉ: <strong>123 Đường Mẫu</strong></td><td>Thanh toán: <strong>Thanh toán ngay</strong><br>Ngày đến hạn: <strong>20/06/2026</strong></td></tr></table>
+            <div class="print-preview-code">{!! __('ui.trade_templates.preview_code_html') !!}</div>
+            <table class="print-preview-meta"><tr><td>{!! __('ui.trade_templates.preview_meta_left_html') !!}</td><td>{!! __('ui.trade_templates.preview_meta_right_html') !!}</td></tr></table>
             <table class="print-preview-items"><colgroup id="preview-colgroup"></colgroup><thead><tr id="preview-columns"></tr></thead><tbody><tr id="preview-values"></tr></tbody></table>
             <table class="print-preview-summary"><colgroup id="preview-summary-colgroup"></colgroup><tbody id="preview-summary-body"></tbody></table>
-            <p id="preview-note"><strong>Ghi chú:</strong> Dữ liệu mẫu dùng để xem trước phiếu.</p>
-            <table id="preview-signatures" class="print-preview-signatures"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><tr><td><strong id="preview-creator-label">Người lập phiếu</strong></td><td><strong id="preview-receiver-label">Người nhận</strong></td></tr><tr><td>Administrator</td><td></td></tr></table>
+            <p id="preview-note"><strong>{{ __('ui.trade_templates.note_label') }}</strong> {{ __('ui.trade_templates.preview_note') }}</p>
+            <table id="preview-signatures" class="print-preview-signatures"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><tr><td><strong id="preview-creator-label">{{ __('ui.trade_templates.default_creator_label') }}</strong></td><td><strong id="preview-receiver-label">{{ __('ui.trade_templates.default_receiver_label') }}</strong></td></tr><tr><td>Administrator</td><td></td></tr></table>
             <div id="preview-footer" class="print-preview-footer"></div>
         </div>
     </section>
@@ -136,6 +155,7 @@
     const editor = document.getElementById('header-editor');
     const input = document.getElementById('header-html');
     const sheet = document.getElementById('template-preview');
+    const i18n = @json(__('ui.trade_templates.js'));
     const fontFamilies = {
         dejavu_sans: '"DejaVu Sans", Arial, sans-serif',
         arial: 'Arial, "DejaVu Sans", sans-serif',
@@ -147,8 +167,8 @@
         source_sans_3: '"Source Sans 3", "DejaVu Sans", Arial, sans-serif',
         google_sans_flex: '"Google Sans Flex", "Google Sans", "Noto Sans", "DejaVu Sans", Arial, sans-serif',
     };
-    const labels = {product:'Sản phẩm',category:'Loại sản phẩm',warranty:'Bảo hành',serial:'Serial number',unit:'Đơn vị',quantity:'Số lượng',unit_price:'Đơn giá',total:'Thành tiền'};
-    const values = {product:'Laptop mẫu',category:'Laptop',warranty:'12 tháng',serial:'SN-DEMO-001',unit:'Chiếc',quantity:'2',unit_price:'1.500.000đ',total:'3.000.000đ'};
+    const labels = i18n.labels;
+    const values = i18n.values;
     function refresh() {
         input.value = editor.innerHTML;
         document.getElementById('header-preview').innerHTML = editor.innerHTML;
@@ -183,8 +203,8 @@
         document.getElementById('preview-columns').innerHTML = heads;
         document.getElementById('preview-values').innerHTML = cells;
         const span = Math.max(1, cols.length - 1);
-        const words = form.show_amount_words.checked ? `<tr class="words"><td colspan="${cols.length}"><strong>Số tiền ghi bằng chữ:</strong> Ba triệu hai trăm bốn mươi nghìn đồng</td></tr>` : '';
-        document.getElementById('preview-summary-body').innerHTML = `<tr><td colspan="${span}">Cộng tiền hàng chưa VAT:</td><td>3.000.000đ</td></tr><tr><td colspan="${span}">GTGT 8%:</td><td>240.000đ</td></tr><tr><td colspan="${span}">Tổng thanh toán sau VAT:</td><td>3.240.000đ</td></tr>${words}`;
+        const words = form.show_amount_words.checked ? `<tr class="words"><td colspan="${cols.length}"><strong>${i18n.amount_words_label}</strong> ${i18n.amount_words_value}</td></tr>` : '';
+        document.getElementById('preview-summary-body').innerHTML = `<tr><td colspan="${span}">${i18n.subtotal_label}</td><td>3.000.000d</td></tr><tr><td colspan="${span}">GTGT 8%:</td><td>240.000d</td></tr><tr><td colspan="${span}">${i18n.total_after_vat_label}</td><td>3.240.000d</td></tr>${words}`;
         document.getElementById('preview-note').hidden = !form.show_notes.checked;
         document.getElementById('preview-signatures').hidden = !form.show_signatures.checked;
         document.getElementById('preview-creator-label').textContent = form.creator_label.value;

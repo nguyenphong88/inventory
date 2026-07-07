@@ -216,9 +216,25 @@
         const send = document.getElementById('chat-send');
         const unreadBadge = document.getElementById('chat-unread');
         const filter = document.getElementById('chat-user-filter');
+        const jumpLatest = document.createElement('button');
+        jumpLatest.type = 'button';
+        jumpLatest.className = 'chat-jump-latest';
+        jumpLatest.textContent = 'Tin mới nhất';
+        jumpLatest.hidden = true;
+        messagesBox.insertAdjacentElement('afterend', jumpLatest);
         let users = [], conversations = [], activeConversation = null, lastMessageId = 0, pollTimer = null, previousUnread = null;
         const headers = {'X-CSRF-TOKEN': chatConfig.csrf, 'Accept': 'application/json', 'Content-Type': 'application/json'};
         const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
+        const isNearLatest = () => messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 90;
+        const scrollToLatest = () => {
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+            jumpLatest.hidden = true;
+        };
+        const refreshJumpLatest = () => {
+            jumpLatest.hidden = !activeConversation || isNearLatest();
+        };
+        messagesBox.addEventListener('scroll', refreshJumpLatest, {passive: true});
+        jumpLatest.addEventListener('click', scrollToLatest);
         const playMessageSound = () => {
             try {
                 const context = new (window.AudioContext || window.webkitAudioContext)();
@@ -242,7 +258,7 @@
             if (openControl) openControl.checked = open;
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
             localStorage.setItem('inventory-chat-open', open ? '1' : '0');
-            if (open && activeConversation) loadMessages(false);
+            if (open && activeConversation) loadMessages(false, true);
         };
         const setUnread = (count, notify = false) => {
             const total = Number(count || 0);
@@ -286,9 +302,12 @@
                 return `<button type="button" class="chat-list-item ${activeConversation?.id === item.id && item.type === 'conversation' ? 'active' : ''}" data-type="${item.type}" data-id="${item.id}"><span>${escapeHtml(item.name)}<small>${escapeHtml(item.role || item.last_message_at || '')}</small></span>${badge}</button>`;
             }).join('') : '<p class="muted">Không có người dùng phù hợp.</p>';
         };
-        const appendMessages = messages => {
+        const appendMessages = (messages, forceScroll = false) => {
+            const shouldStick = forceScroll || !lastMessageId || isNearLatest();
+            const oldBottom = messagesBox.scrollHeight - messagesBox.scrollTop;
             if (!messages.length && !lastMessageId) {
                 messagesBox.innerHTML = '<p class="muted">Chưa có tin nhắn. Hãy gửi lời chào đầu tiên.</p>';
+                refreshJumpLatest();
                 return;
             }
             if (!lastMessageId) messagesBox.innerHTML = '';
@@ -299,9 +318,14 @@
                 article.innerHTML = `<div><strong>${escapeHtml(message.sender)}</strong><p>${escapeHtml(message.body).replace(/\n/g,'<br>')}</p><time>${escapeHtml(message.created_at)}</time></div>`;
                 messagesBox.appendChild(article);
             });
-            messagesBox.scrollTop = messagesBox.scrollHeight;
+            if (shouldStick) {
+                scrollToLatest();
+            } else {
+                messagesBox.scrollTop = Math.max(0, messagesBox.scrollHeight - oldBottom);
+                refreshJumpLatest();
+            }
         };
-        const loadMessages = async onlyNew => {
+        const loadMessages = async (onlyNew, forceScroll = false) => {
             if (!activeConversation) return;
             try {
                 const response = await fetch(`${chatConfig.messagesBase}/${activeConversation.id}/messages?after_id=${onlyNew ? lastMessageId : 0}`, {headers:{Accept:'application/json'}});
@@ -312,7 +336,7 @@
                 const data = await response.json();
                 if (!onlyNew) lastMessageId = 0;
                 const messages = data.messages || [];
-                appendMessages(messages);
+                appendMessages(messages, forceScroll || !onlyNew);
                 if (onlyNew && messages.some(message => !message.mine)) playMessageSound();
                 setUnread(data.unread, false);
                 conversations = conversations.map(item => item.id === activeConversation.id ? {...item, unread:0} : item);
@@ -328,7 +352,7 @@
             send.disabled = false;
             messagesBox.innerHTML = '<p class="muted">Đang tải tin nhắn...</p>';
             renderList();
-            await loadMessages(false);
+            await loadMessages(false, true);
         };
         const bootstrap = async () => {
             try {
@@ -379,7 +403,7 @@
                 const response = await fetch(`${chatConfig.messagesBase}/${activeConversation.id}/messages`, {method:'POST',headers,body:JSON.stringify({body})});
                 if (!response.ok) { input.value = body; showChatError(await responseMessage(response)); return; }
                 const data = await response.json();
-                appendMessages([data.message]);
+                appendMessages([data.message], true);
                 conversations = data.conversations || conversations;
                 renderList();
             } catch (_) { input.value = body; showChatError('Không gửi được tin nhắn. Vui lòng thử lại.'); }
@@ -395,7 +419,7 @@
         bootstrap().then(() => setOpen(localStorage.getItem('inventory-chat-open') === '1'));
         pollTimer = setInterval(async () => {
             await bootstrap();
-            if (chatRoot.dataset.open === '1' && activeConversation) await loadMessages(true);
+            if (chatRoot.dataset.open === '1' && activeConversation) await loadMessages(true, false);
         }, 6000);
         window.addEventListener('beforeunload', () => clearInterval(pollTimer));
     }

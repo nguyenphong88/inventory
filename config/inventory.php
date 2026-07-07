@@ -3,10 +3,45 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.6',
+    'version' => '1.10.12',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.12' => [
+            $text('S&#7917;a Chat n&#7897;i b&#7897; &#273;&#7875; kh&#244;ng t&#7921; cu&#7897;n xu&#7889;ng tin nh&#7855;n m&#7899;i nh&#7845;t khi ng&#432;&#7901;i d&#249;ng &#273;ang &#273;&#7885;c tin c&#361;, &#273;&#7891;ng th&#7901;i b&#7893; sung n&#250;t Tin m&#7899;i nh&#7845;t trong khung h&#7897;i tho&#7841;i.'),
+            $text('B&#7893; sung t&#236;m nhanh &#273;&#7889;i t&#225;c v&#224; s&#7843;n ph&#7849;m khi l&#7853;p phi&#7871;u mua, phi&#7871;u b&#225;n, b&#225;o gi&#225; &#273;&#7875; g&#245; t&#234;n, SKU ho&#7863;c s&#7889; &#273;i&#7879;n tho&#7841;i v&#224; ch&#7885;n t&#7915; g&#7907;i &#253;.'),
+            $text('Gi&#7919; l&#7841;i serial &#273;&#227; nh&#7853;p khi t&#7841;o nhanh serial c&#242;n thi&#7871;u cho phi&#7871;u mua, tr&#225;nh ghi &#273;&#232; danh s&#225;ch serial h&#7907;p l&#7879;.'),
+            $text('B&#7893; sung b&#7897; l&#7885;c th&#7901;i gian cho danh s&#225;ch ch&#7913;ng t&#7915; mua, b&#225;n, b&#225;o gi&#225; v&#224; th&#7889;ng k&#234; &#273;&#417;n b&#225;n theo ng&#432;&#7901;i b&#225;n.'),
+        ],
+        '1.10.11' => [
+            $text('Cài đặt Laravel Tinker cho môi trường local để kiểm tra nhanh cấu hình, ngôn ngữ, dữ liệu và phân quyền bằng chính ứng dụng đang chạy.'),
+            $text('Chuẩn hóa thông báo của kế toán, nhật ký thao tác, quản lý file upload và cập nhật hệ thống sang file ngôn ngữ để giảm rủi ro lỗi font khi đóng patch.'),
+            $text('Kiểm tra lại bằng Tinker: ứng dụng vẫn dùng MySQL, tiếng Việt/tiếng Anh trả đúng nội dung và quyền mặc định của super admin, admin, nhân viên không bị thay đổi.'),
+        ],
+        '1.10.10' => [
+            $text('Chuẩn hóa thêm các thông báo import sản phẩm, chat nội bộ và thông báo hệ thống sang file ngôn ngữ để giảm rủi ro lỗi font khi phát hành patch.'),
+            $text('Làm sạch file ngôn ngữ tiếng Việt và tiếng Anh cho các nhóm thao tác, cài đặt, đối tác, giá bán, VAT, import, chat, thông báo, tài khoản, phân quyền và lỗi hệ thống.'),
+            $text('Gia cố migration phân quyền để có thể chạy lại an toàn trên hosting khi bảng phân quyền hoặc bảng cài đặt đã tồn tại.'),
+            $text('Bổ sung kiểm quyền cho dữ liệu tùy chọn giao dịch, chỉ tài khoản có quyền tạo phiếu mua, phiếu bán hoặc báo giá mới được truy cập giá và serial phục vụ lập phiếu.'),
+        ],
+        '1.10.9' => [
+            $text('Bổ sung lớp phân quyền chi tiết ở tầng route và controller cho sản phẩm, đối tác, mua bán, kho, vật tư, kế toán, cài đặt, mẫu phiếu, tài khoản, file upload, cập nhật hệ thống và nhật ký.'),
+            $text('Cập nhật menu desktop/mobile để chỉ hiển thị các chức năng tài khoản hiện tại được phép sử dụng, tránh lộ thao tác vượt quyền.'),
+            $text('Chuẩn hóa quyền mặc định khi tạo tài khoản mới: admin nhận bộ quyền quản trị thông thường, nhân viên mặc định chỉ có quyền xem tồn kho, super admin giữ toàn quyền.'),
+            $text('Hoàn thiện nền tảng đa ngôn ngữ cho form tài khoản và nhãn phân quyền, chuẩn bị chuyển dần các giao diện còn lại sang file lang để giảm lỗi font khi phát hành patch.'),
+            $text('Chuyển thông báo lưu, xóa và validation của đối tác, bảng giá, danh sách VAT sang file lang để tránh lỗi mã hóa chữ khi triển khai lên hosting.'),
+        ],
+        '1.10.8' => [
+            $text('S&#7917;a m&#7851;u PDF b&#225;o c&#225;o &#273;&#7875; khung A4 kh&#244;ng b&#7883; l&#7879;ch ho&#7863;c tr&#224;n sang ph&#7843;i khi xu&#7845;t b&#225;o c&#225;o thu chi, t&#7891;n kho v&#224; b&#7843;o h&#224;nh.'),
+            $text('C&#7853;p nh&#7853;t b&#225;o c&#225;o thu chi theo th&#7901;i gian: t&#237;nh &#273;&#250;ng phi&#7871;u thu, phi&#7871;u chi v&#224; b&#7893; sung b&#7843;ng t&#7893;ng h&#7907;p theo ng&#224;y.'),
+            $text('Chuy&#7875;n li&#234;n k&#7871;t b&#225;o c&#225;o v&#7873; &#273;&#250;ng nh&#243;m nghi&#7879;p v&#7909;: b&#225;o c&#225;o t&#7891;n kho trong Kho, b&#225;o c&#225;o thu chi trong K&#7871; to&#225;n v&#224; b&#225;o c&#225;o b&#7843;o h&#224;nh trong B&#7843;o h&#224;nh.'),
+            $text('&#272;&#7891;ng b&#7897; b&#7843;n in/PDF b&#225;o c&#225;o b&#7843;o h&#224;nh v&#7899;i th&#7889;ng k&#234; theo tr&#7841;ng th&#225;i v&#224; lo&#7841;i h&#7891; s&#417;.'),
+        ],
+        '1.10.7' => [
+            $text('B&#7893; sung n&#7873;n t&#7843;ng &#273;a ng&#244;n ng&#7919; cho giao di&#7879;n v&#224; validation, m&#7863;c &#273;&#7883;nh ti&#7871;ng Anh v&#224; c&#243; th&#7875; chuy&#7875;n sang ti&#7871;ng Vi&#7879;t trong C&#224;i &#273;&#7863;t.'),
+            $text('Chu&#7849;n h&#243;a form T&#224;i kho&#7843;n v&#224; C&#224;i &#273;&#7863;t sang key d&#7883;ch, lo&#7841;i b&#7887; chu&#7895;i ti&#7871;ng Vi&#7879;t b&#7883; sai m&#227; h&#243;a trong c&#225;c khu v&#7921;c n&#224;y.'),
+            $text('B&#7893; sung n&#7873;n t&#7843;ng ph&#226;n quy&#7873;n chi ti&#7871;t theo module v&#224; thao t&#225;c cho t&#224;i kho&#7843;n admin/nh&#226;n vi&#234;n, super admin gi&#7919; to&#224;n quy&#7873;n.'),
+        ],
         '1.10.6' => [
             $text('B&#7893; sung module B&#225;o c&#225;o v&#7899;i ba nh&#243;m: t&#7891;n kho, thu chi v&#224; b&#7843;o h&#224;nh, k&#232;m b&#7897; l&#7885;c theo kho, th&#7901;i gian, tr&#7841;ng th&#225;i v&#224; lo&#7841;i h&#7891; s&#417;.'),
             $text('Th&#234;m ch&#7913;c n&#259;ng in v&#224; xu&#7845;t PDF cho t&#7915;ng b&#225;o c&#225;o, d&#249;ng m&#7851;u ri&#234;ng &#273;&#7875; gi&#7919; b&#7889; c&#7909;c A4 &#7893;n &#273;&#7883;nh tr&#234;n local v&#224; hosting.'),
@@ -223,4 +258,5 @@ return [
     'warranty_management_enabled' => (bool) env('WARRANTY_MANAGEMENT_ENABLED', true),
     'warranty_storage_provider' => env('WARRANTY_STORAGE_PROVIDER', 'local'),
     'warranty_cloud_folder_url' => env('WARRANTY_CLOUD_FOLDER_URL'),
+    'app_locale' => env('APP_LOCALE', 'en'),
 ];

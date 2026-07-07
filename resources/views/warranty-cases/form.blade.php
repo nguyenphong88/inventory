@@ -1,41 +1,500 @@
 @extends('layouts.app')
-@section('title','Nhận bảo hành')
+@section('title', __('ui.warranty_intake.title'))
 @section('content')
-<div class="topbar"><h1>Phiếu nhận bảo hành / sửa chữa</h1><a class="button" href="{{ route('warranty-cases.index') }}">Quay lại</a></div>
-<form class="document-shell" method="POST" enctype="multipart/form-data" action="{{ route('warranty-cases.store') }}" id="warranty-intake">@csrf
-<nav class="warranty-step-nav" aria-label="Các bước tiếp nhận"><button type="button" data-step-target="0">1. Sản phẩm</button><button type="button" data-step-target="1">2. Khách hàng</button><button type="button" data-step-target="2">3. Hiện trạng</button>@if(config('inventory.shipping_enabled'))<button type="button" data-step-target="3">4. Vận chuyển</button><button type="button" data-step-target="4">5. Tài liệu</button>@else<button type="button" data-step-target="3">4. Tài liệu</button>@endif</nav>
-<section class="form-section"><h2>1. Xác định sản phẩm</h2><div class="form-grid">
-    <label>Loại sản phẩm<select name="product_category_id" id="warranty-category" required><option value="">Chọn loại sản phẩm</option>@foreach($categories as $category)<option value="{{ $category->id }}" @selected(old('product_category_id')==$category->id)>{{ $category->name }}</option>@endforeach</select><small>Dùng cùng serial ở loại sản phẩm khác vẫn được phân biệt chính xác.</small></label>
-    <label>Serial number<div class="input-action"><input name="serial_text" id="warranty-serial" value="{{ old('serial_text') }}" required><button type="button" id="lookup-warranty-serial">Kiểm tra</button></div></label>
-    <label>Sản phẩm<select name="product_id" id="warranty-product"><option value="">Chọn khi serial ngoài hệ thống</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->product_category_id }}" @selected(old('product_id')==$product->id)>{{ $product->name }} · {{ $product->sku }}</option>@endforeach</select></label>
-    <div class="actions align-end"><button type="button" id="open-quick-product">+ Thêm nhanh sản phẩm</button></div>
-    <div class="full warranty-eligibility" id="warranty-serial-result">Chọn loại sản phẩm rồi nhập serial để đối chiếu phiếu bán và hạn bảo hành.</div>
-    <div class="full" id="original-customer-box" hidden><strong>Người mua gốc:</strong> <span id="original-customer"></span><small>Thông tin này chỉ dùng đối chiếu lịch sử bán hàng, không thay thế người đang mang sản phẩm đến.</small></div>
-</div></section>
-<section class="form-section"><h2>2. Người mang sản phẩm đến và hình thức tiếp nhận</h2><div class="form-grid">
-    <label>Khách hàng có sẵn<select name="customer_id" id="warranty-customer"><option value="">Nhập người mang đến bên dưới</option>@foreach($customers as $customer)<option value="{{ $customer->id }}" data-name="{{ $customer->name }}" data-phone="{{ $customer->phone }}" @selected(old('customer_id')==$customer->id)>{{ $customer->name }} · {{ $customer->phone }}</option>@endforeach</select></label>
-    <div class="actions align-end"><button type="button" id="open-quick-customer">+ Thêm nhanh khách hàng</button></div>
-    <label>Tên người mang đến<input name="customer_name" id="warranty-customer-name" value="{{ old('customer_name') }}" required></label><label>Số điện thoại<input name="customer_phone" id="warranty-customer-phone" value="{{ old('customer_phone') }}" inputmode="numeric" minlength="10" maxlength="11" pattern="(0[0-9]{9}|84[0-9]{9})" title="Nhập 10 số bắt đầu bằng 0 hoặc 11 số bắt đầu bằng 84" required></label>
-    <label>Ngày nhận<input type="date" name="received_date" id="received-date" value="{{ old('received_date',today()->toDateString()) }}" required></label>
-    <label>Hình thức<select name="service_type" id="warranty-service-type"><option value="warranty">Bảo hành</option><option value="repair_service">Dịch vụ sửa chữa có phí</option></select></label>
-    <label>Đánh giá ban đầu<select name="eligibility" id="warranty-eligibility"><option value="eligible">Đủ điều kiện bảo hành</option><option value="pending_inspection">Chờ kiểm tra điều kiện</option><option value="expired">Hết thời hạn bảo hành</option><option value="not_sold_here">Không mua tại cửa hàng</option><option value="user_damage">Nghi lỗi người dùng</option></select></label>
-    <label>Thời gian dự kiến<select name="expected_return_days" id="expected-days"><option value="">Chưa hẹn</option>@foreach([1,2,3,5,7,10,14,21,30] as $days)<option value="{{ $days }}">{{ $days }} ngày</option>@endforeach</select></label>
-    <label>Ngày dự kiến trả<input type="date" name="expected_return_date" id="expected-date" value="{{ old('expected_return_date') }}"></label>
-    <label>Nhân viên phụ trách<select name="assigned_to"><option value="">Chưa phân công</option>@foreach($users as $user)<option value="{{ $user->id }}">{{ $user->name }}</option>@endforeach</select></label>
-</div></section>
-<section class="form-section"><h2>3. Hiện trạng</h2><div class="form-grid"><label class="full">Mô tả lỗi khách báo<textarea name="symptoms" required>{{ old('symptoms') }}</textarea></label><label class="full">Ngoại quan / dấu vết<textarea name="physical_condition" placeholder="Trầy xước, móp, tem, ốc, dấu nước..."></textarea></label><label>Phụ kiện đi kèm<input name="accessories" placeholder="Sạc, hộp, cáp..."></label><label class="service-cost">Chi phí dự kiến dịch vụ<input class="money-input" name="service_estimate" inputmode="numeric" value="0"></label></div></section>
-@if(config('inventory.shipping_enabled'))
-<section class="form-section"><div class="section-heading"><h2>4. Vận chuyển khi tiếp nhận</h2><button type="button" id="add-shipment">+ Thêm vận chuyển</button></div><p class="muted">Ghi cách khách mang/gửi sản phẩm đến cửa hàng: khách tự mang đến, Grab, Viettel Post, J&T...</p><div id="shipment-list"></div></section>
-<template id="shipment-template"><section class="document-row shipment-row"><label>Chặng<select data-ship-name="stage"><option value="incoming">Khách mang/gửi đến</option><option value="outgoing">Cửa hàng gửi/trả khách</option><option value="provider_out">Gửi Hãng/NPP</option><option value="provider_in">Nhận từ Hãng/NPP</option></select></label><label>Hình thức<select data-ship-name="shipping_method_id" class="shipment-method"><option value="">-- Chọn hình thức --</option>@foreach($shippingMethods as $method)<option value="{{ $method->id }}" data-name="{{ $method->name }}" data-contact="{{ $method->contact_name }}" data-phone="{{ $method->contact_phone }}" data-staff="{{ $method->requires_staff ? 1 : 0 }}">{{ $method->name }}</option>@endforeach</select><input type="hidden" data-ship-name="method_name" class="shipment-method-name"></label><label class="shipment-staff-field" hidden>Nhân viên giao<select data-ship-name="staff_id"><option value="">Chọn nhân viên</option>@foreach($users as $user)<option value="{{ $user->id }}">{{ $user->name }}</option>@endforeach</select></label><label>Mã vận đơn<input data-ship-name="tracking_code"></label><label>Người liên hệ<input data-ship-name="contact_name"></label><label>SĐT liên hệ<input data-ship-name="contact_phone"></label><label>Phí cửa hàng chịu<input class="money-input shipment-money" data-ship-name="cost" value="0"></label><label>Phí thu lại khách<input class="money-input shipment-money" data-ship-name="charge_amount" value="0"></label><label>Trạng thái<select data-ship-name="status"><option value="pending">Chờ gửi</option><option value="shipping">Đang vận chuyển</option><option value="received">Đã nhận</option><option value="cancelled">Đã hủy</option><option value="lost">Thất lạc</option></select></label><input type="hidden" data-ship-name="payer" value="customer"><label class="check"><input type="checkbox" data-ship-name="show_on_print" value="1" checked> Hiện trên phiếu/PDF</label><label class="full-row">Ghi chú<input data-ship-name="note"></label><div class="full-row row-footer"><button type="button" class="remove-shipment danger-button">Xóa vận chuyển</button></div></section></template>
-@endif
-@include('warranty-cases.attachments',['stage'=>'intake'])
-<section class="form-section"><div class="actions"><button class="primary">Tạo phiếu nhận</button><a class="button" href="{{ route('warranty-cases.index') }}">Hủy</a></div></section><div class="warranty-step-actions"><button type="button" id="warranty-step-back">Quay lại bước trước</button><button type="button" class="primary" id="warranty-step-next">Tiếp tục</button></div></form>
+@php
+    $steps = [
+        __('ui.warranty_intake.step_product'),
+        __('ui.warranty_intake.step_customer'),
+        __('ui.warranty_intake.step_condition'),
+    ];
+    if (config('inventory.shipping_enabled')) {
+        $steps[] = __('ui.warranty_intake.step_shipping');
+    }
+    $steps[] = __('ui.warranty_intake.step_documents');
+@endphp
+<div class="topbar">
+    <h1>{{ __('ui.warranty_intake.heading') }}</h1>
+    <a class="button" href="{{ route('warranty-cases.index') }}">{{ __('ui.actions.back') }}</a>
+</div>
 
-<dialog id="quick-product-dialog"><div class="dialog-header"><h2>Thêm nhanh sản phẩm</h2><button type="button" data-close>×</button></div><form id="quick-product-form" class="dialog-body form-grid"><label>Tên sản phẩm<input name="name" required></label><label>Loại sản phẩm<select name="product_category_id" required>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach</select></label><label>Đơn vị tính<select name="unit_id" required>@foreach($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></label><label class="full">Mô tả<textarea name="description"></textarea></label><div class="full field-error" data-errors></div><div class="full actions"><button type="button" data-close>Hủy</button><button class="primary">Tạo sản phẩm</button></div></form></dialog>
-<dialog id="quick-customer-dialog"><div class="dialog-header"><h2>Thêm nhanh khách hàng</h2><button type="button" data-close>×</button></div><form id="quick-customer-form" class="dialog-body form-grid"><input type="hidden" name="role" value="customer"><input type="hidden" name="type" value="individual"><label>Tên<input name="name" required></label><label>Số điện thoại<input name="phone" inputmode="numeric" minlength="10" maxlength="11" pattern="(0[0-9]{9}|84[0-9]{9})" title="Nhập 10 số bắt đầu bằng 0 hoặc 11 số bắt đầu bằng 84" required></label><label class="full">Địa chỉ<textarea name="address" required></textarea></label><div class="full field-error" data-errors></div><div class="full actions"><button type="button" data-close>Hủy</button><button class="primary">Tạo khách hàng</button></div></form></dialog>
+<form class="document-shell" method="POST" enctype="multipart/form-data" action="{{ route('warranty-cases.store') }}" id="warranty-intake">
+    @csrf
+
+    <nav class="warranty-step-nav" aria-label="{{ __('ui.warranty_intake.steps_label') }}">
+        @foreach($steps as $index => $step)
+            <button type="button" data-step-target="{{ $index }}">{{ $index + 1 }}. {{ $step }}</button>
+        @endforeach
+    </nav>
+
+    <section class="form-section">
+        <h2>1. {{ __('ui.warranty_intake.product_section') }}</h2>
+        <div class="form-grid">
+            <label>
+                {{ __('ui.warranty_intake.product_category') }}
+                <select name="product_category_id" id="warranty-category" required>
+                    <option value="">{{ __('ui.warranty_intake.select_product_category') }}</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" @selected(old('product_category_id') == $category->id)>
+                            {{ $category->tree_label ?? $category->name }}
+                        </option>
+                    @endforeach
+                </select>
+                <small>{{ __('ui.warranty_intake.category_hint') }}</small>
+            </label>
+
+            <label>
+                {{ __('ui.warranty_intake.serial_number') }}
+                <div class="input-action">
+                    <input name="serial_text" id="warranty-serial" value="{{ old('serial_text') }}" required>
+                    <button type="button" id="lookup-warranty-serial">{{ __('ui.actions.check') }}</button>
+                </div>
+            </label>
+
+            <label>
+                {{ __('ui.warranty_intake.product') }}
+                <select name="product_id" id="warranty-product">
+                    <option value="">{{ __('ui.warranty_intake.select_external_serial_product') }}</option>
+                    @foreach($products as $product)
+                        <option value="{{ $product->id }}" data-category="{{ $product->product_category_id }}" @selected(old('product_id') == $product->id)>
+                            {{ $product->name }} · {{ $product->sku }}
+                        </option>
+                    @endforeach
+                </select>
+            </label>
+
+            <div class="actions align-end">
+                <button type="button" id="open-quick-product">+ {{ __('ui.warranty_intake.quick_product') }}</button>
+            </div>
+
+            <div class="full warranty-eligibility" id="warranty-serial-result">{{ __('ui.warranty_intake.serial_lookup_hint') }}</div>
+
+            <div class="full" id="original-customer-box" hidden>
+                <strong>{{ __('ui.warranty_intake.original_customer') }}:</strong>
+                <span id="original-customer"></span>
+                <small>{{ __('ui.warranty_intake.original_customer_hint') }}</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="form-section">
+        <h2>2. {{ __('ui.warranty_intake.customer_section') }}</h2>
+        <div class="form-grid">
+            <label>
+                {{ __('ui.warranty_intake.existing_customer') }}
+                <select name="customer_id" id="warranty-customer">
+                    <option value="">{{ __('ui.warranty_intake.enter_customer_below') }}</option>
+                    @foreach($customers as $customer)
+                        <option value="{{ $customer->id }}" data-name="{{ $customer->name }}" data-phone="{{ $customer->phone }}" @selected(old('customer_id') == $customer->id)>
+                            {{ $customer->name }} · {{ $customer->phone }}
+                        </option>
+                    @endforeach
+                </select>
+            </label>
+
+            <div class="actions align-end">
+                <button type="button" id="open-quick-customer">+ {{ __('ui.warranty_intake.quick_customer') }}</button>
+            </div>
+
+            <label>{{ __('ui.warranty_intake.customer_name') }}<input name="customer_name" id="warranty-customer-name" value="{{ old('customer_name') }}" required></label>
+            <label>
+                {{ __('ui.warranty_intake.customer_phone') }}
+                <input name="customer_phone" id="warranty-customer-phone" value="{{ old('customer_phone') }}" inputmode="numeric" minlength="10" maxlength="11" pattern="(0[0-9]{9}|84[0-9]{9})" title="{{ __('ui.validation.phone_10_or_84') }}" required>
+            </label>
+            <label>{{ __('ui.warranty_intake.received_date') }}<input type="date" name="received_date" id="received-date" value="{{ old('received_date', today()->toDateString()) }}" required></label>
+            <label>
+                {{ __('ui.warranty_intake.service_type') }}
+                <select name="service_type" id="warranty-service-type">
+                    <option value="warranty" @selected(old('service_type') === 'warranty')>{{ __('ui.warranty_show.service_warranty') }}</option>
+                    <option value="repair_service" @selected(old('service_type') === 'repair_service')>{{ __('ui.warranty_show.service_repair') }}</option>
+                </select>
+            </label>
+            <label>
+                {{ __('ui.warranty_intake.initial_assessment') }}
+                <select name="eligibility" id="warranty-eligibility">
+                    <option value="eligible" @selected(old('eligibility') === 'eligible')>{{ __('ui.warranty_intake.eligible') }}</option>
+                    <option value="pending_inspection" @selected(old('eligibility') === 'pending_inspection')>{{ __('ui.warranty_intake.pending_inspection') }}</option>
+                    <option value="expired" @selected(old('eligibility') === 'expired')>{{ __('ui.warranty_intake.expired') }}</option>
+                    <option value="not_sold_here" @selected(old('eligibility') === 'not_sold_here')>{{ __('ui.warranty_intake.not_sold_here') }}</option>
+                    <option value="user_damage" @selected(old('eligibility') === 'user_damage')>{{ __('ui.warranty_intake.user_damage') }}</option>
+                </select>
+            </label>
+            <label>
+                {{ __('ui.warranty_intake.expected_duration') }}
+                <select name="expected_return_days" id="expected-days">
+                    <option value="">{{ __('ui.warranty_intake.no_due_date') }}</option>
+                    @foreach([1,2,3,5,7,10,14,21,30] as $days)
+                        <option value="{{ $days }}" @selected((string) old('expected_return_days') === (string) $days)>{{ __('ui.warranty_intake.days', ['days' => $days]) }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>{{ __('ui.warranty_intake.expected_return_date') }}<input type="date" name="expected_return_date" id="expected-date" value="{{ old('expected_return_date') }}"></label>
+            <label>
+                {{ __('ui.warranty_intake.assignee') }}
+                <select name="assigned_to">
+                    <option value="">{{ __('ui.warranty_intake.unassigned') }}</option>
+                    @foreach($users as $user)
+                        <option value="{{ $user->id }}" @selected(old('assigned_to') == $user->id)>{{ $user->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+        </div>
+    </section>
+
+    <section class="form-section">
+        <h2>3. {{ __('ui.warranty_intake.condition_section') }}</h2>
+        <div class="form-grid">
+            <label class="full">{{ __('ui.warranty_intake.symptoms') }}<textarea name="symptoms" required>{{ old('symptoms') }}</textarea></label>
+            <label class="full">{{ __('ui.warranty_intake.physical_condition') }}<textarea name="physical_condition" placeholder="{{ __('ui.warranty_intake.physical_condition_placeholder') }}">{{ old('physical_condition') }}</textarea></label>
+            <label>{{ __('ui.warranty_intake.accessories') }}<input name="accessories" value="{{ old('accessories') }}" placeholder="{{ __('ui.warranty_intake.accessories_placeholder') }}"></label>
+            <label class="service-cost">{{ __('ui.warranty_intake.service_estimate') }}<input class="money-input" name="service_estimate" inputmode="numeric" value="{{ old('service_estimate', 0) }}"></label>
+        </div>
+    </section>
+
+    @if(config('inventory.shipping_enabled'))
+        <section class="form-section">
+            <div class="section-heading">
+                <h2>4. {{ __('ui.warranty_intake.shipping_section') }}</h2>
+                <button type="button" id="add-shipment">+ {{ __('ui.warranty_intake.add_shipping') }}</button>
+            </div>
+            <p class="muted">{{ __('ui.warranty_intake.shipping_hint') }}</p>
+            <div id="shipment-list"></div>
+        </section>
+
+        <template id="shipment-template">
+            <section class="document-row shipment-row">
+                <label>
+                    {{ __('ui.warranty_intake.shipping_stage') }}
+                    <select data-ship-name="stage">
+                        <option value="incoming">{{ __('ui.warranty_intake.stage_incoming') }}</option>
+                        <option value="outgoing">{{ __('ui.warranty_intake.stage_outgoing') }}</option>
+                        <option value="provider_out">{{ __('ui.warranty_intake.stage_provider_out') }}</option>
+                        <option value="provider_in">{{ __('ui.warranty_intake.stage_provider_in') }}</option>
+                    </select>
+                </label>
+                <label>
+                    {{ __('ui.warranty_intake.shipping_method') }}
+                    <select data-ship-name="shipping_method_id" class="shipment-method">
+                        <option value="">{{ __('ui.warranty_intake.select_shipping_method') }}</option>
+                        @foreach($shippingMethods as $method)
+                            <option value="{{ $method->id }}" data-name="{{ $method->name }}" data-contact="{{ $method->contact_name }}" data-phone="{{ $method->contact_phone }}" data-staff="{{ $method->requires_staff ? 1 : 0 }}">{{ $method->name }}</option>
+                        @endforeach
+                    </select>
+                    <input type="hidden" data-ship-name="method_name" class="shipment-method-name">
+                </label>
+                <label class="shipment-staff-field" hidden>
+                    {{ __('ui.warranty_intake.delivery_staff') }}
+                    <select data-ship-name="staff_id">
+                        <option value="">{{ __('ui.warranty_intake.select_staff') }}</option>
+                        @foreach($users as $user)
+                            <option value="{{ $user->id }}">{{ $user->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>{{ __('ui.warranty_intake.tracking_code') }}<input data-ship-name="tracking_code"></label>
+                <label>{{ __('ui.warranty_intake.contact_name') }}<input data-ship-name="contact_name"></label>
+                <label>{{ __('ui.warranty_intake.contact_phone') }}<input data-ship-name="contact_phone"></label>
+                <label>{{ __('ui.warranty_intake.store_cost') }}<input class="money-input shipment-money" data-ship-name="cost" value="0"></label>
+                <label>{{ __('ui.warranty_intake.collect_from_customer') }}<input class="money-input shipment-money" data-ship-name="charge_amount" value="0"></label>
+                <label>
+                    {{ __('ui.warranty_intake.shipping_status') }}
+                    <select data-ship-name="status">
+                        <option value="pending">{{ __('ui.warranty_intake.shipping_pending') }}</option>
+                        <option value="shipping">{{ __('ui.warranty_intake.shipping_in_transit') }}</option>
+                        <option value="received">{{ __('ui.warranty_intake.shipping_received') }}</option>
+                        <option value="cancelled">{{ __('ui.warranty_intake.shipping_cancelled') }}</option>
+                        <option value="lost">{{ __('ui.warranty_intake.shipping_lost') }}</option>
+                    </select>
+                </label>
+                <input type="hidden" data-ship-name="payer" value="customer">
+                <label class="check"><input type="checkbox" data-ship-name="show_on_print" value="1" checked> {{ __('ui.warranty_intake.show_on_print') }}</label>
+                <label class="full-row">{{ __('ui.warranty_intake.note') }}<input data-ship-name="note"></label>
+                <div class="full-row row-footer"><button type="button" class="remove-shipment danger-button">{{ __('ui.warranty_intake.remove_shipping') }}</button></div>
+            </section>
+        </template>
+    @endif
+
+    @include('warranty-cases.attachments', ['stage' => 'intake'])
+
+    <section class="form-section">
+        <div class="actions">
+            <button class="primary">{{ __('ui.warranty_intake.create_case') }}</button>
+            <a class="button" href="{{ route('warranty-cases.index') }}">{{ __('ui.actions.cancel') }}</a>
+        </div>
+    </section>
+
+    <div class="warranty-step-actions">
+        <button type="button" id="warranty-step-back">{{ __('ui.warranty_intake.previous_step') }}</button>
+        <button type="button" class="primary" id="warranty-step-next">{{ __('ui.warranty_intake.next_step') }}</button>
+    </div>
+</form>
+
+<dialog id="quick-product-dialog">
+    <div class="dialog-header"><h2>{{ __('ui.warranty_intake.quick_product_title') }}</h2><button type="button" data-close>×</button></div>
+    <form id="quick-product-form" class="dialog-body form-grid">
+        <label>{{ __('ui.warranty_intake.product_name') }}<input name="name" required></label>
+        <label>
+            {{ __('ui.warranty_intake.product_category') }}
+            <select name="product_category_id" required>
+                @foreach($categories as $category)
+                    <option value="{{ $category->id }}">{{ $category->tree_label ?? $category->name }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label>
+            {{ __('ui.warranty_intake.unit') }}
+            <select name="unit_id" required>
+                @foreach($units as $unit)
+                    <option value="{{ $unit->id }}">{{ $unit->name }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="full">{{ __('ui.warranty_intake.description') }}<textarea name="description"></textarea></label>
+        <div class="full field-error" data-errors></div>
+        <div class="full actions">
+            <button type="button" data-close>{{ __('ui.actions.cancel') }}</button>
+            <button class="primary">{{ __('ui.warranty_intake.create_product') }}</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="quick-customer-dialog">
+    <div class="dialog-header"><h2>{{ __('ui.warranty_intake.quick_customer_title') }}</h2><button type="button" data-close>×</button></div>
+    <form id="quick-customer-form" class="dialog-body form-grid">
+        <input type="hidden" name="role" value="customer">
+        <input type="hidden" name="type" value="individual">
+        <label>{{ __('ui.warranty_intake.customer_name_short') }}<input name="name" required></label>
+        <label>{{ __('ui.warranty_intake.customer_phone') }}<input name="phone" inputmode="numeric" minlength="10" maxlength="11" pattern="(0[0-9]{9}|84[0-9]{9})" title="{{ __('ui.validation.phone_10_or_84') }}" required></label>
+        <label class="full">{{ __('ui.warranty_intake.address') }}<textarea name="address" required></textarea></label>
+        <div class="full field-error" data-errors></div>
+        <div class="full actions">
+            <button type="button" data-close>{{ __('ui.actions.cancel') }}</button>
+            <button class="primary">{{ __('ui.warranty_intake.create_customer') }}</button>
+        </div>
+    </form>
+</dialog>
 @endsection
-@push('scripts')<script>(()=>{const form=document.getElementById('warranty-intake'),sections=[...form.querySelectorAll(':scope > .form-section')],back=document.getElementById('warranty-step-back'),next=document.getElementById('warranty-step-next');let current=0;const render=()=>{sections.forEach((section,index)=>section.hidden=index!==current);form.querySelectorAll('[data-step-target]').forEach(button=>button.classList.toggle('active',Number(button.dataset.stepTarget)===current));back.hidden=current===0;next.hidden=current===sections.length-1};back.onclick=()=>{current=Math.max(0,current-1);render()};next.onclick=()=>{const invalid=sections[current]?.querySelector(':invalid');if(invalid){invalid.reportValidity();return}current=Math.min(sections.length-1,current+1);render()};form.querySelectorAll('[data-step-target]').forEach(button=>button.onclick=()=>{current=Math.min(sections.length-1,Number(button.dataset.stepTarget));render()});render()})();</script>@endpush
-@push('scripts')<script>(()=>{const category=document.getElementById('warranty-category'),serial=document.getElementById('warranty-serial'),product=document.getElementById('warranty-product'),result=document.getElementById('warranty-serial-result'),customer=document.getElementById('warranty-customer'),customerName=document.getElementById('warranty-customer-name'),customerPhone=document.getElementById('warranty-customer-phone'),serviceType=document.getElementById('warranty-service-type');const filterProducts=()=>[...product.options].forEach((option,index)=>option.hidden=index>0&&category.value&&option.dataset.category!==category.value);category.onchange=()=>{product.value='';filterProducts()};customer.onchange=()=>{const option=customer.selectedOptions[0];if(option?.value){customerName.value=option.dataset.name||'';customerPhone.value=option.dataset.phone||''}};document.getElementById('lookup-warranty-serial').onclick=async()=>{if(!category.value){result.textContent='Cần chọn loại sản phẩm trước khi kiểm tra serial.';return}result.textContent='Đang kiểm tra...';const params=new URLSearchParams({serial:serial.value,category_id:category.value});if(product.value)params.set('product_id',product.value);const response=await fetch(@json(route('warranty-cases.serial'))+'?'+params,{headers:{Accept:'application/json'}}),data=await response.json();if(data.ambiguous){result.textContent='Serial khớp nhiều sản phẩm. Hãy chọn đúng tên sản phẩm rồi kiểm tra lại.';return}if(!data.found){result.innerHTML='<strong>Không tìm thấy serial đã bán thuộc loại sản phẩm đã chọn.</strong> Có thể tiếp nhận dưới dạng sửa chữa dịch vụ.';serviceType.value='repair_service';document.getElementById('warranty-eligibility').value='not_sold_here';return}product.value=data.product_id;document.getElementById('warranty-eligibility').value=data.eligible?'eligible':'expired';document.getElementById('original-customer').textContent=`${data.customer||'-'} · ${data.phone||'-'} · Phiếu ${data.sale_code}`;document.getElementById('original-customer-box').hidden=false;result.innerHTML=`<strong>${data.product}</strong> · ${data.category||''} · Mua ${data.sold_at} · ${data.warranty} · Hết hạn ${data.expires_at||'-'}<br>${data.open_case?'<b class="negative">Đang có hồ sơ '+data.open_case+'</b>':(data.eligible?'<b class="positive">Còn bảo hành</b>':'<b class="negative">Hết bảo hành</b>')}`};const received=document.getElementById('received-date'),days=document.getElementById('expected-days'),expected=document.getElementById('expected-date');const calculateDate=()=>{if(!received.value||!days.value)return;const date=new Date(received.value+'T00:00:00');date.setDate(date.getDate()+Number(days.value));expected.value=date.toISOString().slice(0,10)};received.onchange=days.onchange=calculateDate;const bindQuick=(dialogId,buttonId,formId,url,onCreated)=>{const dialog=document.getElementById(dialogId),form=document.getElementById(formId);document.getElementById(buttonId).onclick=()=>dialog.showModal();dialog.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>dialog.close());form.onsubmit=async event=>{event.preventDefault();const response=await fetch(url,{method:'POST',headers:{'X-CSRF-TOKEN':@json(csrf_token()),Accept:'application/json'},body:new FormData(form)}),data=await response.json();if(!response.ok){form.querySelector('[data-errors]').textContent=Object.values(data.errors||{}).flat().join(' ');return}onCreated(data);dialog.close();form.reset()}};bindQuick('quick-product-dialog','open-quick-product','quick-product-form',@json(route('warranty-cases.quick-product')),data=>{const option=new Option(`${data.name} · ${data.sku}`,data.id,true,true);option.dataset.category=data.category_id;product.add(option);category.value=String(data.category_id);filterProducts()});bindQuick('quick-customer-dialog','open-quick-customer','quick-customer-form',@json(route('partners.quick')),data=>{const option=new Option(`${data.name} · ${data.phone}`,data.id,true,true);option.dataset.name=data.name;option.dataset.phone=data.phone;customer.add(option);customerName.value=data.name;customerPhone.value=data.phone});serviceType.onchange=()=>document.querySelector('.service-cost').hidden=serviceType.value!=='repair_service';serviceType.onchange();filterProducts();document.querySelectorAll('.money-input').forEach(input=>input.addEventListener('input',()=>{const value=input.value.replace(/\D/g,'');input.value=value?Number(value).toLocaleString('vi-VN'):''}));document.getElementById('warranty-intake').addEventListener('submit',()=>document.querySelectorAll('.money-input').forEach(input=>input.value=input.value.replace(/\D/g,'')))})();</script>@endpush
+
+@push('scripts')
+<script>
+(() => {
+    const form = document.getElementById('warranty-intake');
+    const sections = [...form.querySelectorAll(':scope > .form-section')];
+    const back = document.getElementById('warranty-step-back');
+    const next = document.getElementById('warranty-step-next');
+    let current = 0;
+
+    const render = () => {
+        sections.forEach((section, index) => section.hidden = index !== current);
+        form.querySelectorAll('[data-step-target]').forEach(button => button.classList.toggle('active', Number(button.dataset.stepTarget) === current));
+        back.hidden = current === 0;
+        next.hidden = current === sections.length - 1;
+    };
+
+    back.onclick = () => { current = Math.max(0, current - 1); render(); };
+    next.onclick = () => {
+        const invalid = sections[current]?.querySelector(':invalid');
+        if (invalid) {
+            invalid.reportValidity();
+            return;
+        }
+        current = Math.min(sections.length - 1, current + 1);
+        render();
+    };
+    form.querySelectorAll('[data-step-target]').forEach(button => button.onclick = () => {
+        current = Math.min(sections.length - 1, Number(button.dataset.stepTarget));
+        render();
+    });
+    render();
+})();
+</script>
+@endpush
+
+@push('scripts')
+<script>
+(() => {
+    const i18n = @json(__('ui.warranty_intake'));
+    const category = document.getElementById('warranty-category');
+    const serial = document.getElementById('warranty-serial');
+    const product = document.getElementById('warranty-product');
+    const result = document.getElementById('warranty-serial-result');
+    const customer = document.getElementById('warranty-customer');
+    const customerName = document.getElementById('warranty-customer-name');
+    const customerPhone = document.getElementById('warranty-customer-phone');
+    const serviceType = document.getElementById('warranty-service-type');
+
+    const filterProducts = () => [...product.options].forEach((option, index) => {
+        option.hidden = index > 0 && category.value && option.dataset.category !== category.value;
+    });
+
+    category.onchange = () => {
+        product.value = '';
+        filterProducts();
+    };
+
+    customer.onchange = () => {
+        const option = customer.selectedOptions[0];
+        if (option?.value) {
+            customerName.value = option.dataset.name || '';
+            customerPhone.value = option.dataset.phone || '';
+        }
+    };
+
+    document.getElementById('lookup-warranty-serial').onclick = async () => {
+        if (!category.value) {
+            result.textContent = i18n.select_category_before_lookup;
+            return;
+        }
+        result.textContent = i18n.checking;
+        const params = new URLSearchParams({ serial: serial.value, category_id: category.value });
+        if (product.value) {
+            params.set('product_id', product.value);
+        }
+
+        const response = await fetch(@json(route('warranty-cases.serial')) + '?' + params, { headers: { Accept: 'application/json' } });
+        const data = await response.json();
+
+        if (data.ambiguous) {
+            result.textContent = i18n.serial_ambiguous;
+            return;
+        }
+
+        if (!data.found) {
+            result.innerHTML = `<strong>${i18n.serial_not_found}</strong> ${i18n.serial_not_found_service_hint}`;
+            serviceType.value = 'repair_service';
+            document.getElementById('warranty-eligibility').value = 'not_sold_here';
+            return;
+        }
+
+        product.value = data.product_id;
+        document.getElementById('warranty-eligibility').value = data.eligible ? 'eligible' : 'expired';
+        document.getElementById('original-customer').textContent = `${data.customer || '-'} · ${data.phone || '-'} · ${i18n.document_prefix} ${data.sale_code}`;
+        document.getElementById('original-customer-box').hidden = false;
+        result.innerHTML = `<strong>${data.product}</strong> · ${data.category || ''} · ${i18n.sold_at} ${data.sold_at} · ${data.warranty} · ${i18n.expires_at} ${data.expires_at || '-'}<br>${data.open_case ? '<b class="negative">' + i18n.open_case + ' ' + data.open_case + '</b>' : (data.eligible ? '<b class="positive">' + i18n.warranty_valid + '</b>' : '<b class="negative">' + i18n.warranty_expired + '</b>')}`;
+    };
+
+    const received = document.getElementById('received-date');
+    const days = document.getElementById('expected-days');
+    const expected = document.getElementById('expected-date');
+    const calculateDate = () => {
+        if (!received.value || !days.value) {
+            return;
+        }
+        const date = new Date(received.value + 'T00:00:00');
+        date.setDate(date.getDate() + Number(days.value));
+        expected.value = date.toISOString().slice(0, 10);
+    };
+    received.onchange = days.onchange = calculateDate;
+
+    const bindQuick = (dialogId, buttonId, formId, url, onCreated) => {
+        const dialog = document.getElementById(dialogId);
+        const quickForm = document.getElementById(formId);
+        document.getElementById(buttonId).onclick = () => dialog.showModal();
+        dialog.querySelectorAll('[data-close]').forEach(button => button.onclick = () => dialog.close());
+        quickForm.onsubmit = async event => {
+            event.preventDefault();
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': @json(csrf_token()), Accept: 'application/json' },
+                body: new FormData(quickForm),
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                quickForm.querySelector('[data-errors]').textContent = Object.values(data.errors || {}).flat().join(' ');
+                return;
+            }
+            onCreated(data);
+            dialog.close();
+            quickForm.reset();
+        };
+    };
+
+    bindQuick('quick-product-dialog', 'open-quick-product', 'quick-product-form', @json(route('warranty-cases.quick-product')), data => {
+        const option = new Option(`${data.name} · ${data.sku}`, data.id, true, true);
+        option.dataset.category = data.category_id;
+        product.add(option);
+        category.value = String(data.category_id);
+        filterProducts();
+    });
+    bindQuick('quick-customer-dialog', 'open-quick-customer', 'quick-customer-form', @json(route('partners.quick')), data => {
+        const option = new Option(`${data.name} · ${data.phone}`, data.id, true, true);
+        option.dataset.name = data.name;
+        option.dataset.phone = data.phone;
+        customer.add(option);
+        customerName.value = data.name;
+        customerPhone.value = data.phone;
+    });
+
+    serviceType.onchange = () => document.querySelector('.service-cost').hidden = serviceType.value !== 'repair_service';
+    serviceType.onchange();
+    filterProducts();
+
+    document.querySelectorAll('.money-input').forEach(input => input.addEventListener('input', () => {
+        const value = input.value.replace(/\D/g, '');
+        input.value = value ? Number(value).toLocaleString('vi-VN') : '';
+    }));
+    document.getElementById('warranty-intake').addEventListener('submit', () => {
+        document.querySelectorAll('.money-input').forEach(input => input.value = input.value.replace(/\D/g, ''));
+    });
+})();
+</script>
+@endpush
+
 @if(config('inventory.shipping_enabled'))
-@push('scripts')<script>(()=>{const list=document.getElementById('shipment-list'),template=document.getElementById('shipment-template'),add=document.getElementById('add-shipment'),moneyValue=value=>Number(String(value||'0').replace(/\D/g,''))||0,formatMoney=value=>moneyValue(value).toLocaleString('vi-VN');const refreshNames=()=>[...list.children].forEach((row,index)=>row.querySelectorAll('[data-ship-name]').forEach(field=>field.name=`shipments[${index}][${field.dataset.shipName}]`));const syncMethod=row=>{const option=row.querySelector('.shipment-method')?.selectedOptions[0];row.querySelector('.shipment-method-name').value=option?.dataset.name||'';row.querySelector('.shipment-staff-field').hidden=option?.dataset.staff!=='1';const contact=row.querySelector('[data-ship-name="contact_name"]'),phone=row.querySelector('[data-ship-name="contact_phone"]');if(!contact.value)contact.value=option?.dataset.contact||'';if(!phone.value)phone.value=option?.dataset.phone||''};const addRow=(values={})=>{const row=template.content.firstElementChild.cloneNode(true);list.appendChild(row);Object.entries(values).forEach(([key,value])=>{const field=row.querySelector(`[data-ship-name="${key}"]`);if(!field)return;if(field.type==='checkbox')field.checked=!!value;else field.value=key==='cost'||key==='charge_amount'?formatMoney(value):value});row.querySelector('.shipment-method').addEventListener('change',()=>syncMethod(row));row.querySelectorAll('.shipment-money').forEach(input=>input.addEventListener('input',()=>input.value=formatMoney(input.value)));row.querySelector('.remove-shipment').onclick=()=>{row.remove();refreshNames()};syncMethod(row);refreshNames()};add?.addEventListener('click',()=>addRow({stage:'incoming',status:'pending',show_on_print:true}));addRow({stage:'incoming',status:'pending',show_on_print:true});document.getElementById('warranty-intake').addEventListener('submit',refreshNames);})();</script>@endpush
+@push('scripts')
+<script>
+(() => {
+    const list = document.getElementById('shipment-list');
+    const template = document.getElementById('shipment-template');
+    const add = document.getElementById('add-shipment');
+    const moneyValue = value => Number(String(value || '0').replace(/\D/g, '')) || 0;
+    const formatMoney = value => moneyValue(value).toLocaleString('vi-VN');
+
+    const refreshNames = () => [...list.children].forEach((row, index) => {
+        row.querySelectorAll('[data-ship-name]').forEach(field => field.name = `shipments[${index}][${field.dataset.shipName}]`);
+    });
+
+    const syncMethod = row => {
+        const option = row.querySelector('.shipment-method')?.selectedOptions[0];
+        row.querySelector('.shipment-method-name').value = option?.dataset.name || '';
+        row.querySelector('.shipment-staff-field').hidden = option?.dataset.staff !== '1';
+        const contact = row.querySelector('[data-ship-name="contact_name"]');
+        const phone = row.querySelector('[data-ship-name="contact_phone"]');
+        if (!contact.value) {
+            contact.value = option?.dataset.contact || '';
+        }
+        if (!phone.value) {
+            phone.value = option?.dataset.phone || '';
+        }
+    };
+
+    const addRow = (values = {}) => {
+        const row = template.content.firstElementChild.cloneNode(true);
+        list.appendChild(row);
+        Object.entries(values).forEach(([key, value]) => {
+            const field = row.querySelector(`[data-ship-name="${key}"]`);
+            if (!field) {
+                return;
+            }
+            if (field.type === 'checkbox') {
+                field.checked = !!value;
+            } else {
+                field.value = key === 'cost' || key === 'charge_amount' ? formatMoney(value) : value;
+            }
+        });
+        row.querySelector('.shipment-method').addEventListener('change', () => syncMethod(row));
+        row.querySelectorAll('.shipment-money').forEach(input => input.addEventListener('input', () => input.value = formatMoney(input.value)));
+        row.querySelector('.remove-shipment').onclick = () => {
+            row.remove();
+            refreshNames();
+        };
+        syncMethod(row);
+        refreshNames();
+    };
+
+    add?.addEventListener('click', () => addRow({ stage: 'incoming', status: 'pending', show_on_print: true }));
+    addRow({ stage: 'incoming', status: 'pending', show_on_print: true });
+    document.getElementById('warranty-intake').addEventListener('submit', refreshNames);
+})();
+</script>
+@endpush
 @endif

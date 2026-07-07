@@ -11,7 +11,6 @@ use App\Services\ActivityLogger;
 use App\Support\Pagination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class AccountingController extends Controller
@@ -22,17 +21,30 @@ class AccountingController extends Controller
         $from = $request->date('from')?->toDateString() ?? now()->startOfMonth()->toDateString();
         $to = $request->date('to')?->toDateString() ?? today()->toDateString();
         $transactions = AccountingTransaction::query()->with(['account', 'partner', 'document', 'creator'])
-            ->whereBetween('transaction_date', [$from, $to])->latest('transaction_date')->latest('id')->paginate(Pagination::perPage($request))->withQueryString();
+            ->whereBetween('transaction_date', [$from, $to])
+            ->latest('transaction_date')
+            ->latest('id')
+            ->paginate(Pagination::perPage($request))
+            ->withQueryString();
         $period = AccountingTransaction::query()->whereBetween('transaction_date', [$from, $to]);
-        $debts = InventoryDocument::query()->with('partner')->whereIn('type', ['sale', 'purchase'])
-            ->where('payment_method', 'debt')->whereColumn('paid_amount', '<', 'grand_total')
-            ->orderByRaw('due_date IS NULL, due_date')->get();
+        $debts = InventoryDocument::query()->with('partner')
+            ->whereIn('type', ['sale', 'purchase'])
+            ->where('payment_method', 'debt')
+            ->whereColumn('paid_amount', '<', 'grand_total')
+            ->orderByRaw('due_date IS NULL, due_date')
+            ->get();
 
         return view('accounting.index', [
-            'accounts' => AccountingAccount::query()->withSum(['transactions as receipts' => fn ($q) => $q->where('direction', 'receipt')], 'amount')
-                ->withSum(['transactions as payments' => fn ($q) => $q->where('direction', 'payment')], 'amount')->get(),
-            'partners' => Partner::query()->orderBy('name')->get(), 'transactions' => $transactions, 'debts' => $debts,
-            'from' => $from, 'to' => $to, 'receiptTotal' => (clone $period)->where('direction', 'receipt')->sum('amount'),
+            'accounts' => AccountingAccount::query()
+                ->withSum(['transactions as receipts' => fn ($q) => $q->where('direction', 'receipt')], 'amount')
+                ->withSum(['transactions as payments' => fn ($q) => $q->where('direction', 'payment')], 'amount')
+                ->get(),
+            'partners' => Partner::query()->orderBy('name')->get(),
+            'transactions' => $transactions,
+            'debts' => $debts,
+            'from' => $from,
+            'to' => $to,
+            'receiptTotal' => (clone $period)->where('direction', 'receipt')->sum('amount'),
             'paymentTotal' => (clone $period)->where('direction', 'payment')->sum('amount'),
         ]);
     }
@@ -40,56 +52,86 @@ class AccountingController extends Controller
     public function storeAccount(Request $request): RedirectResponse
     {
         $this->ensureEnabled();
-        $data = $request->validate(['name' => ['required', 'string', 'max:100'], 'type' => ['required', 'in:cash,bank'], 'opening_balance' => ['required', 'integer', 'min:0']]);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'type' => ['required', 'in:cash,bank'],
+            'opening_balance' => ['required', 'integer', 'min:0'],
+        ]);
         $account = AccountingAccount::query()->create($data + ['active' => true]);
         ActivityLogger::record('accounting.account_created', $account, null, $account->toArray());
-        return back()->with('success', 'Đã tạo tài khoản quỹ.');
+
+        return back()->with('success', __('ui.accounting.account_created'));
     }
 
     public function updateAccount(Request $request, AccountingAccount $account): RedirectResponse
     {
         $this->ensureEnabled();
-        $data = $request->validate(['name' => ['required', 'string', 'max:100'], 'opening_balance' => ['required', 'integer', 'min:0'], 'active' => ['nullable', 'boolean']]);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'opening_balance' => ['required', 'integer', 'min:0'],
+            'active' => ['nullable', 'boolean'],
+        ]);
         $before = $account->toArray();
-        $account->update(['name' => $data['name'], 'opening_balance' => $data['opening_balance'], 'active' => $request->boolean('active')]);
+        $account->update([
+            'name' => $data['name'],
+            'opening_balance' => $data['opening_balance'],
+            'active' => $request->boolean('active'),
+        ]);
         ActivityLogger::record('accounting.account_updated', $account, $before, $account->toArray());
-        return back()->with('success', 'Đã cập nhật tài khoản quỹ.');
+
+        return back()->with('success', __('ui.accounting.account_updated'));
     }
 
     public function storeTransaction(Request $request): RedirectResponse
     {
         $this->ensureEnabled();
         $data = $request->validate([
-            'account_id' => ['required', 'exists:accounting_accounts,id'], 'partner_id' => ['nullable', 'exists:partners,id'],
-            'direction' => ['required', 'in:receipt,payment'], 'category' => ['required', 'string', 'max:100'],
-            'transaction_date' => ['required', 'date'], 'amount' => ['required', 'integer', 'min:1'],
-            'reference' => ['nullable', 'string', 'max:100'], 'note' => ['nullable', 'string', 'max:1000'],
+            'account_id' => ['required', 'exists:accounting_accounts,id'],
+            'partner_id' => ['nullable', 'exists:partners,id'],
+            'direction' => ['required', 'in:receipt,payment'],
+            'category' => ['required', 'string', 'max:100'],
+            'transaction_date' => ['required', 'date'],
+            'amount' => ['required', 'integer', 'min:1'],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'note' => ['nullable', 'string', 'max:1000'],
         ]);
-        $transaction = AccountingTransaction::query()->create($data + ['created_by' => $request->user()->id, 'source' => 'manual']);
+        $transaction = AccountingTransaction::query()->create($data + [
+            'created_by' => $request->user()->id,
+            'source' => 'manual',
+        ]);
         ActivityLogger::record('accounting.transaction_created', $transaction, null, $transaction->toArray());
-        return back()->with('success', 'Đã ghi sổ thu/chi.');
+
+        return back()->with('success', __('ui.accounting.transaction_created'));
     }
 
     public function settle(Request $request, InventoryDocument $document, AccountingService $accounting): RedirectResponse
     {
         $this->ensureEnabled();
         $data = $request->validate([
-            'account_id' => ['required', 'exists:accounting_accounts,id'], 'transaction_date' => ['required', 'date'],
-            'amount' => ['required', 'integer', 'min:1'], 'reference' => ['nullable', 'string', 'max:100'], 'note' => ['nullable', 'string', 'max:1000'],
+            'account_id' => ['required', 'exists:accounting_accounts,id'],
+            'transaction_date' => ['required', 'date'],
+            'amount' => ['required', 'integer', 'min:1'],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'note' => ['nullable', 'string', 'max:1000'],
         ]);
         $accounting->settleDebt($document, $data, (int) $request->user()->id);
-        return back()->with('success', $document->type === 'sale' ? 'Đã thu công nợ.' : 'Đã chi trả công nợ.');
+
+        return back()->with('success', $document->type === 'sale' ? __('ui.accounting.debt_received') : __('ui.accounting.debt_paid'));
     }
 
     public function destroyTransaction(AccountingTransaction $transaction): RedirectResponse
     {
         $this->ensureEnabled();
-        abort_unless($transaction->source === 'manual', 422, 'Chỉ được xóa giao dịch nhập thủ công.');
+        abort_unless($transaction->source === 'manual', 422, __('ui.accounting.manual_transaction_only'));
         $before = $transaction->toArray();
         $transaction->delete();
         ActivityLogger::record('accounting.transaction_deleted', $transaction, $before, null);
-        return back()->with('success', 'Đã xóa giao dịch.');
+
+        return back()->with('success', __('ui.accounting.transaction_deleted'));
     }
 
-    private function ensureEnabled(): void { abort_unless(config('inventory.accounting_enabled'), 404); }
+    private function ensureEnabled(): void
+    {
+        abort_unless(config('inventory.accounting_enabled'), 404);
+    }
 }

@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Mẫu phiếu bảo hành')
+@section('title', __('ui.warranty_templates.title'))
 @php
     $fontOptions = [
-        'dejavu_sans' => 'DejaVu Sans - khuyến nghị cho PDF',
+        'dejavu_sans' => __('ui.warranty_templates.font_dejavu_sans'),
         'arial' => 'Arial',
         'inter' => 'Inter',
         'roboto' => 'Roboto',
@@ -10,20 +10,20 @@
         'be_vietnam_pro' => 'Be Vietnam Pro',
         'open_sans' => 'Open Sans',
         'source_sans_3' => 'Source Sans 3',
-        'google_sans_flex' => 'Google Sans Flex / Google Sans nếu máy chủ có font',
+        'google_sans_flex' => __('ui.warranty_templates.font_google_sans_flex'),
     ];
 @endphp
 @section('content')
 <div class="topbar">
     <div>
-        <h1>Mẫu bảo hành và sửa chữa dịch vụ</h1>
-        <p class="muted">Tách riêng hoàn toàn với mẫu mua, bán và báo giá.</p>
+        <h1>{{ __('ui.warranty_templates.heading') }}</h1>
+        <p class="muted">{{ __('ui.warranty_templates.subtitle') }}</p>
     </div>
     <div class="actions">
-        <a class="button" href="{{ route('templates.edit') }}">Mẫu mua bán</a>
-        <form method="POST" action="{{ route('warranty-templates.reset') }}" onsubmit="return confirm('Khôi phục mẫu bảo hành mặc định?')">
+        <a class="button" href="{{ route('templates.edit') }}">{{ __('ui.warranty_templates.trade_templates') }}</a>
+        <form method="POST" action="{{ route('warranty-templates.reset') }}" onsubmit="return confirm(@js(__('ui.warranty_templates.reset_confirm')))">
             @csrf @method('DELETE')
-            <button>Khôi phục mặc định</button>
+            <button>{{ __('ui.warranty_templates.restore_default') }}</button>
         </form>
     </div>
 </div>
@@ -31,49 +31,63 @@
 <form method="POST" action="{{ route('warranty-templates.update') }}" class="template-editor" id="warranty-template-form">
     @csrf @method('PUT')
     <section class="panel form-grid template-controls">
-        <h2 class="full">Tiêu đề và điều khoản</h2>
-        <label>Loại phiếu preview
+        <h2 class="full">{{ __('ui.warranty_templates.title_terms') }}</h2>
+        <label>
+            {{ __('ui.warranty_templates.preview_type') }}
             <select id="warranty-preview-type">
-                <option value="intake">Phiếu nhận</option>
-                <option value="return">Phiếu trả</option>
-                <option value="rejection">Phiếu từ chối</option>
+                <option value="intake">{{ __('ui.warranty_templates.preview_intake') }}</option>
+                <option value="return">{{ __('ui.warranty_templates.preview_return') }}</option>
+                <option value="rejection">{{ __('ui.warranty_templates.preview_rejection') }}</option>
             </select>
         </label>
-        <label>Font chữ
+        <label>
+            {{ __('ui.warranty_templates.font') }}
             <select name="warranty_print_font_family">
                 @foreach($fontOptions as $value => $label)
-                    <option value="{{ $value }}" @selected(($settings['warranty_print_font_family']??'dejavu_sans')===$value)>{{ $label }}</option>
+                    <option value="{{ $value }}" @selected(($settings['warranty_print_font_family'] ?? 'dejavu_sans') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
         </label>
-        <label>Tiêu đề phiếu nhận<input name="title_warranty_intake" value="{{ $settings['title_warranty_intake']??'PHIẾU NHẬN BẢO HÀNH / SỬA CHỮA' }}" required></label>
-        <label>Tiêu đề phiếu trả<input name="title_warranty_return" value="{{ $settings['title_warranty_return']??'PHIẾU TRẢ BẢO HÀNH / SỬA CHỮA' }}" required></label>
-        <label class="full">Tiêu đề phiếu từ chối<input name="title_warranty_rejection" value="{{ $settings['title_warranty_rejection']??'THÔNG BÁO TỪ CHỐI BẢO HÀNH / SỬA CHỮA' }}" required></label>
-        <label class="full">Điều khoản phiếu nhận<textarea name="warranty_intake_note" rows="4">{{ $settings['warranty_intake_note']??'Khách hàng xác nhận tình trạng ngoại quan, phụ kiện và dữ liệu đã ghi trên phiếu.' }}</textarea></label>
-        <label class="full">Ghi chú phiếu trả<textarea name="warranty_return_note" rows="4">{{ $settings['warranty_return_note']??'Khách hàng kiểm tra sản phẩm và ký xác nhận khi nhận lại.' }}</textarea></label>
-        <label class="full">Ghi chú phiếu từ chối<textarea name="warranty_rejection_note" rows="4">{{ $settings['warranty_rejection_note']??'Kết luận từ chối được lập theo kết quả kiểm tra và bằng chứng kèm hồ sơ.' }}</textarea></label>
-        <div class="full"><button class="primary">Lưu mẫu bảo hành</button></div>
+        <label>{{ __('ui.warranty_templates.title_intake') }}<input name="title_warranty_intake" value="{{ $settings['title_warranty_intake'] ?? __('ui.warranty_print.title_intake') }}" required></label>
+        <label>{{ __('ui.warranty_templates.title_return') }}<input name="title_warranty_return" value="{{ $settings['title_warranty_return'] ?? __('ui.warranty_print.title_return') }}" required></label>
+        <label class="full">{{ __('ui.warranty_templates.title_rejection') }}<input name="title_warranty_rejection" value="{{ $settings['title_warranty_rejection'] ?? __('ui.warranty_print.title_rejection') }}" required></label>
+        <label class="full">{{ __('ui.warranty_templates.note_intake') }}<textarea name="warranty_intake_note" rows="4">{{ $settings['warranty_intake_note'] ?? __('ui.warranty_print.note_intake') }}</textarea></label>
+        <label class="full">{{ __('ui.warranty_templates.note_return') }}<textarea name="warranty_return_note" rows="4">{{ $settings['warranty_return_note'] ?? __('ui.warranty_print.note_return') }}</textarea></label>
+        <label class="full">{{ __('ui.warranty_templates.note_rejection') }}<textarea name="warranty_rejection_note" rows="4">{{ $settings['warranty_rejection_note'] ?? __('ui.warranty_print.note_rejection') }}</textarea></label>
+        <div class="full"><button class="primary">{{ __('ui.warranty_templates.save') }}</button></div>
     </section>
 
     <section class="panel preview-panel">
-        <h2>Preview đúng bố cục in/PDF</h2>
+        <h2>{{ __('ui.warranty_templates.preview_heading') }}</h2>
         <div class="warranty-preview-sheet" id="warranty-preview-sheet">
-            <table class="print-preview-store"><tr><td class="logo"><img src="{{ asset($settings['store_logo']??'images/store-logo.png') }}" alt="Logo"></td><td><strong>{{ $settings['store_name']??config('inventory.store_name') }}</strong><br>{{ $settings['store_address']??'Địa chỉ cửa hàng' }}<br>{{ $settings['store_phone']??'Số điện thoại' }}</td></tr></table>
+            <table class="print-preview-store">
+                <tr>
+                    <td class="logo"><img src="{{ asset($settings['store_logo'] ?? 'images/store-logo.png') }}" alt="Logo"></td>
+                    <td>
+                        <strong>{{ $settings['store_name'] ?? config('inventory.store_name') }}</strong><br>
+                        {{ $settings['store_address'] ?? __('ui.warranty_templates.store_address_placeholder') }}<br>
+                        {{ $settings['store_phone'] ?? __('ui.warranty_templates.store_phone_placeholder') }}
+                    </td>
+                </tr>
+            </table>
             <h2 id="warranty-preview-title"></h2>
             <table class="warranty-preview-details">
-                <tr><th>Mã hồ sơ</th><td>BH-20260613-0001</td><th>Ngày nhận</th><td>13/06/2026</td></tr>
-                <tr><th>Người mang đến</th><td>Nguyễn Văn A</td><th>Điện thoại</th><td>0900000000</td></tr>
-                <tr><th>Sản phẩm</th><td>Laptop mẫu · Laptop</td><th>Serial</th><td>SN-DEMO-001</td></tr>
-                <tr><th>Hình thức</th><td>Bảo hành</td><th>Dự kiến trả</th><td>20/06/2026</td></tr>
-                <tr><th>Lỗi khách báo</th><td colspan="3">Máy không lên nguồn.</td></tr>
-                <tr><th>Ngoại quan</th><td colspan="3">Không móp vỡ, đủ tem.</td></tr>
-                <tr><th>Phụ kiện</th><td colspan="3">Máy và sạc.</td></tr>
-                <tr class="warranty-result-row" hidden><th>Kết luận</th><td colspan="3">Đã kiểm tra và xử lý.</td></tr>
-                <tr class="warranty-result-row" hidden><th>Kết quả / lý do</th><td colspan="3">Sản phẩm sẵn sàng trả khách.</td></tr>
+                <tr><th>{{ __('ui.warranty_print.case_code') }}</th><td>BH-20260613-0001</td><th>{{ __('ui.warranty_print.received_date') }}</th><td>13/06/2026</td></tr>
+                <tr><th>{{ __('ui.warranty_print.customer') }}</th><td>Nguyen Van A</td><th>{{ __('ui.warranty_print.phone') }}</th><td>0900000000</td></tr>
+                <tr><th>{{ __('ui.warranty_print.product') }}</th><td>Demo laptop - Laptop</td><th>{{ __('ui.warranty_print.serial') }}</th><td>SN-DEMO-001</td></tr>
+                <tr><th>{{ __('ui.warranty_print.service_type') }}</th><td>{{ __('ui.warranty_show.service_warranty') }}</td><th>{{ __('ui.warranty_print.expected_return') }}</th><td>20/06/2026</td></tr>
+                <tr><th>{{ __('ui.warranty_print.symptoms') }}</th><td colspan="3">{{ __('ui.warranty_templates.preview_symptoms') }}</td></tr>
+                <tr><th>{{ __('ui.warranty_print.physical_condition') }}</th><td colspan="3">{{ __('ui.warranty_templates.preview_condition') }}</td></tr>
+                <tr><th>{{ __('ui.warranty_print.accessories') }}</th><td colspan="3">{{ __('ui.warranty_templates.preview_accessories') }}</td></tr>
+                <tr class="warranty-result-row" hidden><th>{{ __('ui.warranty_print.diagnosis') }}</th><td colspan="3">{{ __('ui.warranty_templates.preview_diagnosis') }}</td></tr>
+                <tr class="warranty-result-row" hidden><th>{{ __('ui.warranty_print.result_or_reason') }}</th><td colspan="3">{{ __('ui.warranty_templates.preview_result') }}</td></tr>
             </table>
-            <p><strong>Ghi chú:</strong><br><span id="warranty-preview-note"></span></p>
-            <table class="print-preview-signatures"><tr><td><strong>Nhân viên tiếp nhận</strong></td><td><strong>Khách hàng</strong></td></tr><tr><td>Administrator</td><td>Nguyễn Văn A</td></tr></table>
-            <div class="print-preview-footer">{{ $settings['store_footer']??'' }}</div>
+            <p><strong>{{ __('ui.warranty_print.note') }}:</strong><br><span id="warranty-preview-note"></span></p>
+            <table class="print-preview-signatures">
+                <tr><td><strong>{{ __('ui.warranty_print.staff_signature') }}</strong></td><td><strong>{{ __('ui.warranty_print.customer_signature') }}</strong></td></tr>
+                <tr><td>Administrator</td><td>Nguyen Van A</td></tr>
+            </table>
+            <div class="print-preview-footer">{{ $settings['store_footer'] ?? '' }}</div>
         </div>
     </section>
 </form>
@@ -98,6 +112,7 @@
         source_sans_3: '"Source Sans 3", "DejaVu Sans", Arial, sans-serif',
         google_sans_flex: '"Google Sans Flex", "Google Sans", "Noto Sans", "DejaVu Sans", Arial, sans-serif',
     };
+
     function refresh() {
         const value = type.value;
         title.textContent = form[value === 'intake' ? 'title_warranty_intake' : value === 'return' ? 'title_warranty_return' : 'title_warranty_rejection'].value;
@@ -105,6 +120,7 @@
         sheet.style.fontFamily = fontFamilies[form.warranty_print_font_family.value] || fontFamilies.dejavu_sans;
         document.querySelectorAll('.warranty-result-row').forEach(row => row.hidden = value === 'intake');
     }
+
     form.addEventListener('input', refresh);
     form.addEventListener('change', refresh);
     refresh();

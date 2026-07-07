@@ -11,9 +11,9 @@ use Throwable;
 
 class MigrateLegacyData extends Command
 {
-    protected $signature = 'inventory:migrate-legacy {--fresh : Xóa dữ liệu đích trước khi chuyển}';
+    protected $signature = 'inventory:migrate-legacy {--fresh : Clear target data before migration}';
 
-    protected $description = 'Chuyển dữ liệu nghiệp vụ từ database Ninico/Botble sang schema Inventory độc lập.';
+    protected $description = 'Migrate business data from a Ninico/Botble database into the standalone Inventory schema.';
 
     private PDO $legacy;
 
@@ -59,8 +59,8 @@ class MigrateLegacyData extends Command
             return self::FAILURE;
         }
 
-        $this->components->info('Đã chuyển dữ liệu và kiểm tra toàn vẹn thành công.');
-        $this->table(['Bảng', 'Số dòng'], $this->targetCounts());
+        $this->components->info('Legacy data was migrated and integrity checks completed successfully.');
+        $this->table(['Table', 'Rows'], $this->targetCounts());
 
         return self::SUCCESS;
     }
@@ -148,7 +148,7 @@ class MigrateLegacyData extends Command
     {
         foreach ($this->rows('SELECT * FROM pm_products ORDER BY id') as $row) {
             if (! $row['unit_id']) {
-                throw new RuntimeException("Sản phẩm #{$row['id']} không có đơn vị tính.");
+                throw new RuntimeException("Product #{$row['id']} does not have a unit.");
             }
             DB::table('products')->insert([
                 'id' => $row['id'], 'product_category_id' => $row['category_id'], 'unit_id' => $row['unit_id'],
@@ -273,7 +273,7 @@ class MigrateLegacyData extends Command
                             'sold_at' => $header[$dateColumn], 'updated_at' => $item['updated_at'],
                         ]);
                         if ($affected !== 1) {
-                            throw new RuntimeException("Serial {$serial} trong phiếu {$header['code']} không tồn tại, sai sản phẩm hoặc đã bán.");
+                            throw new RuntimeException("Serial {$serial} in document {$header['code']} does not exist, belongs to another product, or has already been sold.");
                         }
                     }
                 }
@@ -368,9 +368,9 @@ class MigrateLegacyData extends Command
 
     private function createDefaultTemplates(): void
     {
-        foreach (['purchase' => 'Phiếu mua hàng', 'sale' => 'Phiếu bán hàng'] as $type => $name) {
+        foreach (['purchase' => 'Purchase document', 'sale' => 'Sale document'] as $type => $name) {
             DB::table('document_templates')->insert([
-                'name' => 'Mẫu mặc định - ' . $name,
+                'name' => 'Default template - ' . $name,
                 'document_type' => $type,
                 'html' => '<section class="document"><header>{{ store.name }}</header><h1>{{ document.title }}</h1><div>{{ document.code }}</div><table>{{ document.items }}</table><footer>{{ store.footer }}</footer></section>',
                 'settings' => json_encode(['paper' => 'A4', 'footer_fixed' => true], JSON_UNESCAPED_UNICODE),
@@ -386,7 +386,7 @@ class MigrateLegacyData extends Command
             return;
         }
         if (isset($this->serials[$serial]) || DB::table('serial_numbers')->where('serial', $serial)->exists()) {
-            throw new RuntimeException("Serial trùng toàn hệ thống: {$serial}.");
+            throw new RuntimeException("Duplicate serial across the system: {$serial}.");
         }
         $this->serials[$serial] = true;
         DB::table('serial_numbers')->insert($data);
@@ -398,7 +398,7 @@ class MigrateLegacyData extends Command
             return (int) $legacyId;
         }
         $name = trim((string) ($type === 'purchase' ? ($header['supplier_name'] ?? '') : ($header['customer_name'] ?? '')));
-        $name = $name ?: 'Đối tác chưa xác định';
+        $name = $name ?: 'Unknown partner';
         $existing = DB::table('partners')->where('name', $name)->value('id');
         if ($existing) {
             return (int) $existing;
@@ -406,7 +406,7 @@ class MigrateLegacyData extends Command
 
         return (int) DB::table('partners')->insertGetId([
             'role' => $type === 'purchase' ? 'supplier' : 'customer', 'type' => 'individual',
-            'name' => $name, 'phone' => '0000000000', 'address' => 'Chưa cập nhật',
+            'name' => $name, 'phone' => '0000000000', 'address' => 'Not updated',
             'created_at' => now(), 'updated_at' => now(),
         ]);
     }

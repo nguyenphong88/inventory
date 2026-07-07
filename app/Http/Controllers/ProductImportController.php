@@ -60,7 +60,7 @@ class ProductImportController extends Controller
         if (count($rows) < 2) {
             @unlink(public_path($path));
             ManagedFile::query()->where('path', $path)->delete();
-            throw ValidationException::withMessages(['file' => 'File không có dòng dữ liệu.']);
+            throw ValidationException::withMessages(['file' => __('ui.imports.empty_file')]);
         }
 
         session([
@@ -76,7 +76,7 @@ class ProductImportController extends Controller
     {
         $path = session('import_path');
         if (! $path || ! is_file(public_path($path))) {
-            return back()->withErrors(['file' => 'File import da het han. Vui long tai lai.']);
+            return back()->withErrors(['file' => __('ui.imports.expired_file')]);
         }
 
         $map = $request->validate([
@@ -110,7 +110,10 @@ class ProductImportController extends Controller
                 }
             });
 
-            return redirect()->route('products.index')->with('success', "Đã import {$created} sản phẩm mới và cập nhật tồn cho {$updated} sản phẩm.");
+            return redirect()->route('products.index')->with('success', __('ui.imports.success', [
+                'created' => $created,
+                'updated' => $updated,
+            ]));
         } finally {
             session()->forget(['import_path', 'import_headers', 'import_preview']);
         }
@@ -118,9 +121,9 @@ class ProductImportController extends Controller
 
     public function template(): Response
     {
-        $csv = "\xEF\xBB\xBF" . "Tên sản phẩm,SKU,Loại sản phẩm,Đơn vị,Tồn đầu,Serial,Tình trạng,Giá mua,Giá bán,Mô tả\n";
-        $csv .= "Ryzen 5 5700X,,CPU / CPU AMD,Chiếc,1,SN-DEMO-001,Hàng mới,1000000,1200000,Dòng có tồn và serial\n";
-        $csv .= "Ryzen 5 5700X,,CPU / CPU AMD,Chiếc,,SN-DEMO-002,Hàng mới,1000000,1200000,Dòng cùng sản phẩm thêm 1 serial\n";
+        $csv = "\xEF\xBB\xBF" . __('ui.imports.template_header') . "\n";
+        $csv .= __('ui.imports.template_row_with_stock') . "\n";
+        $csv .= __('ui.imports.template_row_same_product') . "\n";
 
         return response($csv, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -143,10 +146,10 @@ class ProductImportController extends Controller
             $stock = isset($map['stock_col']) ? (int) preg_replace('/[^\d-]/', '', (string) ($row[$map['stock_col']] ?? 0)) : 0;
 
             if ($stock < 0) {
-                throw ValidationException::withMessages(['import' => 'Dong ' . ($line + 2) . ': ton dau khong duoc am.']);
+                throw ValidationException::withMessages(['import' => __('ui.imports.negative_stock', ['line' => $line + 2])]);
             }
             if ($stock > self::MAX_OPENING_QUANTITY) {
-                throw ValidationException::withMessages(['import' => 'Dong ' . ($line + 2) . ': moi lan nhap ton toi da 1.000 san pham.']);
+                throw ValidationException::withMessages(['import' => __('ui.imports.stock_limit_line', ['line' => $line + 2])]);
             }
 
             $serials = isset($map['serial_col'])
@@ -164,14 +167,14 @@ class ProductImportController extends Controller
             $salePrice = isset($map['sale_col']) ? $this->money($row[$map['sale_col']] ?? 0) : 0;
 
             if ($buyPrice > self::MAX_MONEY || $salePrice > self::MAX_MONEY) {
-                throw ValidationException::withMessages(['import' => 'Dong ' . ($line + 2) . ': so tien vuot gioi han 999.999.999.999.']);
+                throw ValidationException::withMessages(['import' => __('ui.imports.money_limit_line', ['line' => $line + 2])]);
             }
 
             $groups[$key] ??= [
                 'name' => $name,
                 'sku' => $sku,
                 'category' => $categoryName,
-                'unit' => $unitName ?: 'Chiec',
+                'unit' => $unitName ?: __('ui.imports.default_unit'),
                 'description' => $description,
                 'condition' => $condition,
                 'stock' => 0,
@@ -188,10 +191,10 @@ class ProductImportController extends Controller
 
         foreach ($groups as $group) {
             if ($group['stock'] > self::MAX_OPENING_QUANTITY) {
-                throw ValidationException::withMessages(['import' => "San pham {$group['name']}: moi lan import nhap ton toi da 1.000 san pham."]);
+                throw ValidationException::withMessages(['import' => __('ui.imports.stock_limit_product', ['name' => $group['name']])]);
             }
             if (count($group['serials']) !== count(array_unique($group['serials']))) {
-                throw ValidationException::withMessages(['import' => "San pham {$group['name']}: co serial trung trong file import."]);
+                throw ValidationException::withMessages(['import' => __('ui.imports.duplicate_serial_file', ['name' => $group['name']])]);
             }
         }
 
@@ -229,7 +232,11 @@ class ProductImportController extends Controller
         $factor = max(1, (int) $product->unit()->value('serial_factor'));
         $required = $stock * $factor;
         if (count($group['serials']) > $required) {
-            throw ValidationException::withMessages(['import' => "San pham {$product->name}: ton {$stock} chi cho phep toi da {$required} serial."]);
+            throw ValidationException::withMessages(['import' => __('ui.imports.serial_limit', [
+                'name' => $product->name,
+                'stock' => $stock,
+                'required' => $required,
+            ])]);
         }
 
         $existing = SerialNumber::query()
@@ -237,7 +244,10 @@ class ProductImportController extends Controller
             ->pluck('serial')
             ->all();
         if ($existing) {
-            throw ValidationException::withMessages(['import' => "San pham {$product->name}: serial da ton tai trong he thong: " . implode(', ', $existing)]);
+            throw ValidationException::withMessages(['import' => __('ui.imports.duplicate_serial_system', [
+                'name' => $product->name,
+                'serials' => implode(', ', $existing),
+            ])]);
         }
 
         $warehouseId = Warehouse::defaultId();
@@ -287,11 +297,14 @@ class ProductImportController extends Controller
         $parts = array_values(array_filter(array_map('trim', preg_split('/[>\/\\\\|]+/u', $categoryName))));
         if (count($parts) > 1) {
             $parent = ProductCategory::query()->firstOrCreate(['name' => $parts[0], 'parent_id' => null], ['vat_rate' => 0]);
-            $childName = end($parts);
+            $parentId = $parent->id;
 
-            return ProductCategory::query()
-                ->firstOrCreate(['name' => $childName, 'parent_id' => $parent->id], ['vat_rate' => 0])
-                ->id;
+            foreach (array_slice($parts, 1) as $part) {
+                $parent = ProductCategory::query()->firstOrCreate(['name' => $part, 'parent_id' => $parentId], ['vat_rate' => 0]);
+                $parentId = $parent->id;
+            }
+
+            return $parentId;
         }
 
         return ProductCategory::query()->firstOrCreate(['name' => $categoryName], ['vat_rate' => 0])->id;
@@ -312,7 +325,7 @@ class ProductImportController extends Controller
             return 'used';
         }
 
-        throw ValidationException::withMessages(['import' => "Dong {$line}: tinh trang phai la Hang moi hoac Hang cu."]);
+        throw ValidationException::withMessages(['import' => __('ui.imports.invalid_condition', ['line' => $line])]);
     }
 
     private function nextSku(): string

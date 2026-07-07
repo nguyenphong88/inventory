@@ -1,11 +1,125 @@
 @extends('layouts.app')
-@section('title','Báo cáo thuế VAT')
+
+@section('title', __('ui.tax_reports.page_title'))
+
 @section('content')
-<div class="topbar"><div><h1>Báo cáo thuế VAT nội bộ</h1><p class="muted">Dùng để đối chiếu dữ liệu mua bán. Không thay thế tờ khai thuế hoặc hóa đơn điện tử hợp lệ.</p></div><a class="button" href="{{ route('tax-reports.export',['from'=>$from,'to'=>$to]) }}">Xuất CSV</a></div>
-<form class="panel filter-inline" method="GET"><label>Từ ngày<input type="date" name="from" value="{{ $from }}"></label><label>Đến ngày<input type="date" name="to" value="{{ $to }}"></label><button class="primary">Xem báo cáo</button></form>
-@php($output=$summary->get('sale',['net'=>0,'tax'=>0,'gross'=>0]))@php($input=$summary->get('purchase',['net'=>0,'tax'=>0,'gross'=>0]))
-<div class="accounting-summary"><section class="metric-card"><span>VAT đầu ra</span><strong>{{ number_format($output['tax'],0,',','.') }}đ</strong><small>Doanh số chưa VAT: {{ number_format($output['net'],0,',','.') }}đ</small></section><section class="metric-card"><span>VAT đầu vào</span><strong>{{ number_format($input['tax'],0,',','.') }}đ</strong><small>Giá trị mua chưa VAT: {{ number_format($input['net'],0,',','.') }}đ</small></section><section class="metric-card"><span>Chênh lệch tạm tính</span><strong>{{ number_format($output['tax']-$input['tax'],0,',','.') }}đ</strong><small>Chưa xét điều kiện khấu trừ và điều chỉnh thuế.</small></section></div>
-<section class="panel mobile-table"><h2>Tổng hợp theo mức VAT</h2><table><thead><tr><th>Loại</th><th>Thuế suất</th><th>Tiền chưa VAT</th><th>Tiền VAT</th><th>Tổng</th></tr></thead><tbody>@forelse($rates as $rate)<tr><td data-label="Loại">{{ $rate->type==='sale'?'Đầu ra':'Đầu vào' }}</td><td data-label="Thuế suất">{{ (float)$rate->vat_rate }}%</td><td data-label="Tiền chưa VAT">{{ number_format($rate->net_amount,0,',','.') }}đ</td><td data-label="Tiền VAT">{{ number_format($rate->tax_amount,0,',','.') }}đ</td><td data-label="Tổng">{{ number_format($rate->gross_amount,0,',','.') }}đ</td></tr>@empty<tr><td colspan="5">Chưa có dữ liệu trong kỳ.</td></tr>@endforelse</tbody></table></section>
-<section class="panel mobile-table"><h2>Chứng từ đối chiếu</h2><table><thead><tr><th>Ngày</th><th>Mã phiếu</th><th>Đầu vào/ra</th><th>Đối tác</th><th>MST</th><th>VAT</th><th>Tiền thuế</th><th>Tổng</th></tr></thead><tbody>@forelse($rows as $row)<tr><td data-label="Ngày">{{ \Carbon\Carbon::parse($row->document_date)->format('d/m/Y') }}</td><td data-label="Mã phiếu">{{ $row->code }}</td><td data-label="Loại">{{ $row->type==='sale'?'Đầu ra':'Đầu vào' }}</td><td data-label="Đối tác">{{ $row->partner_name }}</td><td data-label="MST">{{ $row->tax_code?:'-' }}</td><td data-label="VAT">{{ (float)$row->vat_rate }}%</td><td data-label="Tiền thuế">{{ number_format($row->tax_amount,0,',','.') }}đ</td><td data-label="Tổng">{{ number_format($row->gross_amount,0,',','.') }}đ</td></tr>@empty<tr><td colspan="8">Chưa có dữ liệu.</td></tr>@endforelse</tbody></table></section>
-<section class="panel"><h2>Cần bổ sung trước khi lập tờ khai chính thức</h2><ul><li>Số hóa đơn, ký hiệu hóa đơn, ngày hóa đơn và mã tra cứu hóa đơn điện tử.</li><li>Phân loại hóa đơn đủ/không đủ điều kiện khấu trừ VAT đầu vào.</li><li>Điều chỉnh tăng giảm, hóa đơn thay thế/hủy và kỳ kê khai tháng hoặc quý.</li><li>Thông tin pháp lý doanh nghiệp khai thuế và tích hợp chữ ký số khi xuất XML.</li></ul></section>
+@php
+    $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . __('ui.common.currency_suffix');
+    $output = $summary->get('sale', ['net' => 0, 'tax' => 0, 'gross' => 0]);
+    $input = $summary->get('purchase', ['net' => 0, 'tax' => 0, 'gross' => 0]);
+@endphp
+
+<div class="topbar">
+    <div>
+        <h1>{{ __('ui.tax_reports.heading') }}</h1>
+        <p class="muted">{{ __('ui.tax_reports.description') }}</p>
+    </div>
+    <a class="button" href="{{ route('tax-reports.export', ['from' => $from, 'to' => $to]) }}">{{ __('ui.tax_reports.export_csv') }}</a>
+</div>
+
+<form class="panel filter-inline" method="GET">
+    <label>
+        {{ __('ui.reports.from_date') }}
+        <input type="date" name="from" value="{{ $from }}">
+    </label>
+    <label>
+        {{ __('ui.reports.to_date') }}
+        <input type="date" name="to" value="{{ $to }}">
+    </label>
+    <button class="primary">{{ __('ui.tax_reports.view_report') }}</button>
+</form>
+
+<div class="accounting-summary">
+    <section class="metric-card">
+        <span>{{ __('ui.tax_reports.output_vat') }}</span>
+        <strong>{{ $money($output['tax']) }}</strong>
+        <small>{{ __('ui.tax_reports.output_net', ['amount' => $money($output['net'])]) }}</small>
+    </section>
+    <section class="metric-card">
+        <span>{{ __('ui.tax_reports.input_vat') }}</span>
+        <strong>{{ $money($input['tax']) }}</strong>
+        <small>{{ __('ui.tax_reports.input_net', ['amount' => $money($input['net'])]) }}</small>
+    </section>
+    <section class="metric-card">
+        <span>{{ __('ui.tax_reports.estimated_balance') }}</span>
+        <strong>{{ $money($output['tax'] - $input['tax']) }}</strong>
+        <small>{{ __('ui.tax_reports.estimated_balance_hint') }}</small>
+    </section>
+</div>
+
+<section class="panel mobile-table">
+    <h2>{{ __('ui.tax_reports.by_rate') }}</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>{{ __('ui.tax_reports.type') }}</th>
+                <th>{{ __('ui.tax_reports.rate') }}</th>
+                <th>{{ __('ui.tax_reports.net_amount') }}</th>
+                <th>{{ __('ui.tax_reports.tax_amount') }}</th>
+                <th>{{ __('ui.tax_reports.gross_amount') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($rates as $rate)
+                <tr>
+                    <td data-label="{{ __('ui.tax_reports.type') }}">{{ $rate->type === 'sale' ? __('ui.tax_reports.output') : __('ui.tax_reports.input') }}</td>
+                    <td data-label="{{ __('ui.tax_reports.rate') }}">{{ (float) $rate->vat_rate }}%</td>
+                    <td data-label="{{ __('ui.tax_reports.net_amount') }}">{{ $money($rate->net_amount) }}</td>
+                    <td data-label="{{ __('ui.tax_reports.tax_amount') }}">{{ $money($rate->tax_amount) }}</td>
+                    <td data-label="{{ __('ui.tax_reports.gross_amount') }}">{{ $money($rate->gross_amount) }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="5">{{ __('ui.tax_reports.empty_period') }}</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+</section>
+
+<section class="panel mobile-table">
+    <h2>{{ __('ui.tax_reports.reconciliation_documents') }}</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>{{ __('ui.reports.date') }}</th>
+                <th>{{ __('ui.tax_reports.document_code') }}</th>
+                <th>{{ __('ui.tax_reports.input_output') }}</th>
+                <th>{{ __('ui.reports.partner') }}</th>
+                <th>{{ __('ui.tax_reports.tax_code') }}</th>
+                <th>{{ __('ui.tax_reports.vat') }}</th>
+                <th>{{ __('ui.tax_reports.tax_amount') }}</th>
+                <th>{{ __('ui.tax_reports.gross_amount') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($rows as $row)
+                <tr>
+                    <td data-label="{{ __('ui.reports.date') }}">{{ \Carbon\Carbon::parse($row->document_date)->format('d/m/Y') }}</td>
+                    <td data-label="{{ __('ui.tax_reports.document_code') }}">{{ $row->code }}</td>
+                    <td data-label="{{ __('ui.tax_reports.type') }}">{{ $row->type === 'sale' ? __('ui.tax_reports.output') : __('ui.tax_reports.input') }}</td>
+                    <td data-label="{{ __('ui.reports.partner') }}">{{ $row->partner_name }}</td>
+                    <td data-label="{{ __('ui.tax_reports.tax_code') }}">{{ $row->tax_code ?: '-' }}</td>
+                    <td data-label="{{ __('ui.tax_reports.vat') }}">{{ (float) $row->vat_rate }}%</td>
+                    <td data-label="{{ __('ui.tax_reports.tax_amount') }}">{{ $money($row->tax_amount) }}</td>
+                    <td data-label="{{ __('ui.tax_reports.gross_amount') }}">{{ $money($row->gross_amount) }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="8">{{ __('ui.common.no_data') }}</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+</section>
+
+<section class="panel">
+    <h2>{{ __('ui.tax_reports.before_official_declaration') }}</h2>
+    <ul>
+        <li>{{ __('ui.tax_reports.requirement_invoice_number') }}</li>
+        <li>{{ __('ui.tax_reports.requirement_deductible_input') }}</li>
+        <li>{{ __('ui.tax_reports.requirement_adjustments') }}</li>
+        <li>{{ __('ui.tax_reports.requirement_company_legal') }}</li>
+    </ul>
+</section>
 @endsection

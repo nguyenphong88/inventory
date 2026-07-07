@@ -4,8 +4,8 @@ namespace App\Services;
 
 use Barryvdh\DomPDF\Facade\Pdf as PdfFacade;
 use Barryvdh\DomPDF\PDF as PdfDocument;
-use Illuminate\Support\Facades\File;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\File;
 use RuntimeException;
 
 class PdfRenderer
@@ -87,7 +87,7 @@ class PdfRenderer
             File::ensureDirectoryExists($fontDir, 0775, true);
         }
         if (! is_writable($tempDir) || ! is_writable($fontDir)) {
-            throw new RuntimeException('Khong tim thay thu muc tam co quyen ghi de tao PDF.');
+            throw new RuntimeException(__('ui.pdf.temp_not_writable'));
         }
 
         return [$tempDir, $fontDir];
@@ -117,7 +117,7 @@ class PdfRenderer
     {
         $content = $this->make($html)->output();
         if ($content === '') {
-            throw new RuntimeException('Trinh tao PDF khong tra ve du lieu.');
+            throw new RuntimeException(__('ui.pdf.empty_output'));
         }
 
         return response($content, 200, [

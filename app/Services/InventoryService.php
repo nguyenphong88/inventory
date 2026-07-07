@@ -9,8 +9,8 @@ use App\Models\ProductPrice;
 use App\Models\SerialBatch;
 use App\Models\SerialNumber;
 use App\Models\StockMovement;
-use App\Models\Warehouse;
 use App\Models\VatTax;
+use App\Models\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +30,7 @@ class InventoryService
                 'tax_total' => 0,
                 'grand_total' => 0,
             ]);
+
             $this->writeItems($document, $data, $userId);
             app(ShipmentService::class)->replaceForDocument($document, $data['shipments'] ?? []);
             app(AccountingService::class)->syncDocument($document->fresh(), $userId);
@@ -45,6 +46,7 @@ class InventoryService
             $document = InventoryDocument::query()->lockForUpdate()->findOrFail($document->getKey());
             $document->load(['items.sourceSerials', 'items.soldSerials']);
             $before = $document->toArray();
+
             $this->reverseDocument($document, false);
             $document->update([
                 ...$this->headerData($data),
@@ -52,6 +54,7 @@ class InventoryService
                 'tax_total' => 0,
                 'grand_total' => 0,
             ]);
+
             $this->writeItems($document, $data, $userId);
             app(ShipmentService::class)->replaceForDocument($document, $data['shipments'] ?? []);
             app(AccountingService::class)->syncDocument($document->fresh(), $userId);
@@ -67,6 +70,7 @@ class InventoryService
             $document = InventoryDocument::query()->lockForUpdate()->findOrFail($document->getKey());
             $document->load(['items.sourceSerials', 'items.soldSerials']);
             $before = $document->toArray();
+
             $this->reverseDocument($document, true);
             $document->delete();
             ActivityLogger::record('document.deleted', $document, $before, null);
@@ -76,29 +80,21 @@ class InventoryService
     private function writeItems(InventoryDocument $document, array $data, int $userId): void
     {
         $subtotal = $taxTotal = $grandTotal = 0;
+
         foreach ($data['items'] as $index => $payload) {
-            $product = Product::query()->with(['unit', 'category.vatTax'])->lockForUpdate()->findOrFail($payload['product_id']);
+            $product = Product::query()
+                ->with(['unit', 'category.vatTax'])
+                ->lockForUpdate()
+                ->findOrFail($payload['product_id']);
+
             if ($document->type === 'quotation') {
-                $condition = config('inventory.used_goods_enabled') ? ($payload['condition'] ?? 'new') : 'new';
-                $vatTaxId = config('inventory.vat_enabled') && $condition === 'new' ? ($payload['vat_tax_id'] ?? $product->category?->vat_tax_id) : null;
-                $vatTax = $vatTaxId ? VatTax::query()->where('active', true)->find($vatTaxId) : null;
-                $vatRate = (float) ($vatTax?->rate ?? 0);
-                $grossUnitPrice = (int) $payload['unit_price'];
-                $netUnitPrice = $vatRate > 0 ? (int) round($grossUnitPrice / (1 + $vatRate / 100)) : $grossUnitPrice;
-                $lineGross = $grossUnitPrice * (int) $payload['quantity'];
-                $lineNet = $netUnitPrice * (int) $payload['quantity'];
-                $taxAmount = $lineGross - $lineNet;
-                if ($lineGross > self::MAX_MONEY) {
-                    throw ValidationException::withMessages(['items' => 'Thành tiền từng dòng không được vượt 999.999.999.999đ.']);
-                }
-                $document->items()->create([
-                    ...$payload, 'condition' => $condition, 'gross_unit_price' => $grossUnitPrice,
-                    'net_unit_price' => $netUnitPrice, 'vat_tax_id' => $vatTax?->id, 'vat_name' => $vatTax?->name,
-                    'vat_rate' => $vatRate, 'tax_amount' => $taxAmount, 'line_total' => $lineGross,
-                ]);
-                $subtotal += $lineNet; $taxTotal += $taxAmount; $grandTotal += $lineGross;
+                [$lineNet, $taxAmount, $lineGross] = $this->writeQuotationItem($document, $product, $payload);
+                $subtotal += $lineNet;
+                $taxTotal += $taxAmount;
+                $grandTotal += $lineGross;
                 continue;
             }
+
             $serials = $this->normalizeSerials($payload['serials'] ?? []);
             $requiredSerials = (int) $payload['quantity'] * max(1, (int) $product->unit->serial_factor);
             $this->validateSerialCount($serials, $requiredSerials, $index);
@@ -109,25 +105,21 @@ class InventoryService
                 $payload['manufacturer_warranty_provider'] = $metadata['manufacturer_warranty_provider'];
                 $payload['manufacturer_warranty_until'] = $metadata['manufacturer_warranty_until'];
                 $payload['show_manufacturer_warranty'] = (bool) ($payload['show_manufacturer_warranty'] ?? false)
-                    && $condition === 'used' && filled($metadata['manufacturer_warranty_until']);
+                    && $condition === 'used'
+                    && filled($metadata['manufacturer_warranty_until']);
             } else {
                 $condition = config('inventory.used_goods_enabled') ? ($payload['condition'] ?? 'new') : 'new';
             }
 
-            $vatTax = null;
-            if (config('inventory.vat_enabled') && $condition === 'new') {
-                $vatTaxId = $payload['vat_tax_id'] ?? $product->category?->vat_tax_id;
-                $vatTax = $vatTaxId ? VatTax::query()->where('active', true)->find($vatTaxId) : null;
-            }
+            $vatTax = $this->resolveVatTax($product, $condition, $payload);
             $vatRate = (float) ($vatTax?->rate ?? 0);
             $grossUnitPrice = (int) $payload['unit_price'];
             $netUnitPrice = $vatRate > 0 ? (int) round($grossUnitPrice / (1 + $vatRate / 100)) : $grossUnitPrice;
             $lineGross = $grossUnitPrice * (int) $payload['quantity'];
             $lineNet = $netUnitPrice * (int) $payload['quantity'];
             $taxAmount = $lineGross - $lineNet;
-            if ($lineGross > self::MAX_MONEY) {
-                throw ValidationException::withMessages(['items' => 'Thành tiền từng dòng không được vượt 999.999.999.999đ.']);
-            }
+
+            $this->ensureLineTotalWithinLimit($lineGross);
 
             $item = $document->items()->create([
                 ...$payload,
@@ -173,11 +165,60 @@ class InventoryService
         if (config('inventory.shipping_enabled')) {
             $grandTotal += (int) $document->shipping_cost;
         }
+
         $document->update([
             'subtotal' => $subtotal,
             'tax_total' => $taxTotal,
             'grand_total' => $grandTotal,
         ]);
+    }
+
+    private function writeQuotationItem(InventoryDocument $document, Product $product, array $payload): array
+    {
+        $condition = config('inventory.used_goods_enabled') ? ($payload['condition'] ?? 'new') : 'new';
+        $vatTax = $this->resolveVatTax($product, $condition, $payload);
+        $vatRate = (float) ($vatTax?->rate ?? 0);
+        $grossUnitPrice = (int) $payload['unit_price'];
+        $netUnitPrice = $vatRate > 0 ? (int) round($grossUnitPrice / (1 + $vatRate / 100)) : $grossUnitPrice;
+        $lineGross = $grossUnitPrice * (int) $payload['quantity'];
+        $lineNet = $netUnitPrice * (int) $payload['quantity'];
+        $taxAmount = $lineGross - $lineNet;
+
+        $this->ensureLineTotalWithinLimit($lineGross);
+
+        $document->items()->create([
+            ...$payload,
+            'condition' => $condition,
+            'gross_unit_price' => $grossUnitPrice,
+            'net_unit_price' => $netUnitPrice,
+            'vat_tax_id' => $vatTax?->id,
+            'vat_name' => $vatTax?->name,
+            'vat_rate' => $vatRate,
+            'tax_amount' => $taxAmount,
+            'line_total' => $lineGross,
+        ]);
+
+        return [$lineNet, $taxAmount, $lineGross];
+    }
+
+    private function resolveVatTax(Product $product, string $condition, array $payload): ?VatTax
+    {
+        if (! config('inventory.vat_enabled') || $condition !== 'new') {
+            return null;
+        }
+
+        $vatTaxId = $payload['vat_tax_id'] ?? $product->category?->vat_tax_id;
+
+        return $vatTaxId ? VatTax::query()->where('active', true)->find($vatTaxId) : null;
+    }
+
+    private function ensureLineTotalWithinLimit(int $lineGross): void
+    {
+        if ($lineGross > self::MAX_MONEY) {
+            throw ValidationException::withMessages([
+                'items' => __('ui.inventory_service.line_total_too_large'),
+            ]);
+        }
     }
 
     private function reverseDocument(InventoryDocument $document, bool $deleting): void
@@ -186,15 +227,21 @@ class InventoryService
             $document->items()->delete();
             return;
         }
+
         if ($document->type === 'purchase') {
             foreach ($document->items as $index => $item) {
                 if ($item->sourceSerials()->where('status', '!=', 'available')->exists()
                     || $item->sourceSerials()->where('warehouse_id', '!=', $document->warehouse_id)->exists()) {
-                    $verb = $deleting ? 'xóa' : 'sửa';
                     throw ValidationException::withMessages([
-                        'document' => "Không thể {$verb} phiếu mua vì có serial ở dòng " . ($index + 1) . ' đã được bán, đưa vào sử dụng hoặc chuyển sang kho khác.',
+                        'document' => __('ui.inventory_service.purchase_document_locked', [
+                            'action' => $deleting
+                                ? __('ui.inventory_service.action_delete')
+                                : __('ui.inventory_service.action_edit'),
+                            'line' => $index + 1,
+                        ]),
                     ]);
                 }
+
                 $item->sourceSerials()->delete();
             }
         } else {
@@ -214,64 +261,101 @@ class InventoryService
     private function headerData(array $data): array
     {
         $data['warehouse_id'] = (int) ($data['warehouse_id'] ?? Warehouse::defaultId());
+
         return collect($data)->only([
-            'partner_id', 'warehouse_id', 'type', 'document_date', 'payment_method', 'payment_channel', 'payment_status', 'due_date', 'valid_until', 'reference', 'shipping_method', 'shipping_cost', 'note',
+            'partner_id',
+            'warehouse_id',
+            'type',
+            'document_date',
+            'payment_method',
+            'payment_channel',
+            'payment_status',
+            'due_date',
+            'valid_until',
+            'reference',
+            'shipping_method',
+            'shipping_cost',
+            'note',
         ])->all();
     }
 
     protected function validateSerialCount(array $serials, int $required, int $index): void
     {
         if (count($serials) !== $required) {
-            throw ValidationException::withMessages(["items.$index.serials" => "Cần đúng $required serial, hiện có " . count($serials) . '.']);
+            throw ValidationException::withMessages([
+                "items.$index.serials" => __('ui.inventory_service.serial_count_required', [
+                    'required' => $required,
+                    'current' => count($serials),
+                ]),
+            ]);
         }
+
         if (count($serials) !== count(array_unique($serials))) {
-            throw ValidationException::withMessages(["items.$index.serials" => 'Serial bị trùng trong cùng một dòng.']);
+            throw ValidationException::withMessages([
+                "items.$index.serials" => __('ui.inventory_service.duplicate_serial_in_line'),
+            ]);
         }
     }
 
     protected function saleSerialMetadata(Product $product, array $serials, int $index, ?int $warehouseId = null): array
     {
-        $records = SerialNumber::query()->where('product_id', $product->getKey())->whereIn('serial', $serials)->where('status', 'available')
-            ->when($warehouseId, fn ($query) => $query->where('warehouse_id', $warehouseId))->get();
+        $records = SerialNumber::query()
+            ->where('product_id', $product->getKey())
+            ->whereIn('serial', $serials)
+            ->where('status', 'available')
+            ->when($warehouseId, fn ($query) => $query->where('warehouse_id', $warehouseId))
+            ->get();
+
         if ($records->count() !== count($serials)) {
             $missing = array_values(array_diff($serials, $records->pluck('serial')->all()));
-            throw ValidationException::withMessages(["items.$index.serials" => 'Không tìm thấy serial còn tồn kho: ' . implode(', ', $missing) . '.']);
+            throw ValidationException::withMessages([
+                "items.$index.serials" => __('ui.inventory_service.serials_not_available', [
+                    'serials' => implode(', ', $missing),
+                ]),
+            ]);
         }
+
         $conditions = $records->pluck('condition')->unique();
         if ($conditions->count() !== 1) {
-            throw ValidationException::withMessages(["items.$index.serials" => 'Hàng cũ và hàng mới phải nằm ở hai dòng riêng.']);
+            throw ValidationException::withMessages([
+                "items.$index.serials" => __('ui.inventory_service.mixed_condition_serials'),
+            ]);
         }
+
         $condition = $conditions->first();
         if (! config('inventory.used_goods_enabled') && $condition === 'used') {
-            throw ValidationException::withMessages(["items.$index.serials" => 'Hệ thống đang tắt chức năng hàng cũ/mới nên không thể bán serial hàng cũ.']);
+            throw ValidationException::withMessages([
+                "items.$index.serials" => __('ui.inventory_service.used_goods_disabled'),
+            ]);
         }
-        $validWarranty = $records->first(fn (SerialNumber $serial) => $condition === 'used' && $serial->manufacturer_warranty_until?->isFuture());
+
+        $validWarranty = $records->first(
+            fn (SerialNumber $serial) => $condition === 'used'
+                && $serial->manufacturer_warranty_until?->isFuture()
+        );
+
         return [
             'condition' => $condition,
             'manufacturer_warranty_provider' => $validWarranty?->manufacturer_warranty_provider,
             'manufacturer_warranty_until' => $validWarranty?->manufacturer_warranty_until?->toDateString(),
         ];
-        if ($warrantySignatures->count() > 1) {
-            throw ValidationException::withMessages(["items.$index.serials" => 'Các serial có bảo hành hãng/NPP khác nhau phải nằm ở các dòng riêng.']);
-        }
-
-        [$validProvider, $validWarrantyUntil] = str_contains($warrantySignatures->first() ?? '', '|')
-            ? explode('|', $warrantySignatures->first(), 2)
-            : [null, null];
-
-        return [
-            'condition' => $condition,
-            'manufacturer_warranty_provider' => $validWarrantyUntil ? $validProvider : null,
-            'manufacturer_warranty_until' => $validWarrantyUntil,
-        ];
     }
 
     protected function receiveSerials(DocumentItem $item, Product $product, array $serials, array $payload, int $userId): void
     {
-        $existing = SerialNumber::query()->where('product_id',$product->id)->whereIn('serial', $serials)->pluck('serial')->all();
+        $existing = SerialNumber::query()
+            ->whereIn('serial', $serials)
+            ->pluck('serial')
+            ->all();
+
         if ($existing) {
-            throw ValidationException::withMessages(['items' => 'Serial đã tồn tại: ' . implode(', ', $existing)]);
+            throw ValidationException::withMessages([
+                'items' => __('ui.inventory_service.serials_already_exist', [
+                    'serials' => implode(', ', $existing),
+                ]),
+            ]);
         }
+
         $warrantyMap = $this->purchaseSerialWarrantyMap($payload, $serials);
         foreach ($serials as $serial) {
             SerialNumber::query()->create([
@@ -286,6 +370,7 @@ class InventoryService
                 'received_at' => now(),
             ]);
         }
+
         $this->commitQuickSerialBatches($payload, $product, $serials, $userId);
     }
 
@@ -296,6 +381,7 @@ class InventoryService
             ->filter()
             ->unique()
             ->values();
+
         if ($ids->isEmpty()) {
             return;
         }
@@ -310,13 +396,17 @@ class InventoryService
             ->get();
 
         if ($batches->count() !== $ids->count()) {
-            throw ValidationException::withMessages(['items' => 'Không tìm thấy batch serial tạm hợp lệ cho phiếu mua này. Vui lòng tạo lại serial nhanh.']);
+            throw ValidationException::withMessages([
+                'items' => __('ui.inventory_service.quick_batch_not_found'),
+            ]);
         }
 
         foreach ($batches as $batch) {
             $batchSerials = array_filter((array) $batch->serials);
             if (count(array_diff($batchSerials, array_keys($serialSet))) > 0) {
-                throw ValidationException::withMessages(['items' => 'Serial trong batch tạm không khớp với serial trên phiếu mua. Vui lòng tạo lại batch hoặc xóa nháp.']);
+                throw ValidationException::withMessages([
+                    'items' => __('ui.inventory_service.quick_batch_mismatch'),
+                ]);
             }
         }
 
@@ -325,36 +415,59 @@ class InventoryService
 
     protected function purchaseSerialWarrantyMap(array $payload, array $serials): array
     {
-        if (($payload['condition'] ?? 'new') !== 'used') return [];
+        if (($payload['condition'] ?? 'new') !== 'used') {
+            return [];
+        }
+
         $raw = [];
         if (filled($payload['manufacturer_warranties'] ?? null)) {
             $decoded = json_decode((string) $payload['manufacturer_warranties'], true);
             if (! is_array($decoded)) {
-                throw ValidationException::withMessages(['items' => 'Thông tin bảo hành Hãng/NPP theo serial không hợp lệ.']);
+                throw ValidationException::withMessages([
+                    'items' => __('ui.inventory_service.invalid_serial_warranty_json'),
+                ]);
             }
+
             $raw = $decoded;
         }
+
         $map = [];
         foreach ($serials as $serial) {
             $meta = is_array($raw[$serial] ?? null) ? $raw[$serial] : [];
             $provider = trim((string) ($meta['provider'] ?? ''));
             $until = trim((string) ($meta['until'] ?? ''));
+
             if ($provider === '' && $until === '') {
                 $provider = trim((string) ($payload['manufacturer_warranty_provider'] ?? ''));
                 $until = filled($payload['manufacturer_warranty_until'] ?? null)
                     ? Carbon::parse($payload['manufacturer_warranty_until'])->format('d/m/Y')
                     : '';
             }
-            if ($provider === '' && $until === '') continue;
-            if ($provider === '' || $until === '') {
-                throw ValidationException::withMessages(['items' => "Serial {$serial} cần nhập đủ Hãng/NPP và ngày còn bảo hành tới."]);
+
+            if ($provider === '' && $until === '') {
+                continue;
             }
+
+            if ($provider === '' || $until === '') {
+                throw ValidationException::withMessages([
+                    'items' => __('ui.inventory_service.serial_warranty_missing_fields', [
+                        'serial' => $serial,
+                    ]),
+                ]);
+            }
+
             $date = Carbon::createFromFormat('d/m/Y', $until);
             if (! $date->isFuture()) {
-                throw ValidationException::withMessages(['items' => "Ngày bảo hành Hãng/NPP của serial {$serial} phải lớn hơn ngày hiện tại."]);
+                throw ValidationException::withMessages([
+                    'items' => __('ui.inventory_service.serial_warranty_date_future', [
+                        'serial' => $serial,
+                    ]),
+                ]);
             }
+
             $map[$serial] = ['provider' => $provider, 'until' => $date->toDateString()];
         }
+
         return $map;
     }
 
@@ -370,16 +483,28 @@ class InventoryService
     protected function normalizeSerials(array|string $serials): array
     {
         $items = is_array($serials) ? $serials : preg_split('/[\r\n,]+/', $serials);
+
         return array_values(array_filter(array_map('trim', $items ?: [])));
     }
 
     protected function nextCode(string $type): string
     {
-        $prefix = match ($type) { 'purchase' => 'MH', 'quotation' => 'BG', default => 'BH' };
-        $numbers = InventoryDocument::query()->where('type', $type)->lockForUpdate()->pluck('code')->map(function (string $code) use ($prefix): int {
-            return preg_match('/^' . $prefix . '(\d+)$/', $code, $matches) ? (int) $matches[1] : 0;
-        });
+        $prefix = match ($type) {
+            'purchase' => 'MH',
+            'quotation' => 'BG',
+            default => 'BH',
+        };
+
+        $numbers = InventoryDocument::query()
+            ->where('type', $type)
+            ->lockForUpdate()
+            ->pluck('code')
+            ->map(function (string $code) use ($prefix): int {
+                return preg_match('/^' . $prefix . '(\d+)$/', $code, $matches) ? (int) $matches[1] : 0;
+            });
+
         $next = ((int) $numbers->max()) + 1;
+
         return $prefix . str_pad((string) $next, 6, '0', STR_PAD_LEFT);
     }
 }

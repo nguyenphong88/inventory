@@ -37,7 +37,10 @@ class SystemUpdateController extends Controller
 
     public function maintenance(Request $request): RedirectResponse
     {
-        $command = $request->validate(['command' => ['required', 'in:clear-all,optimize:clear,cache:clear,config:clear,route:clear,view:clear,optimize']])['command'];
+        $command = $request->validate([
+            'command' => ['required', 'in:clear-all,optimize:clear,cache:clear,config:clear,route:clear,view:clear,optimize'],
+        ])['command'];
+
         try {
             if ($command === 'clear-all') {
                 foreach (['optimize:clear', 'cache:clear', 'config:clear', 'route:clear', 'view:clear', 'event:clear'] as $task) {
@@ -46,7 +49,7 @@ class SystemUpdateController extends Controller
                 $this->deleteBootstrapRuntimeCache();
                 $this->resetOpcache();
 
-                return back()->with('success', 'Đã dọn toàn bộ cache hệ thống an toàn.');
+                return back()->with('success', __('ui.updates.cache_cleared'));
             }
 
             if ($command === 'optimize') {
@@ -56,7 +59,7 @@ class SystemUpdateController extends Controller
                 $this->deleteBootstrapRuntimeCache();
                 $this->resetOpcache();
 
-                return back()->with('success', 'Đã làm mới cache an toàn. Không tạo route/config cache để tránh giữ đường dẫn hoặc .env cũ trên hosting.');
+                return back()->with('success', __('ui.updates.cache_refreshed'));
             }
 
             Artisan::call($command);
@@ -65,17 +68,22 @@ class SystemUpdateController extends Controller
                 $this->resetOpcache();
             }
 
-            return back()->with('success', 'Đã chạy '.$command.'.');
+            return back()->with('success', __('ui.updates.command_ran', ['command' => $command]));
         } catch (Throwable $e) {
             report($e);
 
-            return back()->withErrors(['maintenance' => 'Không thể chạy '.$command.': '.$e->getMessage()]);
+            return back()->withErrors([
+                'maintenance' => __('ui.updates.command_failed', [
+                    'command' => $command,
+                    'message' => $e->getMessage(),
+                ]),
+            ]);
         }
     }
 
     public function pdfTest(PdfRenderer $pdf)
     {
-        $html = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>@page{size:A4;margin:12mm}body{font-family:DejaVu Sans,sans-serif;font-size:14px}</style></head><body><h1>Kiểm tra PDF</h1><p>Nếu đọc được dòng tiếng Việt này, môi trường PDF đang hoạt động.</p><p>'.now()->format('d/m/Y H:i:s').'</p></body></html>';
+        $html = '<!doctype html><html lang="'.e(app()->getLocale()).'"><head><meta charset="utf-8"><style>@page{size:A4;margin:12mm}body{font-family:DejaVu Sans,sans-serif;font-size:14px}</style></head><body><h1>'.e(__('ui.updates.pdf_test_title')).'</h1><p>'.e(__('ui.updates.pdf_test_ok')).'</p><p>'.now()->format('d/m/Y H:i:s').'</p></body></html>';
 
         try {
             return $pdf->inline($html, 'kiem-tra-pdf.pdf');
@@ -97,7 +105,7 @@ class SystemUpdateController extends Controller
             $staged = $updates->stage($request->file('patch'));
 
             return redirect()->route('system.updates', ['patch' => $staged['id']])
-                ->with('success', 'Đã kiểm tra cấu trúc và checksum của patch. Chưa có file hệ thống nào bị thay đổi.');
+                ->with('success', __('ui.updates.patch_inspected'));
         } catch (Throwable $e) {
             report($e);
 
@@ -113,23 +121,23 @@ class SystemUpdateController extends Controller
             'backup_confirmed' => ['accepted'],
             'confirmation_text' => ['required', 'string'],
         ], [
-            'current_password.current_password' => 'Mật khẩu quản trị không chính xác.',
-            'backup_confirmed.accepted' => 'Bạn phải xác nhận đã sao lưu database.',
+            'current_password.current_password' => __('ui.updates.password_invalid'),
+            'backup_confirmed.accepted' => __('ui.updates.backup_required'),
         ]);
 
         try {
             $expected = $updates->confirmationPhrase($data['patch_id']);
             if (! hash_equals($expected, trim((string) $data['confirmation_text']))) {
-                return back()->withErrors(['confirmation_text' => 'Mã xác nhận cập nhật chưa chính xác.']);
+                return back()->withErrors(['confirmation_text' => __('ui.updates.confirmation_invalid')]);
             }
 
             $result = $updates->apply($data['patch_id']);
 
-            return redirect()->route('system.updates')->with('success', "Đã cập nhật thành công lên phiên bản {$result['to_version']}.");
+            return redirect()->route('system.updates')->with('success', __('ui.updates.applied', ['version' => $result['to_version']]));
         } catch (Throwable $e) {
             report($e);
 
-            return redirect()->route('system.updates')->withErrors(['update' => 'Cập nhật thất bại: '.$e->getMessage()]);
+            return redirect()->route('system.updates')->withErrors(['update' => __('ui.updates.failed', ['message' => $e->getMessage()])]);
         }
     }
 
@@ -163,7 +171,9 @@ class SystemUpdateController extends Controller
             'function' => $item['function'] ?? '',
         ])->values()->all();
 
-        return new HtmlString('<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>PDF test failed</title><style>body{font-family:Arial,sans-serif;background:#101827;color:#e5e7eb;padding:24px}h1{color:#fecaca}.panel{background:#172133;border:1px solid #334155;border-radius:10px;padding:16px;margin:16px 0}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #334155;padding:8px;text-align:left;vertical-align:top}th{width:260px;color:#bfdbfe}code,pre{white-space:pre-wrap;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;display:block}.ok{color:#bbf7d0}</style></head><body><h1>Không tạo được PDF trên hosting</h1><div class="panel"><p>Trang này đã bắt lỗi thay vì trả 500 trắng. Hãy gửi lại nội dung bên dưới để xác định đúng nguyên nhân.</p><p><strong>Lỗi:</strong></p><code>'.e(get_class($e).': '.$e->getMessage()).'</code></div><div class="panel"><h2>Kiểm tra môi trường</h2><table>'.$rows.'</table></div><div class="panel"><h2>Trace rút gọn</h2><pre>'.e(json_encode($trace, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)).'</pre></div></body></html>');
+        return new HtmlString(
+            '<!doctype html><html lang="'.e(app()->getLocale()).'"><head><meta charset="utf-8"><title>'.e(__('ui.updates.pdf_failed_title')).'</title><style>body{font-family:Arial,sans-serif;background:#101827;color:#e5e7eb;padding:24px}h1{color:#fecaca}.panel{background:#172133;border:1px solid #334155;border-radius:10px;padding:16px;margin:16px 0}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #334155;padding:8px;text-align:left;vertical-align:top}th{width:260px;color:#bfdbfe}code,pre{white-space:pre-wrap;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;display:block}.ok{color:#bbf7d0}</style></head><body><h1>'.e(__('ui.updates.pdf_failed_title')).'</h1><div class="panel"><p>'.e(__('ui.updates.pdf_failed_intro')).'</p><p><strong>'.e(__('ui.updates.pdf_error_label')).':</strong></p><code>'.e(get_class($e).': '.$e->getMessage()).'</code></div><div class="panel"><h2>'.e(__('ui.updates.pdf_environment')).'</h2><table>'.$rows.'</table></div><div class="panel"><h2>'.e(__('ui.updates.pdf_trace')).'</h2><pre>'.e(json_encode($trace, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)).'</pre></div></body></html>'
+        );
     }
 
     private function flattenDiagnostics(array $items, string $prefix = ''): array

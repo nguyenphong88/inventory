@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Nhật ký thao tác')
+@section('title', __('ui.audit.activity_title'))
 
 @section('content')
 @php
@@ -16,62 +16,10 @@
 
     $actionLabel = static function (?string $action): string {
         if (! $action) {
-            return 'Không xác định';
+            return __('ui.audit.unknown');
         }
 
-        $map = [
-            'login.background_updated' => 'Đổi ảnh nền đăng nhập',
-            'login.success' => 'Đăng nhập',
-            'login.failed' => 'Đăng nhập thất bại',
-            'file.uploaded' => 'Tải file lên',
-            'file.deleted' => 'Xóa file',
-            'categories.created' => 'Tạo nhóm / loại sản phẩm',
-            'categories.updated' => 'Cập nhật nhóm / loại sản phẩm',
-            'categories.deleted' => 'Xóa nhóm / loại sản phẩm',
-            'category.created' => 'Tạo nhóm / loại sản phẩm',
-            'category.updated' => 'Cập nhật nhóm / loại sản phẩm',
-            'category.deleted' => 'Xóa nhóm / loại sản phẩm',
-            'unit.created' => 'Tạo đơn vị tính',
-            'unit.updated' => 'Cập nhật đơn vị tính',
-            'unit.deleted' => 'Xóa đơn vị tính',
-            'warranty.created' => 'Tạo bảo hành',
-            'warranty.updated' => 'Cập nhật bảo hành',
-            'warranty.deleted' => 'Xóa bảo hành',
-            'price.created' => 'Tạo bảng giá',
-            'price.updated' => 'Cập nhật bảng giá',
-            'price.deleted' => 'Xóa bảng giá',
-            'partner.created' => 'Tạo đối tác',
-            'partner.updated' => 'Cập nhật đối tác',
-            'partner.deleted' => 'Xóa đối tác',
-            'user.created' => 'Tạo tài khoản',
-            'user.updated' => 'Cập nhật tài khoản',
-            'user.deleted' => 'Xóa tài khoản',
-            'product.created' => 'Tạo sản phẩm',
-            'product.updated' => 'Cập nhật sản phẩm',
-            'product.deleted' => 'Xóa sản phẩm',
-            'document.created' => 'Tạo phiếu',
-            'document.updated' => 'Cập nhật phiếu',
-            'document.deleted' => 'Xóa phiếu',
-            'purchase.created' => 'Tạo phiếu mua',
-            'purchase.updated' => 'Cập nhật phiếu mua',
-            'purchase.deleted' => 'Xóa phiếu mua',
-            'sale.created' => 'Tạo phiếu bán',
-            'sale.updated' => 'Cập nhật phiếu bán',
-            'sale.deleted' => 'Xóa phiếu bán',
-            'quotation.created' => 'Tạo báo giá',
-            'quotation.updated' => 'Cập nhật báo giá',
-            'quotation.deleted' => 'Xóa báo giá',
-            'warehouse.created' => 'Tạo kho',
-            'warehouse.updated' => 'Cập nhật kho',
-            'warehouse.deleted' => 'Xóa kho',
-            'warehouse_transfer.created' => 'Tạo chuyển kho',
-            'warehouse_transfer.updated' => 'Cập nhật chuyển kho',
-            'warehouse_transfer.deleted' => 'Xóa chuyển kho',
-            'serial_batch.created' => 'Tạo batch serial',
-            'serial_batch.quick_purchase.created' => 'Tạo nhanh serial cho phiếu mua',
-            'serial_batch.deleted' => 'Xóa batch serial',
-            'settings.updated' => 'Cập nhật cài đặt',
-        ];
+        $map = __('ui.audit.actions_map');
 
         return $map[$action] ?? ucfirst(str_replace(['.', '_'], ' ', $action));
     };
@@ -79,24 +27,24 @@
 
 <div class="topbar audit-topbar">
     <div>
-        <h1>Nhật ký thao tác</h1>
-        <p class="muted">Theo dõi các thay đổi quan trọng trong hệ thống.</p>
+        <h1>{{ __('ui.audit.activity_title') }}</h1>
+        <p class="muted">{{ __('ui.audit.activity_help') }}</p>
     </div>
-    <form method="POST" action="{{ route('audit.activity.clear') }}" onsubmit="return confirm('Xóa toàn bộ nhật ký thao tác?')">
+    <form method="POST" action="{{ route('audit.activity.clear') }}" onsubmit="return confirm('{{ __('ui.audit.clear_activity_confirm') }}')">
         @csrf
         @method('DELETE')
-        <button type="submit" class="danger-button">Xóa log</button>
+        <button type="submit" class="danger-button">{{ __('ui.audit.clear_activity') }}</button>
     </form>
 </div>
 
 <section class="panel audit-panel responsive-card-table">
     <form class="filters audit-filters" method="GET">
-        <label>Tìm hành động
-            <input name="action" value="{{ request('action') }}" placeholder="Ví dụ: product.updated, user.created...">
+        <label>{{ __('ui.audit.search_action') }}
+            <input name="action" value="{{ request('action') }}" placeholder="{{ __('ui.audit.search_action_placeholder') }}">
         </label>
-        <button type="submit" class="primary">Lọc</button>
+        <button type="submit" class="primary">{{ __('ui.audit.filter') }}</button>
         @if(request('action'))
-            <a class="button" href="{{ route('audit.activity') }}">Xóa lọc</a>
+            <a class="button" href="{{ route('audit.activity') }}">{{ __('ui.audit.clear_filter') }}</a>
         @endif
     </form>
 
@@ -105,35 +53,35 @@
     <table class="audit-table">
         <thead>
             <tr>
-                <th>Thời gian</th>
-                <th>User</th>
-                <th>Hành động</th>
-                <th>IP</th>
-                <th>Chi tiết</th>
+                <th>{{ __('ui.audit.time') }}</th>
+                <th>{{ __('ui.audit.user') }}</th>
+                <th>{{ __('ui.audit.action') }}</th>
+                <th>{{ __('ui.audit.ip') }}</th>
+                <th>{{ __('ui.audit.detail') }}</th>
             </tr>
         </thead>
         <tbody>
         @forelse($logs as $log)
             <tr>
-                <td data-label="Thời gian">
+                <td data-label="{{ __('ui.audit.time') }}">
                     <time datetime="{{ $log->created_at }}">{{ date('d/m/Y H:i:s', strtotime($log->created_at)) }}</time>
                 </td>
-                <td data-label="User">{{ $log->user_name ?? 'Hệ thống' }}</td>
-                <td data-label="Hành động">
+                <td data-label="{{ __('ui.audit.user') }}">{{ $log->user_name ?? __('ui.audit.system') }}</td>
+                <td data-label="{{ __('ui.audit.action') }}">
                     <span class="audit-action-badge">{{ $actionLabel($log->action) }}</span>
                     <small>{{ $log->action }}</small>
                 </td>
-                <td data-label="IP"><span class="audit-ip">{{ $log->ip_address ?: '-' }}</span></td>
-                <td data-label="Chi tiết">
+                <td data-label="{{ __('ui.audit.ip') }}"><span class="audit-ip">{{ $log->ip_address ?: '-' }}</span></td>
+                <td data-label="{{ __('ui.audit.detail') }}">
                     <details class="audit-detail">
-                        <summary>Chi tiết</summary>
+                        <summary>{{ __('ui.audit.details') }}</summary>
                         <pre>{{ $formatPayload($log->after) }}</pre>
                     </details>
                 </td>
             </tr>
         @empty
             <tr>
-                <td colspan="5">Chưa có nhật ký thao tác.</td>
+                <td colspan="5">{{ __('ui.audit.no_activity') }}</td>
             </tr>
         @endforelse
         </tbody>

@@ -33,31 +33,31 @@
 #internal-chat .chat-form .primary{align-self:end!important;min-height:48px!important}
 @media(max-width:700px){#internal-chat.internal-chat{left:auto!important;right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important}#internal-chat .chat-panel{position:fixed!important;left:10px!important;right:10px!important;bottom:64px!important;width:auto!important;height:min(620px,calc(100vh - 86px))!important;margin-bottom:0!important}#internal-chat .chat-body{grid-template-columns:1fr!important;grid-template-rows:auto minmax(0,1fr)!important}#internal-chat .chat-sidebar{border-right:0!important;border-bottom:1px solid var(--border,#334155)!important;max-height:180px!important}#internal-chat .chat-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:110px!important}#internal-chat .chat-list-item{min-width:0!important}#internal-chat .chat-message>div{max-width:92%!important}}
 </style>
-<section class="internal-chat" id="internal-chat" data-open="0" aria-label="Chat n&#7897;i b&#7897;">
+<section class="internal-chat" id="internal-chat" data-open="0" aria-label="{{ __('ui.chat.label') }}">
     <input type="checkbox" class="chat-open-control" id="chat-open-control" aria-hidden="true">
     <label class="chat-toggle" id="chat-toggle" for="chat-open-control" role="button" aria-expanded="false">
-        <span>Chat</span>
+        <span>{{ __('ui.chat.title') }}</span>
         <b id="chat-unread" hidden>0</b>
     </label>
     <div class="chat-panel" id="chat-panel">
         <header class="chat-header">
             <div>
-                <strong>Chat n&#7897;i b&#7897;</strong>
-                <small id="chat-subtitle">Trao &#273;&#7893;i tr&#7921;c ti&#7871;p gi&#7919;a c&#225;c t&#224;i kho&#7843;n</small>
+                <strong>{{ __('ui.chat.title') }}</strong>
+                <small id="chat-subtitle">{{ __('ui.chat.subtitle') }}</small>
             </div>
-            <button type="button" class="icon-button" id="chat-hide" aria-label="&#7848;n chat">&times;</button>
+            <button type="button" class="icon-button" id="chat-hide" aria-label="{{ __('ui.chat.hide') }}">&times;</button>
         </header>
         <div class="chat-body">
             <aside class="chat-sidebar">
-                <input id="chat-user-filter" placeholder="T&#236;m ng&#432;&#7901;i d&#249;ng..." autocomplete="off">
+                <input id="chat-user-filter" placeholder="{{ __('ui.chat.search_user') }}" autocomplete="off">
                 <div class="chat-list" id="chat-list"></div>
             </aside>
             <section class="chat-room">
                 <div class="chat-messages" id="chat-messages">
-                    <p class="muted">Ch&#7885;n m&#7897;t t&#224;i kho&#7843;n &#273;&#7875; b&#7855;t &#273;&#7847;u tr&#242; chuy&#7879;n.</p>
+                    <p class="muted">{{ __('ui.chat.choose_user') }}</p>
                 </div>
                 <form class="chat-form" id="chat-form">
-                    <div class="chat-emoji" aria-label="Emoji nhanh">
+                    <div class="chat-emoji" aria-label="{{ __('ui.chat.quick_emoji') }}">
                         <button type="button" data-emoji="&#128578;">&#128578;</button>
                         <button type="button" data-emoji="&#128077;">&#128077;</button>
                         <button type="button" data-emoji="&#128076;">&#128076;</button>
@@ -67,8 +67,8 @@
                         <button type="button" data-emoji="&#10084;&#65039;">&#10084;&#65039;</button>
                         <button type="button" data-emoji="&#128293;">&#128293;</button>
                     </div>
-                    <textarea id="chat-input" rows="2" maxlength="2000" placeholder="Nh&#7853;p tin nh&#7855;n..." disabled></textarea>
-                    <button type="submit" class="primary" id="chat-send" disabled>G&#7917;i</button>
+                    <textarea id="chat-input" rows="2" maxlength="2000" placeholder="{{ __('ui.chat.message_placeholder') }}" disabled></textarea>
+                    <button type="submit" class="primary" id="chat-send" disabled>{{ __('ui.chat.send') }}</button>
                 </form>
             </section>
         </div>
@@ -83,6 +83,7 @@ window.internalChatConfig = {
     csrf: @json(csrf_token()),
     currentUserId: @json(auth()->id())
 };
+window.internalChatI18n = @json(__('ui.chat'), JSON_UNESCAPED_UNICODE);
 
 window.inventoryChatFallback = function () {
     const root = document.getElementById('internal-chat');
@@ -121,6 +122,7 @@ window.inventoryChatWidgetClient = function () {
     const unread = document.getElementById('chat-unread');
     if (!config || !root || !list || !messages || !form || !input || !send || root.dataset.widgetClientReady === '1') return;
 
+    const i18n = window.internalChatI18n || {};
     let users = [];
     let conversations = [];
     let activeConversation = null;
@@ -164,12 +166,12 @@ window.inventoryChatWidgetClient = function () {
             const badge = item.unread > 0 ? `<b>${item.unread > 99 ? '99+' : item.unread}</b>` : '';
             const active = activeConversation && item.type === 'conversation' && Number(activeConversation.id) === Number(item.id);
             return `<button type="button" class="chat-list-item ${active ? 'active' : ''}" data-type="${item.type}" data-id="${item.id}"><span>${escapeHtml(item.name)}<small>${escapeHtml(item.role || item.last_message_at || '')}</small></span>${badge}</button>`;
-        }).join('') : '<p class="muted">Khong co tai khoan phu hop.</p>';
+        }).join('') : `<p class="muted">${escapeHtml(i18n.no_user || 'No matching accounts.')}</p>`;
     };
     const appendMessages = rows => {
         if (!lastMessageId) messages.innerHTML = '';
         if (!rows.length && !lastMessageId) {
-            show('<p class="muted">Chua co tin nhan. Hay gui loi chao dau tien.</p>');
+            show(`<p class="muted">${escapeHtml(i18n.no_messages || 'No messages yet. Send the first greeting.')}</p>`);
             return;
         }
         rows.forEach(message => {
@@ -184,9 +186,9 @@ window.inventoryChatWidgetClient = function () {
     const responseMessage = async response => {
         try {
             const data = await response.json();
-            return data.message || data.error || `Chat loi ${response.status}.`;
+            return data.message || data.error || (i18n.chat_error || 'Chat error :status.').replace(':status', response.status);
         } catch (_) {
-            return `Chat loi ${response.status}.`;
+            return (i18n.chat_error || 'Chat error :status.').replace(':status', response.status);
         }
     };
     const bootstrap = async () => {
@@ -201,7 +203,7 @@ window.inventoryChatWidgetClient = function () {
             renderList();
         } catch (error) {
             list.innerHTML = '';
-            show(`<p class="muted">${escapeHtml(error.message || 'Khong tai duoc Chat noi bo.')}</p>`);
+            show(`<p class="muted">${escapeHtml(error.message || i18n.load_failed || 'Could not load internal chat.')}</p>`);
         }
     };
     const loadMessages = async (onlyNew = false) => {
@@ -214,7 +216,7 @@ window.inventoryChatWidgetClient = function () {
             appendMessages(Array.isArray(data.messages) ? data.messages : []);
             setUnread(data.unread);
         } catch (error) {
-            show(`<p class="muted">${escapeHtml(error.message || 'Khong tai duoc tin nhan.')}</p>`);
+            show(`<p class="muted">${escapeHtml(error.message || i18n.messages_failed || 'Could not load messages.')}</p>`);
         }
     };
     const activateConversation = async conversation => {
@@ -222,7 +224,7 @@ window.inventoryChatWidgetClient = function () {
         lastMessageId = 0;
         input.disabled = false;
         send.disabled = false;
-        show('<p class="muted">Dang tai tin nhan...</p>');
+        show(`<p class="muted">${escapeHtml(i18n.loading_messages || 'Loading messages...')}</p>`);
         renderList();
         await loadMessages(false);
     };
@@ -246,7 +248,7 @@ window.inventoryChatWidgetClient = function () {
             conversations = [conversation, ...conversations.filter(item => Number(item.id) !== Number(conversation.id))];
             await activateConversation(conversation);
         } catch (error) {
-            show(`<p class="muted">${escapeHtml(error.message || 'Khong tao duoc cuoc tro chuyen.')}</p>`);
+            show(`<p class="muted">${escapeHtml(error.message || i18n.conversation_failed || 'Could not create conversation.')}</p>`);
         }
     });
     form.addEventListener('submit', async event => {
@@ -263,7 +265,7 @@ window.inventoryChatWidgetClient = function () {
             renderList();
         } catch (error) {
             input.value = body;
-            show(`<p class="muted">${escapeHtml(error.message || 'Khong gui duoc tin nhan.')}</p>`);
+            show(`<p class="muted">${escapeHtml(error.message || i18n.send_failed || 'Could not send message.')}</p>`);
         }
     });
     document.querySelectorAll('#internal-chat .chat-emoji [data-emoji]').forEach(button => button.addEventListener('click', () => {

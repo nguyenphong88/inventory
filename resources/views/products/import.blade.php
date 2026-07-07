@@ -1,22 +1,20 @@
 @extends('layouts.app')
-@section('title','Import sản phẩm')
+@section('title', __('ui.products.import.title'))
 @section('content')
 <div class="topbar">
-    <h1>Import sản phẩm</h1>
-    <a class="button" href="{{ route('products.index') }}">Quay lại</a>
+    <h1>{{ __('ui.products.import.title') }}</h1>
+    <a class="button" href="{{ route('products.index') }}">{{ __('ui.common.back') }}</a>
 </div>
 
 <section class="panel">
-    <h2>Cách import mới</h2>
+    <h2>{{ __('ui.products.import.guide_heading') }}</h2>
     <p class="muted">
-        File import có thể dùng một dòng cho một sản phẩm, hoặc nhiều dòng cho cùng một sản phẩm với nhiều serial khác nhau.
-        Hệ thống sẽ gom các dòng trùng SKU hoặc trùng tên sản phẩm thành một sản phẩm và nhập tồn theo tổng số serial/số lượng.
+        {{ __('ui.products.import.guide_intro') }}
     </p>
     <ul>
-        <li>Nếu một sản phẩm có 10 serial ở 10 dòng, điền cùng tên hoặc cùng SKU; mỗi dòng đặt một serial.</li>
-        <li>Cột Loại sản phẩm có thể nhập dạng <strong>CPU / CPU AMD</strong> để tự tạo loại cha và loại con.</li>
-        <li>Nếu bỏ trống cột Tồn đầu, hệ thống tự lấy số lượng bằng số serial đã nhập trong nhóm đó.</li>
-        <li>Mỗi sản phẩm trong một lần import chỉ được nhập tồn tối đa 1.000 sản phẩm.</li>
+        @foreach(__('ui.products.import.guide_items') as $item)
+            <li>{!! $item !!}</li>
+        @endforeach
     </ul>
 </section>
 
@@ -26,35 +24,24 @@
         <input type="file" name="file" accept=".csv,.xlsx,.xls" required>
     </label>
     <div class="actions">
-        <button class="primary">Upload và map cột</button>
-        <a class="button" href="{{ route('products.import.template') }}">Tải file mẫu</a>
+        <button class="primary">{{ __('ui.products.import.upload_map') }}</button>
+        <a class="button" href="{{ route('products.import.template') }}">{{ __('ui.products.import.download_template') }}</a>
     </div>
 </form>
 
 @if($path)
 <form class="panel" method="POST" action="{{ route('products.import.store') }}">
     @csrf
-    <h2>Map cột dữ liệu</h2>
+    <h2>{{ __('ui.products.import.map_heading') }}</h2>
     <p class="muted">
-        Tồn đầu được ghi nhận là một lần nhập kho ban đầu. Hãy xác định rõ hàng mới/cũ để serial được phân loại đúng.
+        {{ __('ui.products.import.map_notice') }}
     </p>
-    @php($fields=[
-        'name_col'=>'Tên sản phẩm *',
-        'sku_col'=>'SKU',
-        'category_col'=>'Loại sản phẩm',
-        'unit_col'=>'Đơn vị',
-        'stock_col'=>'Tồn đầu',
-        'serial_col'=>'Serial',
-        'condition_col'=>'Tình trạng',
-        'buy_col'=>'Giá mua',
-        'sale_col'=>'Giá bán',
-        'description_col'=>'Mô tả'
-    ])
+    @php($fields = __('ui.products.import.fields'))
     <div class="form-grid">
         @foreach($fields as $field=>$label)
             <label>{{ $label }}
                 <select name="{{ $field }}" {{ $field==='name_col'?'required':'' }}>
-                    <option value="">-- Bỏ qua --</option>
+                    <option value="">{{ __('ui.products.import.skip_column') }}</option>
                     @foreach($headers as $i=>$header)
                         <option value="{{ $i }}" @selected(mb_stripos($header,str_replace(' *','',$label))!==false)>{{ $header }}</option>
                     @endforeach
@@ -62,20 +49,20 @@
             </label>
         @endforeach
         @if(config('inventory.used_goods_enabled'))
-            <label>Tình trạng mặc định *
+            <label>{{ __('ui.products.import.default_condition') }} *
                 <select name="default_condition" required>
-                    <option value="">-- Chọn tình trạng --</option>
-                    <option value="new" @selected(old('default_condition')==='new')>Hàng mới</option>
-                    <option value="used" @selected(old('default_condition')==='used')>Hàng cũ</option>
+                    <option value="">{{ __('ui.products.import.choose_condition') }}</option>
+                    <option value="new" @selected(old('default_condition')==='new')>{{ __('ui.products.conditions.new') }}</option>
+                    <option value="used" @selected(old('default_condition')==='used')>{{ __('ui.products.conditions.used') }}</option>
                 </select>
-                <small>Áp dụng khi file không có cột Tình trạng hoặc ô của dòng đó để trống.</small>
+                <small>{{ __('ui.products.import.default_condition_help') }}</small>
             </label>
         @else
             <input type="hidden" name="default_condition" value="new">
         @endif
     </div>
 
-    <h3>Preview 5 dòng đầu</h3>
+    <h3>{{ __('ui.products.import.preview_heading') }}</h3>
     <div class="table-wrap">
         <table>
             <thead><tr>@foreach($headers as $h)<th>{{ $h }}</th>@endforeach</tr></thead>
@@ -87,7 +74,7 @@
         </table>
     </div>
     <div class="actions">
-        <button class="primary">Bắt đầu import</button>
+        <button class="primary">{{ __('ui.products.import.start') }}</button>
     </div>
 </form>
 @endif

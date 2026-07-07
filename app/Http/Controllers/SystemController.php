@@ -26,14 +26,14 @@ class SystemController extends Controller
             'confirmation_text' => ['required', 'in:XOA TOAN BO DU LIEU'],
             'confirmed' => ['accepted'],
         ], [
-            'current_password.current_password' => 'Mật khẩu quản trị không chính xác.',
-            'confirmation_text.in' => 'Câu xác nhận chưa chính xác.',
-            'confirmed.accepted' => 'Bạn phải xác nhận đã hiểu dữ liệu không thể khôi phục.',
+            'current_password.current_password' => __('ui.system.reset_password_invalid'),
+            'confirmation_text.in' => __('ui.system.reset_confirmation_invalid'),
+            'confirmed.accepted' => __('ui.system.reset_confirm_required'),
         ]);
 
         $reset->reset((int) $request->user()->id, $request->hasSession() ? $request->session()->getId() : null);
 
-        return redirect()->route('system.info')->with('success', 'Đã xóa toàn bộ dữ liệu. Tài khoản người dùng được giữ nguyên.');
+        return redirect()->route('system.info')->with('success', __('ui.system.data_reset'));
     }
 
     public function license()

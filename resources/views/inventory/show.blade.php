@@ -1,9 +1,159 @@
 @extends('layouts.app')
-@section('title','Tồn kho · '.$product->name)
+
+@section('title', __('ui.inventory_page.detail_title', ['name' => $product->name]))
+
 @section('content')
-<div class="topbar"><h1>{{ $product->name }}</h1><a class="button" href="{{ route('inventory.index',['warehouse_id'=>$warehouseId]) }}">Quay lại</a></div>
-@if(config('inventory.warehouses_enabled'))<form class="panel filters" method="GET"><label>Kho<select name="warehouse_id" onchange="this.form.submit()">@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected($warehouseId===$warehouse->id)>{{ $warehouse->name }}</option>@endforeach</select></label></form>@endif
-<div class="metrics"><div><span>SKU</span><strong>{{ $product->sku }}</strong></div><div><span>Đơn vị</span><strong>{{ $product->unit?->name?:'Chưa gán' }}</strong></div><div><span>Tồn kho</span><strong>{{ $warehouseStock }}</strong></div><div><span>Serial còn tồn</span><strong>{{ $warehouseSerialCount }}</strong></div></div>
-<section class="panel mobile-table"><h2>Lịch sử nhập/xuất</h2><form class="filters" method="GET"><input type="hidden" name="warehouse_id" value="{{ $warehouseId }}"><label>Từ ngày<input type="date" name="from" value="{{ request('from') }}"></label><label>Đến ngày<input type="date" name="to" value="{{ request('to') }}"></label><label>Loại phát sinh<select name="type"><option value="">Tất cả</option>@foreach(['opening'=>'Tồn đầu','purchase'=>'Mua vào','sale'=>'Bán ra','adjustment'=>'Điều chỉnh','transfer_out'=>'Chuyển đi','transfer_in'=>'Chuyển đến','usage_out'=>'Xuất sử dụng','usage_return'=>'Trả vật tư'] as $value=>$name)<option value="{{ $value }}" @selected(request('type')===$value)>{{ $name }}</option>@endforeach</select></label><button>Lọc</button></form><table><thead><tr><th>Ngày</th><th>Loại</th><th>Số phiếu</th><th>Nhập/Xuất</th><th>Đơn giá</th><th>Người thao tác</th></tr></thead><tbody>@forelse($movements as $movement)<tr><td data-label="Ngày">{{ $movement->created_at->format('d/m/Y H:i') }}</td><td data-label="Loại">{{ $movement->type }}</td><td data-label="Số phiếu">{{ $movement->reference }}</td><td data-label="Nhập/Xuất" class="{{ $movement->quantity_delta<0?'negative':'positive' }}">{{ $movement->quantity_delta>0?'+':'' }}{{ $movement->quantity_delta }}</td><td data-label="Đơn giá">{{ number_format($movement->unit_cost,0,',','.') }}đ</td><td data-label="Người thao tác">{{ $movement->user?->name }}</td></tr>@empty<tr><td colspan="6">Chưa có lịch sử phát sinh.</td></tr>@endforelse</tbody></table>{{ $movements->links() }}</section>
-<section class="panel mobile-table"><h2>Danh sách serial</h2><form class="filters" method="GET"><input type="hidden" name="warehouse_id" value="{{ $warehouseId }}">@if(config('inventory.used_goods_enabled'))<label>Tình trạng hàng<select name="condition"><option value="">Tất cả</option><option value="new" @selected(request('condition')==='new')>Hàng mới</option><option value="used" @selected(request('condition')==='used')>Hàng cũ</option></select></label>@endif<label>Trạng thái serial<select name="serial_status"><option value="">Tất cả</option><option value="available" @selected(request('serial_status')==='available')>Còn tồn</option><option value="sold" @selected(request('serial_status')==='sold')>Đã bán</option><option value="in_use" @selected(request('serial_status')==='in_use')>Đang sử dụng</option></select></label><button>Lọc</button></form><table><thead><tr><th>Serial</th>@if(config('inventory.used_goods_enabled'))<th>Tình trạng</th>@endif<th>Trạng thái</th><th>Ngày nhập</th>@if(config('inventory.used_goods_enabled'))<th>Bảo hành hãng/NPP</th>@endif</tr></thead><tbody>@forelse($serials as $serial)<tr><td data-label="Serial">{{ $serial->serial }}</td>@if(config('inventory.used_goods_enabled'))<td data-label="Tình trạng">{{ $serial->condition==='used'?'Hàng cũ':'Hàng mới' }}</td>@endif<td data-label="Trạng thái">{{ ['available'=>'Còn tồn','sold'=>'Đã bán','in_use'=>'Đang sử dụng'][$serial->status]??$serial->status }}</td><td data-label="Ngày nhập">{{ $serial->received_at?->format('d/m/Y') }}</td>@if(config('inventory.used_goods_enabled'))<td data-label="Bảo hành">{{ $serial->manufacturer_warranty_provider }} {{ $serial->manufacturer_warranty_until?->format('d/m/Y') }}</td>@endif</tr>@empty<tr><td colspan="5">Chưa có serial.</td></tr>@endforelse</tbody></table>{{ $serials->links() }}</section>
+@php
+    $movementTypes = [
+        'opening' => __('ui.inventory_page.movement_opening'),
+        'purchase' => __('ui.inventory_page.movement_purchase'),
+        'sale' => __('ui.inventory_page.movement_sale'),
+        'adjustment' => __('ui.inventory_page.movement_adjustment'),
+        'transfer_out' => __('ui.inventory_page.movement_transfer_out'),
+        'transfer_in' => __('ui.inventory_page.movement_transfer_in'),
+        'usage_out' => __('ui.inventory_page.movement_usage_out'),
+        'usage_return' => __('ui.inventory_page.movement_usage_return'),
+    ];
+
+    $serialStatuses = [
+        'available' => __('ui.inventory_page.serial_status_available'),
+        'sold' => __('ui.inventory_page.serial_status_sold'),
+        'in_use' => __('ui.inventory_page.serial_status_in_use'),
+    ];
+@endphp
+
+<div class="topbar">
+    <h1>{{ $product->name }}</h1>
+    <a class="button" href="{{ route('inventory.index', ['warehouse_id' => $warehouseId]) }}">{{ __('ui.common.back') }}</a>
+</div>
+
+@if(config('inventory.warehouses_enabled'))
+    <form class="panel filters" method="GET">
+        <label>{{ __('ui.inventory_page.warehouse') }}
+            <select name="warehouse_id" onchange="this.form.submit()">
+                @foreach($warehouses as $warehouse)
+                    <option value="{{ $warehouse->id }}" @selected($warehouseId === $warehouse->id)>{{ $warehouse->name }}</option>
+                @endforeach
+            </select>
+        </label>
+    </form>
+@endif
+
+<div class="metrics">
+    <div><span>SKU</span><strong>{{ $product->sku }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.unit') }}</span><strong>{{ $product->unit?->name ?: __('ui.common.unassigned') }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.stock_quantity') }}</span><strong>{{ $warehouseStock }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.serial_available') }}</span><strong>{{ $warehouseSerialCount }}</strong></div>
+</div>
+
+<section class="panel mobile-table">
+    <h2>{{ __('ui.inventory_page.movement_history') }}</h2>
+    <form class="filters" method="GET">
+        <input type="hidden" name="warehouse_id" value="{{ $warehouseId }}">
+        <label>{{ __('ui.reports.from_date') }}
+            <input type="date" name="from" value="{{ request('from') }}">
+        </label>
+        <label>{{ __('ui.reports.to_date') }}
+            <input type="date" name="to" value="{{ request('to') }}">
+        </label>
+        <label>{{ __('ui.inventory_page.movement_type') }}
+            <select name="type">
+                <option value="">{{ __('ui.common.all') }}</option>
+                @foreach($movementTypes as $value => $name)
+                    <option value="{{ $value }}" @selected(request('type') === $value)>{{ $name }}</option>
+                @endforeach
+            </select>
+        </label>
+        <button type="submit">{{ __('ui.actions.filter') }}</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>{{ __('ui.inventory_page.date') }}</th>
+                <th>{{ __('ui.inventory_page.type') }}</th>
+                <th>{{ __('ui.inventory_page.reference') }}</th>
+                <th>{{ __('ui.inventory_page.quantity_delta') }}</th>
+                <th>{{ __('ui.inventory_page.unit_cost') }}</th>
+                <th>{{ __('ui.inventory_page.operator') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($movements as $movement)
+                <tr>
+                    <td data-label="{{ __('ui.inventory_page.date') }}">{{ $movement->created_at->format('d/m/Y H:i') }}</td>
+                    <td data-label="{{ __('ui.inventory_page.type') }}">{{ $movementTypes[$movement->type] ?? $movement->type }}</td>
+                    <td data-label="{{ __('ui.inventory_page.reference') }}">{{ $movement->reference }}</td>
+                    <td data-label="{{ __('ui.inventory_page.quantity_delta') }}" class="{{ $movement->quantity_delta < 0 ? 'negative' : 'positive' }}">
+                        {{ $movement->quantity_delta > 0 ? '+' : '' }}{{ $movement->quantity_delta }}
+                    </td>
+                    <td data-label="{{ __('ui.inventory_page.unit_cost') }}">{{ number_format($movement->unit_cost, 0, ',', '.') }}{{ __('ui.common.currency_suffix') }}</td>
+                    <td data-label="{{ __('ui.inventory_page.operator') }}">{{ $movement->user?->name ?: '-' }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="6">{{ __('ui.inventory_page.no_movements') }}</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+    {{ $movements->links() }}
+</section>
+
+<section class="panel mobile-table">
+    <h2>{{ __('ui.inventory_page.serial_list') }}</h2>
+    <form class="filters" method="GET">
+        <input type="hidden" name="warehouse_id" value="{{ $warehouseId }}">
+        @if(config('inventory.used_goods_enabled'))
+            <label>{{ __('ui.inventory_page.item_condition') }}
+                <select name="condition">
+                    <option value="">{{ __('ui.common.all') }}</option>
+                    <option value="new" @selected(request('condition') === 'new')>{{ __('ui.products.conditions.new') }}</option>
+                    <option value="used" @selected(request('condition') === 'used')>{{ __('ui.products.conditions.used') }}</option>
+                </select>
+            </label>
+        @endif
+        <label>{{ __('ui.inventory_page.serial_status') }}
+            <select name="serial_status">
+                <option value="">{{ __('ui.common.all') }}</option>
+                @foreach($serialStatuses as $value => $name)
+                    <option value="{{ $value }}" @selected(request('serial_status') === $value)>{{ $name }}</option>
+                @endforeach
+            </select>
+        </label>
+        <button type="submit">{{ __('ui.actions.filter') }}</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Serial</th>
+                @if(config('inventory.used_goods_enabled'))<th>{{ __('ui.inventory_page.item_condition') }}</th>@endif
+                <th>{{ __('ui.inventory_page.status') }}</th>
+                <th>{{ __('ui.inventory_page.received_date') }}</th>
+                @if(config('inventory.used_goods_enabled'))<th>{{ __('ui.inventory_page.manufacturer_warranty') }}</th>@endif
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($serials as $serial)
+                <tr>
+                    <td data-label="Serial">{{ $serial->serial }}</td>
+                    @if(config('inventory.used_goods_enabled'))
+                        <td data-label="{{ __('ui.inventory_page.item_condition') }}">
+                            {{ $serial->condition === 'used' ? __('ui.products.conditions.used') : __('ui.products.conditions.new') }}
+                        </td>
+                    @endif
+                    <td data-label="{{ __('ui.inventory_page.status') }}">{{ $serialStatuses[$serial->status] ?? $serial->status }}</td>
+                    <td data-label="{{ __('ui.inventory_page.received_date') }}">{{ $serial->received_at?->format('d/m/Y') }}</td>
+                    @if(config('inventory.used_goods_enabled'))
+                        <td data-label="{{ __('ui.inventory_page.manufacturer_warranty') }}">
+                            {{ trim(($serial->manufacturer_warranty_provider ?: '') . ' ' . ($serial->manufacturer_warranty_until?->format('d/m/Y') ?: '')) ?: '-' }}
+                        </td>
+                    @endif
+                </tr>
+            @empty
+                <tr><td colspan="{{ config('inventory.used_goods_enabled') ? 5 : 3 }}">{{ __('ui.inventory_page.no_serials') }}</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+    {{ $serials->links() }}
+</section>
 @endsection

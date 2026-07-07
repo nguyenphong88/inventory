@@ -1,8 +1,17 @@
 @extends('layouts.app')
 @php
-    $pageTitle = match($type) { 'purchase' => 'Mua vào', 'quotation' => 'Báo giá', default => 'Bán ra' };
-    $heading = match($type) { 'purchase' => 'Phiếu mua hàng', 'quotation' => 'Báo giá', default => 'Phiếu bán hàng' };
-    $partnerLabel = $type === 'purchase' ? 'Nhà cung cấp' : 'Khách hàng';
+    $pageTitle = match($type) {
+        'purchase' => __('ui.documents.purchase_page_title'),
+        'quotation' => __('ui.documents.quotation_page_title'),
+        default => __('ui.documents.sale_page_title'),
+    };
+    $heading = match($type) {
+        'purchase' => __('ui.documents.purchase_heading'),
+        'quotation' => __('ui.documents.quotation_heading'),
+        default => __('ui.documents.sale_heading'),
+    };
+    $partnerLabel = $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer');
+    $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . __('ui.common.currency_suffix');
 @endphp
 @section('title', $pageTitle)
 @push('styles')
@@ -21,6 +30,10 @@
 .compact-mobile-detail dt{font-weight:700;color:var(--muted);font-size:12px;text-transform:uppercase}
 .compact-mobile-detail dd{margin:0;min-width:0;overflow-wrap:break-word}
 .compact-mobile-detail-actions dd{display:block}
+.sales-user-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.sales-user-card{border:1px solid var(--border);border-radius:8px;background:var(--surface-2);padding:12px;display:grid;gap:5px}
+.sales-user-card span{color:var(--muted)}
+.sales-user-card strong{font-size:20px}
 @media(max-width:700px){
     .compact-browser .compact-desktop-table{display:none!important}
     .compact-browser .compact-mobile-list{display:block!important;border-top:1px solid var(--border)}
@@ -53,12 +66,18 @@
 @section('content')
 <div class="topbar document-topbar">
     <h1>{{ $heading }}</h1>
-    <a class="button primary" href="{{ route('documents.create', $type) }}">+ {{ $type === 'quotation' ? 'Tạo báo giá' : 'Tạo phiếu' }}</a>
+    <a class="button primary" href="{{ route('documents.create', $type) }}">+ {{ $type === 'quotation' ? __('ui.documents.create_quotation') : __('ui.documents.create_document') }}</a>
 </div>
 
 <form class="panel search-bar" method="GET">
-    <label>Tìm chứng từ
-        <input name="q" value="{{ request('q') }}" list="document-suggestions" placeholder="Nhập mã, đối tác hoặc số điện thoại..." autocomplete="off">
+    <label>{{ __('ui.documents.from_date') }}
+        <input type="date" name="date_from" value="{{ request('date_from') }}">
+    </label>
+    <label>{{ __('ui.documents.to_date') }}
+        <input type="date" name="date_to" value="{{ request('date_to') }}">
+    </label>
+    <label>{{ __('ui.documents.search_document') }}
+        <input name="q" value="{{ request('q') }}" list="document-suggestions" placeholder="{{ __('ui.documents.search_placeholder') }}" autocomplete="off">
         <datalist id="document-suggestions">
             @foreach($suggestions as $item)
                 <option value="{{ $item->code }}">{{ $item->partner?->name }}</option>
@@ -66,11 +85,26 @@
             @endforeach
         </datalist>
     </label>
-    <button class="primary">Tìm kiếm</button>
-    @if(request('q') || request('status'))
-        <a class="button" href="{{ route('documents.index', $type) }}">Xóa lọc</a>
+    <button class="primary">{{ __('ui.documents.search') }}</button>
+    @if(request('q') || request('status') || request('date_from') || request('date_to'))
+        <a class="button" href="{{ route('documents.index', $type) }}">{{ __('ui.documents.clear_filter') }}</a>
     @endif
 </form>
+
+@if($type === 'sale' && isset($saleUserStats) && $saleUserStats->isNotEmpty())
+    <section class="panel sales-user-stats">
+        <h2>{{ __('ui.documents.sales_by_user') }}</h2>
+        <div class="sales-user-grid">
+            @foreach($saleUserStats as $stat)
+                <article class="sales-user-card">
+                    <span>{{ $stat->creator?->name ?: __('ui.documents.unknown_user') }}</span>
+                    <strong>{{ __('ui.documents.orders_count', ['count' => number_format($stat->document_count, 0, ',', '.')]) }}</strong>
+                    <small>{{ $money($stat->total_amount) }}</small>
+                </article>
+            @endforeach
+        </div>
+    </section>
+@endif
 
 <section class="panel compact-browser">
     <div class="list-tools">@include('partials.per-page')</div>
@@ -79,26 +113,26 @@
         <table>
             <thead>
                 <tr>
-                    <th>Mã</th>
-                    <th>Ngày</th>
+                    <th>{{ __('ui.documents.code') }}</th>
+                    <th>{{ __('ui.documents.date') }}</th>
                     <th>{{ $partnerLabel }}</th>
-                    @if($type !== 'quotation' && config('inventory.warehouses_enabled'))<th>Kho</th>@endif
-                    <th>{{ $type === 'quotation' ? 'Hiệu lực' : 'Thanh toán' }}</th>
-                    <th>Tổng tiền</th>
-                    <th>Người tạo</th>
-                    <th>Thao tác</th>
+                    @if($type !== 'quotation' && config('inventory.warehouses_enabled'))<th>{{ __('ui.documents.warehouse') }}</th>@endif
+                    <th>{{ $type === 'quotation' ? __('ui.documents.validity') : __('ui.documents.payment') }}</th>
+                    <th>{{ __('ui.documents.total_amount') }}</th>
+                    <th>{{ __('ui.documents.creator') }}</th>
+                    <th>{{ __('ui.actions.actions') }}</th>
                 </tr>
             </thead>
             <tbody>
             @forelse($documents as $document)
                 @php
                     $statusText = $type === 'quotation'
-                        ? ($document->valid_until?->isPast() ? 'Hết hiệu lực' : 'Đến ' . $document->valid_until?->format('d/m/Y'))
+                        ? ($document->valid_until?->isPast() ? __('ui.documents.expired') : __('ui.documents.valid_until', ['date' => $document->valid_until?->format('d/m/Y')]))
                         : ($document->payment_status === 'paid'
-                            ? 'Đã thanh toán'
+                            ? __('ui.documents.paid')
                             : (($document->due_date && $document->due_date->isPast())
-                                ? 'Quá hạn'
-                                : 'Còn nợ ' . number_format(max(0, $document->grand_total - $document->paid_amount), 0, ',', '.') . 'đ'));
+                                ? __('ui.documents.overdue')
+                                : __('ui.documents.remaining_debt', ['amount' => $money(max(0, $document->grand_total - $document->paid_amount))])));
                     $statusClass = $type === 'quotation'
                         ? ($document->valid_until?->isPast() ? 'overdue' : 'paid')
                         : $document->payment_status;
@@ -109,11 +143,11 @@
                     <td>{{ $document->partner?->name }}</td>
                     @if($type !== 'quotation' && config('inventory.warehouses_enabled'))<td>{{ $document->warehouse?->name ?: '-' }}</td>@endif
                     <td><span class="status {{ $statusClass }}">{{ $statusText }}</span></td>
-                    <td>{{ number_format($document->grand_total, 0, ',', '.') }}đ</td>
+                    <td>{{ $money($document->grand_total) }}</td>
                     <td>{{ $document->creator?->name }}</td>
                     <td class="row-actions document-actions">
                         <details class="action-menu">
-                            <summary>Thao tác</summary>
+                            <summary>{{ __('ui.actions.actions') }}</summary>
                             <div class="action-menu-panel">
                                 @include('documents.partials.actions', ['document' => $document, 'type' => $type])
                             </div>
@@ -121,7 +155,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="8">Chưa có dữ liệu.</td></tr>
+                <tr><td colspan="8">{{ __('ui.documents.empty') }}</td></tr>
             @endforelse
             </tbody>
         </table>
@@ -131,35 +165,35 @@
         @forelse($documents as $document)
             @php
                 $statusText = $type === 'quotation'
-                    ? ($document->valid_until?->isPast() ? 'Hết hiệu lực' : 'Đến ' . $document->valid_until?->format('d/m/Y'))
+                    ? ($document->valid_until?->isPast() ? __('ui.documents.expired') : __('ui.documents.valid_until', ['date' => $document->valid_until?->format('d/m/Y')]))
                     : ($document->payment_status === 'paid'
-                        ? 'Đã thanh toán'
+                        ? __('ui.documents.paid')
                         : (($document->due_date && $document->due_date->isPast())
-                            ? 'Quá hạn'
-                            : 'Còn nợ ' . number_format(max(0, $document->grand_total - $document->paid_amount), 0, ',', '.') . 'đ'));
+                            ? __('ui.documents.overdue')
+                            : __('ui.documents.remaining_debt', ['amount' => $money(max(0, $document->grand_total - $document->paid_amount))])));
                 $statusClass = $type === 'quotation'
                     ? ($document->valid_until?->isPast() ? 'overdue' : 'paid')
                     : $document->payment_status;
             @endphp
             <article class="compact-mobile-item">
                 <div class="compact-mobile-summary">
-                    <button type="button" class="compact-expand" aria-expanded="false" aria-controls="document-detail-{{ $document->id }}">▸</button>
+                    <button type="button" class="compact-expand" aria-expanded="false" aria-controls="document-detail-{{ $document->id }}">+</button>
                     <div class="compact-mobile-main">
                         <a class="compact-mobile-title" href="{{ route('documents.show', [$type, $document]) }}">{{ $document->code }}</a>
-                        <small>{{ $document->document_date->format('d/m/Y') }} · {{ $document->partner?->name ?: '-' }}</small>
+                        <small>{{ $document->document_date->format('d/m/Y') }} - {{ $document->partner?->name ?: '-' }}</small>
                     </div>
                     <span class="status {{ $statusClass }}">{{ $statusText }}</span>
                 </div>
                 <dl class="compact-mobile-detail" id="document-detail-{{ $document->id }}" hidden>
                     <div><dt>{{ $partnerLabel }}</dt><dd>{{ $document->partner?->name ?: '-' }}</dd></div>
-                    @if($type !== 'quotation' && config('inventory.warehouses_enabled'))<div><dt>Kho</dt><dd>{{ $document->warehouse?->name ?: '-' }}</dd></div>@endif
-                    <div><dt>Tổng tiền</dt><dd>{{ number_format($document->grand_total, 0, ',', '.') }}đ</dd></div>
-                    <div><dt>Người tạo</dt><dd>{{ $document->creator?->name ?: '-' }}</dd></div>
+                    @if($type !== 'quotation' && config('inventory.warehouses_enabled'))<div><dt>{{ __('ui.documents.warehouse') }}</dt><dd>{{ $document->warehouse?->name ?: '-' }}</dd></div>@endif
+                    <div><dt>{{ __('ui.documents.total_amount') }}</dt><dd>{{ $money($document->grand_total) }}</dd></div>
+                    <div><dt>{{ __('ui.documents.creator') }}</dt><dd>{{ $document->creator?->name ?: '-' }}</dd></div>
                     <div class="compact-mobile-detail-actions">
-                        <dt>Thao tác</dt>
+                        <dt>{{ __('ui.actions.actions') }}</dt>
                         <dd>
                             <details class="action-menu mobile-action-menu">
-                                <summary>Thao tác</summary>
+                                <summary>{{ __('ui.actions.actions') }}</summary>
                                 <div class="action-menu-panel">
                                     @include('documents.partials.actions', ['document' => $document, 'type' => $type])
                                 </div>
@@ -169,7 +203,7 @@
                 </dl>
             </article>
         @empty
-            <p class="compact-empty">Chưa có dữ liệu.</p>
+            <p class="compact-empty">{{ __('ui.documents.empty') }}</p>
         @endforelse
     </div>
 
@@ -183,7 +217,7 @@ document.querySelectorAll('.compact-expand').forEach(button => button.addEventLi
     const detail = document.getElementById(button.getAttribute('aria-controls'));
     const open = button.getAttribute('aria-expanded') === 'true';
     button.setAttribute('aria-expanded', String(!open));
-    button.textContent = open ? '▸' : '▾';
+    button.textContent = open ? '+' : '-';
     detail.hidden = open;
 }));
 </script>

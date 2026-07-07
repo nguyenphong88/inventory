@@ -18,7 +18,9 @@ class ProductPriceController extends Controller
             ->with('product')
             ->when($request->filled('q'), function ($query) use ($request): void {
                 $term = trim((string) $request->query('q'));
-                $query->whereHas('product', fn ($product) => $product->where('name', 'like', "%{$term}%")->orWhere('sku', 'like', "%{$term}%"));
+                $query->whereHas('product', fn ($product) => $product
+                    ->where('name', 'like', "%{$term}%")
+                    ->orWhere('sku', 'like', "%{$term}%"));
             })
             ->when($request->filled('product_id'), fn ($query) => $query->where('product_id', $request->integer('product_id')))
             ->when($request->filled('type'), fn ($query) => $query->where('type', $request->string('type')))
@@ -29,7 +31,7 @@ class ProductPriceController extends Controller
         return view('prices.index', [
             'prices' => $prices,
             'products' => Product::query()->orderBy('name')->get(),
-            'suggestions' => Product::query()->orderBy('name')->limit(150)->get(['name','sku']),
+            'suggestions' => Product::query()->orderBy('name')->limit(150)->get(['name', 'sku']),
         ]);
     }
 
@@ -41,10 +43,11 @@ class ProductPriceController extends Controller
             'price' => ['required', 'integer', 'min:0', 'max:999999999999'],
             'effective_at' => ['required', 'date'],
         ]);
+
         $price = ProductPrice::query()->create($data);
         ActivityLogger::record('price.created', $price, null, $price->toArray());
 
-        return back()->with('success', 'Đã thêm mức giá.');
+        return back()->with('success', __('ui.prices.created'));
     }
 
     public function destroy(ProductPrice $price): RedirectResponse
@@ -53,6 +56,6 @@ class ProductPriceController extends Controller
         $price->delete();
         ActivityLogger::record('price.deleted', $price, $before, null);
 
-        return back()->with('success', 'Đã xóa mức giá.');
+        return back()->with('success', __('ui.prices.deleted'));
     }
 }

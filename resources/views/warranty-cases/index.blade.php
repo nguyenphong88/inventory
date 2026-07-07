@@ -1,7 +1,81 @@
 @extends('layouts.app')
-@section('title','Quản lý bảo hành')
+
+@section('title', __('ui.warranty_index.title'))
+
 @section('content')
-<div class="topbar"><h1>Quản lý bảo hành</h1><a class="button primary" href="{{ route('warranty-cases.create') }}">+ Nhận bảo hành</a></div>
-<form class="panel search-bar" method="GET"><label>Tìm hồ sơ<input name="q" value="{{ request('q') }}" placeholder="Mã hồ sơ, serial, khách hàng, điện thoại..."></label><label>Trạng thái<select name="status"><option value="">Tất cả</option>@foreach($statuses as $key=>$label)<option value="{{ $key }}" @selected(request('status')===$key)>{{ $label }}</option>@endforeach</select></label><button class="primary">Lọc</button></form>
-<section class="panel mobile-table"><div class="list-tools">@include('partials.per-page')</div><table><thead><tr><th>Mã</th><th>Ngày nhận</th><th>Sản phẩm / Serial</th><th>Khách hàng</th><th>Loại</th><th>Trạng thái</th><th>Phụ trách</th></tr></thead><tbody>@forelse($cases as $case)<tr><td data-label="Mã"><a href="{{ route('warranty-cases.show',$case) }}">{{ $case->code }}</a></td><td data-label="Ngày nhận">{{ $case->received_date->format('d/m/Y') }}</td><td data-label="Sản phẩm / Serial">{{ $case->product?->name }}<small>{{ $case->serial_text }}</small></td><td data-label="Khách hàng">{{ $case->customer_name }}<small>{{ $case->customer_phone }}</small></td><td data-label="Loại">{{ $case->service_type==='warranty'?'Bảo hành':'Sửa chữa dịch vụ' }}</td><td data-label="Trạng thái"><span class="status {{ in_array($case->status,['returned','refunded'])?'paid':(in_array($case->status,['rejected','provider_rejected'])?'overdue':'unpaid') }}">{{ $statuses[$case->status]??$case->status }}</span></td><td data-label="Phụ trách">{{ $case->assignee?->name?:'-' }}</td></tr>@empty<tr><td colspan="7">Chưa có hồ sơ bảo hành.</td></tr>@endforelse</tbody></table>{{ $cases->links() }}</section>
+<div class="topbar">
+    <h1>{{ __('ui.warranty_index.title') }}</h1>
+    <div class="actions">
+        <a class="button" href="{{ route('reports.index', ['type' => 'warranty']) }}">{{ __('ui.warranty_index.report') }}</a>
+        <a class="button primary" href="{{ route('warranty-cases.create') }}">{{ __('ui.warranty_index.create') }}</a>
+    </div>
+</div>
+
+<form class="panel search-bar" method="GET">
+    <label>
+        {{ __('ui.warranty_index.search_label') }}
+        <input name="q" value="{{ request('q') }}" placeholder="{{ __('ui.warranty_index.search_placeholder') }}">
+    </label>
+    <label>
+        {{ __('ui.warranty_index.status') }}
+        <select name="status">
+            <option value="">{{ __('ui.common.all') }}</option>
+            @foreach($statuses as $key => $label)
+                <option value="{{ $key }}" @selected(request('status') === $key)>{{ $label }}</option>
+            @endforeach
+        </select>
+    </label>
+    <button type="submit" class="primary">{{ __('ui.actions.filter') }}</button>
+</form>
+
+<section class="panel mobile-table">
+    <div class="list-tools">
+        @include('partials.per-page')
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>{{ __('ui.warranty_index.code') }}</th>
+                <th>{{ __('ui.warranty_index.received_date') }}</th>
+                <th>{{ __('ui.warranty_index.product_serial') }}</th>
+                <th>{{ __('ui.warranty_index.customer') }}</th>
+                <th>{{ __('ui.warranty_index.type') }}</th>
+                <th>{{ __('ui.warranty_index.status') }}</th>
+                <th>{{ __('ui.warranty_index.assignee') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($cases as $case)
+                <tr>
+                    <td data-label="{{ __('ui.warranty_index.code') }}">
+                        <a href="{{ route('warranty-cases.show', $case) }}">{{ $case->code }}</a>
+                    </td>
+                    <td data-label="{{ __('ui.warranty_index.received_date') }}">{{ $case->received_date->format('d/m/Y') }}</td>
+                    <td data-label="{{ __('ui.warranty_index.product_serial') }}">
+                        {{ $case->product?->name }}
+                        <small>{{ $case->serial_text }}</small>
+                    </td>
+                    <td data-label="{{ __('ui.warranty_index.customer') }}">
+                        {{ $case->customer_name }}
+                        <small>{{ $case->customer_phone }}</small>
+                    </td>
+                    <td data-label="{{ __('ui.warranty_index.type') }}">
+                        {{ $case->service_type === 'warranty' ? __('ui.warranty_show.service_warranty') : __('ui.warranty_show.service_repair') }}
+                    </td>
+                    <td data-label="{{ __('ui.warranty_index.status') }}">
+                        <span class="status {{ in_array($case->status, ['returned', 'refunded']) ? 'paid' : (in_array($case->status, ['rejected', 'provider_rejected']) ? 'overdue' : 'unpaid') }}">
+                            {{ $statuses[$case->status] ?? $case->status }}
+                        </span>
+                    </td>
+                    <td data-label="{{ __('ui.warranty_index.assignee') }}">{{ $case->assignee?->name ?: '-' }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="7">{{ __('ui.warranty_index.empty') }}</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+    {{ $cases->links() }}
+</section>
 @endsection

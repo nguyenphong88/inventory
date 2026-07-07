@@ -58,10 +58,10 @@
         @endif
     @endforeach
     <label>
-        <span class="per-page-label">Hiển thị</span>
+        <span class="per-page-label">{{ __('ui.pagination.per_page_label') }}</span>
         <select name="per_page" onchange="this.form.submit()">
             @foreach($perPageOptions as $option)
-                <option value="{{ $option }}" @selected($currentPerPage === $option)>{{ $option }} dòng</option>
+                <option value="{{ $option }}" @selected($currentPerPage === $option)>{{ __('ui.pagination.rows', ['count' => $option]) }}</option>
             @endforeach
         </select>
     </label>

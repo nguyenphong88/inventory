@@ -11,8 +11,12 @@ use Illuminate\View\View;
 class WarrantyTemplateController extends Controller
 {
     private const KEYS = [
-        'title_warranty_intake', 'title_warranty_return', 'title_warranty_rejection',
-        'warranty_intake_note', 'warranty_return_note', 'warranty_rejection_note',
+        'title_warranty_intake',
+        'title_warranty_return',
+        'title_warranty_rejection',
+        'warranty_intake_note',
+        'warranty_return_note',
+        'warranty_rejection_note',
         'warranty_print_font_family',
     ];
 
@@ -38,7 +42,7 @@ class WarrantyTemplateController extends Controller
         }
         ActivityLogger::record('warranty_template.updated', 'warranty_template', $before, $data);
 
-        return back()->with('success', 'Đã lưu mẫu phiếu bảo hành và sửa chữa dịch vụ.');
+        return back()->with('success', __('ui.warranty_cases.template_saved'));
     }
 
     public function reset(): RedirectResponse
@@ -47,6 +51,6 @@ class WarrantyTemplateController extends Controller
         DB::table('settings')->whereIn('key', self::KEYS)->delete();
         ActivityLogger::record('warranty_template.reset', 'warranty_template', $before, null);
 
-        return back()->with('success', 'Đã khôi phục mẫu bảo hành mặc định.');
+        return back()->with('success', __('ui.warranty_cases.template_reset'));
     }
 }

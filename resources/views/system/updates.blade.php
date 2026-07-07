@@ -1,96 +1,107 @@
 @extends('layouts.app')
-@section('title','Cập nhật hệ thống')
+@section('title', __('ui.system_pages.updates_title'))
 @section('content')
+@php
+    $maintenanceCommands = [
+        'clear-all' => __('ui.system_pages.maintenance_clear_all'),
+        'optimize:clear' => __('ui.system_pages.maintenance_optimize_clear'),
+        'cache:clear' => __('ui.system_pages.maintenance_cache_clear'),
+        'config:clear' => __('ui.system_pages.maintenance_config_clear'),
+        'route:clear' => __('ui.system_pages.maintenance_route_clear'),
+        'view:clear' => __('ui.system_pages.maintenance_view_clear'),
+        'optimize' => __('ui.system_pages.maintenance_optimize'),
+    ];
+@endphp
 <div class="topbar">
     <div>
-        <h1>Cập nhật hệ thống</h1>
-        <p>Phiên bản hiện tại: <strong>{{ $currentVersion }}</strong></p>
+        <h1>{{ __('ui.system_pages.updates_title') }}</h1>
+        <p>{{ __('ui.system_pages.current_version') }}: <strong>{{ $currentVersion }}</strong></p>
     </div>
-    <a class="button" href="{{ route('system.info') }}">Thông tin hệ thống</a>
+    <a class="button" href="{{ route('system.info') }}">{{ __('ui.system_pages.info_title') }}</a>
 </div>
 
 <section class="panel">
-    <h2>1. Kiểm tra gói patch</h2>
-    <p>Upload file ZIP do công cụ phát hành của Inventory tạo. Bước này chỉ đọc manifest và checksum, chưa thay đổi hệ thống.</p>
+    <h2>{{ __('ui.system_pages.inspect_heading') }}</h2>
+    <p>{{ __('ui.system_pages.inspect_description') }}</p>
     @unless($zipAvailable)
-        <div class="alert error">PHP trên máy chủ chưa bật ZipArchive nên chưa thể cài patch ZIP.</div>
+        <div class="alert error">{{ __('ui.system_pages.zip_unavailable') }}</div>
     @endunless
     <form method="POST" enctype="multipart/form-data" action="{{ route('system.updates.inspect') }}" class="form-grid">
         @csrf
-        <label class="full">File patch ZIP
+        <label class="full">{{ __('ui.system_pages.patch_file') }}
             <input type="file" name="patch" accept=".zip,application/zip" required @disabled(!$zipAvailable)>
-            <small>Tối đa 50 MB. Hệ thống sẽ kiểm tra cấu trúc ZIP, manifest và checksum trước khi cho cài.</small>
+            <small>{{ __('ui.system_pages.patch_file_hint') }}</small>
         </label>
-        <div class="full actions"><button type="submit" class="primary" @disabled(!$zipAvailable)>Kiểm tra patch</button></div>
+        <div class="full actions"><button type="submit" class="primary" @disabled(!$zipAvailable)>{{ __('ui.system_pages.inspect_button') }}</button></div>
     </form>
 </section>
 
 @if($staged)
 <section class="panel update-preview">
-    <h2>2. Xác nhận cài đặt</h2>
+    <h2>{{ __('ui.system_pages.apply_heading') }}</h2>
     <dl class="system-info">
-        <dt>Phiên bản</dt><dd>{{ $staged['manifest']['from_version'] }} → <strong>{{ $staged['manifest']['to_version'] }}</strong></dd>
-        <dt>PHP tối thiểu</dt><dd>{{ $staged['manifest']['php_min'] }}</dd>
-        <dt>File thêm/sửa</dt><dd>{{ $staged['file_count'] }}</dd>
-        <dt>File xóa</dt><dd>{{ $staged['delete_count'] }}</dd>
-        <dt>Migration</dt><dd>{{ !empty($staged['manifest']['run_migrations']) ? 'Có' : 'Không' }}</dd>
-        <dt>SHA-256 gói</dt><dd><code>{{ $staged['package_sha256'] }}</code></dd>
-        <dt>Mã xác nhận</dt><dd><code>{{ $staged['confirmation_phrase'] }}</code></dd>
+        <dt>{{ __('ui.system_pages.version') }}</dt><dd>{{ $staged['manifest']['from_version'] }} -> <strong>{{ $staged['manifest']['to_version'] }}</strong></dd>
+        <dt>{{ __('ui.system_pages.php_min') }}</dt><dd>{{ $staged['manifest']['php_min'] }}</dd>
+        <dt>{{ __('ui.system_pages.files_changed') }}</dt><dd>{{ $staged['file_count'] }}</dd>
+        <dt>{{ __('ui.system_pages.files_deleted') }}</dt><dd>{{ $staged['delete_count'] }}</dd>
+        <dt>Migration</dt><dd>{{ !empty($staged['manifest']['run_migrations']) ? __('ui.common.yes') : __('ui.common.no') }}</dd>
+        <dt>{{ __('ui.system_pages.package_sha') }}</dt><dd><code>{{ $staged['package_sha256'] }}</code></dd>
+        <dt>{{ __('ui.system_pages.confirmation_code') }}</dt><dd><code>{{ $staged['confirmation_phrase'] }}</code></dd>
     </dl>
     @if(!empty($staged['manifest']['notes']))
-        <h3>Nội dung cập nhật</h3>
+        <h3>{{ __('ui.system_pages.update_notes') }}</h3>
         <ul>@foreach($staged['manifest']['notes'] as $note)<li>{{ $note }}</li>@endforeach</ul>
     @endif
     <details>
-        <summary>Xem danh sách file</summary>
-        <h4>Thêm / sửa</h4>
+        <summary>{{ __('ui.system_pages.file_list') }}</summary>
+        <h4>{{ __('ui.system_pages.files_add_update') }}</h4>
         <ul class="compact-list">@foreach($staged['manifest']['files'] as $file)<li><code>{{ $file['path'] }}</code></li>@endforeach</ul>
         @if($staged['manifest']['delete'])
-            <h4>Xóa</h4>
+            <h4>{{ __('ui.system_pages.files_delete') }}</h4>
             <ul class="compact-list">@foreach($staged['manifest']['delete'] as $file)<li><code>{{ $file }}</code></li>@endforeach</ul>
         @endif
     </details>
     <div class="alert error">
-        <strong>Trước khi cài:</strong> hãy sao lưu database. Hệ thống tự sao lưu file bị thay đổi nhưng không thể đảm bảo rollback migration database trên mọi hosting.
+        <strong>{{ __('ui.system_pages.before_apply_label') }}</strong> {{ __('ui.system_pages.before_apply_text') }}
     </div>
-    <form method="POST" action="{{ route('system.updates.apply') }}" class="form-grid" onsubmit="return confirm('Cài patch {{ $staged['manifest']['to_version'] }} ngay bây giờ? Hệ thống sẽ tạm chuyển sang chế độ bảo trì.')">
+    <form method="POST" action="{{ route('system.updates.apply') }}" class="form-grid" onsubmit="return confirm(@js(__('ui.system_pages.apply_confirm', ['version' => $staged['manifest']['to_version']])))">
         @csrf
         <input type="hidden" name="patch_id" value="{{ $staged['id'] }}">
-        <label>Mật khẩu quản trị<input type="password" name="current_password" required autocomplete="current-password"></label>
-        <label>Nhập đúng mã xác nhận bên trên<input name="confirmation_text" required autocomplete="off"></label>
-        <label class="check full"><input type="checkbox" name="backup_confirmed" value="1" required> Tôi xác nhận đã sao lưu database và hiểu giới hạn rollback migration.</label>
-        <div class="full actions"><button type="submit" class="primary">Cài đặt patch {{ $staged['manifest']['to_version'] }}</button></div>
+        <label>{{ __('ui.system_pages.admin_password') }}<input type="password" name="current_password" required autocomplete="current-password"></label>
+        <label>{{ __('ui.system_pages.confirmation_input') }}<input name="confirmation_text" required autocomplete="off"></label>
+        <label class="check full"><input type="checkbox" name="backup_confirmed" value="1" required> {{ __('ui.system_pages.backup_confirmed') }}</label>
+        <div class="full actions"><button type="submit" class="primary">{{ __('ui.system_pages.apply_button', ['version' => $staged['manifest']['to_version']]) }}</button></div>
     </form>
 </section>
 @endif
 
 <section class="panel">
-    <h2>Bảo trì sau cập nhật</h2>
-    <p>Dùng các tác vụ cố định dưới đây khi hosting không cho chạy Artisan bằng Terminal.</p>
+    <h2>{{ __('ui.system_pages.maintenance_heading') }}</h2>
+    <p>{{ __('ui.system_pages.maintenance_description') }}</p>
     <div class="row-actions">
-        @foreach(['clear-all'=>'Dọn cache mạnh','optimize:clear'=>'Xóa toàn bộ cache','cache:clear'=>'Xóa cache dữ liệu','config:clear'=>'Xóa cache cấu hình','route:clear'=>'Xóa cache đường dẫn','view:clear'=>'Xóa cache giao diện','optimize'=>'Tạo lại cache tối ưu'] as $command=>$label)
+        @foreach($maintenanceCommands as $command=>$label)
             <form method="POST" action="{{ route('system.updates.maintenance') }}">@csrf<input type="hidden" name="command" value="{{ $command }}"><button type="submit">{{ $label }}</button></form>
         @endforeach
-        <a class="button" target="_blank" href="{{ route('system.updates.pdf-test') }}">Kiểm tra tạo PDF</a>
+        <a class="button" target="_blank" href="{{ route('system.updates.pdf-test') }}">{{ __('ui.system_pages.pdf_test') }}</a>
     </div>
-    <p><small>Quyền ghi thư mục storage: <strong>{{ $pdfWritable ? 'Đạt' : 'Không đạt' }}</strong>. Nếu không đạt, hosting cần cấp quyền ghi cho storage và bootstrap/cache.</small></p>
+    <p><small>{{ __('ui.system_pages.storage_writable') }}: <strong>{{ $pdfWritable ? __('ui.system_pages.ok') : __('ui.system_pages.not_ok') }}</strong>. {{ __('ui.system_pages.storage_writable_hint') }}</small></p>
 </section>
 
 <section class="panel">
-    <h2>Lịch sử cập nhật</h2>
+    <h2>{{ __('ui.system_pages.update_history') }}</h2>
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Thời gian</th><th>Phiên bản</th><th>Trạng thái</th><th>Backup</th></tr></thead>
+            <thead><tr><th>{{ __('ui.system_pages.time') }}</th><th>{{ __('ui.system_pages.version') }}</th><th>{{ __('ui.system_pages.status') }}</th><th>Backup</th></tr></thead>
             <tbody>
             @forelse($history as $item)
                 <tr>
                     <td>{{ $item['completed_at'] ?? $item['failed_at'] ?? $item['started_at'] }}</td>
-                    <td>{{ $item['from_version'] }} → {{ $item['to_version'] }}</td>
-                    <td><span class="status {{ $item['status'] === 'completed' ? 'paid' : 'overdue' }}">{{ $item['status'] === 'completed' ? 'Thành công' : 'Thất bại' }}</span>@if(!empty($item['error']))<small>{{ $item['error'] }}</small>@endif</td>
+                    <td>{{ $item['from_version'] }} -> {{ $item['to_version'] }}</td>
+                    <td><span class="status {{ $item['status'] === 'completed' ? 'paid' : 'overdue' }}">{{ $item['status'] === 'completed' ? __('ui.system_pages.completed') : __('ui.system_pages.failed') }}</span>@if(!empty($item['error']))<small>{{ $item['error'] }}</small>@endif</td>
                     <td><code>{{ $item['backup'] ?? '-' }}</code></td>
                 </tr>
             @empty
-                <tr><td colspan="4">Chưa có lần cập nhật nào.</td></tr>
+                <tr><td colspan="4">{{ __('ui.system_pages.no_updates') }}</td></tr>
             @endforelse
             </tbody>
         </table>

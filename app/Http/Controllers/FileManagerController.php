@@ -49,30 +49,34 @@ class FileManagerController extends Controller
             ActivityLogger::record('file.uploaded', $record, null, $record->toArray());
         }
 
-        return back()->with('success', 'Đã tải file lên thư viện.');
+        return back()->with('success', __('ui.files.uploaded'));
     }
 
     public function background(ManagedFile $file): RedirectResponse
     {
-        abort_unless($file->isImage() && is_file(public_path($file->path)), 422, 'Chỉ có thể chọn file hình ảnh.');
-        DB::table('settings')->updateOrInsert(['key' => 'login_background'], ['value' => $file->path, 'created_at' => now(), 'updated_at' => now()]);
+        abort_unless($file->isImage() && is_file(public_path($file->path)), 422, __('ui.files.image_only'));
+        DB::table('settings')->updateOrInsert(['key' => 'login_background'], [
+            'value' => $file->path,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         ActivityLogger::record('login.background_updated', $file, null, ['path' => $file->path]);
 
-        return back()->with('success', 'Đã thay hình nền trang đăng nhập.');
+        return back()->with('success', __('ui.files.login_background_updated'));
     }
 
     public function clearBackground(): RedirectResponse
     {
         DB::table('settings')->where('key', 'login_background')->delete();
 
-        return back()->with('success', 'Đã khôi phục hình nền đăng nhập mặc định.');
+        return back()->with('success', __('ui.files.login_background_restored'));
     }
 
     public function destroy(ManagedFile $file): RedirectResponse
     {
         $active = DB::table('settings')->where('key', 'login_background')->value('value');
         if ($active === $file->path) {
-            return back()->withErrors(['file' => 'Không thể xóa hình đang được dùng làm nền đăng nhập.']);
+            return back()->withErrors(['file' => __('ui.files.cannot_delete_login_background')]);
         }
 
         $before = $file->toArray();
@@ -82,6 +86,6 @@ class FileManagerController extends Controller
         $file->delete();
         ActivityLogger::record('file.deleted', $file, $before, null);
 
-        return back()->with('success', 'Đã xóa file.');
+        return back()->with('success', __('ui.files.deleted'));
     }
 }

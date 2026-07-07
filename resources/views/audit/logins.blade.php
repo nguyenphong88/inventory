@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Nhật ký đăng nhập')
+@section('title', __('ui.audit.login_title'))
 
 @push('styles')
 <style>
@@ -37,18 +37,18 @@
         $browser = str_contains($agent, 'Edg/') ? 'Edge'
             : (str_contains($agent, 'Chrome/') ? 'Chrome'
             : (str_contains($agent, 'Firefox/') ? 'Firefox'
-            : (str_contains($agent, 'Safari/') ? 'Safari' : 'Trình duyệt')));
+            : (str_contains($agent, 'Safari/') ? 'Safari' : __('ui.audit.browser_default'))));
         $platform = str_contains($agent, 'Windows') ? 'Windows'
             : (str_contains($agent, 'Android') ? 'Android'
             : (str_contains($agent, 'iPhone') || str_contains($agent, 'iPad') ? 'iOS'
             : (str_contains($agent, 'Mac OS') ? 'macOS'
-            : (str_contains($agent, 'Linux') ? 'Linux' : 'Thiết bị'))));
+            : (str_contains($agent, 'Linux') ? 'Linux' : __('ui.audit.device_default')))));
 
         return trim($browser . ' · ' . $platform, ' ·');
     };
 @endphp
 
-<h1>Nhật ký đăng nhập</h1>
+<h1>{{ __('ui.audit.login_title') }}</h1>
 <section class="panel">
     <div class="list-tools">@include('partials.per-page')</div>
 
@@ -56,27 +56,27 @@
         <table class="login-log-table">
             <thead>
                 <tr>
-                    <th>Thời gian</th>
-                    <th>User</th>
-                    <th>IP</th>
-                    <th>Trạng thái</th>
-                    <th>Thiết bị</th>
+                    <th>{{ __('ui.audit.time') }}</th>
+                    <th>{{ __('ui.audit.user') }}</th>
+                    <th>{{ __('ui.audit.ip') }}</th>
+                    <th>{{ __('ui.audit.status') }}</th>
+                    <th>{{ __('ui.audit.device') }}</th>
                 </tr>
             </thead>
             <tbody>
             @forelse($logs as $log)
                 <tr>
                     <td>{{ date('d/m/Y H:i:s', strtotime($log->logged_in_at)) }}</td>
-                    <td>{{ $log->user_name ?? 'Không xác định' }}</td>
+                    <td>{{ $log->user_name ?? __('ui.audit.unknown') }}</td>
                     <td>{{ $log->ip_address }}</td>
-                    <td><span class="status {{ $log->successful ? 'paid' : 'overdue' }}">{{ $log->successful ? 'Thành công' : 'Thất bại' }}</span></td>
+                    <td><span class="status {{ $log->successful ? 'paid' : 'overdue' }}">{{ $log->successful ? __('ui.audit.success') : __('ui.audit.failed') }}</span></td>
                     <td>
                         <span class="login-log-device" title="{{ $log->user_agent }}">{{ $deviceLabel($log->user_agent) }}</span>
-                        <details class="login-log-device-raw"><summary>Chi tiết thiết bị</summary>{{ $log->user_agent ?: 'Không có dữ liệu' }}</details>
+                        <details class="login-log-device-raw"><summary>{{ __('ui.audit.device_detail') }}</summary>{{ $log->user_agent ?: __('ui.audit.no_data') }}</details>
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="5">Chưa có nhật ký đăng nhập.</td></tr>
+                <tr><td colspan="5">{{ __('ui.audit.no_login') }}</td></tr>
             @endforelse
             </tbody>
         </table>
@@ -88,19 +88,19 @@
                 <div class="login-log-summary">
                     <button type="button" class="login-log-expand" aria-expanded="false" aria-controls="login-log-{{ $log->id }}">▸</button>
                     <div class="login-log-main">
-                        <span class="login-log-user">{{ $log->user_name ?? 'Không xác định' }}</span>
+                        <span class="login-log-user">{{ $log->user_name ?? __('ui.audit.unknown') }}</span>
                         <span class="login-log-time">{{ date('d/m/Y H:i:s', strtotime($log->logged_in_at)) }}</span>
                     </div>
-                    <span class="status {{ $log->successful ? 'paid' : 'overdue' }}">{{ $log->successful ? 'Thành công' : 'Thất bại' }}</span>
+                    <span class="status {{ $log->successful ? 'paid' : 'overdue' }}">{{ $log->successful ? __('ui.audit.success') : __('ui.audit.failed') }}</span>
                 </div>
                 <dl class="login-log-detail" id="login-log-{{ $log->id }}" hidden>
-                    <div><dt>IP</dt><dd>{{ $log->ip_address }}</dd></div>
-                    <div><dt>Thiết bị</dt><dd>{{ $deviceLabel($log->user_agent) }}</dd></div>
-                    <div><dt>User Agent</dt><dd>{{ $log->user_agent ?: 'Không có dữ liệu' }}</dd></div>
+                    <div><dt>{{ __('ui.audit.ip') }}</dt><dd>{{ $log->ip_address }}</dd></div>
+                    <div><dt>{{ __('ui.audit.device') }}</dt><dd>{{ $deviceLabel($log->user_agent) }}</dd></div>
+                    <div><dt>{{ __('ui.audit.user_agent') }}</dt><dd>{{ $log->user_agent ?: __('ui.audit.no_data') }}</dd></div>
                 </dl>
             </article>
         @empty
-            <p>Chưa có nhật ký đăng nhập.</p>
+            <p>{{ __('ui.audit.no_login') }}</p>
         @endforelse
     </div>
 

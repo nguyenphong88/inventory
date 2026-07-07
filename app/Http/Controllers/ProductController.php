@@ -11,8 +11,8 @@ use App\Models\StockMovement;
 use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Models\WarehouseTransfer;
-use App\Support\Pagination;
 use App\Services\ActivityLogger;
+use App\Support\Pagination;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -70,7 +70,7 @@ class ProductController extends Controller
             'product_category_id' => ['required', 'exists:product_categories,id'],
             'unit_id' => ['required', 'exists:units,id'],
         ], [
-            'sku.unique' => 'SKU đã tồn tại. Vui lòng nhập SKU khác hoặc để trống để hệ thống tự tạo.',
+            'sku.unique' => __('ui.products.sku_unique'),
         ]);
         $data['sku'] = trim((string) ($data['sku'] ?? '')) ?: $this->nextSku();
 
@@ -129,15 +129,22 @@ class ProductController extends Controller
                 $required = $quantity * max(1, (int) $product->unit->serial_factor);
 
                 if (count($serialRows) > $required) {
-                    throw ValidationException::withMessages(['rows' => 'Dòng ' . ($index + 1) . ": số lượng {$quantity} chỉ cho phép tối đa {$required} serial."]);
+                    throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_serial_limit', [
+                        'line' => $index + 1,
+                        'quantity' => $quantity,
+                        'required' => $required,
+                    ])]);
                 }
                 $serials = array_column($serialRows, 'serial');
                 if (count($serials) !== count(array_unique($serials))) {
-                    throw ValidationException::withMessages(['rows' => 'Dòng ' . ($index + 1) . ': có serial bị trùng trong danh sách.']);
+                    throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_duplicate_serial', ['line' => $index + 1])]);
                 }
                 $existing = SerialNumber::query()->whereIn('serial', $serials)->pluck('serial')->all();
                 if ($existing) {
-                    throw ValidationException::withMessages(['rows' => 'Dòng ' . ($index + 1) . ': serial đã tồn tại trong hệ thống: ' . implode(', ', $existing)]);
+                    throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_serial_exists', [
+                        'line' => $index + 1,
+                        'serials' => implode(', ', $existing),
+                    ])]);
                 }
 
                 StockMovement::query()->create([
@@ -166,7 +173,7 @@ class ProductController extends Controller
             }
         });
 
-        return redirect()->route('inventory.index')->with('success', 'Đã nhập tồn kho đầu kỳ.');
+        return redirect()->route('inventory.index')->with('success', __('ui.products.opening_stock_saved'));
     }
 
     public function destroy(Product $product): RedirectResponse
@@ -175,16 +182,16 @@ class ProductController extends Controller
             || $product->stockMovements()->where(fn ($query) => $query->where('type', '!=', 'opening')->orWhereNotNull('document_id'))->exists()
             || $product->serialNumbers()->where(fn ($query) => $query->whereNotNull('source_document_item_id')->orWhereNotNull('sale_document_item_id'))->exists();
         if ($hasDocumentHistory) {
-            return back()->withErrors(['delete' => 'Không thể xóa sản phẩm đã phát sinh phiếu mua/bán hoặc giao dịch kho.']);
+            return back()->withErrors(['delete' => __('ui.products.cannot_delete_has_documents')]);
         }
         if (WarehouseTransfer::query()->where('product_id', $product->id)->exists()) {
-            return back()->withErrors(['delete' => 'Không thể xóa sản phẩm đã có lịch sử chuyển kho.']);
+            return back()->withErrors(['delete' => __('ui.products.cannot_delete_has_transfers')]);
         }
         if (EquipmentUsage::query()->where('product_id', $product->id)->exists()) {
-            return back()->withErrors(['delete' => 'Không thể xóa sản phẩm đã có lịch sử vật tư sử dụng.']);
+            return back()->withErrors(['delete' => __('ui.products.cannot_delete_has_equipment')]);
         }
         if ($product->serialNumbers()->where('status', '!=', 'available')->exists()) {
-            return back()->withErrors(['delete' => 'Không thể xóa vì có serial không còn ở trạng thái tồn kho.']);
+            return back()->withErrors(['delete' => __('ui.products.cannot_delete_unavailable_serials')]);
         }
 
         $before = $product->toArray() + [
@@ -194,7 +201,7 @@ class ProductController extends Controller
         DB::transaction(fn () => $product->delete());
         ActivityLogger::record('product.deleted', $product, $before, null);
 
-        return back()->with('success', 'Đã xóa sản phẩm cùng tồn đầu, serial và bảng giá chưa phát sinh giao dịch.');
+        return back()->with('success', __('ui.products.deleted'));
     }
 
     private function form(Product $product): View
@@ -227,7 +234,7 @@ class ProductController extends Controller
             ActivityLogger::record($before ? 'product.updated' : 'product.created', $product, $before, $product->fresh()->toArray());
         });
 
-        return redirect()->route('products.index')->with('success', 'Đã lưu sản phẩm. Nếu cần nhập tồn đầu kỳ, dùng nút Nhập tồn kho.');
+        return redirect()->route('products.index')->with('success', __('ui.products.saved'));
     }
 
     private function nextSku(): string
@@ -247,7 +254,7 @@ class ProductController extends Controller
         if (filled($row['manufacturer_warranties'] ?? null)) {
             $decoded = json_decode((string) $row['manufacturer_warranties'], true);
             if (! is_array($decoded)) {
-                throw ValidationException::withMessages(['rows' => "Dòng {$line}: dữ liệu bảo hành theo serial không hợp lệ."]);
+                throw ValidationException::withMessages(['rows' => __('ui.products.opening_serial_warranty_invalid', ['line' => $line])]);
             }
             foreach ($decoded as $serial => $metadata) {
                 if (! is_array($metadata)) {
@@ -267,9 +274,13 @@ class ProductController extends Controller
         $rows = [];
         foreach (preg_split('/[\r\n]+/', $payload) ?: [] as $rawLine) {
             $rawLine = trim($rawLine);
-            if ($rawLine === '') continue;
+            if ($rawLine === '') {
+                continue;
+            }
             [$serial, $provider, $until] = array_pad(array_map('trim', preg_split('/[|;]/', $rawLine, 3) ?: []), 3, '');
-            if ($serial === '') continue;
+            if ($serial === '') {
+                continue;
+            }
             if (isset($perSerial[$serial])) {
                 $provider = $perSerial[$serial]['provider'] ?: $provider;
                 $until = $perSerial[$serial]['until'] ?: $until;
@@ -279,12 +290,18 @@ class ProductController extends Controller
             $date = null;
             if ($provider === '' || $until === '') {
                 if ($provider !== '' || $until !== '') {
-                    throw ValidationException::withMessages(['rows' => "Dòng {$line}, serial {$serial}: cần nhập đủ Hãng/NPP và ngày còn bảo hành."]);
+                    throw ValidationException::withMessages(['rows' => __('ui.products.opening_serial_warranty_required', [
+                        'line' => $line,
+                        'serial' => $serial,
+                    ])]);
                 }
             } else {
                 $date = Carbon::createFromFormat('d/m/Y', $until);
                 if (! $date->isFuture()) {
-                    throw ValidationException::withMessages(['rows' => "Dòng {$line}, serial {$serial}: ngày bảo hành Hãng/NPP phải lớn hơn hôm nay."]);
+                    throw ValidationException::withMessages(['rows' => __('ui.products.opening_serial_warranty_future', [
+                        'line' => $line,
+                        'serial' => $serial,
+                    ])]);
                 }
             }
             $rows[] = ['serial' => $serial, 'provider' => $provider ?: null, 'until' => $date?->toDateString()];
@@ -319,17 +336,20 @@ class ProductController extends Controller
         $required = $quantity * max(1, (int) $product->unit?->serial_factor);
 
         if (count($serialRows) > $required) {
-            throw ValidationException::withMessages(['opening_serials' => "Tồn đầu {$quantity} chỉ cho phép tối đa {$required} serial."]);
+            throw ValidationException::withMessages(['opening_serials' => __('ui.products.legacy_opening_serial_limit', [
+                'quantity' => $quantity,
+                'required' => $required,
+            ])]);
         }
 
         $serials = array_column($serialRows, 'serial');
         if (count($serials) !== count(array_unique($serials))) {
-            throw ValidationException::withMessages(['opening_serials' => 'Có serial bị trùng trong danh sách tồn đầu.']);
+            throw ValidationException::withMessages(['opening_serials' => __('ui.products.legacy_opening_duplicate_serial')]);
         }
 
         $existing = $serials ? SerialNumber::query()->whereIn('serial', $serials)->pluck('serial')->all() : [];
         if ($existing) {
-            throw ValidationException::withMessages(['opening_serials' => 'Serial đã tồn tại trong hệ thống: ' . implode(', ', $existing)]);
+            throw ValidationException::withMessages(['opening_serials' => __('ui.products.legacy_opening_serial_exists', ['serials' => implode(', ', $existing)])]);
         }
 
         StockMovement::query()->create([

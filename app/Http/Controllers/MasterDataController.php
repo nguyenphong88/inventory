@@ -19,6 +19,7 @@ class MasterDataController extends Controller
     public function index(Request $request, string $entity): View
     {
         [$model, $meta] = $this->resolve($entity);
+        $this->authorizeEntity($entity, 'view');
         if ($entity === 'categories') {
             return view('master-data.index', [
                 'entity' => $entity,
@@ -37,61 +38,78 @@ class MasterDataController extends Controller
     public function create(string $entity): View
     {
         [$model, $meta] = $this->resolve($entity);
+        $this->authorizeEntity($entity, 'create');
         return view('master-data.form', $this->formPayload($entity, $meta, new $model()));
     }
 
     public function store(Request $request, string $entity): RedirectResponse
     {
         [$model] = $this->resolve($entity);
+        $this->authorizeEntity($entity, 'create');
         $item = new $model();
         $data = $this->normalizeCategoryVat($request, $entity, $request->validate($this->rules($entity, $item)));
         $item->fill($data)->save();
         ActivityLogger::record($entity . '.created', $item, null, $item->toArray());
 
-        return redirect()->route('master.index', $entity)->with('success', 'Đã thêm dữ liệu.');
+        return redirect()->route('master.index', $entity)->with('success', __('ui.master_data.created'));
     }
 
     public function edit(string $entity, int $id): View
     {
         [$model, $meta] = $this->resolve($entity);
+        $this->authorizeEntity($entity, 'edit');
         return view('master-data.form', $this->formPayload($entity, $meta, $model::query()->findOrFail($id)));
     }
 
     public function update(Request $request, string $entity, int $id): RedirectResponse
     {
         [$model] = $this->resolve($entity);
+        $this->authorizeEntity($entity, 'edit');
         $item = $model::query()->findOrFail($id);
         $before = $item->toArray();
         $data = $this->normalizeCategoryVat($request, $entity, $request->validate($this->rules($entity, $item)), true);
         $item->fill($data)->save();
         ActivityLogger::record($entity . '.updated', $item, $before, $item->fresh()->toArray());
 
-        return redirect()->route('master.index', $entity)->with('success', 'Đã cập nhật dữ liệu.');
+        return redirect()->route('master.index', $entity)->with('success', __('ui.master_data.updated'));
     }
 
     public function destroy(string $entity, int $id): RedirectResponse
     {
         [$model] = $this->resolve($entity);
+        $this->authorizeEntity($entity, 'delete');
         $item = $model::query()->findOrFail($id);
         $before = $item->toArray();
         try {
             $item->delete();
         } catch (\Throwable) {
-            return back()->withErrors(['delete' => 'Không thể xóa vì dữ liệu đang được sử dụng.']);
+            return back()->withErrors(['delete' => __('ui.master_data.cannot_delete_in_use')]);
         }
         ActivityLogger::record($entity . '.deleted', $item, $before, null);
 
-        return redirect()->route('master.index', $entity)->with('success', 'Đã xóa dữ liệu.');
+        return redirect()->route('master.index', $entity)->with('success', __('ui.master_data.deleted'));
     }
 
     private function resolve(string $entity): array
     {
         return match ($entity) {
-            'categories' => [ProductCategory::class, ['title' => 'Nhóm / loại sản phẩm', 'extra' => 'vatTax', 'extra_label' => 'VAT áp dụng']],
-            'units' => [Unit::class, ['title' => 'Đơn vị tính', 'extra' => 'serial_factor', 'extra_label' => 'Số serial trên một đơn vị']],
-            'warranties' => [Warranty::class, ['title' => 'Bảo hành', 'extra' => 'months', 'extra_label' => 'Số tháng']],
+            'categories' => [ProductCategory::class, ['title' => __('ui.master_data.categories_title'), 'extra' => 'vatTax', 'extra_label' => __('ui.master_data.categories_extra_label')]],
+            'units' => [Unit::class, ['title' => __('ui.master_data.units_title'), 'extra' => 'serial_factor', 'extra_label' => __('ui.master_data.units_extra_label')]],
+            'warranties' => [Warranty::class, ['title' => __('ui.master_data.warranties_title'), 'extra' => 'months', 'extra_label' => __('ui.master_data.warranties_extra_label')]],
             default => abort(404),
         };
+    }
+
+    private function authorizeEntity(string $entity, string $action): void
+    {
+        $module = match ($entity) {
+            'categories' => 'product_categories',
+            'units' => 'units',
+            'warranties' => 'warranties',
+            default => abort(404),
+        };
+
+        abort_unless(request()->user()?->canDo($module, $action), 403, __('ui.errors.forbidden'));
     }
 
     private function rules(string $entity, Model $item): array
@@ -125,7 +143,7 @@ class MasterDataController extends Controller
         if ($entity !== 'categories') {
             return $data;
         }
-        if (! $request->user()->isAdmin()) {
+        if (! $request->user()?->canDo('product_categories', $updating ? 'edit' : 'create')) {
             if ($updating) {
                 unset($data['vat_tax_id']);
             } else {

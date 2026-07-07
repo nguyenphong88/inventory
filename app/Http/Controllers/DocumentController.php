@@ -46,6 +46,7 @@ class DocumentController extends Controller
     public function index(Request $request, string $type): View
     {
         $type = $this->validType($type);
+        $this->authorizeDocumentAction($type, 'view');
         $query = InventoryDocument::query()
             ->with(['partner', 'creator', 'warehouse'])
             ->where('type', $type);
@@ -59,21 +60,38 @@ class DocumentController extends Controller
         } elseif ($request->query('status') === 'unpaid') {
             $query->whereIn('payment_status', ['unpaid', 'overdue']);
         }
+        if ($dateFrom = $this->requestDate($request->query('date_from'))) {
+            $query->whereDate('document_date', '>=', $dateFrom);
+        }
+        if ($dateTo = $this->requestDate($request->query('date_to'))) {
+            $query->whereDate('document_date', '<=', $dateTo);
+        }
+        $saleUserStats = collect();
+        if ($type === 'sale') {
+            $saleUserStats = (clone $query)
+                ->select('created_by', DB::raw('COUNT(*) as document_count'), DB::raw('COALESCE(SUM(grand_total),0) as total_amount'))
+                ->groupBy('created_by')
+                ->with('creator')
+                ->orderByDesc('document_count')
+                ->get();
+        }
         $documents = $query->latest('document_date')->paginate(Pagination::perPage($request))->withQueryString();
         $suggestions = InventoryDocument::query()->with('partner')->where('type', $type)->latest('id')->limit(100)->get();
 
-        return view('documents.index', compact('type', 'documents', 'suggestions'));
+        return view('documents.index', compact('type', 'documents', 'suggestions', 'saleUserStats'));
     }
 
     public function create(string $type): View
     {
         $type = $this->validType($type);
+        $this->authorizeDocumentAction($type, 'create');
         return view('documents.form', $this->formPayload($type));
     }
 
     public function serialLookup(Request $request, string $type): JsonResponse
     {
         $type = $this->validType($type);
+        $this->authorizeDocumentAction($type, 'create');
         abort_if($type !== 'sale', 404);
         $data = $request->validate([
             'serial' => ['required', 'string', 'max:255'],
@@ -108,56 +126,63 @@ class DocumentController extends Controller
     public function edit(string $type, InventoryDocument $document): View
     {
         $this->guardDocument($type, $document);
+        $this->authorizeDocumentAction($type, 'edit');
         return view('documents.form', $this->formPayload($type, $this->loadDocument($document)));
     }
 
     public function store(Request $request, string $type, InventoryService $inventory): RedirectResponse
     {
         $type = $this->validType($type);
+        $this->authorizeDocumentAction($type, 'create');
         $document = $inventory->createDocument($this->validatedDocument($request, $type), (int) $request->user()->getKey());
 
-        return $this->afterSave($request, $type, $document, 'Đã lưu phiếu thành công.');
+        return $this->afterSave($request, $type, $document, __('ui.documents.saved'));
     }
 
     public function update(Request $request, string $type, InventoryDocument $document, InventoryService $inventory): RedirectResponse
     {
         $this->guardDocument($type, $document);
+        $this->authorizeDocumentAction($type, 'edit');
         $document = $inventory->updateDocument($document, $this->validatedDocument($request, $type), (int) $request->user()->getKey());
 
-        return $this->afterSave($request, $type, $document, 'Đã cập nhật phiếu và đối chiếu lại tồn kho/serial.');
+        return $this->afterSave($request, $type, $document, __('ui.documents.updated'));
     }
 
     public function show(string $type, InventoryDocument $document): View
     {
         $this->guardDocument($type, $document);
+        $this->authorizeDocumentAction($type, 'view');
         return view('documents.show', ['document' => $this->loadDocument($document), 'type' => $type]);
     }
 
     public function print(string $type, InventoryDocument $document, VietnameseNumber $words): View
     {
         $this->guardDocument($type, $document);
+        $this->authorizeDocumentAction($type, 'print');
         return view('documents.print', $this->printPayload($type, $document, $words, true));
     }
 
     public function pdf(string $type, InventoryDocument $document, VietnameseNumber $words, PdfRenderer $pdf)
     {
         $this->guardDocument($type, $document);
+        $this->authorizeDocumentAction($type, 'print');
         try {
             $html = view('documents.print', $this->printPayload($type, $document, $words, false))->render();
             return $pdf->inline($html, strtolower($document->code) . '.pdf');
         } catch (\Throwable $e) {
             report($e);
-            return response('Không thể tạo PDF trên máy chủ. Quản trị viên hãy mở Cập nhật hệ thống > Kiểm tra tạo PDF và kiểm tra quyền ghi storage/bootstrap/cache.', 503, ['Content-Type'=>'text/plain; charset=UTF-8']);
+            return response(__('ui.documents.pdf_failed'), 503, ['Content-Type'=>'text/plain; charset=UTF-8']);
         }
     }
 
     public function updatePayment(Request $request, string $type, InventoryDocument $document): RedirectResponse
     {
         $this->guardDocument($type, $document);
+        $this->authorizeDocumentAction($type, 'edit');
         abort_if($type === 'quotation', 404);
         if (config('inventory.accounting_enabled')) {
             return redirect()->route('accounting.index', ['document' => $document->id])
-                ->with('success', 'Chọn tài khoản và số tiền thực thu/chi để hoàn tất công nợ.');
+                ->with('success', __('ui.documents.accounting_required'));
         }
         $data = $request->validate(['payment_status' => ['required', 'in:paid,unpaid']]);
         $before = $document->toArray();
@@ -168,15 +193,16 @@ class DocumentController extends Controller
         ]);
         ActivityLogger::record('document.payment_updated', $document, $before, $document->fresh()->toArray());
 
-        return back()->with('success', 'Đã cập nhật trạng thái thanh toán.');
+        return back()->with('success', __('ui.documents.payment_updated'));
     }
 
     public function destroy(string $type, InventoryDocument $document, InventoryService $inventory): RedirectResponse
     {
         $this->guardDocument($type, $document);
+        $this->authorizeDocumentAction($type, 'delete');
         $inventory->deleteDocument($document);
 
-        return redirect()->route('documents.index', $type)->with('success', $type === 'quotation' ? 'Đã xóa báo giá.' : 'Đã xóa phiếu và hoàn tác tồn kho/serial liên quan.');
+        return redirect()->route('documents.index', $type)->with('success', $type === 'quotation' ? __('ui.documents.quotation_deleted') : __('ui.documents.document_deleted'));
     }
 
     private function validatedDocument(Request $request, string $type): array
@@ -244,7 +270,7 @@ class DocumentController extends Controller
         $allowedRoles = $type === 'purchase' ? ['supplier', 'both'] : ['customer', 'both'];
         if (! in_array($partner->role, $allowedRoles, true)) {
             return throw \Illuminate\Validation\ValidationException::withMessages([
-                'partner_id' => $type === 'purchase' ? 'Đối tác này không phải nhà cung cấp.' : 'Đối tác này không phải khách hàng.',
+                'partner_id' => $type === 'purchase' ? __('ui.documents.partner_must_be_supplier') : __('ui.documents.partner_must_be_customer'),
             ]);
         }
 
@@ -282,7 +308,7 @@ class DocumentController extends Controller
             }
             $item['show_manufacturer_warranty'] = (bool) ($item['show_manufacturer_warranty'] ?? false);
             if ($type === 'purchase' && ($item['condition'] ?? 'new') === 'used' && filled($item['manufacturer_warranty_until'] ?? null) && ! Carbon::parse($item['manufacturer_warranty_until'])->isFuture()) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['items' => 'Thời hạn bảo hành hãng/NPP phải lớn hơn ngày hiện tại.']);
+                throw \Illuminate\Validation\ValidationException::withMessages(['items' => __('ui.documents.manufacturer_warranty_future')]);
             }
         }
 
@@ -371,10 +397,36 @@ class DocumentController extends Controller
         abort_unless($document->type === $type, 404);
     }
 
+    private function authorizeDocumentAction(string $type, string $action): void
+    {
+        abort_unless(auth()->user()?->canDo($type, $action), 403, __('ui.errors.forbidden'));
+    }
+
     private function validType(string $type): string
     {
         abort_unless(in_array($type, ['purchase', 'sale', 'quotation'], true), 404);
         return $type;
+    }
+
+    private function requestDate(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+
+        foreach (['Y-m-d', 'd/m/Y', 'd-m-Y'] as $format) {
+            try {
+                return Carbon::createFromFormat($format, $value)->toDateString();
+            } catch (\Throwable) {
+            }
+        }
+
+        try {
+            return Carbon::parse($value)->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     private function printPayload(string $type, InventoryDocument $document, VietnameseNumber $words, bool $autoPrint): array

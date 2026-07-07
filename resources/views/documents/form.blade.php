@@ -10,7 +10,7 @@
     $warehouses = $warehouses ?? collect();
     $shippingMethods = $shippingMethods ?? collect();
     $users = $users ?? collect();
-    $title = ($editing ? 'Sửa ' : 'Tạo ') . match($type) { 'purchase' => 'phiếu mua', 'quotation' => 'báo giá', default => 'phiếu bán' };
+    $title = __('ui.documents.' . ($editing ? 'edit_' : 'create_') . match($type) { 'purchase' => 'purchase_title', 'quotation' => 'quotation_title', default => 'sale_title' });
     $initialItems = old('items');
     if ($initialItems === null && $editing) {
         $initialItems = $document->items->map(function ($item) use ($type) {
@@ -71,112 +71,113 @@
         'serialBatchDiscardUrl' => route('serials.quick-purchase.discard'),
         'serialLookupUrl' => route('documents.serial-lookup', $type),
         'csrf' => csrf_token(),
+        'i18n' => __('ui.documents'),
     ];
 @endphp
 @section('title', $title)
 @section('content')
-<div class="topbar"><h1>{{ $title }}</h1><div class="actions"><button type="button" id="clear-document-draft">Xóa nháp</button><a class="button document-cancel-link" href="{{ route('documents.index', $type) }}">Quay lại danh sách</a></div></div>
+<div class="topbar"><h1>{{ $title }}</h1><div class="actions"><button type="button" id="clear-document-draft">{{ __('ui.documents.clear_draft') }}</button><a class="button document-cancel-link" href="{{ route('documents.index', $type) }}">{{ __('ui.documents.back_to_list') }}</a></div></div>
 <form method="POST" action="{{ $editing ? route('documents.update', [$type, $document]) : route('documents.store', $type) }}" id="document-form" class="document-shell">
     @csrf @if($editing) @method('PUT') @endif
     <section class="form-section">
-        <div class="section-heading"><h2>Thông tin phiếu</h2><button type="button" id="open-partner">+ Tạo đối tác nhanh</button></div>
+        <div class="section-heading"><h2>{{ __('ui.documents.document_info') }}</h2><button type="button" id="open-partner">+ {{ __('ui.documents.quick_partner') }}</button></div>
         <div class="form-grid">
-            <label>{{ $type === 'purchase' ? 'Nhà cung cấp' : 'Khách hàng' }}<select name="partner_id" id="partner-select" required><option value="">-- Chọn đối tác --</option>@foreach($partners as $partner)<option value="{{ $partner->id }}" @selected(old('partner_id',$document->partner_id??null)==$partner->id)>{{ $partner->name }} - {{ $partner->phone }}</option>@endforeach</select></label>
-            <label>Ngày lập phiếu<input name="document_date" id="document-date" value="{{ old('document_date',$editing?$document->document_date->format('d/m/Y'):now()->format('d/m/Y')) }}" placeholder="dd/mm/yyyy" required></label>
+            <label>{{ $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer') }}<select name="partner_id" id="partner-select" required><option value="">-- {{ __('ui.documents.select_partner') }} --</option>@foreach($partners as $partner)<option value="{{ $partner->id }}" @selected(old('partner_id',$document->partner_id??null)==$partner->id)>{{ $partner->name }} - {{ $partner->phone }}</option>@endforeach</select></label>
+            <label>{{ __('ui.documents.document_date') }}<input name="document_date" id="document-date" value="{{ old('document_date',$editing?$document->document_date->format('d/m/Y'):now()->format('d/m/Y')) }}" placeholder="dd/mm/yyyy" required></label>
             @if($isQuotation)
                 <input type="hidden" name="payment_method" value="paid"><input type="hidden" name="payment_status" value="paid">
-                <label>Số ngày báo giá có hiệu lực<input type="number" name="validity_days" id="validity-days" min="1" max="3650" value="{{ old('validity_days',$editing&&$document->valid_until?$document->document_date->diffInDays($document->valid_until):7) }}" required><small>Tính từ ngày tạo báo giá.</small></label>
-                <label>Hiệu lực đến<input id="valid-until-preview" readonly></label>
+                <label>{{ __('ui.documents.quotation_validity_days') }}<input type="number" name="validity_days" id="validity-days" min="1" max="3650" value="{{ old('validity_days',$editing&&$document->valid_until?$document->document_date->diffInDays($document->valid_until):7) }}" required><small>{{ __('ui.documents.quotation_validity_help') }}</small></label>
+                <label>{{ __('ui.documents.validity') }}<input id="valid-until-preview" readonly></label>
             @else
             <div id="payment-fields" class="payment-fields full {{ old('payment_method',$document->payment_method??'paid')==='debt'?'debt-active':'' }}">
-                <label class="payment-method-field">Hình thức thanh toán<select name="payment_method" id="payment-method"><option value="paid" @selected(old('payment_method',$document->payment_method??'paid')==='paid')>Thanh toán ngay</option><option value="debt" @selected(old('payment_method',$document->payment_method??'paid')==='debt')>Công nợ</option></select></label>
-                @if(config('inventory.accounting_enabled'))<label id="payment-channel-field">Phương thức thanh toán<select name="payment_channel" id="payment-channel"><option value="cash" @selected(old('payment_channel',$document->payment_channel??'cash')==='cash')>Tiền mặt</option><option value="bank" @selected(old('payment_channel',$document->payment_channel??'cash')==='bank')>Chuyển khoản</option></select><small>Chỉ ghi vào sổ quỹ khi thanh toán ngay.</small></label>@endif
+                <label class="payment-method-field">{{ __('ui.documents.payment_method') }}<select name="payment_method" id="payment-method"><option value="paid" @selected(old('payment_method',$document->payment_method??'paid')==='paid')>{{ __('ui.documents.paid_payment') }}</option><option value="debt" @selected(old('payment_method',$document->payment_method??'paid')==='debt')>{{ __('ui.documents.debt_payment') }}</option></select></label>
+                @if(config('inventory.accounting_enabled'))<label id="payment-channel-field">{{ __('ui.documents.payment_channel') }}<select name="payment_channel" id="payment-channel"><option value="cash" @selected(old('payment_channel',$document->payment_channel??'cash')==='cash')>{{ __('ui.documents.cash') }}</option><option value="bank" @selected(old('payment_channel',$document->payment_channel??'cash')==='bank')>{{ __('ui.documents.bank') }}</option></select><small>{{ __('ui.documents.payment_channel_help') }}</small></label>@endif
                 <input type="hidden" name="payment_status" id="payment-status" value="{{ old('payment_method',$document->payment_method??'paid')==='debt'?'unpaid':'paid' }}">
-                <label id="debt-days-field" @if(old('payment_method',$document->payment_method??'paid')!=='debt') hidden @endif>Số ngày được công nợ<input type="number" name="debt_days" id="debt-days" value="{{ $initialDebtDays }}" min="1" max="3650" inputmode="numeric"><small>Tính từ ngày lập phiếu.</small></label>
-                <label id="due-date-field" @if(old('payment_method',$document->payment_method??'paid')!=='debt') hidden @endif>Ngày đến hạn trả nợ<input id="due-date" value="{{ old('due_date',$editing?$document->due_date?->format('d/m/Y'):null) }}" readonly><small>Tự động tính theo thời hạn công nợ.</small></label>
+                <label id="debt-days-field" @if(old('payment_method',$document->payment_method??'paid')!=='debt') hidden @endif>{{ __('ui.documents.debt_days') }}<input type="number" name="debt_days" id="debt-days" value="{{ $initialDebtDays }}" min="1" max="3650" inputmode="numeric"><small>{{ __('ui.documents.debt_days_help') }}</small></label>
+                <label id="due-date-field" @if(old('payment_method',$document->payment_method??'paid')!=='debt') hidden @endif>{{ __('ui.documents.due_date') }}<input id="due-date" value="{{ old('due_date',$editing?$document->due_date?->format('d/m/Y'):null) }}" readonly><small>{{ __('ui.documents.due_date_help') }}</small></label>
             </div>
             @endif
-            <label>Mã chứng từ tham chiếu<input name="reference" value="{{ old('reference',$document->reference??'') }}"></label>
-            @if(!$isQuotation && config('inventory.warehouses_enabled'))<label>Kho {{ $type==='purchase'?'nhập':'xuất' }}<select name="warehouse_id" id="warehouse-select" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected(old('warehouse_id',$document->warehouse_id??$warehouses->first()?->id)===$warehouse->id)>{{ $warehouse->name }}{{ $warehouse->is_default?' · Mặc định':'' }}</option>@endforeach</select></label>@else<input type="hidden" name="warehouse_id" id="warehouse-select" value="{{ $warehouses->firstWhere('is_default',true)?->id??$warehouses->first()?->id }}">@endif
+            <label>{{ __('ui.documents.reference') }}<input name="reference" value="{{ old('reference',$document->reference??'') }}"></label>
+            @if(!$isQuotation && config('inventory.warehouses_enabled'))<label>{{ $type==='purchase' ? __('ui.documents.warehouse_in') : __('ui.documents.warehouse_out') }}<select name="warehouse_id" id="warehouse-select" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected(old('warehouse_id',$document->warehouse_id??$warehouses->first()?->id)===$warehouse->id)>{{ $warehouse->name }}{{ $warehouse->is_default?' · ' . __('ui.documents.default_warehouse_suffix'):'' }}</option>@endforeach</select></label>@else<input type="hidden" name="warehouse_id" id="warehouse-select" value="{{ $warehouses->firstWhere('is_default',true)?->id??$warehouses->first()?->id }}">@endif
         </div>
     </section>
 
     @if(!$isQuotation && config('inventory.shipping_enabled'))
     <section class="form-section">
-        <div class="section-heading"><h2>Vận chuyển</h2><button type="button" id="add-shipment">+ Thêm vận chuyển</button></div>
-        <p class="muted">Chi phí thực trả là khoản cửa hàng phải trả cho giao hàng. Phí tính vào phiếu là khoản thu lại từ khách/nhà cung cấp và sẽ cộng vào tổng phiếu nếu có.</p>
+        <div class="section-heading"><h2>{{ __('ui.documents.shipping') }}</h2><button type="button" id="add-shipment">+ {{ __('ui.documents.shipping_add') }}</button></div>
+        <p class="muted">{{ __('ui.documents.shipping_help') }}</p>
         <div id="shipment-list"></div>
     </section>
     @endif
 
     <section class="form-section">
-        <div class="section-heading"><h2>Sản phẩm trong phiếu: <span id="document-item-count">0</span></h2><button type="button" class="primary" id="add-item">+ Thêm sản phẩm</button></div>
+        <div class="section-heading"><h2>{{ __('ui.documents.items_count', ['count' => '']) }}<span id="document-item-count">0</span></h2><button type="button" class="primary" id="add-item">+ {{ __('ui.documents.add_product') }}</button></div>
         <div id="document-items"></div>
     </section>
 
     <section class="form-section form-grid">
-        <label class="full">Ghi chú<textarea name="note" rows="3">{{ old('note',$document->note??'') }}</textarea></label>
-        <div class="full actions"><button type="submit" class="primary" name="action" value="save">{{ $editing ? 'Cập nhật phiếu' : 'Lưu phiếu' }}</button><button type="submit" name="action" value="print">{{ $editing ? 'Cập nhật & In' : 'Lưu & In' }}</button><a class="button document-cancel-link" href="{{ route('documents.index',$type) }}">Hủy</a></div>
+        <label class="full">{{ __('ui.documents.note') }}<textarea name="note" rows="3">{{ old('note',$document->note??'') }}</textarea></label>
+        <div class="full actions"><button type="submit" class="primary" name="action" value="save">{{ $editing ? __('ui.documents.update_document') : __('ui.documents.save_document') }}</button><button type="submit" name="action" value="print">{{ $editing ? __('ui.documents.update_print') : __('ui.documents.save_print') }}</button><a class="button document-cancel-link" href="{{ route('documents.index',$type) }}">{{ __('ui.documents.cancel') }}</a></div>
     </section>
-    <div class="document-total" id="document-total-box" hidden>Tổng thanh toán sau VAT dự kiến: <span id="document-total">0đ</span></div>
+    <div class="document-total" id="document-total-box" hidden>{{ __('ui.documents.estimated_total_after_vat') }} <span id="document-total">0{{ __('ui.common.currency_suffix') }}</span></div>
 </form>
 
-<dialog id="partner-dialog"><div class="dialog-header"><h2>Tạo đối tác mới</h2><button type="button" id="close-partner">×</button></div><form id="quick-partner-form" class="dialog-body form-grid"><input type="hidden" name="role" value="{{ $type==='purchase'?'supplier':'customer' }}"><label>Loại đối tác<select name="type" id="quick-type"><option value="individual">Cá nhân</option><option value="company">Công ty</option></select></label><label>Tên<input name="name" required></label><label>Số điện thoại<input name="phone" inputmode="numeric" maxlength="11" required></label><label class="full">Địa chỉ<textarea name="address" required></textarea></label><div class="company-only full business-lookup" data-lookup-url="{{ route('partners.business-lookup') }}" hidden><label>Mã số thuế<div class="input-action"><input name="tax_code" inputmode="numeric"><button type="button" class="business-lookup-button">Tra cứu MST</button></div><small class="business-lookup-status"></small></label></div><label class="company-only" hidden>Người đại diện<input name="representative"></label><label class="company-only" hidden>Email nhận hóa đơn<input type="email" name="invoice_email"></label><label class="company-only" hidden>Trạng thái MST<input name="tax_status" readonly></label><label class="company-only" hidden>Cơ quan thuế<input name="tax_authority" readonly></label><input type="hidden" name="tax_lookup_source"><input type="hidden" name="tax_lookup_at"><div id="quick-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-partner">Hủy</button><button type="submit" class="primary">Lưu đối tác</button></div></form></dialog>
-<dialog id="product-dialog"><div class="dialog-header"><h2>Tạo sản phẩm nhanh</h2><button type="button" id="close-product">×</button></div><form id="quick-product-form" class="dialog-body form-grid"><label>Tên sản phẩm<input name="name" required></label><label>Loại sản phẩm<select name="product_category_id" required><option value="">Chọn loại sản phẩm</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label }}</option>@endforeach</select></label><label>Đơn vị tính<select name="unit_id" required><option value="">Chọn đơn vị</option>@foreach($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></label><label>SKU<input name="sku" maxlength="120" placeholder="Để trống để tự tạo"></label><div id="quick-product-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-product">Hủy</button><button type="submit" class="primary">Lưu sản phẩm</button></div></form></dialog>
+<dialog id="partner-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_partner_title') }}</h2><button type="button" id="close-partner">×</button></div><form id="quick-partner-form" class="dialog-body form-grid"><input type="hidden" name="role" value="{{ $type==='purchase'?'supplier':'customer' }}"><label>{{ __('ui.documents.partner_type') }}<select name="type" id="quick-type"><option value="individual">{{ __('ui.documents.individual') }}</option><option value="company">{{ __('ui.documents.company') }}</option></select></label><label>{{ __('ui.documents.name') }}<input name="name" required></label><label>{{ __('ui.documents.phone') }}<input name="phone" inputmode="numeric" maxlength="11" required></label><label class="full">{{ __('ui.documents.address') }}<textarea name="address" required></textarea></label><div class="company-only full business-lookup" data-lookup-url="{{ route('partners.business-lookup') }}" hidden><label>{{ __('ui.documents.tax_code') }}<div class="input-action"><input name="tax_code" inputmode="numeric"><button type="button" class="business-lookup-button">{{ __('ui.documents.lookup_tax_code') }}</button></div><small class="business-lookup-status"></small></label></div><label class="company-only" hidden>{{ __('ui.documents.representative') }}<input name="representative"></label><label class="company-only" hidden>{{ __('ui.documents.invoice_email') }}<input type="email" name="invoice_email"></label><label class="company-only" hidden>{{ __('ui.documents.tax_status') }}<input name="tax_status" readonly></label><label class="company-only" hidden>{{ __('ui.documents.tax_authority') }}<input name="tax_authority" readonly></label><input type="hidden" name="tax_lookup_source"><input type="hidden" name="tax_lookup_at"><div id="quick-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-partner">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_partner') }}</button></div></form></dialog>
+<dialog id="product-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_product_title') }}</h2><button type="button" id="close-product">×</button></div><form id="quick-product-form" class="dialog-body form-grid"><label>{{ __('ui.documents.product_name') }}<input name="name" required></label><label>{{ __('ui.documents.product_category') }}<select name="product_category_id" required><option value="">{{ __('ui.documents.select_category') }}</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label }}</option>@endforeach</select></label><label>{{ __('ui.documents.unit') }}<select name="unit_id" required><option value="">{{ __('ui.documents.select_unit') }}</option>@foreach($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></label><label>{{ __('ui.documents.sku') }}<input name="sku" maxlength="120" placeholder="{{ __('ui.documents.auto_sku_placeholder') }}"></label><div id="quick-product-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-product">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_product') }}</button></div></form></dialog>
 
-<dialog id="serial-dialog" class="serial-dialog"><div class="dialog-header"><div><h2>Nhập serial number</h2><small id="serial-dialog-product"></small></div><button type="button" id="serial-close">×</button></div><div class="dialog-body"><textarea id="serial-editor" placeholder="Quét hoặc nhập mỗi serial một dòng"></textarea><div class="dialog-status"><strong id="serial-dialog-count">0/0 serial</strong><span id="serial-dialog-message">Chưa nhập serial</span></div><div id="serial-duplicates" class="serial-summary"></div><div id="serial-invalid" class="serial-summary"></div><div id="purchase-serial-generator" class="opening-warranty-box" hidden><h3>Tạo nhanh serial cho phiếu mua</h3><p class="muted">Dùng khi hàng nhập chưa có serial từ nhà cung cấp. Serial sẽ được lưu thành batch trong Công cụ tạo Serial / QR / Barcode để in tem sau này.</p><div class="form-grid"><label>Số serial cần tạo<input id="purchase-serial-count" type="number" min="1" max="1000" value="1"></label><label>Loại tem<select id="purchase-serial-label-type"><option value="qr">QR + Serial</option><option value="barcode">Barcode + Serial</option></select></label></div><button type="button" class="button" id="purchase-serial-generate">Tạo batch và điền serial</button><p class="muted" id="purchase-serial-print-link" hidden></p></div><div id="serial-options" class="serial-dialog-list"></div><div id="purchase-warranty-box" class="opening-warranty-box" hidden><h3>Bảo hành Hãng/NPP theo từng serial</h3><p class="muted">Dùng cho phiếu mua hàng cũ. Có thể để trống nếu serial không còn bảo hành Hãng/NPP.</p><div id="purchase-warranty-list" class="opening-warranty-list"></div></div><div class="actions" style="margin-top:16px"><button type="button" id="serial-cancel">Hủy</button><button type="button" class="primary" id="serial-apply">Áp dụng serial</button></div></div></dialog>
+<dialog id="serial-dialog" class="serial-dialog"><div class="dialog-header"><div><h2>{{ __('ui.documents.serial_dialog_title') }}</h2><small id="serial-dialog-product"></small></div><button type="button" id="serial-close">×</button></div><div class="dialog-body"><textarea id="serial-editor" placeholder="{{ __('ui.documents.serial_placeholder') }}"></textarea><div class="dialog-status"><strong id="serial-dialog-count">0/0 serial</strong><span id="serial-dialog-message">{{ __('ui.documents.serial_not_entered') }}</span></div><div id="serial-duplicates" class="serial-summary"></div><div id="serial-invalid" class="serial-summary"></div><div id="purchase-serial-generator" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.quick_serial_for_purchase') }}</h3><p class="muted">{{ __('ui.documents.quick_serial_help') }}</p><div class="form-grid"><label>{{ __('ui.documents.serial_count_to_create') }}<input id="purchase-serial-count" type="number" min="1" max="1000" value="1"></label><label>{{ __('ui.documents.label_type') }}<select id="purchase-serial-label-type"><option value="qr">QR + Serial</option><option value="barcode">Barcode + Serial</option></select></label></div><button type="button" class="button" id="purchase-serial-generate">{{ __('ui.documents.create_batch_fill_serial') }}</button><p class="muted" id="purchase-serial-print-link" hidden></p></div><div id="serial-options" class="serial-dialog-list"></div><div id="purchase-warranty-box" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</h3><p class="muted">{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</p><div id="purchase-warranty-list" class="opening-warranty-list"></div></div><div class="actions" style="margin-top:16px"><button type="button" id="serial-cancel">{{ __('ui.documents.cancel') }}</button><button type="button" class="primary" id="serial-apply">{{ __('ui.documents.apply_serial') }}</button></div></div></dialog>
 
 <template id="item-template"><section class="document-row">
-    <label class="product-field">Sản phẩm<div class="input-action"><select data-name="product_id" class="product-select" required><option value="">-- Chọn sản phẩm --</option>@foreach($products as $product)<option value="{{ $product->id }}">{{ $product->name }} - {{ $product->sku }}</option>@endforeach</select>@if($type !== 'sale')<button type="button" class="quick-product-button">+ Mới</button>@endif</div><small class="product-info">Chọn sản phẩm để xem thông tin</small></label>
-    <label class="quantity-field">Số lượng<input data-name="quantity" type="number" min="1" max="99999" value="1" required></label>
-    @if($isQuotation)<input type="hidden" data-name="serials" class="serial-value" value="">@else<label class="serial-field">Serial number<input type="hidden" data-name="serials" class="serial-value"><input type="hidden" data-name="manufacturer_warranties" class="serial-warranty-value"><input type="hidden" data-name="quick_serial_batch_ids" class="quick-serial-batches"><button type="button" class="serial-launch"><span>Nhập / chọn serial</span><span class="serial-count">0/0</span></button><span class="serial-summary"></span></label>@endif
+    <label class="product-field">{{ __('ui.documents.product') }}<div class="input-action"><select data-name="product_id" class="product-select" required><option value="">-- {{ __('ui.documents.select_product') }} --</option>@foreach($products as $product)<option value="{{ $product->id }}">{{ $product->name }} - {{ $product->sku }}</option>@endforeach</select>@if($type !== 'sale')<button type="button" class="quick-product-button">+ {{ __('ui.documents.quick_new') }}</button>@endif</div><small class="product-info">{{ __('ui.documents.product_info_hint') }}</small></label>
+    <label class="quantity-field">{{ __('ui.documents.quantity') }}<input data-name="quantity" type="number" min="1" max="99999" value="1" required></label>
+    @if($isQuotation)<input type="hidden" data-name="serials" class="serial-value" value="">@else<label class="serial-field">Serial number<input type="hidden" data-name="serials" class="serial-value"><input type="hidden" data-name="manufacturer_warranties" class="serial-warranty-value"><input type="hidden" data-name="quick_serial_batch_ids" class="quick-serial-batches"><button type="button" class="serial-launch"><span>{{ __('ui.documents.serial_dialog_title') }}</span><span class="serial-count">0/0</span></button><span class="serial-summary"></span></label>@endif
     <div class="item-details full-row">
-        <label>Bảo hành cửa hàng<select data-name="warranty_id"><option value="">Không bảo hành</option>@foreach($warranties as $warranty)<option value="{{ $warranty->id }}">{{ $warranty->name }}</option>@endforeach</select></label>
+        <label>{{ __('ui.documents.store_warranty') }}<select data-name="warranty_id"><option value="">{{ __('ui.documents.no_store_warranty') }}</option>@foreach($warranties as $warranty)<option value="{{ $warranty->id }}">{{ $warranty->name }}</option>@endforeach</select></label>
         @if(config('inventory.used_goods_enabled'))
             @if($type === 'purchase' || $isQuotation)
-                <label>Tình trạng<select data-name="condition" class="condition"><option value="new">Hàng mới</option><option value="used">Hàng cũ</option></select></label>
+                <label>{{ __('ui.documents.condition') }}<select data-name="condition" class="condition"><option value="new">{{ __('ui.documents.condition_new') }}</option><option value="used">{{ __('ui.documents.condition_used') }}</option></select></label>
             @else
-                <label>Tình trạng<input class="condition-display" value="Chọn serial để xác định" readonly><input type="hidden" data-name="condition" class="condition" value="new"></label>
+                <label>{{ __('ui.documents.condition') }}<input class="condition-display" value="{{ __('ui.documents.condition_by_serial') }}" readonly><input type="hidden" data-name="condition" class="condition" value="new"></label>
             @endif
         @else<input type="hidden" data-name="condition" class="condition" value="new">@endif
-        <label>Giá tham khảo<select class="price-options"><option value="">Chọn giá có sẵn</option></select></label>
-        <label>Đơn giá thanh toán<input data-name="unit_price" class="money-input" inputmode="numeric" value="0" data-max-money="999999999999" required>@if(config('inventory.vat_enabled'))<small>Nếu chọn VAT, nhập giá đã gồm VAT; phiếu in sẽ tự tách đơn giá chưa VAT.</small>@endif</label>
-        @if(config('inventory.vat_enabled'))<label class="vat-field">Thuế VAT<select data-name="vat_tax_id" class="vat-tax"><option value="">Không áp dụng VAT</option>@foreach($vatTaxes as $tax)<option value="{{ $tax->id }}" data-rate="{{ (float)$tax->rate }}">{{ $tax->display_name }}</option>@endforeach</select><input type="hidden" data-name="vat_rate" class="vat-rate" value="0"><small>Chỉ áp dụng cho hàng mới. Mặc định theo loại sản phẩm.</small></label>@else<input type="hidden" data-name="vat_tax_id" value=""><input type="hidden" data-name="vat_rate" value="0">@endif
+        <label>{{ __('ui.documents.select_price') }}<select class="price-options"><option value="">{{ __('ui.documents.select_price') }}</option></select></label>
+        <label>{{ __('ui.documents.payment_unit_price') }}<input data-name="unit_price" class="money-input" inputmode="numeric" value="0" data-max-money="999999999999" required>@if(config('inventory.vat_enabled'))<small>{{ __('ui.documents.vat_price_help') }}</small>@endif</label>
+        @if(config('inventory.vat_enabled'))<label class="vat-field">{{ __('ui.documents.vat') }}<select data-name="vat_tax_id" class="vat-tax"><option value="">{{ __('ui.documents.vat_not_applicable') }}</option>@foreach($vatTaxes as $tax)<option value="{{ $tax->id }}" data-rate="{{ (float)$tax->rate }}">{{ $tax->display_name }}</option>@endforeach</select><input type="hidden" data-name="vat_rate" class="vat-rate" value="0"><small>{{ __('ui.documents.vat_new_only_help') }}</small></label>@else<input type="hidden" data-name="vat_tax_id" value=""><input type="hidden" data-name="vat_rate" value="0">@endif
     </div>
     @if(config('inventory.used_goods_enabled'))
     @unless($isQuotation)
         <fieldset class="manufacturer-field full-row" hidden>
-            <legend>{{ $type==='purchase'?'Bảo hành Hãng/NPP trên phiếu in/PDF':'Bảo hành tại Hãng/NPP' }}</legend>
-            <label class="check manufacturer-print-choice"><input type="checkbox" class="manufacturer-print-toggle"> Hiển thị thông tin còn bảo hành Hãng/NPP của từng serial hàng cũ trên phiếu in/PDF</label>
-            <small>Dữ liệu Hãng/NPP và ngày còn bảo hành được lấy theo từng serial trong popup Serial number.</small>
+            <legend>{{ $type==='purchase' ? __('ui.documents.manufacturer_warranty_print') : __('ui.documents.manufacturer_warranty_at_provider') }}</legend>
+            <label class="check manufacturer-print-choice"><input type="checkbox" class="manufacturer-print-toggle"> {{ __('ui.documents.show_manufacturer_warranty') }}</label>
+            <small>{{ __('ui.documents.manufacturer_warranty_source_help') }}</small>
             <input type="hidden" data-name="manufacturer_warranty_provider">
             <input type="hidden" data-name="manufacturer_warranty_until">
             <input type="hidden" data-name="show_manufacturer_warranty" value="0">
         </fieldset>
     @endunless
     @endif
-    <div class="full-row row-footer"><button type="button" class="remove-item danger-button">Xóa dòng</button></div>
+    <div class="full-row row-footer"><button type="button" class="remove-item danger-button">{{ __('ui.documents.remove_line') }}</button></div>
 </section></template>
 
 @if(!$isQuotation && config('inventory.shipping_enabled'))
 <template id="shipment-template"><section class="document-row shipment-row">
-    <label>Chặng vận chuyển<select data-ship-name="stage" class="shipment-stage">
-        @if($type==='purchase')<option value="purchase_inbound">Nhập hàng về kho</option>@endif
-        <option value="incoming">Mang đến / nhận vào</option>
-        <option value="outgoing">Gửi đi / giao trả</option>
+    <label>{{ __('ui.documents.shipping_stage') }}<select data-ship-name="stage" class="shipment-stage">
+        @if($type==='purchase')<option value="purchase_inbound">{{ __('ui.documents.shipping_stage_purchase_inbound') }}</option>@endif
+        <option value="incoming">{{ __('ui.documents.shipping_stage_incoming') }}</option>
+        <option value="outgoing">{{ __('ui.documents.shipping_stage_outgoing') }}</option>
     </select></label>
-    <label>Hình thức<select data-ship-name="shipping_method_id" class="shipment-method"><option value="">-- Chọn hình thức --</option>@foreach($shippingMethods as $method)<option value="{{ $method->id }}" data-name="{{ $method->name }}" data-type="{{ $method->type }}" data-contact="{{ $method->contact_name }}" data-phone="{{ $method->contact_phone }}" data-staff="{{ $method->requires_staff ? 1 : 0 }}" data-tracking="{{ $method->requires_tracking_code ? 1 : 0 }}">{{ $method->name }}</option>@endforeach</select><input type="hidden" data-ship-name="method_name" class="shipment-method-name"></label>
-    <label class="shipment-staff-field" hidden>Nhân viên giao<select data-ship-name="staff_id"><option value="">Chọn nhân viên</option>@foreach($users as $user)<option value="{{ $user->id }}">{{ $user->name }}</option>@endforeach</select></label>
-    <label>Mã vận đơn<input data-ship-name="tracking_code" placeholder="Mã đơn vị chuyển phát / mã chuyến"></label>
-    <label>Người liên hệ<input data-ship-name="contact_name"></label>
-    <label>SĐT liên hệ<input data-ship-name="contact_phone"></label>
-    <label>Chi phí thực trả<input data-ship-name="cost" class="money-input shipment-money" inputmode="numeric" value="0"><small>Cửa hàng đã/ sẽ trả cho đơn vị giao hàng.</small></label>
-    <label>Phí tính vào phiếu<input data-ship-name="charge_amount" class="money-input shipment-charge shipment-money" inputmode="numeric" value="0"><small>Khoản thu lại, cộng vào tổng phiếu nếu có.</small></label>
-    <label>Người trả phí thực tế<select data-ship-name="payer"><option value="store">Cửa hàng trả</option><option value="{{ $type==='purchase'?'supplier':'customer' }}">{{ $type==='purchase'?'Nhà cung cấp trả':'Khách hàng trả' }}</option><option value="partner">Đối tác khác trả</option></select></label>
-    <label>Trạng thái<select data-ship-name="status"><option value="pending">Chờ gửi</option><option value="shipping">Đang vận chuyển</option><option value="received">Đã nhận</option><option value="cancelled">Đã hủy</option><option value="lost">Thất lạc</option></select></label>
-    <label class="check"><input type="checkbox" data-ship-name="show_on_print" value="1" checked> Hiện trên phiếu/PDF</label>
-    <label class="full-row">Ghi chú<input data-ship-name="note"></label>
-    <div class="full-row row-footer"><button type="button" class="remove-shipment danger-button">Xóa vận chuyển</button></div>
+    <label>{{ __('ui.documents.shipping_method') }}<select data-ship-name="shipping_method_id" class="shipment-method"><option value="">-- {{ __('ui.documents.select_shipping_method') }} --</option>@foreach($shippingMethods as $method)<option value="{{ $method->id }}" data-name="{{ $method->name }}" data-type="{{ $method->type }}" data-contact="{{ $method->contact_name }}" data-phone="{{ $method->contact_phone }}" data-staff="{{ $method->requires_staff ? 1 : 0 }}" data-tracking="{{ $method->requires_tracking_code ? 1 : 0 }}">{{ $method->name }}</option>@endforeach</select><input type="hidden" data-ship-name="method_name" class="shipment-method-name"></label>
+    <label class="shipment-staff-field" hidden>{{ __('ui.documents.shipping_staff') }}<select data-ship-name="staff_id"><option value="">{{ __('ui.documents.select_staff') }}</option>@foreach($users as $user)<option value="{{ $user->id }}">{{ $user->name }}</option>@endforeach</select></label>
+    <label>{{ __('ui.documents.tracking_code') }}<input data-ship-name="tracking_code" placeholder="{{ __('ui.documents.tracking_placeholder') }}"></label>
+    <label>{{ __('ui.documents.shipping_contact_name') }}<input data-ship-name="contact_name"></label>
+    <label>{{ __('ui.documents.shipping_contact_phone') }}<input data-ship-name="contact_phone"></label>
+    <label>{{ __('ui.documents.actual_shipping_cost') }}<input data-ship-name="cost" class="money-input shipment-money" inputmode="numeric" value="0"><small>{{ __('ui.documents.actual_shipping_cost_help') }}</small></label>
+    <label>{{ __('ui.documents.shipping_charge_on_document') }}<input data-ship-name="charge_amount" class="money-input shipment-charge shipment-money" inputmode="numeric" value="0"><small>{{ __('ui.documents.shipping_charge_help') }}</small></label>
+    <label>{{ __('ui.documents.actual_fee_payer') }}<select data-ship-name="payer"><option value="store">{{ __('ui.documents.payer_store') }}</option><option value="{{ $type==='purchase'?'supplier':'customer' }}">{{ $type==='purchase'?__('ui.documents.payer_supplier'):__('ui.documents.payer_customer') }}</option><option value="partner">{{ __('ui.documents.payer_partner') }}</option></select></label>
+    <label>{{ __('ui.documents.shipping_status') }}<select data-ship-name="status"><option value="pending">{{ __('ui.documents.shipping_status_pending') }}</option><option value="shipping">{{ __('ui.documents.shipping_status_shipping') }}</option><option value="received">{{ __('ui.documents.shipping_status_received') }}</option><option value="cancelled">{{ __('ui.documents.shipping_status_cancelled') }}</option><option value="lost">{{ __('ui.documents.shipping_status_lost') }}</option></select></label>
+    <label class="check"><input type="checkbox" data-ship-name="show_on_print" value="1" checked> {{ __('ui.documents.show_on_print_pdf') }}</label>
+    <label class="full-row">{{ __('ui.documents.note') }}<input data-ship-name="note"></label>
+    <div class="full-row row-footer"><button type="button" class="remove-shipment danger-button">{{ __('ui.documents.shipping_remove') }}</button></div>
 </section></template>
 @endif
 @endsection
@@ -185,6 +186,8 @@
 <script>
 (() => {
     const config = @json($frontConfig);
+    const t = config.i18n || {};
+    const currencySuffix = @json(__('ui.common.currency_suffix'));
     const list = document.getElementById('document-items');
     const template = document.getElementById('item-template');
     const shipmentList = document.getElementById('shipment-list');
@@ -210,6 +213,48 @@
     const formatMoney = value => moneyValue(value).toLocaleString('vi-VN');
     const beep = () => window.inventoryDuplicateBeep?.();
     const escapeHtml = value => String(value).replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
+    const enhanceSelectSearch = (select, placeholder) => {
+        if (!select || select.dataset.searchReady === '1') return;
+        select.dataset.searchReady = '1';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'combo-search';
+        select.parentNode.insertBefore(wrapper, select);
+        wrapper.appendChild(select);
+        const input = document.createElement('input');
+        input.type = 'search';
+        input.className = 'combo-filter';
+        input.placeholder = placeholder;
+        input.autocomplete = 'off';
+        wrapper.insertBefore(input, select);
+        const suggestions = document.createElement('div');
+        suggestions.className = 'combo-suggestions';
+        wrapper.appendChild(suggestions);
+        const optionText = option => option?.textContent?.trim() || '';
+        const syncLabel = () => { input.value = select.value ? optionText(select.selectedOptions[0]) : ''; };
+        const close = () => { wrapper.dataset.open = '0'; };
+        const render = () => {
+            const keyword = input.value.toLowerCase().trim();
+            const options = [...select.options].filter(option => option.value && (!keyword || optionText(option).toLowerCase().includes(keyword))).slice(0, 10);
+            suggestions.innerHTML = options.length
+                ? options.map(option => `<button type="button" data-value="${escapeHtml(option.value)}">${escapeHtml(optionText(option))}</button>`).join('')
+                : `<span>${escapeHtml(t.no_suggestion || 'No matching suggestions.')}</span>`;
+            wrapper.dataset.open = options.length || keyword ? '1' : '0';
+        };
+        suggestions.addEventListener('click', event => {
+            const button = event.target.closest('button[data-value]');
+            if (!button) return;
+            select.value = button.dataset.value;
+            syncLabel();
+            close();
+            select.dispatchEvent(new Event('change', {bubbles: true}));
+        });
+        input.addEventListener('input', render);
+        input.addEventListener('focus', render);
+        select.addEventListener('change', syncLabel);
+        document.addEventListener('click', event => { if (!wrapper.contains(event.target)) close(); });
+        syncLabel();
+    };
+    enhanceSelectSearch(document.getElementById('partner-select'), t.type_partner_search || 'Type name or phone...');
     const normalizeDate = value => {
         const raw = String(value || '').trim();
         if (!raw) return '';
@@ -258,7 +303,7 @@
         purchaseWarrantyBox.hidden = config.type !== 'purchase' || condition !== 'used' || values.length === 0;
         if (purchaseWarrantyBox.hidden) { purchaseWarrantyList.innerHTML = ''; return; }
         const map = collectPurchaseWarrantyRows();
-        purchaseWarrantyList.innerHTML = values.map(serial => { const meta=map[serial]||{}; const provider=meta.provider ?? ''; const until=meta.until ?? ''; return `<section class="opening-warranty-row" data-serial="${escapeHtml(serial)}"><strong>${escapeHtml(serial)}</strong><label>Hãng/NPP<input data-provider value="${escapeHtml(provider)}" placeholder="Bỏ trống nếu không có"></label><label>Còn bảo hành tới<input data-until value="${escapeHtml(until)}" placeholder="dd/mm/yyyy"></label></section>`; }).join('');
+        purchaseWarrantyList.innerHTML = values.map(serial => { const meta=map[serial]||{}; const provider=meta.provider ?? ''; const until=meta.until ?? ''; return `<section class="opening-warranty-row" data-serial="${escapeHtml(serial)}"><strong>${escapeHtml(serial)}</strong><label>${escapeHtml(t.provider_or_distributor || 'Provider/NPP')}<input data-provider value="${escapeHtml(provider)}" placeholder="${escapeHtml(t.provider_placeholder || 'Leave blank if none')}"></label><label>${escapeHtml(t.warranty_until || 'Warranty until')}<input data-until value="${escapeHtml(until)}" placeholder="dd/mm/yyyy"></label></section>`; }).join('');
     };
     const savePurchaseWarrantyRows = () => { if(!activeRow)return; const active=new Set(unique(valuesOf(serialEditor.value))), clean={}; Object.entries(collectPurchaseWarrantyRows()).forEach(([serial,meta])=>{ if(active.has(serial) && (meta.provider || meta.until)) clean[serial]=meta; }); const field=activeRow.querySelector('.serial-warranty-value'); if(field) field.value=JSON.stringify(clean); };
     const refreshNames = () => {
@@ -272,7 +317,7 @@
         const button = document.getElementById('add-shipment');
         if (button) button.hidden = shipmentList.children.length >= 1;
     };
-    const refreshTotal = () => { const rows=[...list.children];const total=rows.reduce((sum,row)=>sum+(Number(row.querySelector('[data-name="quantity"]').value)||0)*moneyValue(row.querySelector('[data-name="unit_price"]').value),0)+shipmentChargeTotal();const hasVat=config.vatEnabled&&rows.some(row=>Number(row.querySelector('.vat-rate')?.value||0)>0);document.getElementById('document-total').textContent=total.toLocaleString('vi-VN')+'đ';document.getElementById('document-total-box').hidden=!hasVat; };
+    const refreshTotal = () => { const rows=[...list.children];const total=rows.reduce((sum,row)=>sum+(Number(row.querySelector('[data-name="quantity"]').value)||0)*moneyValue(row.querySelector('[data-name="unit_price"]').value),0)+shipmentChargeTotal();const hasVat=config.vatEnabled&&rows.some(row=>Number(row.querySelector('.vat-rate')?.value||0)>0);document.getElementById('document-total').textContent=total.toLocaleString('vi-VN')+currencySuffix;document.getElementById('document-total-box').hidden=!hasVat; };
     const syncShipmentMethod = row => { const select=row.querySelector('.shipment-method');const option=select?.selectedOptions[0];row.querySelector('.shipment-method-name').value=option?.dataset.name||'';row.querySelector('.shipment-staff-field').hidden=option?.dataset.staff!=='1';const contact=row.querySelector('[data-ship-name="contact_name"]');const phone=row.querySelector('[data-ship-name="contact_phone"]');if(!contact.value)contact.value=option?.dataset.contact||'';if(!phone.value)phone.value=option?.dataset.phone||''; };
     const addShipment = (values = {}) => { if(!shipmentTemplate||!shipmentList)return;if(shipmentList.children.length>=1){shipmentList.firstElementChild?.scrollIntoView({behavior:'smooth',block:'center'});return;}const row=shipmentTemplate.content.firstElementChild.cloneNode(true);shipmentList.appendChild(row);Object.entries(values||{}).forEach(([key,value])=>{const field=row.querySelector(`[data-ship-name="${key}"]`);if(!field)return;if(field.type==='checkbox')field.checked=!!value;else field.value=key.includes('cost')||key==='charge_amount'?formatMoney(value):value;});row.querySelector('.shipment-method').addEventListener('change',()=>syncShipmentMethod(row));row.querySelectorAll('.shipment-money').forEach(input=>input.addEventListener('input',event=>{event.target.value=formatMoney(event.target.value);refreshTotal()}));row.querySelector('.remove-shipment').onclick=()=>{row.remove();refreshShipmentNames();refreshTotal();};syncShipmentMethod(row);refreshShipmentNames();refreshTotal(); };
     const serialState = (row, inputValue = null) => {
@@ -298,7 +343,9 @@
             until = record?.manufacturer_warranty_until || '';
             if (conditionField) conditionField.value = condition || 'new';
             const display = row.querySelector('.condition-display');
-            if (display) display.value = condition === 'used' ? 'Hàng cũ (theo serial)' : (condition === 'new' ? 'Hàng mới (theo serial)' : 'Chọn serial để xác định');
+        if (display) display.value = condition === 'used'
+            ? (t.used_by_serial || 'Used item (by serial)')
+            : (condition === 'new' ? (t.new_by_serial || 'New item (by serial)') : (t.condition_by_serial || 'Choose serial to determine'));
             const providerField = row.querySelector('[data-name="manufacturer_warranty_provider"]');
             const untilField = row.querySelector('[data-name="manufacturer_warranty_until"]');
             if (providerField) providerField.value = provider;
@@ -350,9 +397,9 @@
         const product = row.querySelector('.product-select');
         if (!preserveSerials) { const staleBatchIds=batchIdsOf(row); if(staleBatchIds.length) discardPendingBatches(staleBatchIds); setBatchIds(row, []); row.querySelector('.serial-value').value = ''; row.dataset.vatTouched = ''; }
         row._serialOptions = [];
-        row.querySelector('.price-options').innerHTML = '<option value="">Chọn giá có sẵn</option>';
+        row.querySelector('.price-options').innerHTML = `<option value="">${escapeHtml(t.select_price || 'Select saved price')}</option>`;
         row.dataset.factor = 1;
-        row.querySelector('.product-info').textContent = 'Chọn sản phẩm để xem thông tin';
+        row.querySelector('.product-info').textContent = t.product_info_hint || 'Choose a product to view information';
         if (!product.value) return refreshRows();
         const query = new URLSearchParams({type:config.type,warehouse:document.getElementById('warehouse-select')?.value||''}); if(config.documentId) query.set('document',config.documentId);
         const response = await fetch(`${config.optionsUrl}/${product.value}?${query}`);
@@ -360,10 +407,19 @@
         row.dataset.factor = data.serial_factor;
         row.dataset.vatRate = data.vat_rate || 0;
         row.dataset.vatTaxId = data.vat_tax_id || '';
-        row.querySelector('.product-info').textContent = `${data.sku} · ${data.unit} · ${data.serial_factor} serial/đơn vị`;
+        row.querySelector('.product-info').textContent = (t.product_info_line || ':sku · :unit · :factor serial/unit')
+            .replace(':sku', data.sku)
+            .replace(':unit', data.unit)
+            .replace(':factor', data.serial_factor);
         row._serialOptions = data.serials || [];
         const price = row.querySelector('.price-options');
-        data.prices.forEach(item => price.add(new Option(`${Number(item.price).toLocaleString('vi-VN')}đ${item.document_code?' · Phiếu '+item.document_code:' · Giá thiết lập'}`,item.price)));
+        data.prices.forEach(item => {
+            const formattedPrice = Number(item.price).toLocaleString('vi-VN');
+            const label = item.document_code
+                ? (t.saved_price_purchase || ':price:currency - Document :code').replace(':price', formattedPrice).replace(':currency', currencySuffix).replace(':code', item.document_code)
+                : (t.saved_price_configured || ':price:currency - Saved price').replace(':price', formattedPrice).replace(':currency', currencySuffix);
+            price.add(new Option(label, item.price));
+        });
         price.onchange = () => { if(price.value) row.querySelector('[data-name="unit_price"]').value = formatMoney(price.value); refreshTotal(); };
         refreshRows();
     };
@@ -387,6 +443,7 @@
         const condition = row.querySelector('.condition'); if(condition && (config.type === 'purchase' || config.isQuotation)) condition.onchange=()=>{syncRowMetadata(row);refreshRows();};
         row.querySelector('[data-name="quantity"]').oninput = () => refreshRows();
         row.querySelector('[data-name="unit_price"]').oninput = event => { const cursor=event.target.selectionStart; event.target.value=formatMoney(event.target.value); event.target.setSelectionRange(event.target.value.length,event.target.value.length); refreshTotal(); };
+        enhanceSelectSearch(row.querySelector('.product-select'), t.type_product_search || 'Type product name or SKU...');
         row.querySelector('.product-select').onchange = () => loadProduct(row);
         const quickProductButton = row.querySelector('.quick-product-button');
         if (quickProductButton) quickProductButton.onclick = () => { quickProductTarget = row; document.getElementById('product-dialog').showModal(); };
@@ -399,9 +456,11 @@
         serialEditor.value = row.querySelector('.serial-value').value;
         if (purchaseSerialGenerator) {
             purchaseSerialGenerator.hidden = config.type !== 'purchase';
-            purchaseSerialCount.value = Math.max(1, requiredFor(row));
+            const currentCount = unique(valuesOf(serialEditor.value)).length;
+            const missingCount = Math.max(0, requiredFor(row) - currentCount);
+            purchaseSerialCount.value = Math.max(1, missingCount || requiredFor(row));
         }
-        document.getElementById('serial-dialog-product').textContent = row.querySelector('.product-select').selectedOptions[0]?.textContent || 'Chưa chọn sản phẩm';
+        document.getElementById('serial-dialog-product').textContent = row.querySelector('.product-select').selectedOptions[0]?.textContent || (t.not_selected_product || 'No product selected');
         renderSerialDialog();
         serialDialog.showModal();
         setTimeout(() => serialEditor.focus(), 50);
@@ -413,14 +472,22 @@
         const state = serialState(activeRow, serialEditor.value);
         if (withSound && (duplicateSet.size || state.unknown.length)) beep();
         const required = requiredFor(activeRow);
-        document.getElementById('serial-dialog-count').textContent = `${unique(values).length}/${required} serial`;
+        document.getElementById('serial-dialog-count').textContent = (t.serial_count_text || ':count/:required serial').replace(':count', unique(values).length).replace(':required', required);
         const valid = values.length === required && !duplicateSet.size && !state.unknown.length && !state.incompatible;
-        document.getElementById('serial-dialog-message').textContent = state.unknown.length ? `Không tìm thấy ${state.unknown.length} serial còn tồn kho` : (state.incompatible ? 'Serial hàng cũ và hàng mới phải tách thành dòng riêng' : (duplicateSet.size ? `Có ${duplicateSet.size} serial trùng` : (values.length===required ? 'Đã đủ số lượng' : `Còn thiếu ${Math.max(0,required-values.length)} serial`)));
-        document.getElementById('serial-duplicates').innerHTML = [...duplicateSet].map(value=>`<span class="serial-tag duplicate">Trùng: ${escapeHtml(value)}</span>`).join('');
-        document.getElementById('serial-invalid').innerHTML = state.unknown.map(value=>`<span class="serial-tag duplicate">Không tồn tại trong kho: ${escapeHtml(value)}</span>`).join('');
+        document.getElementById('serial-dialog-message').textContent = state.unknown.length ? (t.serial_unknown_count || ':count serials not found in stock').replace(':count', state.unknown.length) : (state.incompatible ? (t.serial_mixed_condition || 'Used and new serials must be split into separate lines') : (duplicateSet.size ? (t.serial_duplicate_count || ':count duplicate serials').replace(':count', duplicateSet.size) : (values.length===required ? (t.serial_enough || 'Enough quantity') : (t.serial_missing || ':count serial missing').replace(':count', Math.max(0,required-values.length)))));
+        document.getElementById('serial-duplicates').innerHTML = [...duplicateSet].map(value=>`<span class="serial-tag duplicate">${escapeHtml((t.serial_duplicate_badge || 'Duplicate: :serial').replace(':serial', value))}</span>`).join('');
+        document.getElementById('serial-invalid').innerHTML = state.unknown.map(value=>`<span class="serial-tag duplicate">${escapeHtml((t.serial_unknown_badge || 'Not in stock: :serial').replace(':serial', value))}</span>`).join('');
         serialApply.disabled = !valid;
         const options = document.getElementById('serial-options');
-        options.innerHTML = (activeRow._serialOptions||[]).map(item=>{const warranty=item.condition==='used'&&isFutureDate(item.manufacturer_warranty_until)?` · BH Hãng/NPP: ${escapeHtml(item.manufacturer_warranty_provider||'Hãng/NPP')} tới ${escapeHtml(formatDate(item.manufacturer_warranty_until))}`:'';return `<button type="button" class="serial-option ${values.includes(item.serial)?'selected':''}" data-serial="${escapeHtml(item.serial)}">${escapeHtml(item.serial)} · ${item.condition==='used'?'Hàng cũ':'Hàng mới'}${warranty}</button>`}).join('');
+        options.innerHTML = (activeRow._serialOptions||[]).map(item=>{
+            const warranty=item.condition==='used'&&isFutureDate(item.manufacturer_warranty_until)
+                ? ` · ${escapeHtml((t.serial_option_provider_warranty || 'Manufacturer/NPP warranty: :provider until :date')
+                    .replace(':provider', item.manufacturer_warranty_provider || (t.provider_or_distributor || 'Provider/NPP'))
+                    .replace(':date', formatDate(item.manufacturer_warranty_until)))}`
+                : '';
+            const conditionLabel = item.condition==='used' ? (t.serial_option_used || 'Used item') : (t.serial_option_new || 'New item');
+            return `<button type="button" class="serial-option ${values.includes(item.serial)?'selected':''}" data-serial="${escapeHtml(item.serial)}">${escapeHtml(item.serial)} · ${escapeHtml(conditionLabel)}${warranty}</button>`;
+        }).join('');
         options.querySelectorAll('button').forEach(button=>button.onclick=()=>{let selected=valuesOf(serialEditor.value);selected=selected.includes(button.dataset.serial)?selected.filter(value=>value!==button.dataset.serial):[...selected,button.dataset.serial];serialEditor.value=selected.join('\n');renderSerialDialog();});
         renderPurchaseWarrantyRows();
     };
@@ -470,7 +537,7 @@
     purchaseSerialGenerate?.addEventListener('click', async () => {
         if (!activeRow || config.type !== 'purchase') return;
         const productId = activeRow.querySelector('.product-select')?.value;
-        if (!productId) { alert('Vui lòng chọn sản phẩm trước khi tạo serial.'); return; }
+        if (!productId) { alert(t.select_product_before_serial || 'Please choose a product before creating serials.'); return; }
         const count = Math.max(1, Math.min(1000, parseInt(purchaseSerialCount.value || requiredFor(activeRow)) || 1));
         purchaseSerialGenerate.disabled = true;
         try {
@@ -480,17 +547,19 @@
                 body: JSON.stringify({product_id: productId, quantity: count, label_type: purchaseSerialLabelType?.value || 'qr'})
             });
             const data = await response.json();
-            if (!response.ok) throw new Error(Object.values(data.errors || {}).flat().join(' ') || 'Không tạo được serial.');
-            serialEditor.value = (data.serials || []).join('\n');
+            if (!response.ok) throw new Error(Object.values(data.errors || {}).flat().join(' ') || (t.serial_create_failed || 'Could not create serials.'));
+            const mergedSerials = unique([...valuesOf(serialEditor.value), ...(data.serials || [])]);
+            serialEditor.value = mergedSerials.join('\n');
+            syncQuantityFromSerials(activeRow, mergedSerials);
             if (data.batch_id) setBatchIds(activeRow, [...batchIdsOf(activeRow), data.batch_id]);
             if (purchaseSerialPrintLink && data.print_url) {
                 purchaseSerialPrintLink.hidden = false;
-                purchaseSerialPrintLink.innerHTML = `Đã tạo batch tạm. <a href="${data.print_url}" target="_blank">Mở trang in tem</a>. Batch sẽ chỉ hiện trong Công cụ Serial sau khi phiếu mua được lưu.`;
+                purchaseSerialPrintLink.innerHTML = `${escapeHtml(t.temp_batch_created || 'Temporary batch created.')} <a href="${data.print_url}" target="_blank">${escapeHtml(t.open_label_print || 'Open label print page')}</a>. ${escapeHtml(t.temp_batch_visible_after_save || 'The batch will appear in Serial tool after the purchase document is saved.')}`;
             }
             renderSerialDialog();
             saveDraft();
         } catch (error) {
-            alert(error.message || 'Không tạo được serial.');
+            alert(error.message || (t.serial_create_failed || 'Could not create serials.'));
         } finally {
             purchaseSerialGenerate.disabled = false;
         }
@@ -502,7 +571,7 @@
     const manufacturerNoteChoice=document.getElementById('manufacturer-note-choice'),manufacturerNoteToggle=document.getElementById('show-manufacturer-warranty-note');const refreshManufacturerChoice=()=>{if(!manufacturerNoteChoice)return;manufacturerNoteChoice.hidden=![...list.children].some(row=>!row.querySelector('.manufacturer-field')?.hidden)};manufacturerNoteToggle?.addEventListener('change',()=>{[...list.children].forEach(syncRowMetadata);refreshManufacturerChoice()});
     const draftKey = `inventory-document-draft-${config.type}-${config.documentId || 'new'}`;
     document.getElementById('clear-document-draft')?.addEventListener('click', () => {
-        if (!confirm('Xóa toàn bộ thông tin đang nhập trên phiếu này?')) return;
+        if (!confirm(t.clear_draft_confirm || 'Clear all information entered on this document?')) return;
         localStorage.removeItem(draftKey);
         discardPendingBatches().finally(() => window.location.reload());
     });
@@ -555,17 +624,17 @@
     const partnerDialog=document.getElementById('partner-dialog'),quick=document.getElementById('quick-partner-form'),quickType=document.getElementById('quick-type');
     const quickTypeChanged=()=>document.querySelectorAll('.company-only').forEach(element=>{const company=quickType.value==='company';element.hidden=!company;element.querySelectorAll('input').forEach(input=>{if(['tax_code','representative'].includes(input.name))input.required=company;if(!company)input.value='';});});
     document.getElementById('open-partner').onclick=()=>partnerDialog.showModal();document.getElementById('close-partner').onclick=document.getElementById('cancel-partner').onclick=()=>partnerDialog.close();quickType.onchange=quickTypeChanged;quickTypeChanged();
-    quick.onsubmit=async event=>{event.preventDefault();const response=await fetch(config.partnerUrl,{method:'POST',headers:{'X-CSRF-TOKEN':config.csrf,'Accept':'application/json'},body:new FormData(quick)});const data=await response.json();if(!response.ok){document.getElementById('quick-errors').textContent=Object.values(data.errors||{}).flat().join(' ');return}document.getElementById('partner-select').add(new Option(`${data.name} - ${data.phone}`,data.id,true,true));partnerDialog.close();quick.reset();};
+    quick.onsubmit=async event=>{event.preventDefault();const response=await fetch(config.partnerUrl,{method:'POST',headers:{'X-CSRF-TOKEN':config.csrf,'Accept':'application/json'},body:new FormData(quick)});const data=await response.json();if(!response.ok){document.getElementById('quick-errors').textContent=Object.values(data.errors||{}).flat().join(' ');return}const partnerSelect=document.getElementById('partner-select');partnerSelect.add(new Option(`${data.name} - ${data.phone}`,data.id,true,true));partnerSelect.dispatchEvent(new Event('change',{bubbles:true}));partnerDialog.close();quick.reset();};
     const productDialog=document.getElementById('product-dialog'),quickProduct=document.getElementById('quick-product-form');
     document.getElementById('close-product').onclick=document.getElementById('cancel-product').onclick=()=>productDialog.close();
-    quickProduct.onsubmit=async event=>{event.preventDefault();const response=await fetch(config.productUrl,{method:'POST',headers:{'X-CSRF-TOKEN':config.csrf,'Accept':'application/json'},body:new FormData(quickProduct)});const data=await response.json();if(!response.ok){document.getElementById('quick-product-errors').textContent=Object.values(data.errors||{}).flat().join(' ');return}document.querySelectorAll('.product-select').forEach(select=>select.add(new Option(`${data.name} - ${data.sku}`,data.id,false,false)));if(quickProductTarget){quickProductTarget.querySelector('.product-select').value=data.id;await loadProduct(quickProductTarget);}productDialog.close();quickProduct.reset();document.getElementById('quick-product-errors').textContent='';saveDraft();};
+    quickProduct.onsubmit=async event=>{event.preventDefault();const response=await fetch(config.productUrl,{method:'POST',headers:{'X-CSRF-TOKEN':config.csrf,'Accept':'application/json'},body:new FormData(quickProduct)});const data=await response.json();if(!response.ok){document.getElementById('quick-product-errors').textContent=Object.values(data.errors||{}).flat().join(' ');return}document.querySelectorAll('.product-select').forEach(select=>select.add(new Option(`${data.name} - ${data.sku}`,data.id,false,false)));if(quickProductTarget){const productSelect=quickProductTarget.querySelector('.product-select');productSelect.value=data.id;productSelect.dispatchEvent(new Event('change',{bubbles:true}));}productDialog.close();quickProduct.reset();document.getElementById('quick-product-errors').textContent='';saveDraft();};
     document.getElementById('warehouse-select')?.addEventListener('change',()=>[...list.children].forEach(row=>loadProduct(row,false)));
     document.getElementById('add-shipment')?.addEventListener('click',()=>addShipment({show_on_print:true,stage:config.type==='purchase'?'purchase_inbound':'outgoing'}));
     (draft?.shipments?.length ? draft.shipments : (config.initialShipments||[])).slice(0,1).forEach(addShipment);
     refreshShipmentNames();
     document.getElementById('document-form').addEventListener('input', saveDraft);
     document.getElementById('document-form').addEventListener('change', saveDraft);
-    document.getElementById('document-form').addEventListener('submit',event=>{refreshRows();refreshShipmentNames();const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();invalid[0].scrollIntoView({behavior:'smooth',block:'center'});beep();alert(config.type==='sale'?'Vui lòng kiểm tra serial: chỉ được xuất serial còn tồn kho, đúng sản phẩm, đúng kho và cùng tình trạng.':'Vui lòng kiểm tra số lượng hoặc serial bị trùng trước khi lưu.');return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
+    document.getElementById('document-form').addEventListener('submit',event=>{refreshRows();refreshShipmentNames();const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();invalid[0].scrollIntoView({behavior:'smooth',block:'center'});beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
     document.querySelectorAll('.document-cancel-link').forEach(link=>link.addEventListener('click',event=>{const ids=pendingBatchIds();if(!ids.length)return;event.preventDefault();discardPendingBatches(ids).finally(()=>{window.location.href=link.href;});}));
     window.addEventListener('beforeunload',()=>{if(!formSubmitting)discardPendingBatches();});
 })();

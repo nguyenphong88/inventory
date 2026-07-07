@@ -24,7 +24,7 @@ class FileSecurity
         $extension = $this->basic($file, ['png', 'jpg', 'jpeg', 'webp'], $field);
         $image = @getimagesize($file->getRealPath());
         if ($image === false || ! in_array((string) ($image['mime'] ?? ''), ['image/png', 'image/jpeg', 'image/webp'], true)) {
-            $this->fail($field, 'File ảnh không hợp lệ hoặc không đúng định dạng PNG/JPG/WebP.');
+            $this->fail($field, __('ui.upload_security.invalid_image_specific'));
         }
 
         return $extension;
@@ -66,7 +66,7 @@ class FileSecurity
                 'webm' => ['video/webm'],
             ];
             if (! in_array($mime, $allowed[$extension], true)) {
-                $this->fail($field, 'File video không hợp lệ.');
+                $this->fail($field, __('ui.upload_security.invalid_video'));
             }
 
             return $extension;
@@ -80,28 +80,28 @@ class FileSecurity
     private function basic(UploadedFile $file, array $allowedExtensions, string $field): string
     {
         if (! $file->isValid()) {
-            $this->fail($field, 'File tải lên không hợp lệ. Vui lòng chọn lại file.');
+            $this->fail($field, __('ui.upload_security.invalid_upload'));
         }
 
         $original = (string) $file->getClientOriginalName();
         if ($original === '' || preg_match('/[\x00-\x1F\x7F]/', $original)) {
-            $this->fail($field, 'Tên file không hợp lệ.');
+            $this->fail($field, __('ui.upload_security.invalid_filename'));
         }
 
         $parts = array_values(array_filter(array_map('strtolower', preg_split('/[.\s]+/', $original) ?: [])));
         foreach ($parts as $part) {
             if (in_array($part, self::DANGEROUS_EXTENSIONS, true)) {
-                $this->fail($field, 'File có phần mở rộng nguy hiểm nên đã bị chặn.');
+                $this->fail($field, __('ui.upload_security.dangerous_extension'));
             }
         }
 
         $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: '');
         if ($extension === '' || ! in_array($extension, $allowedExtensions, true)) {
-            $this->fail($field, 'Định dạng file không được hỗ trợ.');
+            $this->fail($field, __('ui.upload_security.unsupported_extension'));
         }
 
         if ($file->getSize() <= 0) {
-            $this->fail($field, 'File rỗng hoặc không đọc được nội dung.');
+            $this->fail($field, __('ui.upload_security.empty_file'));
         }
 
         return $extension;
@@ -116,13 +116,13 @@ class FileSecurity
         if (in_array($extension, ['png', 'jpg', 'jpeg', 'webp', 'gif'], true)) {
             $image = @getimagesize($path);
             if ($image === false || ! in_array((string) ($image['mime'] ?? ''), self::IMAGE_MIMES, true)) {
-                $this->fail($field, 'File ảnh không hợp lệ.');
+                $this->fail($field, __('ui.upload_security.invalid_image'));
             }
             return;
         }
 
         if ($extension === 'pdf' && ! str_starts_with($head, '%PDF-')) {
-            $this->fail($field, 'File PDF không hợp lệ.');
+            $this->fail($field, __('ui.upload_security.invalid_pdf'));
         }
 
         if (in_array($extension, ['xlsx', 'docx'], true)) {
@@ -130,12 +130,12 @@ class FileSecurity
         }
 
         if (in_array($extension, ['xls', 'doc'], true) && ! str_starts_with($head, "\xD0\xCF\x11\xE0")) {
-            $this->fail($field, 'File Office cũ không hợp lệ.');
+            $this->fail($field, __('ui.upload_security.invalid_legacy_office'));
         }
 
         if (in_array($extension, ['csv', 'txt'], true)) {
             if (! str_starts_with($mime, 'text/') && ! in_array($mime, ['application/csv', 'application/vnd.ms-excel', 'application/octet-stream'], true)) {
-                $this->fail($field, 'File dữ liệu dạng text không hợp lệ.');
+                $this->fail($field, __('ui.upload_security.invalid_text'));
             }
             $this->scanTextContent($file, $field);
         }
@@ -145,7 +145,7 @@ class FileSecurity
     {
         $zip = new ZipArchive();
         if ($zip->open((string) $file->getRealPath()) !== true) {
-            $this->fail($field, 'File Office không mở được.');
+            $this->fail($field, __('ui.upload_security.office_open_failed'));
         }
 
         $required = $extension === 'xlsx' ? 'xl/workbook.xml' : 'word/document.xml';
@@ -153,7 +153,7 @@ class FileSecurity
         $zip->close();
 
         if (! $valid) {
-            $this->fail($field, 'File Office không đúng cấu trúc.');
+            $this->fail($field, __('ui.upload_security.office_structure_invalid'));
         }
     }
 
@@ -161,7 +161,7 @@ class FileSecurity
     {
         $zip = new ZipArchive();
         if ($zip->open((string) $file->getRealPath()) !== true) {
-            $this->fail($field, 'File ZIP không mở được.');
+            $this->fail($field, __('ui.upload_security.zip_open_failed'));
         }
 
         $totalSize = 0;
@@ -171,7 +171,7 @@ class FileSecurity
 
         if ($zip->numFiles > $maxEntries) {
             $zip->close();
-            $this->fail($field, 'File ZIP có quá nhiều file bên trong.');
+            $this->fail($field, __('ui.upload_security.zip_too_many_files'));
         }
 
         for ($i = 0; $i < $zip->numFiles; $i++) {
@@ -179,7 +179,7 @@ class FileSecurity
             $name = str_replace('\\', '/', (string) ($stat['name'] ?? ''));
             if ($name === '' || str_contains($name, "\0") || str_starts_with($name, '/') || str_contains($name, '../')) {
                 $zip->close();
-                $this->fail($field, 'File ZIP chứa đường dẫn không an toàn.');
+                $this->fail($field, __('ui.upload_security.zip_unsafe_path'));
             }
 
             if (str_ends_with($name, '/')) {
@@ -189,7 +189,7 @@ class FileSecurity
             $totalSize += (int) ($stat['size'] ?? 0);
             if ($totalSize > $maxTotalSize) {
                 $zip->close();
-                $this->fail($field, 'File ZIP sau khi giải nén vượt quá giới hạn an toàn.');
+                $this->fail($field, __('ui.upload_security.zip_too_large'));
             }
 
             if ($patch) {
@@ -198,7 +198,7 @@ class FileSecurity
                 }
                 if ($name !== 'manifest.json' && ! str_starts_with($name, 'payload/')) {
                     $zip->close();
-                    $this->fail($field, 'Patch ZIP có file nằm ngoài manifest/payload.');
+                    $this->fail($field, __('ui.upload_security.patch_unsafe_layout'));
                 }
                 continue;
             }
@@ -206,13 +206,13 @@ class FileSecurity
             $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
             if ($extension === '' || ! in_array($extension, self::LIBRARY_EXTENSIONS, true) || in_array($extension, self::DANGEROUS_EXTENSIONS, true)) {
                 $zip->close();
-                $this->fail($field, 'File ZIP chứa định dạng không được phép: '.$name);
+                $this->fail($field, __('ui.upload_security.zip_disallowed_file', ['name' => $name]));
             }
         }
 
         $zip->close();
         if ($patch && ! $hasManifest) {
-            $this->fail($field, 'Patch ZIP thiếu manifest.json.');
+            $this->fail($field, __('ui.upload_security.patch_missing_manifest'));
         }
     }
 
@@ -221,7 +221,7 @@ class FileSecurity
         $content = strtolower((string) file_get_contents((string) $file->getRealPath(), false, null, 0, 2 * 1024 * 1024));
         foreach (['<?php', '<script', 'javascript:', 'data:text/html', 'base64_decode', 'shell_exec', 'system(', 'passthru(', 'proc_open', 'phar://'] as $needle) {
             if (str_contains($content, $needle)) {
-                $this->fail($field, 'File có nội dung nguy hiểm nên đã bị chặn.');
+                $this->fail($field, __('ui.upload_security.dangerous_content'));
             }
         }
     }

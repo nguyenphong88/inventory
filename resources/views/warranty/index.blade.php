@@ -1,14 +1,14 @@
 @extends('layouts.app')
-@section('title', 'Tra cứu bảo hành')
+@section('title', __('ui.warranty_lookup.title'))
 @section('content')
-<h1>Tra cứu bảo hành</h1>
+<h1>{{ __('ui.warranty_lookup.title') }}</h1>
 
 <form class="panel filters" method="GET">
-    <label>Serial number
-        <input name="serial" value="{{ request('serial') }}" placeholder="Nhập hoặc quét serial..." required autofocus>
+    <label>{{ __('ui.warranty_lookup.serial') }}
+        <input name="serial" value="{{ request('serial') }}" placeholder="{{ __('ui.warranty_lookup.serial_placeholder') }}" required autofocus>
     </label>
-    <button class="primary">Tra cứu</button>
-    <a class="button" href="{{ route('warranty.index') }}">Xóa lọc</a>
+    <button class="primary" type="submit">{{ __('ui.actions.lookup') }}</button>
+    <a class="button" href="{{ route('warranty.index') }}">{{ __('ui.actions.clear_filter') }}</a>
 </form>
 
 @if($searched)
@@ -21,23 +21,23 @@
                 $active = $expires?->isFuture() ?? false;
             @endphp
             <article class="lookup-card">
-                <h2>{{ $serial->product?->name ?: 'Sản phẩm không còn tồn tại' }}</h2>
+                <h2>{{ $serial->product?->name ?: __('ui.warranty_lookup.missing_product') }}</h2>
                 <div class="form-grid">
-                    <p>Serial: <strong>{{ $serial->serial }}</strong></p>
-                    <p>Loại sản phẩm: <strong>{{ $serial->product?->category?->display_name ?: '-' }}</strong></p>
-                    <p>Tình trạng: <strong>{{ $serial->condition === 'used' ? 'Hàng cũ' : 'Hàng mới' }}</strong></p>
-                    <p>Phiếu bán: <strong>{{ $sale?->code ?: '-' }}</strong></p>
-                    <p>Người mua: <strong>{{ $sale?->partner?->name ?: '-' }}</strong></p>
-                    <p>Số điện thoại: <strong>{{ $sale?->partner?->phone ?: '-' }}</strong></p>
-                    <p>Ngày mua: <strong>{{ $serial->sold_at?->format('d/m/Y') ?: '-' }}</strong></p>
-                    <p>Bảo hành cửa hàng: <strong>{{ $serial->saleItem?->warranty?->name ?: 'Không bảo hành' }}</strong></p>
-                    <p>Hết bảo hành: <strong>{{ $expires?->format('d/m/Y') ?: '-' }}</strong></p>
-                    <p>Trạng thái: <strong class="{{ $active ? 'positive' : 'negative' }}">{{ $active ? 'Còn bảo hành' : 'Hết bảo hành' }}</strong></p>
-                    <p class="full">Bảo hành Hãng/NPP: <strong>{{ $serial->manufacturer_warranty_provider ?: '-' }} {{ $serial->manufacturer_warranty_until?->format('d/m/Y') }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.serial') }}: <strong>{{ $serial->serial }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.category') }}: <strong>{{ $serial->product?->category?->display_name ?: '-' }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.condition') }}: <strong>{{ $serial->condition === 'used' ? __('ui.conditions.used') : __('ui.conditions.new') }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.sale_document') }}: <strong>{{ $sale?->code ?: '-' }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.original_buyer') }}: <strong>{{ $sale?->partner?->name ?: '-' }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.phone') }}: <strong>{{ $sale?->partner?->phone ?: '-' }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.purchase_date') }}: <strong>{{ $serial->sold_at?->format('d/m/Y') ?: '-' }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.store_warranty') }}: <strong>{{ $serial->saleItem?->warranty?->name ?: __('ui.warranty_lookup.no_warranty') }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.expires_at') }}: <strong>{{ $expires?->format('d/m/Y') ?: '-' }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.status') }}: <strong class="{{ $active ? 'positive' : 'negative' }}">{{ $active ? __('ui.warranty_lookup.active') : __('ui.warranty_lookup.expired') }}</strong></p>
+                    <p class="full">{{ __('ui.warranty_lookup.provider_warranty') }}: <strong>{{ $serial->manufacturer_warranty_provider ?: '-' }} {{ $serial->manufacturer_warranty_until?->format('d/m/Y') }}</strong></p>
                 </div>
             </article>
         @empty
-            <p>Không tìm thấy serial đã bán phù hợp.</p>
+            <p>{{ __('ui.warranty_lookup.empty') }}</p>
         @endforelse
     </section>
 @endif

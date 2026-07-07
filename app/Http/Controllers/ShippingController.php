@@ -29,11 +29,10 @@ class ShippingController extends Controller
     public function store(Request $request): RedirectResponse
     {
         abort_unless(config('inventory.shipping_enabled'), 404);
-        $data = $this->validated($request);
-        $method = ShippingMethod::query()->create($data);
+        $method = ShippingMethod::query()->create($this->validated($request));
         ActivityLogger::record('shipping.method_created', $method, null, $method->toArray());
 
-        return back()->with('success', 'Đã tạo hình thức vận chuyển.');
+        return back()->with('success', __('ui.shipping.created'));
     }
 
     public function update(Request $request, ShippingMethod $shippingMethod): RedirectResponse
@@ -43,20 +42,21 @@ class ShippingController extends Controller
         $shippingMethod->update($this->validated($request));
         ActivityLogger::record('shipping.method_updated', $shippingMethod, $before, $shippingMethod->toArray());
 
-        return back()->with('success', 'Đã cập nhật hình thức vận chuyển.');
+        return back()->with('success', __('ui.shipping.updated'));
     }
 
     public function destroy(ShippingMethod $shippingMethod): RedirectResponse
     {
         abort_unless(config('inventory.shipping_enabled'), 404);
         if ($shippingMethod->shipments()->exists()) {
-            return back()->withErrors(['shipping' => 'Không thể xóa hình thức đã được dùng trong lượt vận chuyển. Hãy tắt hoạt động nếu không dùng nữa.']);
+            return back()->withErrors(['shipping' => __('ui.shipping.cannot_delete_in_use')]);
         }
+
         $before = $shippingMethod->toArray();
         $shippingMethod->delete();
         ActivityLogger::record('shipping.method_deleted', $shippingMethod, $before, null);
 
-        return back()->with('success', 'Đã xóa hình thức vận chuyển.');
+        return back()->with('success', __('ui.shipping.deleted'));
     }
 
     private function validated(Request $request): array

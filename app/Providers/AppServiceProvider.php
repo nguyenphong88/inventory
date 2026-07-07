@@ -22,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
 
         if ($this->tableExists('settings')) {
             $settings = DB::table('settings')->pluck('value', 'key');
+            $locale = in_array(($settings['app_locale'] ?? 'en'), ['en', 'vi'], true)
+                ? $settings['app_locale']
+                : 'en';
             config([
                 'inventory.low_stock_quantity' => (int) ($settings['inventory_alert_quantity'] ?? config('inventory.low_stock_quantity')),
                 'inventory.stock_age_warning_days' => (int) ($settings['inventory_alert_days'] ?? config('inventory.stock_age_warning_days')),
@@ -38,7 +41,10 @@ class AppServiceProvider extends ServiceProvider
                 'inventory.store_logo' => $settings['store_logo'] ?? 'images/store-logo.png',
                 'inventory.store_name' => $settings['store_name'] ?? 'Inventory',
                 'inventory.login_background' => $settings['login_background'] ?? null,
+                'app.locale' => $locale,
+                'inventory.app_locale' => $locale,
             ]);
+            app()->setLocale($locale);
         }
 
         View::composer('layouts.app', function ($view): void {

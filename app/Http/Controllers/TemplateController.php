@@ -39,31 +39,48 @@ class TemplateController extends Controller
             'col_width_quantity' => ['required', 'integer', 'min:5', 'max:30'], 'col_width_unit_price' => ['required', 'integer', 'min:5', 'max:30'],
             'col_width_total' => ['required', 'integer', 'min:5', 'max:30'],
         ] + collect(self::BOOLEAN_KEYS)->mapWithKeys(fn ($key) => [$key => ['nullable', 'boolean']])->all());
+
         unset($data['store_logo']);
         if ($request->hasFile('store_logo')) {
-            $file = $request->file('store_logo'); $name = 'store-logo-custom.' . $security->image($file, 'store_logo');
-            $file->move(public_path('images'), $name); $data['store_logo'] = 'images/' . $name;
+            $file = $request->file('store_logo');
+            $name = 'store-logo-custom.' . $security->image($file, 'store_logo');
+            $file->move(public_path('images'), $name);
+            $data['store_logo'] = 'images/' . $name;
         }
-        foreach (self::BOOLEAN_KEYS as $key) $data[$key] = (string) (int) $request->boolean($key);
+
+        foreach (self::BOOLEAN_KEYS as $key) {
+            $data[$key] = (string) (int) $request->boolean($key);
+        }
+
         if ((int) $data['meta_left_width'] + (int) $data['meta_right_width'] !== 100) {
-            return back()->withInput()->withErrors(['meta_left_width' => 'Tổng tỷ lệ hai cột thông tin phải bằng 100%.']);
+            return back()->withInput()->withErrors(['meta_left_width' => __('ui.templates.meta_width_total')]);
         }
         if ($data['show_col_total'] !== '1' || $data['show_col_product'] !== '1') {
-            return back()->withInput()->withErrors(['columns' => 'Cột Sản phẩm và Thành tiền là bắt buộc.']);
+            return back()->withInput()->withErrors(['columns' => __('ui.templates.required_columns')]);
         }
+
         $data['print_header_html'] = strip_tags((string) ($data['print_header_html'] ?? ''), '<strong><b><em><i><br><span>');
         $before = DB::table('settings')->whereIn('key', array_keys($data))->pluck('value', 'key')->all();
-        foreach ($data as $key => $value) DB::table('settings')->updateOrInsert(['key' => $key], ['value' => $value, 'updated_at' => now(), 'created_at' => now()]);
+        foreach ($data as $key => $value) {
+            DB::table('settings')->updateOrInsert(['key' => $key], ['value' => $value, 'updated_at' => now(), 'created_at' => now()]);
+        }
         ActivityLogger::record('template.updated', 'document_template', $before, $data);
-        return back()->with('success', 'Đã lưu tùy chỉnh mẫu phiếu.');
+
+        return back()->with('success', __('ui.templates.saved'));
     }
 
     public function reset(): RedirectResponse
     {
-        $keys = array_merge(self::BOOLEAN_KEYS, ['print_template','print_header_html','logo_width','logo_height','print_margin','print_font_size','print_font_family','creator_label','receiver_label','store_logo','store_footer','title_purchase','title_sale','title_quotation','title_align','title_font_size','meta_left_width','meta_right_width','col_width_product','col_width_category','col_width_warranty','col_width_serial','col_width_unit','col_width_quantity','col_width_unit_price','col_width_total']);
+        $keys = array_merge(self::BOOLEAN_KEYS, [
+            'print_template', 'print_header_html', 'logo_width', 'logo_height', 'print_margin', 'print_font_size', 'print_font_family',
+            'creator_label', 'receiver_label', 'store_logo', 'store_footer', 'title_purchase', 'title_sale', 'title_quotation',
+            'title_align', 'title_font_size', 'meta_left_width', 'meta_right_width', 'col_width_product', 'col_width_category',
+            'col_width_warranty', 'col_width_serial', 'col_width_unit', 'col_width_quantity', 'col_width_unit_price', 'col_width_total',
+        ]);
         $before = DB::table('settings')->whereIn('key', $keys)->pluck('value', 'key')->all();
         DB::table('settings')->whereIn('key', $keys)->delete();
         ActivityLogger::record('template.reset', 'document_template', $before, null);
-        return back()->with('success', 'Đã khôi phục mẫu phiếu mặc định.');
+
+        return back()->with('success', __('ui.templates.reset'));
     }
 }

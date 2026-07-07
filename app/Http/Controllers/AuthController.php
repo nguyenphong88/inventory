@@ -37,7 +37,7 @@ class AuthController extends Controller
             $seconds = RateLimiter::availableIn($throttleKey);
 
             throw ValidationException::withMessages([
-                'email' => 'IP này đang bị tạm khóa do đăng nhập sai quá nhiều lần. Vui lòng thử lại sau '.ceil($seconds / 60).' phút.',
+                'email' => __('ui.auth.ip_locked', ['minutes' => ceil($seconds / 60)]),
             ]);
         }
 
@@ -57,7 +57,7 @@ class AuthController extends Controller
             $remaining = RateLimiter::remaining($throttleKey, 5);
 
             return back()
-                ->withErrors(['email' => 'Thông tin đăng nhập không đúng. Còn '.$remaining.' lần thử trước khi IP bị khóa 5 phút.'])
+                ->withErrors(['email' => __('ui.auth.invalid_credentials', ['remaining' => $remaining])])
                 ->onlyInput('email');
         }
 
@@ -65,7 +65,7 @@ class AuthController extends Controller
             RateLimiter::hit($throttleKey, 300);
 
             return back()
-                ->withErrors(['email' => 'Tài khoản đã bị khóa. Vui lòng liên hệ super admin.'])
+                ->withErrors(['email' => __('ui.auth.account_locked')])
                 ->onlyInput('email');
         }
 
@@ -129,6 +129,6 @@ class AuthController extends Controller
 
     private function loginThrottleKey(Request $request): string
     {
-        return 'login-ip:'.$request->ip();
+        return 'login-ip:' . $request->ip();
     }
 }

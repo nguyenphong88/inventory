@@ -21,7 +21,7 @@ class ReportController extends Controller
     public function index(Request $request): View
     {
         $type = $this->resolveType($request->query('type', 'inventory'));
-        $this->authorizeReport($type);
+        $this->authorizeReport($type, 'view');
 
         return view('reports.index', $this->reportPayload($request, $type));
     }
@@ -29,7 +29,7 @@ class ReportController extends Controller
     public function print(Request $request, string $type): View
     {
         $type = $this->resolveType($type);
-        $this->authorizeReport($type);
+        $this->authorizeReport($type, 'print');
 
         return view('reports.print', $this->reportPayload($request, $type) + ['autoPrint' => true]);
     }
@@ -37,7 +37,7 @@ class ReportController extends Controller
     public function pdf(Request $request, string $type, PdfRenderer $pdf): Response
     {
         $type = $this->resolveType($type);
-        $this->authorizeReport($type);
+        $this->authorizeReport($type, 'print');
 
         $html = view('reports.print', $this->reportPayload($request, $type) + ['autoPrint' => false])->render();
 
@@ -101,7 +101,7 @@ class ReportController extends Controller
             $quantity = (int) ($stockRows[$product->id]->quantity ?? 0);
             $serialCount = (int) ($serialRows[$product->id]->serial_count ?? 0);
             $unitCost = (int) ($latestCosts[$product->id]->unit_cost ?? 0);
-            $category = $product->category?->display_name ?: 'Chưa phân loại';
+            $category = $product->category?->display_name ?: __('ui.reports.uncategorized');
 
             return [
                 'product' => $product,
@@ -147,17 +147,27 @@ class ReportController extends Controller
             ->latest('id')
             ->get();
 
-        $income = (int) $transactions->where('direction', 'in')->sum('amount');
-        $expense = (int) $transactions->where('direction', 'out')->sum('amount');
+        $income = (int) $transactions->where('direction', 'receipt')->sum('amount');
+        $expense = (int) $transactions->where('direction', 'payment')->sum('amount');
 
         return [
             'items' => $transactions,
+            'byDate' => $transactions
+                ->groupBy(fn (AccountingTransaction $item) => optional($item->transaction_date)->format('Y-m-d') ?: 'unknown')
+                ->map(fn ($rows, $date) => [
+                    'date' => $date,
+                    'income' => (int) $rows->where('direction', 'receipt')->sum('amount'),
+                    'expense' => (int) $rows->where('direction', 'payment')->sum('amount'),
+                    'count' => $rows->count(),
+                ])
+                ->sortKeysDesc()
+                ->values(),
             'byCategory' => $transactions
-                ->groupBy(fn (AccountingTransaction $item) => $item->category ?: 'Khác')
+                ->groupBy(fn (AccountingTransaction $item) => $item->category ?: __('ui.reports.other'))
                 ->map(fn ($rows, $category) => [
                     'category' => $category,
-                    'income' => (int) $rows->where('direction', 'in')->sum('amount'),
-                    'expense' => (int) $rows->where('direction', 'out')->sum('amount'),
+                    'income' => (int) $rows->where('direction', 'receipt')->sum('amount'),
+                    'expense' => (int) $rows->where('direction', 'payment')->sum('amount'),
                 ])
                 ->values(),
             'summary' => [
@@ -239,52 +249,64 @@ class ReportController extends Controller
         return $type;
     }
 
-    private function authorizeReport(string $type): void
+    private function authorizeReport(string $type, string $action = 'view'): void
     {
         $user = auth()->user();
 
-        if ($type === 'inventory') {
+        if (! $user) {
+            abort(403, __('ui.errors.forbidden'));
+        }
+
+        if ($user->canDo('reports', $action)) {
             return;
         }
 
-        abort_unless($user && $user->isAdmin(), 403);
+        if ($type === 'inventory' && ($action === 'view' ? $user->canDo('inventory', 'view') : $user->canDo('inventory', 'export'))) {
+            return;
+        }
 
         if ($type === 'cashflow') {
             abort_unless(config('inventory.accounting_enabled'), 404);
+            abort_unless($action === 'view' ? $user->canDo('accounting', 'view') : $user->canDo('accounting', 'export'), 403, __('ui.errors.forbidden'));
+            return;
         }
 
         if ($type === 'warranty') {
             abort_unless(config('inventory.warranty_management_enabled'), 404);
+            abort_unless($action === 'view' ? $user->canDo('warranty_cases', 'view') : $user->canDo('warranty_cases', 'print'), 403, __('ui.errors.forbidden'));
+            return;
         }
+
+        abort(403, __('ui.errors.forbidden'));
     }
 
     private function reportTypes(): array
     {
         return [
-            'inventory' => 'Báo cáo tồn kho',
-            'cashflow' => 'Báo cáo thu chi',
-            'warranty' => 'Báo cáo bảo hành',
+            'inventory' => __('ui.reports.inventory'),
+            'cashflow' => __('ui.reports.cashflow'),
+            'warranty' => __('ui.reports.warranty'),
         ];
     }
 
     private function warrantyStatusLabels(): array
     {
         return [
-            'received' => 'Đã tiếp nhận',
-            'checking' => 'Đang kiểm tra',
-            'sent_provider' => 'Đã gửi Hãng/NPP',
-            'provider_processing' => 'Hãng/NPP đang xử lý',
-            'ready_return' => 'Chờ trả khách',
-            'completed' => 'Đã hoàn tất',
-            'rejected' => 'Từ chối',
+            'received' => __('ui.reports.status_received'),
+            'checking' => __('ui.reports.status_checking'),
+            'sent_provider' => __('ui.reports.status_sent_provider'),
+            'provider_processing' => __('ui.reports.status_provider_processing'),
+            'ready_return' => __('ui.reports.status_ready_return'),
+            'completed' => __('ui.reports.status_completed'),
+            'rejected' => __('ui.reports.status_rejected'),
         ];
     }
 
     private function serviceTypeLabels(): array
     {
         return [
-            'warranty' => 'Bảo hành',
-            'service' => 'Sửa dịch vụ',
+            'warranty' => __('ui.reports.service_warranty'),
+            'service' => __('ui.reports.service_repair'),
         ];
     }
 }

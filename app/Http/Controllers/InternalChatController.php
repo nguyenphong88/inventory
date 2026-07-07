@@ -137,7 +137,7 @@ class InternalChatController extends Controller
         abort_unless(
             Schema::hasTable('chat_conversations') && Schema::hasTable('chat_participants') && Schema::hasTable('chat_messages'),
             503,
-            'Chat nội bộ chưa có bảng dữ liệu. Vui lòng chạy cập nhật database hoặc apply lại patch sửa chữa chat.'
+            __('ui.chat.missing_tables')
         );
     }
 
@@ -198,7 +198,7 @@ class InternalChatController extends Controller
         return [
             'id' => $conversation->id,
             'user_id' => $other?->id,
-            'name' => $other?->name ?? 'Cuộc trò chuyện',
+            'name' => $other?->name ?? __('ui.chat.conversation'),
             'role' => $other?->roleLabel() ?? '',
             'unread' => $unread,
             'last_message_id' => (int) ($conversation->messages_max_id ?? 0),
@@ -211,13 +211,13 @@ class InternalChatController extends Controller
         try {
             $body = Crypt::decryptString($message->body_encrypted);
         } catch (\Throwable) {
-            $body = '[Không thể giải mã tin nhắn]';
+            $body = __('ui.chat.decrypt_failed');
         }
 
         return [
             'id' => $message->id,
             'mine' => (int) $message->sender_id === (int) $user->id,
-            'sender' => $message->sender?->name ?? 'Tài khoản đã xóa',
+            'sender' => $message->sender?->name ?? __('ui.chat.deleted_user'),
             'body' => $body,
             'created_at' => $message->created_at?->format('H:i d/m'),
         ];

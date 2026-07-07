@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" data-theme="light">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -186,209 +186,214 @@
 </head>
 <body>
 <div class="mobile-backdrop" id="mobile-backdrop"></div>
+@php
+    $currentUser = auth()->user();
+    $canOpenSystem = $currentUser && (
+        $currentUser->canDo('settings', 'view')
+        || $currentUser->canDo('templates', 'view')
+        || $currentUser->canDo('users', 'view')
+        || $currentUser->canDo('files', 'view')
+        || $currentUser->canDo('updates', 'view')
+        || $currentUser->canDo('logs', 'view')
+    );
+@endphp
 <aside class="sidebar" id="sidebar">
     <div class="brand">
         <img src="{{ asset(config('inventory.store_logo','images/store-logo.png')) }}" alt="Logo">
         <span>{{ config('inventory.store_name','Inventory') }}</span>
-        <button type="button" class="icon-button sidebar-close" id="sidebar-close" aria-label="Đóng menu">&times;</button>
+        <button type="button" class="icon-button sidebar-close" id="sidebar-close" aria-label="{{ __('ui.navigation.close_menu') }}">&times;</button>
     </div>
 
     <div class="mobile-nav-grid">
-        <button type="button" class="nav-tile" data-nav-panel="dashboard"><span>&#8962;</span>Tổng quan</button>
-        <button type="button" class="nav-tile" data-nav-panel="products"><span>&#9638;</span>Sản phẩm</button>
-        <button type="button" class="nav-tile" data-nav-panel="partners"><span>&#9678;</span>Đối tác</button>
-        <button type="button" class="nav-tile" data-nav-panel="trade"><span>&#8644;</span>Mua - Bán</button>
+        <button type="button" class="nav-tile" data-nav-panel="dashboard"><span>&#8962;</span>{{ __('ui.navigation.overview') }}</button>
+        <button type="button" class="nav-tile" data-nav-panel="products"><span>&#9638;</span>{{ __('ui.navigation.products') }}</button>
+        <button type="button" class="nav-tile" data-nav-panel="partners"><span>&#9678;</span>{{ __('ui.navigation.partners') }}</button>
+        <button type="button" class="nav-tile" data-nav-panel="trade"><span>&#8644;</span>{{ __('ui.navigation.trade') }}</button>
         @if(config('inventory.shipping_enabled'))
-            <button type="button" class="nav-tile" data-nav-panel="shipping"><span>&#8610;</span>Vận chuyển</button>
+            <button type="button" class="nav-tile" data-nav-panel="shipping"><span>&#8610;</span>{{ __('ui.navigation.shipping') }}</button>
         @endif
-        <button type="button" class="nav-tile" data-nav-panel="warehouse"><span>&#9633;</span>Kho</button>
+        <button type="button" class="nav-tile" data-nav-panel="warehouse"><span>&#9633;</span>{{ __('ui.navigation.warehouse') }}</button>
         @if(config('inventory.warranty_management_enabled'))
-            <button type="button" class="nav-tile" data-nav-panel="warranty"><span>&#10003;</span>Bảo hành</button>
+            <button type="button" class="nav-tile" data-nav-panel="warranty"><span>&#10003;</span>{{ __('ui.navigation.warranty') }}</button>
         @endif
-        <button type="button" class="nav-tile" data-nav-panel="reports"><span>&#9636;</span>Báo cáo</button>
-        <button type="button" class="nav-tile" data-nav-panel="tools"><span>&#9671;</span>Công cụ</button>
-        @if(auth()->user()->isAdmin() && config('inventory.accounting_enabled'))
-            <button type="button" class="nav-tile" data-nav-panel="accounting"><span>&#8363;</span>Kế toán</button>
+        <button type="button" class="nav-tile" data-nav-panel="tools"><span>&#9671;</span>{{ __('ui.navigation.tools') }}</button>
+        @if(config('inventory.accounting_enabled') && $currentUser?->canDo('accounting', 'view'))
+            <button type="button" class="nav-tile" data-nav-panel="accounting"><span>&#8363;</span>{{ __('ui.navigation.accounting') }}</button>
         @endif
-        @if(auth()->user()->isAdmin())
-            <button type="button" class="nav-tile" data-nav-panel="system"><span>&#9881;</span>Hệ thống</button>
+        @if($canOpenSystem)
+            <button type="button" class="nav-tile" data-nav-panel="system"><span>&#9881;</span>{{ __('ui.navigation.system') }}</button>
         @endif
     </div>
 
     <div class="mobile-nav-panels">
         <div class="mobile-nav-panel" data-panel="dashboard">
-            <a href="{{ route('dashboard') }}">Bảng điều khiển</a>
-            <a href="{{ route('guide.index') }}">Hướng dẫn sử dụng</a>
+            <a href="{{ route('dashboard') }}">{{ __('ui.navigation.dashboard') }}</a>
+            <a href="{{ route('guide.index') }}">{{ __('ui.navigation.user_guide') }}</a>
         </div>
         <div class="mobile-nav-panel" data-panel="products">
-            <a href="{{ route('products.index') }}">Sản phẩm</a>
-            <a href="{{ route('master.index','categories') }}">Loại sản phẩm</a>
-            @if(config('inventory.vat_enabled'))<a href="{{ route('vat-taxes.index') }}">Danh sách VAT</a>@endif
-            <a href="{{ route('master.index','units') }}">Đơn vị tính</a>
-            <a href="{{ route('master.index','warranties') }}">Bảo hành</a>
-            <a href="{{ route('prices.index') }}">Bảng giá</a>
+            @if($currentUser?->canDo('products', 'view'))<a href="{{ route('products.index') }}">{{ __('ui.navigation.products') }}</a>@endif
+            @if($currentUser?->canDo('product_categories', 'view'))<a href="{{ route('master.index','categories') }}">{{ __('ui.navigation.product_categories') }}</a>@endif
+            @if(config('inventory.vat_enabled') && $currentUser?->canDo('product_categories', 'view'))<a href="{{ route('vat-taxes.index') }}">{{ __('ui.navigation.vat_taxes') }}</a>@endif
+            @if($currentUser?->canDo('units', 'view'))<a href="{{ route('master.index','units') }}">{{ __('ui.navigation.units') }}</a>@endif
+            @if($currentUser?->canDo('warranties', 'view'))<a href="{{ route('master.index','warranties') }}">{{ __('ui.navigation.store_warranties') }}</a>@endif
+            @if($currentUser?->canDo('prices', 'view'))<a href="{{ route('prices.index') }}">{{ __('ui.navigation.prices') }}</a>@endif
         </div>
         <div class="mobile-nav-panel" data-panel="partners">
-            <a href="{{ route('partners.index') }}">Tất cả đối tác</a>
-            <a href="{{ route('partners.index',['role'=>'customer']) }}">Khách hàng</a>
-            <a href="{{ route('partners.index',['role'=>'supplier']) }}">Nhà cung cấp</a>
+            @if($currentUser?->canDo('partners', 'view'))
+                <a href="{{ route('partners.index') }}">{{ __('ui.navigation.all_partners') }}</a>
+                <a href="{{ route('partners.index',['role'=>'customer']) }}">{{ __('ui.navigation.customers') }}</a>
+                <a href="{{ route('partners.index',['role'=>'supplier']) }}">{{ __('ui.navigation.suppliers') }}</a>
+            @endif
         </div>
         <div class="mobile-nav-panel" data-panel="trade">
-            <a href="{{ route('documents.purchase.index') }}">Mua vào</a>
-            <a href="{{ route('documents.sale.index') }}">Bán ra</a>
-            <a href="{{ route('documents.quotation.index') }}">Báo giá</a>
+            @if($currentUser?->canDo('purchase', 'view'))<a href="{{ route('documents.purchase.index') }}">{{ __('ui.navigation.purchase') }}</a>@endif
+            @if($currentUser?->canDo('sale', 'view'))<a href="{{ route('documents.sale.index') }}">{{ __('ui.navigation.sale') }}</a>@endif
+            @if($currentUser?->canDo('quotation', 'view'))<a href="{{ route('documents.quotation.index') }}">{{ __('ui.navigation.quotation') }}</a>@endif
         </div>
-        @if(config('inventory.shipping_enabled'))
+        @if(config('inventory.shipping_enabled') && $currentUser?->canDo('shipping', 'view'))
             <div class="mobile-nav-panel" data-panel="shipping">
-                <a href="{{ route('shipping.index') }}">Hình thức & vận đơn</a>
+                <a href="{{ route('shipping.index') }}">{{ __('ui.navigation.shipping_methods') }}</a>
             </div>
         @endif
         <div class="mobile-nav-panel" data-panel="warehouse">
-            @if(config('inventory.warehouses_enabled') && auth()->user()->isAdmin())
-                <a href="{{ route('warehouses.index') }}">Quản lý kho</a>
+            @if(config('inventory.warehouses_enabled') && $currentUser?->canDo('warehouse', 'view'))
+                <a href="{{ route('warehouses.index') }}">{{ __('ui.navigation.warehouse_management') }}</a>
             @endif
-            <a href="{{ route('inventory.index') }}">Tồn kho</a>
-            <a href="{{ route('products.opening-stock') }}">Nhập tồn kho</a>
-            @if(config('inventory.warehouses_enabled') && auth()->user()->isAdmin())
-                <a href="{{ route('warehouse-transfers.index') }}">Chuyển kho</a>
+            @if($currentUser?->canDo('inventory', 'view'))<a href="{{ route('inventory.index') }}">{{ __('ui.navigation.inventory') }}</a>@endif
+            @if($currentUser?->canDo('products', 'create'))<a href="{{ route('products.opening-stock') }}">{{ __('ui.navigation.opening_stock') }}</a>@endif
+            @if(config('inventory.warehouses_enabled') && $currentUser?->canDo('warehouse', 'view'))
+                <a href="{{ route('warehouse-transfers.index') }}">{{ __('ui.navigation.warehouse_transfers') }}</a>
             @endif
-            @if(config('inventory.equipment_usage_enabled'))
-                <a href="{{ route('equipment.index') }}">Vật tư sử dụng</a>
+            @if(config('inventory.equipment_usage_enabled') && $currentUser?->canDo('equipment', 'view'))
+                <a href="{{ route('equipment.index') }}">{{ __('ui.navigation.equipment') }}</a>
             @endif
+            @if($currentUser?->canDo('reports', 'view') || $currentUser?->canDo('inventory', 'view'))<a href="{{ route('reports.index', ['type' => 'inventory']) }}">{{ __('ui.navigation.inventory_report') }}</a>@endif
         </div>
-        @if(config('inventory.warranty_management_enabled'))
+        @if(config('inventory.warranty_management_enabled') && $currentUser?->canDo('warranty_cases', 'view'))
             <div class="mobile-nav-panel" data-panel="warranty">
-                <a href="{{ route('warranty-cases.index') }}">Quản lý bảo hành</a>
-                <a href="{{ route('warranty.index') }}">Tra cứu bảo hành</a>
+                @if($currentUser?->canDo('warranty_cases', 'view'))<a href="{{ route('warranty-cases.index') }}">{{ __('ui.navigation.warranty_management') }}</a>@endif
+                @if($currentUser?->canDo('warranty_cases', 'view'))<a href="{{ route('warranty.index') }}">{{ __('ui.navigation.warranty_lookup') }}</a>@endif
+                @if($currentUser?->canDo('reports', 'view') || $currentUser?->canDo('warranty_cases', 'view'))
+                    <a href="{{ route('reports.index', ['type' => 'warranty']) }}">{{ __('ui.navigation.warranty_report') }}</a>
+                @endif
             </div>
         @endif
-        <div class="mobile-nav-panel" data-panel="reports">
-            <a href="{{ route('reports.index', ['type' => 'inventory']) }}">Báo cáo tồn kho</a>
-            @if(auth()->user()->isAdmin() && config('inventory.accounting_enabled'))
-                <a href="{{ route('reports.index', ['type' => 'cashflow']) }}">Báo cáo thu chi</a>
-            @endif
-            @if(auth()->user()->isAdmin() && config('inventory.warranty_management_enabled'))
-                <a href="{{ route('reports.index', ['type' => 'warranty']) }}">Báo cáo bảo hành</a>
-            @endif
-        </div>
         <div class="mobile-nav-panel" data-panel="tools">
-            <a href="{{ route('serials.index') }}">Tạo Serial / QR</a>
-            <a href="{{ route('products.import') }}">Import sản phẩm</a>
-            @if(auth()->user()->isAdmin())<a href="{{ route('files.index') }}">Quản lý file</a>@endif
+            @if($currentUser?->canDo('products', 'create'))<a href="{{ route('serials.index') }}">{{ __('ui.navigation.serial_tools') }}</a>@endif
+            @if($currentUser?->canDo('products', 'import'))<a href="{{ route('products.import') }}">{{ __('ui.navigation.product_import') }}</a>@endif
+            @if($currentUser?->canDo('files', 'view'))<a href="{{ route('files.index') }}">{{ __('ui.navigation.files') }}</a>@endif
         </div>
-        @if(auth()->user()->isAdmin() && config('inventory.accounting_enabled'))
+        @if(config('inventory.accounting_enabled') && $currentUser?->canDo('accounting', 'view'))
             <div class="mobile-nav-panel" data-panel="accounting">
-                <a href="{{ route('accounting.index') }}">Tổng quan & Sổ quỹ</a>
-                <a href="{{ route('accounting.index',['document'=>'debts']) }}">Thu / chi công nợ</a>
-                @if(config('inventory.vat_enabled'))<a href="{{ route('tax-reports.index') }}">Báo cáo thuế VAT</a>@endif
+                <a href="{{ route('accounting.index') }}">{{ __('ui.navigation.accounting_overview') }}</a>
+                <a href="{{ route('accounting.index',['document'=>'debts']) }}">{{ __('ui.navigation.debt_payments') }}</a>
+                <a href="{{ route('reports.index', ['type' => 'cashflow']) }}">{{ __('ui.navigation.cashflow_report') }}</a>
+                @if(config('inventory.vat_enabled'))<a href="{{ route('tax-reports.index') }}">{{ __('ui.navigation.vat_report') }}</a>@endif
             </div>
         @endif
-        @if(auth()->user()->isAdmin())
+        @if($canOpenSystem)
             <div class="mobile-nav-panel" data-panel="system">
-                <a href="{{ route('settings.edit') }}">Cài đặt</a>
-                <a href="{{ route('templates.edit') }}">Mẫu mua bán</a>
-                <a href="{{ route('warranty-templates.edit') }}">Mẫu bảo hành</a>
-                <a href="{{ route('users.index') }}">Tài khoản</a>
-                <a href="{{ route('system.updates') }}">Cập nhật hệ thống</a>
-                <a href="{{ route('audit.activity') }}">Nhật ký thao tác</a>
-                <a href="{{ route('audit.logins') }}">Nhật ký đăng nhập</a>
-                <a href="{{ route('system.info') }}">Thông tin hệ thống</a>
+                @if($currentUser?->canDo('settings', 'view'))<a href="{{ route('settings.edit') }}">{{ __('ui.navigation.settings') }}</a>@endif
+                @if($currentUser?->canDo('templates', 'view'))<a href="{{ route('templates.edit') }}">{{ __('ui.navigation.trade_templates') }}</a>@endif
+                @if($currentUser?->canDo('templates', 'view'))<a href="{{ route('warranty-templates.edit') }}">{{ __('ui.navigation.warranty_templates') }}</a>@endif
+                @if($currentUser?->canDo('users', 'view'))<a href="{{ route('users.index') }}">{{ __('ui.navigation.accounts') }}</a>@endif
+                @if($currentUser?->canDo('updates', 'view'))<a href="{{ route('system.updates') }}">{{ __('ui.navigation.system_updates') }}</a>@endif
+                @if($currentUser?->canDo('logs', 'view'))<a href="{{ route('audit.activity') }}">{{ __('ui.navigation.activity_logs') }}</a>@endif
+                @if($currentUser?->canDo('logs', 'view'))<a href="{{ route('audit.logins') }}">{{ __('ui.navigation.login_logs') }}</a>@endif
+                @if($currentUser?->canDo('updates', 'view'))<a href="{{ route('system.info') }}">{{ __('ui.navigation.system_info') }}</a>@endif
             </div>
         @endif
     </div>
 
     <nav>
-        <a href="{{ route('dashboard') }}">Bảng điều khiển</a>
-        <a href="{{ route('guide.index') }}">Hướng dẫn sử dụng</a>
+        <a href="{{ route('dashboard') }}">{{ __('ui.navigation.dashboard') }}</a>
+        <a href="{{ route('guide.index') }}">{{ __('ui.navigation.user_guide') }}</a>
         <details class="nav-group" data-nav-group="products">
-            <summary>Sản phẩm</summary>
-            <a href="{{ route('products.index') }}">Sản phẩm</a>
-            <a href="{{ route('master.index','categories') }}">Loại sản phẩm</a>
-            @if(config('inventory.vat_enabled'))<a href="{{ route('vat-taxes.index') }}">Danh sách VAT</a>@endif
-            <a href="{{ route('master.index','units') }}">Đơn vị tính</a>
-            <a href="{{ route('master.index','warranties') }}">Bảo hành</a>
-            <a href="{{ route('prices.index') }}">Bảng giá</a>
+            <summary>{{ __('ui.navigation.products') }}</summary>
+            @if($currentUser?->canDo('products', 'view'))<a href="{{ route('products.index') }}">{{ __('ui.navigation.products') }}</a>@endif
+            @if($currentUser?->canDo('product_categories', 'view'))<a href="{{ route('master.index','categories') }}">{{ __('ui.navigation.product_categories') }}</a>@endif
+            @if(config('inventory.vat_enabled') && $currentUser?->canDo('product_categories', 'view'))<a href="{{ route('vat-taxes.index') }}">{{ __('ui.navigation.vat_taxes') }}</a>@endif
+            @if($currentUser?->canDo('units', 'view'))<a href="{{ route('master.index','units') }}">{{ __('ui.navigation.units') }}</a>@endif
+            @if($currentUser?->canDo('warranties', 'view'))<a href="{{ route('master.index','warranties') }}">{{ __('ui.navigation.store_warranties') }}</a>@endif
+            @if($currentUser?->canDo('prices', 'view'))<a href="{{ route('prices.index') }}">{{ __('ui.navigation.prices') }}</a>@endif
         </details>
         <details class="nav-group" data-nav-group="partners">
-            <summary>Đối tác</summary>
-            <a href="{{ route('partners.index') }}">Tất cả đối tác</a>
-            <a href="{{ route('partners.index',['role'=>'customer']) }}">Khách hàng</a>
-            <a href="{{ route('partners.index',['role'=>'supplier']) }}">Nhà cung cấp</a>
+            <summary>{{ __('ui.navigation.partners') }}</summary>
+            @if($currentUser?->canDo('partners', 'view'))
+                <a href="{{ route('partners.index') }}">{{ __('ui.navigation.all_partners') }}</a>
+                <a href="{{ route('partners.index',['role'=>'customer']) }}">{{ __('ui.navigation.customers') }}</a>
+                <a href="{{ route('partners.index',['role'=>'supplier']) }}">{{ __('ui.navigation.suppliers') }}</a>
+            @endif
         </details>
         <details class="nav-group" data-nav-group="trade">
-            <summary>Mua - Bán</summary>
-            <a href="{{ route('documents.purchase.index') }}">Mua vào</a>
-            <a href="{{ route('documents.sale.index') }}">Bán ra</a>
-            <a href="{{ route('documents.quotation.index') }}">Báo giá</a>
+            <summary>{{ __('ui.navigation.trade') }}</summary>
+            @if($currentUser?->canDo('purchase', 'view'))<a href="{{ route('documents.purchase.index') }}">{{ __('ui.navigation.purchase') }}</a>@endif
+            @if($currentUser?->canDo('sale', 'view'))<a href="{{ route('documents.sale.index') }}">{{ __('ui.navigation.sale') }}</a>@endif
+            @if($currentUser?->canDo('quotation', 'view'))<a href="{{ route('documents.quotation.index') }}">{{ __('ui.navigation.quotation') }}</a>@endif
         </details>
-        @if(config('inventory.shipping_enabled'))
+        @if(config('inventory.shipping_enabled') && $currentUser?->canDo('shipping', 'view'))
             <details class="nav-group" data-nav-group="shipping">
-                <summary>Vận chuyển</summary>
-                <a href="{{ route('shipping.index') }}">Hình thức & vận đơn</a>
+                <summary>{{ __('ui.navigation.shipping') }}</summary>
+                <a href="{{ route('shipping.index') }}">{{ __('ui.navigation.shipping_methods') }}</a>
             </details>
         @endif
         <details class="nav-group" data-nav-group="warehouse">
-            <summary>Kho</summary>
-            @if(config('inventory.warehouses_enabled') && auth()->user()->isAdmin())
-                <a href="{{ route('warehouses.index') }}">Quản lý kho</a>
+            <summary>{{ __('ui.navigation.warehouse') }}</summary>
+            @if(config('inventory.warehouses_enabled') && $currentUser?->canDo('warehouse', 'view'))
+                <a href="{{ route('warehouses.index') }}">{{ __('ui.navigation.warehouse_management') }}</a>
             @endif
-            <a href="{{ route('inventory.index') }}">Tồn kho</a>
-            <a href="{{ route('products.opening-stock') }}">Nhập tồn kho</a>
-            @if(config('inventory.warehouses_enabled') && auth()->user()->isAdmin())
-                <a href="{{ route('warehouse-transfers.index') }}">Chuyển kho</a>
+            @if($currentUser?->canDo('inventory', 'view'))<a href="{{ route('inventory.index') }}">{{ __('ui.navigation.inventory') }}</a>@endif
+            @if($currentUser?->canDo('products', 'create'))<a href="{{ route('products.opening-stock') }}">{{ __('ui.navigation.opening_stock') }}</a>@endif
+            @if(config('inventory.warehouses_enabled') && $currentUser?->canDo('warehouse', 'view'))
+                <a href="{{ route('warehouse-transfers.index') }}">{{ __('ui.navigation.warehouse_transfers') }}</a>
             @endif
-            @if(config('inventory.equipment_usage_enabled'))
-                <a href="{{ route('equipment.index') }}">Vật tư sử dụng</a>
+            @if(config('inventory.equipment_usage_enabled') && $currentUser?->canDo('equipment', 'view'))
+                <a href="{{ route('equipment.index') }}">{{ __('ui.navigation.equipment') }}</a>
             @endif
+            @if($currentUser?->canDo('reports', 'view') || $currentUser?->canDo('inventory', 'view'))<a href="{{ route('reports.index', ['type' => 'inventory']) }}">{{ __('ui.navigation.inventory_report') }}</a>@endif
         </details>
-        @if(config('inventory.warranty_management_enabled'))
+        @if(config('inventory.warranty_management_enabled') && $currentUser?->canDo('warranty_cases', 'view'))
             <details class="nav-group" data-nav-group="warranty">
-                <summary>Bảo hành</summary>
-                <a href="{{ route('warranty-cases.index') }}">Quản lý bảo hành</a>
-                <a href="{{ route('warranty.index') }}">Tra cứu bảo hành</a>
+                <summary>{{ __('ui.navigation.warranty') }}</summary>
+                @if($currentUser?->canDo('warranty_cases', 'view'))<a href="{{ route('warranty-cases.index') }}">{{ __('ui.navigation.warranty_management') }}</a>@endif
+                @if($currentUser?->canDo('warranty_cases', 'view'))<a href="{{ route('warranty.index') }}">{{ __('ui.navigation.warranty_lookup') }}</a>@endif
+                @if($currentUser?->canDo('reports', 'view') || $currentUser?->canDo('warranty_cases', 'view'))
+                    <a href="{{ route('reports.index', ['type' => 'warranty']) }}">{{ __('ui.navigation.warranty_report') }}</a>
+                @endif
             </details>
         @endif
-        <details class="nav-group" data-nav-group="reports">
-            <summary>Báo cáo</summary>
-            <a href="{{ route('reports.index', ['type' => 'inventory']) }}">Báo cáo tồn kho</a>
-            @if(auth()->user()->isAdmin() && config('inventory.accounting_enabled'))
-                <a href="{{ route('reports.index', ['type' => 'cashflow']) }}">Báo cáo thu chi</a>
-            @endif
-            @if(auth()->user()->isAdmin() && config('inventory.warranty_management_enabled'))
-                <a href="{{ route('reports.index', ['type' => 'warranty']) }}">Báo cáo bảo hành</a>
-            @endif
-        </details>
         <details class="nav-group" data-nav-group="tools">
-            <summary>Công cụ</summary>
-            <a href="{{ route('serials.index') }}">Tạo Serial / QR</a>
-            <a href="{{ route('products.import') }}">Import sản phẩm</a>
-            @if(auth()->user()->isAdmin())<a href="{{ route('files.index') }}">Quản lý file</a>@endif
+            <summary>{{ __('ui.navigation.tools') }}</summary>
+            @if($currentUser?->canDo('products', 'create'))<a href="{{ route('serials.index') }}">{{ __('ui.navigation.serial_tools') }}</a>@endif
+            @if($currentUser?->canDo('products', 'import'))<a href="{{ route('products.import') }}">{{ __('ui.navigation.product_import') }}</a>@endif
+            @if($currentUser?->canDo('files', 'view'))<a href="{{ route('files.index') }}">{{ __('ui.navigation.files') }}</a>@endif
         </details>
-        @if(auth()->user()->isAdmin() && config('inventory.accounting_enabled'))
+        @if(config('inventory.accounting_enabled') && $currentUser?->canDo('accounting', 'view'))
             <details class="nav-group" data-nav-group="accounting">
-                <summary>Kế toán</summary>
-                <a href="{{ route('accounting.index') }}">Tổng quan & Sổ quỹ</a>
-                <a href="{{ route('accounting.index',['document'=>'debts']) }}">Thu / chi công nợ</a>
-                @if(config('inventory.vat_enabled'))<a href="{{ route('tax-reports.index') }}">Báo cáo thuế VAT</a>@endif
+                <summary>{{ __('ui.navigation.accounting') }}</summary>
+                <a href="{{ route('accounting.index') }}">{{ __('ui.navigation.accounting_overview') }}</a>
+                <a href="{{ route('accounting.index',['document'=>'debts']) }}">{{ __('ui.navigation.debt_payments') }}</a>
+                <a href="{{ route('reports.index', ['type' => 'cashflow']) }}">{{ __('ui.navigation.cashflow_report') }}</a>
+                @if(config('inventory.vat_enabled'))<a href="{{ route('tax-reports.index') }}">{{ __('ui.navigation.vat_report') }}</a>@endif
             </details>
         @endif
-        @if(auth()->user()->isAdmin())
+        @if($canOpenSystem)
             <details class="nav-group" data-nav-group="system">
-                <summary>Hệ thống</summary>
-                <a href="{{ route('settings.edit') }}">Cài đặt</a>
-                <a href="{{ route('templates.edit') }}">Mẫu mua bán</a>
-                <a href="{{ route('warranty-templates.edit') }}">Mẫu bảo hành</a>
-                <a href="{{ route('users.index') }}">Tài khoản</a>
-                <a href="{{ route('system.updates') }}">Cập nhật hệ thống</a>
-                <a href="{{ route('audit.activity') }}">Nhật ký thao tác</a>
-                <a href="{{ route('audit.logins') }}">Nhật ký đăng nhập</a>
-                <a href="{{ route('system.info') }}">Thông tin hệ thống</a>
+                <summary>{{ __('ui.navigation.system') }}</summary>
+                @if($currentUser?->canDo('settings', 'view'))<a href="{{ route('settings.edit') }}">{{ __('ui.navigation.settings') }}</a>@endif
+                @if($currentUser?->canDo('templates', 'view'))<a href="{{ route('templates.edit') }}">{{ __('ui.navigation.trade_templates') }}</a>@endif
+                @if($currentUser?->canDo('templates', 'view'))<a href="{{ route('warranty-templates.edit') }}">{{ __('ui.navigation.warranty_templates') }}</a>@endif
+                @if($currentUser?->canDo('users', 'view'))<a href="{{ route('users.index') }}">{{ __('ui.navigation.accounts') }}</a>@endif
+                @if($currentUser?->canDo('updates', 'view'))<a href="{{ route('system.updates') }}">{{ __('ui.navigation.system_updates') }}</a>@endif
+                @if($currentUser?->canDo('logs', 'view'))<a href="{{ route('audit.activity') }}">{{ __('ui.navigation.activity_logs') }}</a>@endif
+                @if($currentUser?->canDo('logs', 'view'))<a href="{{ route('audit.logins') }}">{{ __('ui.navigation.login_logs') }}</a>@endif
+                @if($currentUser?->canDo('updates', 'view'))<a href="{{ route('system.info') }}">{{ __('ui.navigation.system_info') }}</a>@endif
             </details>
         @endif
     </nav>
     <form method="POST" action="{{ route('logout') }}">
         @csrf
-        <button type="submit" class="link-button">Đăng xuất</button>
+        <button type="submit" class="link-button">{{ __('ui.navigation.logout') }}</button>
     </form>
 </aside>
 
@@ -423,21 +428,21 @@
             }
         ?>
         <div class="header-title">
-            <button type="button" class="icon-button menu-toggle" id="menu-toggle" aria-label="Mở menu">&#9776;</button>
-            <a class="icon-button back-button" id="back-button" href="{{ $backUrl ?? route('dashboard') }}" aria-label="Về chức năng trước">&lsaquo;</a>
+            <button type="button" class="icon-button menu-toggle" id="menu-toggle" aria-label="{{ __('ui.navigation.open_menu') }}">&#9776;</button>
+            <a class="icon-button back-button" id="back-button" href="{{ $backUrl ?? route('dashboard') }}" aria-label="{{ __('ui.navigation.previous_feature') }}">&lsaquo;</a>
             <strong>@yield('title')</strong>
         </div>
         <div class="header-tools">
-            <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Đổi giao diện" title="Giao diện sáng/tối">
-                <span class="theme-icon">&#9679;</span><span class="theme-label">Tối</span>
+            <button type="button" class="theme-toggle" id="theme-toggle" aria-label="{{ __('ui.navigation.toggle_theme') }}" title="{{ __('ui.navigation.theme_title') }}">
+                <span class="theme-icon">&#9679;</span><span class="theme-label">{{ __('ui.navigation.dark') }}</span>
             </button>
             <details class="notification">
-                <summary title="Thông báo">Thông báo <b>{{ $unreadNotificationCount }}</b></summary>
+                <summary title="{{ __('ui.notifications.title') }}">{{ __('ui.notifications.title') }} <b>{{ $unreadNotificationCount }}</b></summary>
                 <div class="notification-menu">
                     <div class="notification-actions">
-                        <form method="POST" action="{{ route('notifications.read-all') }}">@csrf @method('PATCH')<button type="submit">Đọc tất cả</button></form>
-                        @if(auth()->user()->isAdmin())
-                            <form method="POST" action="{{ route('notifications.clear') }}" onsubmit="return confirm('Xóa toàn bộ thông báo hiện tại?')">@csrf<button type="submit">Xóa tất cả</button></form>
+                        <form method="POST" action="{{ route('notifications.read-all') }}">@csrf @method('PATCH')<button type="submit">{{ __('ui.notifications.mark_all_read') }}</button></form>
+                        @if($currentUser?->canDo('logs', 'delete'))
+                            <form method="POST" action="{{ route('notifications.clear') }}" onsubmit="return confirm(@js(__('ui.notifications.clear_confirm')))">@csrf<button type="submit">{{ __('ui.notifications.clear_old') }}</button></form>
                         @endif
                     </div>
                     @forelse($systemNotifications as $notice)
@@ -445,15 +450,15 @@
                             <a href="{{ route('notifications.open',$notice) }}"><strong>{{ $notice->title }}</strong><span>{{ $notice->message }}</span></a>
                             <div class="notification-item-actions">
                                 @unless($notice->read_at)
-                                    <form method="POST" action="{{ route('notifications.read',$notice) }}">@csrf @method('PATCH')<button type="submit">Đã đọc</button></form>
+                                    <form method="POST" action="{{ route('notifications.read',$notice) }}">@csrf @method('PATCH')<button type="submit">{{ __('ui.notifications.mark_read') }}</button></form>
                                 @endunless
-                                @if(auth()->user()->isAdmin())
-                                    <form method="POST" action="{{ route('notifications.destroy',$notice) }}">@csrf<button type="submit">Xóa</button></form>
+                                @if($currentUser?->canDo('logs', 'delete'))
+                                    <form method="POST" action="{{ route('notifications.destroy',$notice) }}">@csrf<button type="submit">{{ __('ui.actions.delete') }}</button></form>
                                 @endif
                             </div>
                         </article>
                     @empty
-                        <p>Không có cảnh báo mới.</p>
+                        <p>{{ __('ui.notifications.empty') }}</p>
                     @endforelse
                 </div>
             </details>
@@ -461,9 +466,9 @@
         </div>
     </header>
 
-    <section class="workspace-tabs" id="workspace-tabs" data-current-title="@yield('title')" data-home-url="{{ route('dashboard') }}" data-scope="{{ url('/') }}" aria-label="Không gian làm việc">
+    <section class="workspace-tabs" id="workspace-tabs" data-current-title="@yield('title')" data-home-url="{{ route('dashboard') }}" data-scope="{{ url('/') }}" aria-label="{{ __('ui.workspace.label') }}">
         <button type="button" class="workspace-tabs-mobile-toggle" id="workspace-tabs-mobile-toggle" aria-expanded="false">
-            Tab gần đây <span id="workspace-tabs-count">0</span>
+            {{ __('ui.workspace.recent_tabs') }} <span id="workspace-tabs-count">0</span>
         </button>
         <div class="workspace-tabs-row" id="workspace-tabs-row">
             <div class="workspace-tabs-list" id="workspace-tabs-list" role="list">
@@ -471,13 +476,13 @@
                     <a href="{{ request()->getRequestUri() }}" title="@yield('title')">@yield('title')</a>
                 </div>
             </div>
-            <button type="button" class="workspace-tabs-clear" id="workspace-tabs-clear" hidden>Đóng tab khác</button>
+            <button type="button" class="workspace-tabs-clear" id="workspace-tabs-clear" hidden>{{ __('ui.workspace.close_other_tabs') }}</button>
         </div>
     </section>
 
     @if(session('success'))<div class="alert success">{{ session('success') }}</div>@endif
     @if($errors->any())
-        <div class="alert error"><strong>Không thể lưu:</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+        <div class="alert error"><strong>{{ __('ui.errors.cannot_save') }}</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
     @yield('content')
 </main>
@@ -487,13 +492,13 @@
 @endif
 
 <dialog id="session-conflict-dialog" class="session-conflict-dialog">
-    <div class="dialog-header"><h2>Yêu cầu đăng nhập mới</h2></div>
+    <div class="dialog-header"><h2>{{ __('ui.session_conflict.title') }}</h2></div>
     <div class="dialog-body">
-        <p>Có phiên đăng nhập mới từ IP <strong id="conflict-ip"></strong>. Bạn có cho phép chuyển sang phiên mới không?</p>
-        <p>Tự động cho phép sau <strong id="conflict-countdown">20</strong> giây.</p>
+        <p>{!! __('ui.session_conflict.message', ['ip' => '<strong id="conflict-ip"></strong>']) !!}</p>
+        <p>{!! __('ui.session_conflict.countdown', ['seconds' => '<strong id="conflict-countdown">20</strong>']) !!}</p>
         <div class="actions">
-            <button type="button" id="conflict-reject">Không, giữ phiên này</button>
-            <button type="button" class="primary" id="conflict-approve">Có, chuyển phiên</button>
+            <button type="button" id="conflict-reject">{{ __('ui.session_conflict.reject') }}</button>
+            <button type="button" class="primary" id="conflict-approve">{{ __('ui.session_conflict.approve') }}</button>
         </div>
     </div>
 </dialog>
@@ -534,7 +539,7 @@ window.sessionConflictConfig = {
         || cleanTitle(document.querySelector('.header-title strong')?.textContent)
         || cleanTitle(document.querySelector('h1')?.textContent)
         || cleanTitle(document.title)
-        || 'Trang đang mở';
+        || @json(__('ui.workspace.current_page'));
 
     const cookieName = storageKey.replace(/[^a-zA-Z0-9_-]/g, '_');
     const readCookie = () => {
@@ -586,7 +591,7 @@ window.sessionConflictConfig = {
             const active = normalize(tab.url) === activeUrl ? ' is-active' : '';
             return `<div class="workspace-tab${active}" role="listitem" data-url="${url}">
                 <a href="${url}" title="${tabTitle}">${tabTitle}</a>
-                <button type="button" class="workspace-tab-close" data-close-tab="${url}" aria-label="Đóng tab ${tabTitle}">&times;</button>
+                <button type="button" class="workspace-tab-close" data-close-tab="${url}" aria-label="${@json(__('ui.workspace.close_tab_prefix'))} ${tabTitle}">&times;</button>
             </div>`;
         }).join('');
         if (clearButton) clearButton.hidden = uniqueTabs.length <= 1;

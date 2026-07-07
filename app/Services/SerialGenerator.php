@@ -15,7 +15,7 @@ class SerialGenerator
         $factor = max(1, (int) $product->unit->serial_factor);
         $missing = max(0, $product->stock_quantity * $factor - $product->available_serial_count);
         if ($quantity > $missing) {
-            throw ValidationException::withMessages(['quantity' => "Có {$missing} sản phẩm tồn kho chưa có serial."]);
+            throw ValidationException::withMessages(['quantity' => __('ui.serial_tools.missing_stock_serials', ['missing' => $missing])]);
         }
 
         return $this->generateLoose($product, $quantity);

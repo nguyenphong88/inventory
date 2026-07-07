@@ -86,7 +86,7 @@ class InventoryController extends Controller
             ->sortByDesc(fn (Product $product) => (int) $product->warehouse_stock_quantity)
             ->values();
 
-        $categoryTotals = $products->groupBy(fn (Product $product) => $product->category?->display_name ?: 'Chưa phân loại')
+        $categoryTotals = $products->groupBy(fn (Product $product) => $product->category?->display_name ?: __('ui.inventory_page.uncategorized'))
             ->map(fn ($items, $name) => [
                 'name' => $name,
                 'quantity' => $items->sum(fn (Product $product) => (int) $product->warehouse_stock_quantity),

@@ -55,7 +55,7 @@ class SystemDataResetService
 
                 if (Schema::hasTable('warehouses')) {
                     DB::table('warehouses')->insert([
-                        'name' => 'Kho mặc định',
+                        'name' => __('ui.system_reset.default_warehouse'),
                         'location' => null,
                         'is_default' => true,
                         'active' => true,
