@@ -14,6 +14,7 @@ use App\Models\WarehouseTransfer;
 use App\Services\ActivityLogger;
 use App\Support\Pagination;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,14 +70,16 @@ class ProductController extends Controller
             'sku' => ['nullable', 'string', 'max:120', 'unique:products,sku'],
             'product_category_id' => ['required', 'exists:product_categories,id'],
             'unit_id' => ['required', 'exists:units,id'],
-        ], [
-            'sku.unique' => __('ui.products.sku_unique'),
-        ]);
+        ], $this->productMessages(), $this->productAttributes());
         $data['sku'] = trim((string) ($data['sku'] ?? '')) ?: $this->nextSku();
 
-        $product = Product::query()->create([
-            ...$data,
-        ])->load(['category.parent', 'unit']);
+        try {
+            $product = Product::query()->create([
+                ...$data,
+            ])->load(['category.parent', 'unit']);
+        } catch (QueryException) {
+            throw ValidationException::withMessages(['name' => __('ui.products.save_failed')]);
+        }
 
         ActivityLogger::record('product.quick_created', $product, null, $product->toArray());
 
@@ -117,61 +120,68 @@ class ProductController extends Controller
             'rows.*.manufacturer_warranties' => ['nullable', 'string'],
             'rows.*.serials' => ['nullable', 'string'],
             'rows.*.note' => ['nullable', 'string', 'max:255'],
-        ]);
+        ], $this->openingStockMessages(), $this->openingStockAttributes());
 
-        DB::transaction(function () use ($request, $data): void {
-            foreach ($data['rows'] as $index => $row) {
-                $product = Product::query()->with('unit')->lockForUpdate()->findOrFail($row['product_id']);
-                $quantity = (int) $row['quantity'];
-                $condition = config('inventory.used_goods_enabled') ? ($row['condition'] ?? 'new') : 'new';
-                $warehouseId = config('inventory.warehouses_enabled') ? (int) $row['warehouse_id'] : Warehouse::defaultId();
-                $serialRows = $this->openingSerialRows((string) ($row['serials'] ?? ''), $condition, $row, $index + 1);
-                $required = $quantity * max(1, (int) $product->unit->serial_factor);
+        try {
+            DB::transaction(function () use ($request, $data): void {
+                foreach ($data['rows'] as $index => $row) {
+                    $product = Product::query()->with('unit')->lockForUpdate()->findOrFail($row['product_id']);
+                    if (! $product->unit || (int) $product->unit->serial_factor < 1) {
+                        throw ValidationException::withMessages(['rows' => __('ui.products.opening_product_unit_missing', ['line' => $index + 1])]);
+                    }
+                    $quantity = (int) $row['quantity'];
+                    $condition = config('inventory.used_goods_enabled') ? ($row['condition'] ?? 'new') : 'new';
+                    $warehouseId = config('inventory.warehouses_enabled') ? (int) $row['warehouse_id'] : Warehouse::defaultId();
+                    $serialRows = $this->openingSerialRows((string) ($row['serials'] ?? ''), $condition, $row, $index + 1);
+                    $required = $quantity * max(1, (int) $product->unit->serial_factor);
 
-                if (count($serialRows) > $required) {
-                    throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_serial_limit', [
-                        'line' => $index + 1,
-                        'quantity' => $quantity,
-                        'required' => $required,
-                    ])]);
-                }
-                $serials = array_column($serialRows, 'serial');
-                if (count($serials) !== count(array_unique($serials))) {
-                    throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_duplicate_serial', ['line' => $index + 1])]);
-                }
-                $existing = SerialNumber::query()->whereIn('serial', $serials)->pluck('serial')->all();
-                if ($existing) {
-                    throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_serial_exists', [
-                        'line' => $index + 1,
-                        'serials' => implode(', ', $existing),
-                    ])]);
-                }
+                    if (count($serialRows) > $required) {
+                        throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_serial_limit', [
+                            'line' => $index + 1,
+                            'quantity' => $quantity,
+                            'required' => $required,
+                        ])]);
+                    }
+                    $serials = array_column($serialRows, 'serial');
+                    if (count($serials) !== count(array_unique($serials))) {
+                        throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_duplicate_serial', ['line' => $index + 1])]);
+                    }
+                    $existing = SerialNumber::query()->whereIn('serial', $serials)->pluck('serial')->all();
+                    if ($existing) {
+                        throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_serial_exists', [
+                            'line' => $index + 1,
+                            'serials' => implode(', ', $existing),
+                        ])]);
+                    }
 
-                StockMovement::query()->create([
-                    'product_id' => $product->id,
-                    'warehouse_id' => $warehouseId,
-                    'user_id' => $request->user()->id,
-                    'type' => 'opening',
-                    'condition' => $condition,
-                    'quantity_delta' => $quantity,
-                    'unit_cost' => (int) ($row['unit_cost'] ?? 0),
-                    'reference' => trim((string) ($row['note'] ?? '')) ?: 'OPENING-' . $product->id,
-                ]);
-
-                foreach ($serialRows as $serialRow) {
-                    SerialNumber::query()->create([
+                    StockMovement::query()->create([
                         'product_id' => $product->id,
                         'warehouse_id' => $warehouseId,
-                        'serial' => $serialRow['serial'],
+                        'user_id' => $request->user()->id,
+                        'type' => 'opening',
                         'condition' => $condition,
-                        'status' => 'available',
-                        'manufacturer_warranty_provider' => $serialRow['provider'],
-                        'manufacturer_warranty_until' => $serialRow['until'],
-                        'received_at' => now(),
+                        'quantity_delta' => $quantity,
+                        'unit_cost' => (int) ($row['unit_cost'] ?? 0),
+                        'reference' => trim((string) ($row['note'] ?? '')) ?: 'OPENING-' . $product->id,
                     ]);
+
+                    foreach ($serialRows as $serialRow) {
+                        SerialNumber::query()->create([
+                            'product_id' => $product->id,
+                            'warehouse_id' => $warehouseId,
+                            'serial' => $serialRow['serial'],
+                            'condition' => $condition,
+                            'status' => 'available',
+                            'manufacturer_warranty_provider' => $serialRow['provider'],
+                            'manufacturer_warranty_until' => $serialRow['until'],
+                            'received_at' => now(),
+                        ]);
+                    }
                 }
-            }
-        });
+            });
+        } catch (QueryException) {
+            throw ValidationException::withMessages(['rows' => __('ui.products.opening_save_failed')]);
+        }
 
         return redirect()->route('inventory.index')->with('success', __('ui.products.opening_stock_saved'));
     }
@@ -224,15 +234,19 @@ class ProductController extends Controller
             'product_category_id' => ['required', 'exists:product_categories,id'],
             'unit_id' => ['required', 'exists:units,id'],
             'description' => ['nullable', 'string'],
-        ]);
+        ], $this->productMessages(), $this->productAttributes());
 
-        DB::transaction(function () use ($request, $product, $data): void {
-            $before = $product->exists ? $product->toArray() : null;
-            $data['sku'] = $data['sku'] ?: $this->nextSku();
-            $product->fill($data)->save();
-            $this->storeLegacyOpeningStockIfPresent($request, $product);
-            ActivityLogger::record($before ? 'product.updated' : 'product.created', $product, $before, $product->fresh()->toArray());
-        });
+        try {
+            DB::transaction(function () use ($request, $product, $data): void {
+                $before = $product->exists ? $product->toArray() : null;
+                $data['sku'] = $data['sku'] ?: $this->nextSku();
+                $product->fill($data)->save();
+                $this->storeLegacyOpeningStockIfPresent($request, $product);
+                ActivityLogger::record($before ? 'product.updated' : 'product.created', $product, $before, $product->fresh()->toArray());
+            });
+        } catch (QueryException) {
+            throw ValidationException::withMessages(['name' => __('ui.products.save_failed')]);
+        }
 
         return redirect()->route('products.index')->with('success', __('ui.products.saved'));
     }
@@ -296,7 +310,20 @@ class ProductController extends Controller
                     ])]);
                 }
             } else {
-                $date = Carbon::createFromFormat('d/m/Y', $until);
+                try {
+                    $date = Carbon::createFromFormat('d/m/Y', $until);
+                } catch (\Throwable) {
+                    throw ValidationException::withMessages(['rows' => __('ui.products.opening_serial_warranty_format', [
+                        'line' => $line,
+                        'serial' => $serial,
+                    ])]);
+                }
+                if ($date->format('d/m/Y') !== $until) {
+                    throw ValidationException::withMessages(['rows' => __('ui.products.opening_serial_warranty_format', [
+                        'line' => $line,
+                        'serial' => $serial,
+                    ])]);
+                }
                 if (! $date->isFuture()) {
                     throw ValidationException::withMessages(['rows' => __('ui.products.opening_serial_warranty_future', [
                         'line' => $line,
@@ -375,5 +402,73 @@ class ProductController extends Controller
                 'received_at' => now(),
             ]);
         }
+    }
+
+    private function productMessages(): array
+    {
+        return [
+            'name.required' => __('ui.products.validation_name_required'),
+            'name.max' => __('ui.products.validation_name_max'),
+            'name.unique' => __('ui.products.validation_name_unique'),
+            'sku.max' => __('ui.products.validation_sku_max'),
+            'sku.unique' => __('ui.products.sku_unique'),
+            'product_category_id.required' => __('ui.products.validation_category_required'),
+            'product_category_id.exists' => __('ui.products.validation_category_exists'),
+            'unit_id.required' => __('ui.products.validation_unit_required'),
+            'unit_id.exists' => __('ui.products.validation_unit_exists'),
+            'description.string' => __('ui.products.validation_description_string'),
+        ];
+    }
+
+    private function productAttributes(): array
+    {
+        return [
+            'name' => __('ui.products.fields.name'),
+            'sku' => __('ui.products.fields.sku'),
+            'product_category_id' => __('ui.products.fields.category'),
+            'unit_id' => __('ui.products.fields.unit'),
+            'description' => __('ui.products.fields.description'),
+        ];
+    }
+
+    private function openingStockMessages(): array
+    {
+        return [
+            'rows.required' => __('ui.products.validation_opening_rows_required'),
+            'rows.array' => __('ui.products.validation_opening_rows_required'),
+            'rows.min' => __('ui.products.validation_opening_rows_required'),
+            'rows.max' => __('ui.products.validation_opening_rows_max'),
+            'rows.*.product_id.required' => __('ui.products.validation_opening_product_required'),
+            'rows.*.product_id.exists' => __('ui.products.validation_opening_product_exists'),
+            'rows.*.warehouse_id.required' => __('ui.products.validation_opening_warehouse_required'),
+            'rows.*.warehouse_id.exists' => __('ui.products.validation_opening_warehouse_exists'),
+            'rows.*.quantity.required' => __('ui.products.validation_opening_quantity_required'),
+            'rows.*.quantity.integer' => __('ui.products.validation_opening_quantity_integer'),
+            'rows.*.quantity.min' => __('ui.products.validation_opening_quantity_min'),
+            'rows.*.quantity.max' => __('ui.products.validation_opening_quantity_max'),
+            'rows.*.unit_cost.integer' => __('ui.products.validation_opening_unit_cost_integer'),
+            'rows.*.unit_cost.min' => __('ui.products.validation_opening_unit_cost_min'),
+            'rows.*.unit_cost.max' => __('ui.products.validation_opening_unit_cost_max'),
+            'rows.*.condition.in' => __('ui.products.validation_opening_condition_invalid'),
+            'rows.*.manufacturer_warranty_until.date_format' => __('ui.products.validation_opening_warranty_date_format'),
+            'rows.*.manufacturer_warranty_provider.max' => __('ui.products.validation_opening_provider_max'),
+            'rows.*.note.max' => __('ui.products.validation_opening_note_max'),
+        ];
+    }
+
+    private function openingStockAttributes(): array
+    {
+        return [
+            'rows' => __('ui.products.opening.title'),
+            'rows.*.product_id' => __('ui.products.fields.name'),
+            'rows.*.warehouse_id' => __('ui.products.opening.warehouse'),
+            'rows.*.quantity' => __('ui.products.opening.quantity'),
+            'rows.*.unit_cost' => __('ui.products.opening.unit_cost'),
+            'rows.*.condition' => __('ui.products.opening.condition'),
+            'rows.*.manufacturer_warranty_provider' => __('ui.products.opening.default_provider'),
+            'rows.*.manufacturer_warranty_until' => __('ui.products.opening.warranty_until'),
+            'rows.*.serials' => 'Serial number',
+            'rows.*.note' => __('ui.products.opening.note'),
+        ];
     }
 }

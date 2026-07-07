@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Partner;
 use App\Services\ActivityLogger;
 use App\Support\Pagination;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +60,11 @@ class PartnerController extends Controller
 
     public function quickStore(Request $request): JsonResponse
     {
-        $partner = Partner::query()->create($this->validated($request));
+        try {
+            $partner = Partner::query()->create($this->validated($request));
+        } catch (QueryException) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['name' => __('ui.partners.save_failed')]);
+        }
         ActivityLogger::record('partner.created', $partner, null, $partner->toArray());
 
         return response()->json(['id' => $partner->id, 'name' => $partner->name, 'phone' => $partner->phone], 201);
@@ -81,7 +86,11 @@ class PartnerController extends Controller
     private function persist(Request $request, Partner $partner): RedirectResponse
     {
         $before = $partner->exists ? $partner->toArray() : null;
-        $partner->fill($this->validated($request))->save();
+        try {
+            $partner->fill($this->validated($request))->save();
+        } catch (QueryException) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['name' => __('ui.partners.save_failed')]);
+        }
         ActivityLogger::record($before ? 'partner.updated' : 'partner.created', $partner, $before, $partner->fresh()->toArray());
 
         return redirect()->route('partners.index')->with('success', __('ui.partners.saved'));
@@ -103,13 +112,32 @@ class PartnerController extends Controller
             'tax_lookup_source' => ['nullable', 'string', 'max:255'],
             'tax_lookup_at' => ['nullable', 'date'],
         ], [
+            'role.required' => __('ui.partners.validation_role_required'),
+            'role.in' => __('ui.partners.validation_role_invalid'),
+            'type.required' => __('ui.partners.validation_type_required'),
+            'type.in' => __('ui.partners.validation_type_invalid'),
+            'name.required' => __('ui.partners.validation_name_required'),
+            'name.max' => __('ui.partners.validation_name_max'),
             'phone.required' => __('ui.partners.phone_required'),
             'phone.regex' => __('ui.partners.phone_format'),
+            'address.required' => __('ui.partners.validation_address_required'),
+            'address.string' => __('ui.partners.validation_address_required'),
             'tax_code.required_if' => __('ui.partners.tax_code_required_company'),
             'tax_code.regex' => __('ui.partners.tax_code_format'),
             'tax_code.unique' => __('ui.partners.tax_code_unique'),
             'representative.required_if' => __('ui.partners.representative_required_company'),
+            'representative.max' => __('ui.partners.validation_representative_max'),
             'invoice_email.email' => __('ui.partners.invoice_email_format'),
+            'invoice_email.max' => __('ui.partners.validation_invoice_email_max'),
+        ], [
+            'role' => __('ui.partners.fields.role'),
+            'type' => __('ui.partners.fields.type'),
+            'name' => __('ui.partners.fields.name'),
+            'phone' => __('ui.partners.fields.phone'),
+            'address' => __('ui.partners.fields.address'),
+            'tax_code' => __('ui.partners.fields.tax_code'),
+            'representative' => __('ui.partners.fields.representative'),
+            'invoice_email' => __('ui.partners.fields.invoice_email'),
         ]);
 
         if ($data['type'] === 'individual') {

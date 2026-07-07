@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.17',
+    'version' => '1.10.18',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.18' => [
+            $text('Chu&#7849;n h&#243;a validation cho s&#7843;n ph&#7849;m, nh&#7853;p t&#7891;n kho, &#273;&#7889;i t&#225;c v&#224; d&#7919; li&#7879;u n&#7873;n &#273;&#7875; th&#244;ng b&#225;o r&#245; tr&#432;&#7901;ng c&#7847;n s&#7917;a khi nh&#7853;p thi&#7871;u ho&#7863;c sai d&#7919; li&#7879;u.'),
+            $text('B&#7855;t l&#7895;i ng&#224;y b&#7843;o h&#224;nh H&#227;ng/NPP theo serial trong nh&#7853;p t&#7891;n kho, tr&#225;nh tr&#432;&#7901;ng h&#7907;p ng&#224;y sai &#273;&#7883;nh d&#7841;ng l&#224;m ph&#225;t sinh l&#7895;i 500.'),
+            $text('Gia c&#7889; l&#432;u d&#7919; li&#7879;u khi c&#243; l&#7895;i database &#7903; c&#225;c m&#7909;c s&#7843;n ph&#7849;m, &#273;&#7889;i t&#225;c v&#224; danh m&#7909;c n&#7873;n, gi&#250;p ng&#432;&#7901;i d&#249;ng nh&#7853;n th&#244;ng b&#225;o c&#7909; th&#7875; thay v&#236; m&#224;n h&#236;nh l&#7895;i k&#7929; thu&#7853;t.'),
+        ],
         '1.10.17' => [
             $text('Gia cố luồng lưu phiếu mua, phiếu bán và báo giá: kiểm tra số dòng sản phẩm và vận chuyển server nhận được để phát hiện dữ liệu bị cắt do giới hạn hosting.'),
             $text('Bổ sung thông báo cụ thể khi phiếu có dữ liệu quá lớn hoặc sản phẩm thiếu đơn vị tính hợp lệ, tránh trả về lỗi 500 không rõ nguyên nhân.'),

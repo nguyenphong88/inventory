@@ -8,9 +8,11 @@ use App\Models\VatTax;
 use App\Models\Warranty;
 use App\Services\ActivityLogger;
 use App\Support\Pagination;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -47,8 +49,12 @@ class MasterDataController extends Controller
         [$model] = $this->resolve($entity);
         $this->authorizeEntity($entity, 'create');
         $item = new $model();
-        $data = $this->normalizeCategoryVat($request, $entity, $request->validate($this->rules($entity, $item)));
-        $item->fill($data)->save();
+        $data = $this->normalizeCategoryVat($request, $entity, $this->validateEntity($request, $entity, $item));
+        try {
+            $item->fill($data)->save();
+        } catch (QueryException) {
+            throw ValidationException::withMessages(['name' => __('ui.master_data.save_failed')]);
+        }
         ActivityLogger::record($entity . '.created', $item, null, $item->toArray());
 
         return redirect()->route('master.index', $entity)->with('success', __('ui.master_data.created'));
@@ -67,8 +73,12 @@ class MasterDataController extends Controller
         $this->authorizeEntity($entity, 'edit');
         $item = $model::query()->findOrFail($id);
         $before = $item->toArray();
-        $data = $this->normalizeCategoryVat($request, $entity, $request->validate($this->rules($entity, $item)), true);
-        $item->fill($data)->save();
+        $data = $this->normalizeCategoryVat($request, $entity, $this->validateEntity($request, $entity, $item), true);
+        try {
+            $item->fill($data)->save();
+        } catch (QueryException) {
+            throw ValidationException::withMessages(['name' => __('ui.master_data.save_failed')]);
+        }
         ActivityLogger::record($entity . '.updated', $item, $before, $item->fresh()->toArray());
 
         return redirect()->route('master.index', $entity)->with('success', __('ui.master_data.updated'));
@@ -125,6 +135,44 @@ class MasterDataController extends Controller
         };
 
         return $rules;
+    }
+
+    private function validateEntity(Request $request, string $entity, Model $item): array
+    {
+        return $request->validate($this->rules($entity, $item), $this->messages($entity), $this->attributes($entity));
+    }
+
+    private function messages(string $entity): array
+    {
+        $numericField = match ($entity) {
+            'units' => 'serial_factor',
+            'warranties' => 'months',
+            default => 'vat_tax_id',
+        };
+
+        return [
+            'name.required' => __('ui.master_data.validation_name_required'),
+            'name.max' => __('ui.master_data.validation_name_max'),
+            'name.unique' => __('ui.master_data.validation_name_unique'),
+            'parent_id.integer' => __('ui.master_data.validation_parent_invalid'),
+            'parent_id.exists' => __('ui.master_data.validation_parent_invalid'),
+            'vat_tax_id.exists' => __('ui.master_data.validation_vat_invalid'),
+            $numericField . '.required' => __('ui.master_data.validation_number_required'),
+            $numericField . '.integer' => __('ui.master_data.validation_number_integer'),
+            $numericField . '.min' => __('ui.master_data.validation_number_min'),
+            $numericField . '.max' => __('ui.master_data.validation_number_max'),
+        ];
+    }
+
+    private function attributes(string $entity): array
+    {
+        return [
+            'name' => __('ui.master_data.fields.name'),
+            'parent_id' => __('ui.master_data.fields.parent'),
+            'vat_tax_id' => __('ui.master_data.fields.vat_tax'),
+            'serial_factor' => __('ui.master_data.fields.serial_factor'),
+            'months' => __('ui.master_data.fields.months'),
+        ];
     }
 
     private function formPayload(string $entity, array $meta, Model $item): array
