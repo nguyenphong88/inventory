@@ -30,7 +30,7 @@ foreach (['purchase', 'sale'] as $type) {
         'vatTaxes' => VatTax::query()->where('active', true)->get(),
     ])->render();
 
-    foreach (['document-item-count', 'Sáº£n pháº©m trong phiáº¿u:', "list.children.length"] as $expected) {
+    foreach (['document-item-count', __('ui.documents.items_count', ['count' => '']), "list.children.length"] as $expected) {
         if (! str_contains($html, $expected)) throw new RuntimeException("{$type} form missing item counter: {$expected}");
     }
 }

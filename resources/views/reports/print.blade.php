@@ -1,5 +1,5 @@
 @php
-    $money = fn ($value) => number_format((int) $value, 0, ',', '.') . __('ui.common.currency_suffix');
+    $money = fn ($value) => number_format((int) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
     $dateText = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->format('d/m/Y') : '-';
 @endphp
 <!doctype html>
@@ -184,3 +184,4 @@
 @endif
 </body>
 </html>
+

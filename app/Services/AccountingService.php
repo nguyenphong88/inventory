@@ -61,7 +61,7 @@ class AccountingService
             if ((int) $data['amount'] > $remaining) {
                 throw ValidationException::withMessages([
                     'amount' => __('ui.accounting_service.amount_exceeds_remaining', [
-                        'amount' => number_format($remaining, 0, ',', '.').__('ui.common.currency_suffix'),
+                        'amount' => number_format($remaining, 0, ',', '.').config('inventory.currency_suffix', __('ui.common.currency_suffix')),
                     ]),
                 ]);
             }
@@ -155,3 +155,4 @@ class AccountingService
             ]);
     }
 }
+

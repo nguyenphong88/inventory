@@ -84,8 +84,17 @@
             '/documents/print',
             '/pdf',
         ];
-        const normalize = value => String(value || '').replace(/\/$/, '') || '/';
-        const shouldTrack = !excluded.some(path => normalize(currentUrl).includes(path));
+        const normalize = value => String(value || '').replace(/\/+$/, '') || '/';
+        const tabKey = value => {
+            try {
+                const url = new URL(String(value || '/'), location.origin);
+                return normalize(url.pathname);
+            } catch (_) {
+                return normalize(String(value || '').split('?')[0]);
+            }
+        };
+        const currentKey = tabKey(currentUrl);
+        const shouldTrack = !excluded.some(path => currentKey.includes(path));
         const cleanTitle = value => String(value || '')
             .replace(/\s+/g, ' ')
             .replace(/\s+[|·-]\s+Inventory.*$/i, '')
@@ -111,10 +120,15 @@
         const saveTabs = tabs => localStorage.setItem(storageKey, JSON.stringify(tabs.slice(0, maxTabs)));
         const renderTabs = tabs => {
             if (!list) return;
-            const activeUrl = normalize(currentUrl);
-            countBadge.textContent = String(tabs.length);
-            list.innerHTML = tabs.map(tab => {
-                const active = normalize(tab.url) === activeUrl ? ' is-active' : '';
+            const uniqueTabs = [];
+            tabs.forEach(tab => {
+                if (!uniqueTabs.some(item => tabKey(item.url) === tabKey(tab.url))) {
+                    uniqueTabs.push(tab);
+                }
+            });
+            countBadge.textContent = String(uniqueTabs.length);
+            list.innerHTML = uniqueTabs.map(tab => {
+                const active = tabKey(tab.url) === currentKey ? ' is-active' : '';
                 const url = escapeAttr(tab.url);
                 const title = escapeAttr(tab.title);
                 return `<div class="workspace-tab${active}" role="listitem" data-url="${url}">
@@ -122,13 +136,13 @@
                     <button type="button" class="workspace-tab-close" data-close-tab="${url}" aria-label="Đóng tab ${title}">&times;</button>
                 </div>`;
             }).join('');
-            workspaceTabs.hidden = tabs.length <= 1 && window.matchMedia('(max-width: 700px)').matches;
-            clearButton.hidden = tabs.length <= 1;
+            workspaceTabs.hidden = uniqueTabs.length <= 1 && window.matchMedia('(max-width: 700px)').matches;
+            clearButton.hidden = uniqueTabs.length <= 1;
         };
         let tabs = readTabs();
         if (shouldTrack) {
             const title = getTitle();
-            tabs = tabs.filter(item => normalize(item.url) !== normalize(currentUrl));
+            tabs = tabs.filter(item => tabKey(item.url) !== currentKey);
             tabs.unshift({url: currentUrl, title, at: Date.now()});
             saveTabs(tabs);
         }
@@ -138,17 +152,17 @@
             if (!button) return;
             event.preventDefault();
             event.stopPropagation();
-            const url = normalize(button.dataset.closeTab);
-            tabs = readTabs().filter(item => normalize(item.url) !== url);
+            const url = tabKey(button.dataset.closeTab);
+            tabs = readTabs().filter(item => tabKey(item.url) !== url);
             saveTabs(tabs);
             renderTabs(tabs);
-            if (url === normalize(currentUrl)) {
+            if (url === currentKey) {
                 const next = tabs[0]?.url || workspaceTabs.dataset.homeUrl || '/';
                 location.href = next;
             }
         });
         clearButton?.addEventListener('click', () => {
-            tabs = readTabs().filter(item => normalize(item.url) === normalize(currentUrl));
+            tabs = readTabs().filter(item => tabKey(item.url) === currentKey);
             saveTabs(tabs);
             renderTabs(tabs);
         });
@@ -222,16 +236,18 @@
         jumpLatest.textContent = 'Tin mới nhất';
         jumpLatest.hidden = true;
         messagesBox.insertAdjacentElement('afterend', jumpLatest);
-        let users = [], conversations = [], activeConversation = null, lastMessageId = 0, pollTimer = null, previousUnread = null;
+        let users = [], conversations = [], activeConversation = null, lastMessageId = 0, pollTimer = null, previousUnread = null, userReadingHistory = false;
         const headers = {'X-CSRF-TOKEN': chatConfig.csrf, 'Accept': 'application/json', 'Content-Type': 'application/json'};
         const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
         const isNearLatest = () => messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 90;
         const scrollToLatest = () => {
+            userReadingHistory = false;
             messagesBox.scrollTop = messagesBox.scrollHeight;
             jumpLatest.hidden = true;
         };
         const refreshJumpLatest = () => {
-            jumpLatest.hidden = !activeConversation || isNearLatest();
+            userReadingHistory = activeConversation ? !isNearLatest() : false;
+            jumpLatest.hidden = !activeConversation || !userReadingHistory;
         };
         messagesBox.addEventListener('scroll', refreshJumpLatest, {passive: true});
         jumpLatest.addEventListener('click', scrollToLatest);
@@ -303,7 +319,7 @@
             }).join('') : '<p class="muted">Không có người dùng phù hợp.</p>';
         };
         const appendMessages = (messages, forceScroll = false) => {
-            const shouldStick = forceScroll || !lastMessageId || isNearLatest();
+            const shouldStick = forceScroll || !lastMessageId || (!userReadingHistory && isNearLatest());
             const oldBottom = messagesBox.scrollHeight - messagesBox.scrollTop;
             if (!messages.length && !lastMessageId) {
                 messagesBox.innerHTML = '<p class="muted">Chưa có tin nhắn. Hãy gửi lời chào đầu tiên.</p>';
@@ -336,7 +352,7 @@
                 const data = await response.json();
                 if (!onlyNew) lastMessageId = 0;
                 const messages = data.messages || [];
-                appendMessages(messages, forceScroll || !onlyNew);
+                appendMessages(messages, forceScroll || (!onlyNew && !userReadingHistory));
                 if (onlyNew && messages.some(message => !message.mine)) playMessageSound();
                 setUnread(data.unread, false);
                 conversations = conversations.map(item => item.id === activeConversation.id ? {...item, unread:0} : item);
@@ -348,6 +364,7 @@
         const activateConversation = async conversation => {
             activeConversation = conversation;
             lastMessageId = 0;
+            userReadingHistory = false;
             input.disabled = false;
             send.disabled = false;
             messagesBox.innerHTML = '<p class="muted">Đang tải tin nhắn...</p>';

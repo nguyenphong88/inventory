@@ -64,38 +64,50 @@
         }
         .workspace-tabs {
             margin: -8px 0 18px;
+            border-bottom: 1px solid var(--border);
         }
         .workspace-tabs-row {
             display: flex;
-            align-items: center;
-            gap: 8px;
+            align-items: flex-end;
+            gap: 10px;
             min-width: 0;
         }
         .workspace-tabs-list {
             display: flex;
-            align-items: center;
-            gap: 7px;
+            align-items: flex-end;
+            gap: 0;
             min-width: 0;
             overflow-x: auto;
-            padding: 2px 0 6px;
+            padding: 0;
             flex: 1;
         }
         .workspace-tab {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 0;
             min-width: 120px;
             max-width: 240px;
             border: 1px solid var(--border);
-            border-radius: 10px;
-            background: var(--surface);
+            border-bottom: 0;
+            border-radius: 10px 10px 0 0;
+            background: var(--surface-2);
             overflow: hidden;
+            margin-right: -1px;
+            opacity: .86;
+        }
+        .workspace-tab.is-active {
+            position: relative;
+            z-index: 1;
+            border-color: var(--primary);
+            background: var(--surface);
+            opacity: 1;
+            box-shadow: inset 0 3px 0 var(--primary);
         }
         .workspace-tab a {
             display: block;
             min-width: 0;
             flex: 1;
-            padding: 8px 3px 8px 11px;
+            padding: 9px 6px 9px 12px;
             color: var(--text);
             font-weight: 700;
             text-decoration: none;
@@ -103,10 +115,13 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+        .workspace-tab.is-active a {
+            color: var(--primary);
+        }
         .workspace-tab-close {
             flex: 0 0 auto;
             width: 30px;
-            height: 30px;
+            height: 34px;
             border: 0;
             border-left: 1px solid var(--border);
             border-radius: 0;
@@ -125,6 +140,7 @@
             padding: 8px 11px;
             font-weight: 700;
             white-space: nowrap;
+            margin-bottom: 6px;
         }
         .workspace-tabs-mobile-toggle {
             display: none;
@@ -534,8 +550,17 @@ window.sessionConflictConfig = {
     const currentUrl = location.pathname + location.search;
     const isMobile = () => window.matchMedia('(max-width: 700px)').matches;
     const normalize = value => String(value || '').replace(/\/+$/, '') || '/';
+    const tabKey = value => {
+        try {
+            const url = new URL(String(value || '/'), location.origin);
+            return normalize(url.pathname);
+        } catch (_) {
+            return normalize(String(value || '').split('?')[0]);
+        }
+    };
+    const currentKey = tabKey(currentUrl);
     const excluded = ['/login', '/logout', '/session-conflict', '/documents/print', '/pdf'];
-    const shouldTrack = !excluded.some(path => normalize(currentUrl).includes(path));
+    const shouldTrack = !excluded.some(path => currentKey.includes(path));
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
     const cleanTitle = value => String(value || '')
         .replace(/\s+/g, ' ')
@@ -585,16 +610,15 @@ window.sessionConflictConfig = {
     };
     const renderTabs = tabs => {
         if (!list) return;
-        const activeUrl = normalize(currentUrl);
         const uniqueTabs = [];
         tabs.forEach(tab => {
-            if (!uniqueTabs.some(item => normalize(item.url) === normalize(tab.url))) uniqueTabs.push(tab);
+            if (!uniqueTabs.some(item => tabKey(item.url) === tabKey(tab.url))) uniqueTabs.push(tab);
         });
         if (count) count.textContent = String(uniqueTabs.length);
         list.innerHTML = uniqueTabs.map(tab => {
             const url = escapeHtml(tab.url);
             const tabTitle = escapeHtml(tab.title);
-            const active = normalize(tab.url) === activeUrl ? ' is-active' : '';
+            const active = tabKey(tab.url) === currentKey ? ' is-active' : '';
             return `<div class="workspace-tab${active}" role="listitem" data-url="${url}">
                 <a href="${url}" title="${tabTitle}">${tabTitle}</a>
                 <button type="button" class="workspace-tab-close" data-close-tab="${url}" aria-label="${@json(__('ui.workspace.close_tab_prefix'))} ${tabTitle}">&times;</button>
@@ -607,7 +631,7 @@ window.sessionConflictConfig = {
 
     let tabs = readTabs();
     if (shouldTrack) {
-        tabs = tabs.filter(item => normalize(item.url) !== normalize(currentUrl));
+        tabs = tabs.filter(item => tabKey(item.url) !== currentKey);
         tabs.unshift({url: currentUrl, title, at: Date.now()});
         tabs = tabs.slice(0, maxTabs);
         writeStorage(tabs);
@@ -620,14 +644,14 @@ window.sessionConflictConfig = {
         if (!button) return;
         event.preventDefault();
         event.stopPropagation();
-        const closedUrl = normalize(button.dataset.closeTab);
-        tabs = readTabs().filter(item => normalize(item.url) !== closedUrl);
+        const closedUrl = tabKey(button.dataset.closeTab);
+        tabs = readTabs().filter(item => tabKey(item.url) !== closedUrl);
         writeStorage(tabs);
         renderTabs(tabs);
-        if (closedUrl === normalize(currentUrl)) location.href = tabs[0]?.url || box.dataset.homeUrl || '/';
+        if (closedUrl === currentKey) location.href = tabs[0]?.url || box.dataset.homeUrl || '/';
     });
     clearButton?.addEventListener('click', () => {
-        tabs = readTabs().filter(item => normalize(item.url) === normalize(currentUrl));
+        tabs = readTabs().filter(item => tabKey(item.url) === currentKey);
         writeStorage(tabs);
         renderTabs(tabs);
     });

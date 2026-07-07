@@ -25,6 +25,8 @@ class SettingsController extends Controller
             'store_phone' => ['nullable', 'string', 'max:30'],
             'store_footer' => ['nullable', 'string', 'max:500'],
             'app_locale' => ['required', 'in:en,vi'],
+            'currency_code' => ['required', 'string', 'max:10'],
+            'currency_suffix' => ['required', 'string', 'max:12'],
             'vat_enabled' => ['nullable', 'boolean'],
             'used_new_enabled' => ['nullable', 'boolean'],
             'warehouses_enabled' => ['nullable', 'boolean'],

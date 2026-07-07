@@ -420,6 +420,12 @@ class DocumentController extends Controller
 
     private function normalizeDateInputs(Request $request): void
     {
+        if ($request->filled('document_date')) {
+            $request->merge([
+                'document_date' => $this->normalizeVietnameseDate((string) $request->input('document_date')),
+            ]);
+        }
+
         $items = $request->input('items', []);
         foreach ($items as $index => $item) {
             if (filled($item['manufacturer_warranty_until'] ?? null)) {
@@ -446,6 +452,17 @@ class DocumentController extends Controller
         $value = trim($value);
         if ($value === '') {
             return '';
+        }
+        $digits = preg_replace('/\D+/', '', $value);
+        if (! preg_match('/[\/\-.]/', $value) && in_array(strlen((string) $digits), [6, 8], true)) {
+            $day = substr((string) $digits, 0, 2);
+            $month = substr((string) $digits, 2, 2);
+            $year = substr((string) $digits, 4);
+            if (strlen($year) === 2) {
+                $year = ((int) $year >= 70 ? '19' : '20') . $year;
+            }
+
+            return $day . '/' . $month . '/' . $year;
         }
         $parts = preg_split('/[\/\-.]/', $value);
         if (count($parts) !== 3) {

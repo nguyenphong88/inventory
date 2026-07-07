@@ -11,7 +11,7 @@
         default => __('ui.documents.sale_heading'),
     };
     $partnerLabel = $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer');
-    $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . __('ui.common.currency_suffix');
+    $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
 @endphp
 @section('title', $pageTitle)
 @push('styles')
@@ -222,3 +222,4 @@ document.querySelectorAll('.compact-expand').forEach(button => button.addEventLi
 }));
 </script>
 @endpush
+

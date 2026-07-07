@@ -33,6 +33,14 @@
         </select>
         <small>{{ __('ui.settings.language_help') }}</small>
     </label>
+    <label>{{ __('ui.settings.currency_code') }}
+        <input name="currency_code" value="{{ old('currency_code', $settings['currency_code'] ?? config('inventory.currency', 'VND')) }}" maxlength="10" required>
+        <small>{{ __('ui.settings.currency_code_help') }}</small>
+    </label>
+    <label>{{ __('ui.settings.currency_suffix') }}
+        <input name="currency_suffix" value="{{ old('currency_suffix', $settings['currency_suffix'] ?? config('inventory.currency_suffix', __('ui.common.currency_suffix'))) }}" maxlength="12" required>
+        <small>{{ __('ui.settings.currency_suffix_help') }}</small>
+    </label>
 
     <label class="full">{{ __('ui.settings.logo') }}
         <input type="file" name="store_logo" accept="image/png,image/jpeg,image/webp">

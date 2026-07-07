@@ -446,6 +446,15 @@ class InventoryService
             return [];
         }
 
+        $quickBatchIds = collect(preg_split('/[,\s]+/', (string) ($payload['quick_serial_batch_ids'] ?? '')))
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->values();
+
+        if ($quickBatchIds->isNotEmpty()) {
+            return [];
+        }
+
         $raw = [];
         if (filled($payload['manufacturer_warranties'] ?? null)) {
             $decoded = json_decode((string) $payload['manufacturer_warranties'], true);
@@ -483,6 +492,7 @@ class InventoryService
                 ]);
             }
 
+            $until = $this->normalizeWarrantyDate($until);
             $date = Carbon::createFromFormat('d/m/Y', $until);
             if (! $date->isFuture()) {
                 throw ValidationException::withMessages([
@@ -496,6 +506,34 @@ class InventoryService
         }
 
         return $map;
+    }
+
+    protected function normalizeWarrantyDate(string $value): string
+    {
+        $value = trim($value);
+        $digits = preg_replace('/\D+/', '', $value);
+        if (! preg_match('/[\/\-.]/', $value) && in_array(strlen((string) $digits), [6, 8], true)) {
+            $day = substr((string) $digits, 0, 2);
+            $month = substr((string) $digits, 2, 2);
+            $year = substr((string) $digits, 4);
+            if (strlen($year) === 2) {
+                $year = ((int) $year >= 70 ? '19' : '20') . $year;
+            }
+
+            return $day . '/' . $month . '/' . $year;
+        }
+
+        $parts = preg_split('/[\/\-.]/', $value);
+        if (count($parts) !== 3) {
+            return $value;
+        }
+
+        [$day, $month, $year] = array_map('trim', $parts);
+        if (strlen($year) === 2) {
+            $year = ((int) $year >= 70 ? '19' : '20') . $year;
+        }
+
+        return str_pad($day, 2, '0', STR_PAD_LEFT) . '/' . str_pad($month, 2, '0', STR_PAD_LEFT) . '/' . $year;
     }
 
     protected function sellSerials(DocumentItem $item, array $serials): void

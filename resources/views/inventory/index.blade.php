@@ -221,7 +221,7 @@
                 @if(config('inventory.warehouses_enabled'))<td data-label="{{ __('ui.inventory_page.warehouse') }}">{{ $warehouses->firstWhere('id', $warehouseId)?->name }}</td>@endif
                 <td data-label="{{ __('ui.inventory_page.stock_quantity') }}">{{ number_format($product->warehouse_stock_quantity, 0, ',', '.') }}</td>
                 <td data-label="{{ __('ui.inventory_page.serial_available') }}">{{ number_format($product->warehouse_serial_count, 0, ',', '.') }}</td>
-                <td data-label="{{ __('ui.inventory_page.stock_value') }}">{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}{{ __('ui.common.currency_suffix') }}</td>
+                <td data-label="{{ __('ui.inventory_page.stock_value') }}">{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</td>
             </tr>
         @empty
             <tr>
@@ -237,10 +237,10 @@
             @php($unitCost = $product->stock_quantity > 0 ? intdiv($product->stock_value, $product->stock_quantity) : 0)
             <article class="compact-mobile-item">
                 <div class="compact-mobile-summary">
-                    <button type="button" class="compact-expand" aria-expanded="false" aria-controls="inventory-detail-{{ $product->id }}">▸</button>
+                    <button type="button" class="compact-expand" aria-expanded="false" aria-controls="inventory-detail-{{ $product->id }}">â–¸</button>
                     <div class="compact-mobile-main">
                         <a class="compact-mobile-title text-clamp" href="{{ route('inventory.show', [$product, 'warehouse_id' => $warehouseId]) }}" title="{{ $product->name }}">{{ $product->name }}</a>
-                        <small>{{ $product->sku }} · {{ $product->unit?->name ?: __('ui.common.unassigned') }}</small>
+                        <small>{{ $product->sku }} Â· {{ $product->unit?->name ?: __('ui.common.unassigned') }}</small>
                     </div>
                     <strong class="compact-mobile-number">{{ number_format($product->warehouse_stock_quantity, 0, ',', '.') }}</strong>
                 </div>
@@ -248,7 +248,7 @@
                     <div><dt>{{ __('ui.inventory_page.category') }}</dt><dd>@include('partials.category-breadcrumb', ['category' => $product->category])</dd></div>
                     @if(config('inventory.warehouses_enabled'))<div><dt>{{ __('ui.inventory_page.warehouse') }}</dt><dd>{{ $warehouses->firstWhere('id', $warehouseId)?->name }}</dd></div>@endif
                     <div><dt>{{ __('ui.inventory_page.serial_available') }}</dt><dd>{{ number_format($product->warehouse_serial_count, 0, ',', '.') }}</dd></div>
-                    <div><dt>{{ __('ui.inventory_page.stock_value') }}</dt><dd>{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}{{ __('ui.common.currency_suffix') }}</dd></div>
+                    <div><dt>{{ __('ui.inventory_page.stock_value') }}</dt><dd>{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</dd></div>
                 </dl>
             </article>
         @empty
@@ -270,8 +270,9 @@ document.querySelectorAll('.compact-expand').forEach(button => button.addEventLi
     const detail = document.getElementById(button.getAttribute('aria-controls'));
     const open = button.getAttribute('aria-expanded') === 'true';
     button.setAttribute('aria-expanded', String(!open));
-    button.textContent = open ? '▸' : '▾';
+    button.textContent = open ? 'â–¸' : 'â–¾';
     detail.hidden = open;
 }));
 </script>
 @endpush
+

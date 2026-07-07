@@ -41,6 +41,8 @@ class AppServiceProvider extends ServiceProvider
                 'inventory.store_logo' => $settings['store_logo'] ?? 'images/store-logo.png',
                 'inventory.store_name' => $settings['store_name'] ?? 'Inventory',
                 'inventory.login_background' => $settings['login_background'] ?? null,
+                'inventory.currency' => $settings['currency_code'] ?? config('inventory.currency'),
+                'inventory.currency_suffix' => $settings['currency_suffix'] ?? config('inventory.currency_suffix'),
                 'app.locale' => $locale,
                 'inventory.app_locale' => $locale,
             ]);

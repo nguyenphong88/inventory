@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . __('ui.common.currency_suffix');
+    $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
     $output = $summary->get('sale', ['net' => 0, 'tax' => 0, 'gross' => 0]);
     $input = $summary->get('purchase', ['net' => 0, 'tax' => 0, 'gross' => 0]);
 @endphp
@@ -123,3 +123,4 @@
     </ul>
 </section>
 @endsection
+

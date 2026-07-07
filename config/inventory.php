@@ -3,10 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.18',
+    'version' => '1.10.19',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.19' => [
+            $text('Chuẩn hóa tab làm việc để không tạo trùng tab cùng chức năng và làm rõ trạng thái tab đang mở theo kiểu trình duyệt.'),
+            $text('Tinh gọn ô chọn sản phẩm, đối tác trong phiếu mua bán bằng cách dùng autocomplete làm trường nhập chính và ẩn dropdown gốc.'),
+            $text('Cải thiện luồng serial hàng cũ: chuẩn hóa ngày bảo hành Hãng/NPP, tự gộp dòng sản phẩm trùng và không gán bảo hành Hãng/NPP cho serial nội bộ tự tạo.'),
+            $text('Bổ sung thiết lập đơn vị tiền tệ trong Cài đặt và cập nhật bố cục tem QR/Barcode để thông tin SKU, thời gian, serial dễ đọc hơn.'),
+        ],
         '1.10.18' => [
             $text('Chu&#7849;n h&#243;a validation cho s&#7843;n ph&#7849;m, nh&#7853;p t&#7891;n kho, &#273;&#7889;i t&#225;c v&#224; d&#7919; li&#7879;u n&#7873;n &#273;&#7875; th&#244;ng b&#225;o r&#245; tr&#432;&#7901;ng c&#7847;n s&#7917;a khi nh&#7853;p thi&#7871;u ho&#7863;c sai d&#7919; li&#7879;u.'),
             $text('B&#7855;t l&#7895;i ng&#224;y b&#7843;o h&#224;nh H&#227;ng/NPP theo serial trong nh&#7853;p t&#7891;n kho, tr&#225;nh tr&#432;&#7901;ng h&#7907;p ng&#224;y sai &#273;&#7883;nh d&#7841;ng l&#224;m ph&#225;t sinh l&#7895;i 500.'),
@@ -277,6 +283,7 @@ return [
     ],
     'timezone' => 'Asia/Ho_Chi_Minh',
     'currency' => 'VND',
+    'currency_suffix' => env('CURRENCY_SUFFIX', 'đ'),
     'low_stock_quantity' => (int) env('LOW_STOCK_QUANTITY', 5),
     'stock_age_warning_days' => (int) env('STOCK_AGE_WARNING_DAYS', 90),
     'vat_enabled' => (bool) env('VAT_ENABLED', false),

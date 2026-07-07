@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 @php
     $editing = isset($document) && $document;
     $isQuotation = $type === 'quotation';
@@ -126,7 +126,7 @@
         <label class="full">{{ __('ui.documents.note') }}<textarea name="note" rows="3">{{ old('note',$document->note??'') }}</textarea></label>
         <div class="full actions"><button type="submit" class="primary" name="action" value="save">{{ $editing ? __('ui.documents.update_document') : __('ui.documents.save_document') }}</button><button type="submit" name="action" value="print">{{ $editing ? __('ui.documents.update_print') : __('ui.documents.save_print') }}</button><a class="button document-cancel-link" href="{{ route('documents.index',$type) }}">{{ __('ui.documents.cancel') }}</a></div>
     </section>
-    <div class="document-total" id="document-total-box" hidden>{{ __('ui.documents.estimated_total_after_vat') }} <span id="document-total">0{{ __('ui.common.currency_suffix') }}</span></div>
+    <div class="document-total" id="document-total-box" hidden>{{ __('ui.documents.estimated_total_after_vat') }} <span id="document-total">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</span></div>
 </form>
 
 <dialog id="partner-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_partner_title') }}</h2><button type="button" id="close-partner">×</button></div><form id="quick-partner-form" class="dialog-body form-grid"><input type="hidden" name="role" value="{{ $type==='purchase'?'supplier':'customer' }}"><label>{{ __('ui.documents.partner_type') }}<select name="type" id="quick-type"><option value="individual">{{ __('ui.documents.individual') }}</option><option value="company">{{ __('ui.documents.company') }}</option></select></label><label>{{ __('ui.documents.name') }}<input name="name" required></label><label>{{ __('ui.documents.phone') }}<input name="phone" inputmode="numeric" maxlength="11" required></label><label class="full">{{ __('ui.documents.address') }}<textarea name="address" required></textarea></label><div class="company-only full business-lookup" data-lookup-url="{{ route('partners.business-lookup') }}" hidden><label>{{ __('ui.documents.tax_code') }}<div class="input-action"><input name="tax_code" inputmode="numeric"><button type="button" class="business-lookup-button">{{ __('ui.documents.lookup_tax_code') }}</button></div><small class="business-lookup-status"></small></label></div><label class="company-only" hidden>{{ __('ui.documents.representative') }}<input name="representative"></label><label class="company-only" hidden>{{ __('ui.documents.invoice_email') }}<input type="email" name="invoice_email"></label><label class="company-only" hidden>{{ __('ui.documents.tax_status') }}<input name="tax_status" readonly></label><label class="company-only" hidden>{{ __('ui.documents.tax_authority') }}<input name="tax_authority" readonly></label><input type="hidden" name="tax_lookup_source"><input type="hidden" name="tax_lookup_at"><div id="quick-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-partner">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_partner') }}</button></div></form></dialog>
@@ -153,14 +153,20 @@
     </div>
     @if(config('inventory.used_goods_enabled'))
     @unless($isQuotation)
-        <fieldset class="manufacturer-field full-row" hidden>
-            <legend>{{ $type==='purchase' ? __('ui.documents.manufacturer_warranty_print') : __('ui.documents.manufacturer_warranty_at_provider') }}</legend>
-            <label class="check manufacturer-print-choice"><input type="checkbox" class="manufacturer-print-toggle"> {{ __('ui.documents.show_manufacturer_warranty') }}</label>
-            <small>{{ __('ui.documents.manufacturer_warranty_source_help') }}</small>
+        @if($type === 'purchase')
             <input type="hidden" data-name="manufacturer_warranty_provider">
             <input type="hidden" data-name="manufacturer_warranty_until">
-            <input type="hidden" data-name="show_manufacturer_warranty" value="0">
-        </fieldset>
+            <input type="hidden" data-name="show_manufacturer_warranty" value="1">
+        @else
+            <fieldset class="manufacturer-field full-row" hidden>
+                <legend>{{ __('ui.documents.manufacturer_warranty_at_provider') }}</legend>
+                <label class="check manufacturer-print-choice"><input type="checkbox" class="manufacturer-print-toggle"> {{ __('ui.documents.show_manufacturer_warranty') }}</label>
+                <small>{{ __('ui.documents.manufacturer_warranty_source_help') }}</small>
+                <input type="hidden" data-name="manufacturer_warranty_provider">
+                <input type="hidden" data-name="manufacturer_warranty_until">
+                <input type="hidden" data-name="show_manufacturer_warranty" value="0">
+            </fieldset>
+        @endif
     @endunless
     @endif
     <div class="full-row row-footer"><button type="button" class="remove-item danger-button">{{ __('ui.documents.remove_line') }}</button></div>
@@ -194,7 +200,7 @@
 (() => {
     const config = @json($frontConfig);
     const t = config.i18n || {};
-    const currencySuffix = @json(__('ui.common.currency_suffix'));
+    const currencySuffix = @json(config('inventory.currency_suffix', __('ui.common.currency_suffix')));
     const list = document.getElementById('document-items');
     const template = document.getElementById('item-template');
     const shipmentList = document.getElementById('shipment-list');
@@ -223,6 +229,9 @@
     const enhanceSelectSearch = (select, placeholder) => {
         if (!select || select.dataset.searchReady === '1') return;
         select.dataset.searchReady = '1';
+        select.classList.add('combo-native-select');
+        select.tabIndex = -1;
+        select.setAttribute('aria-hidden', 'true');
         const wrapper = document.createElement('div');
         wrapper.className = 'combo-search';
         select.parentNode.insertBefore(wrapper, select);
@@ -265,12 +274,39 @@
     const normalizeDate = value => {
         const raw = String(value || '').trim();
         if (!raw) return '';
+        const digits = raw.replace(/\D/g, '');
+        if (!/[\/\-.]/.test(raw) && (digits.length === 6 || digits.length === 8)) {
+            const day = digits.slice(0, 2);
+            const month = digits.slice(2, 4);
+            let year = digits.slice(4);
+            if (year.length === 2) year = `${parseInt(year, 10) >= 70 ? '19' : '20'}${year}`;
+            return `${day}/${month}/${year}`;
+        }
         const parts = raw.includes('-') ? raw.slice(0,10).split('-').reverse() : raw.split(/[\/\-.]/);
         if (parts.length !== 3) return raw;
         let [day, month, year] = parts.map(part => String(part).trim());
         if (!day || !month || !year) return raw;
         if (year.length === 2) year = `${parseInt(year, 10) >= 70 ? '19' : '20'}${year}`;
         return `${day.padStart(2,'0')}/${month.padStart(2,'0')}/${year.padStart(4,'0')}`;
+    };
+    const dateToPickerValue = value => {
+        const normalized = normalizeDate(value);
+        const parts = normalized.split('/');
+        return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : '';
+    };
+    const pickerToDate = value => {
+        const parts = String(value || '').split('-');
+        return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : '';
+    };
+    const bindWarrantyDateInputs = root => {
+        root.querySelectorAll('[data-until]').forEach(input => {
+            const picker = input.closest('label')?.querySelector('[data-until-picker]');
+            const syncPicker = () => { if (picker) picker.value = dateToPickerValue(input.value); };
+            input.addEventListener('blur', () => { input.value = normalizeDate(input.value); syncPicker(); });
+            input.addEventListener('change', () => { input.value = normalizeDate(input.value); syncPicker(); });
+            picker?.addEventListener('change', () => { input.value = pickerToDate(picker.value); });
+            syncPicker();
+        });
     };
     const dateForCompare = value => { const normalized = normalizeDate(value); const parts = normalized.split('/'); return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : String(value || '').slice(0,10); };
     const formatDate = value => normalizeDate(value);
@@ -302,15 +338,24 @@
             });
         } catch (_) {}
     };
-    const collectPurchaseWarrantyRows = () => { if (!activeRow || !purchaseWarrantyList) return {}; const map=purchaseWarrantyMap(activeRow); purchaseWarrantyList.querySelectorAll('[data-serial]').forEach(row=>{const serial=row.dataset.serial,provider=row.querySelector('[data-provider]').value.trim(),until=row.querySelector('[data-until]').value.trim(); if(provider||until) map[serial]={provider,until}; else delete map[serial];}); return map; };
+    const collectPurchaseWarrantyRows = () => { if (!activeRow || !purchaseWarrantyList) return {}; const map=purchaseWarrantyMap(activeRow); purchaseWarrantyList.querySelectorAll('[data-serial]').forEach(row=>{const serial=row.dataset.serial,provider=row.querySelector('[data-provider]').value.trim(),until=normalizeDate(row.querySelector('[data-until]').value.trim()); if(provider||until) map[serial]={provider,until}; else delete map[serial];}); return map; };
     const renderPurchaseWarrantyRows = () => {
         if (!purchaseWarrantyBox || !purchaseWarrantyList || !activeRow) return;
         const condition = activeRow.querySelector('.condition')?.value || 'new';
         const values = unique(valuesOf(serialEditor.value));
-        purchaseWarrantyBox.hidden = config.type !== 'purchase' || condition !== 'used' || values.length === 0;
-        if (purchaseWarrantyBox.hidden) { purchaseWarrantyList.innerHTML = ''; return; }
+        const usesGeneratedInternalSerials = batchIdsOf(activeRow).length > 0;
+        purchaseWarrantyBox.hidden = config.type !== 'purchase' || condition !== 'used' || values.length === 0 || usesGeneratedInternalSerials;
+        if (purchaseWarrantyBox.hidden) {
+            purchaseWarrantyList.innerHTML = '';
+            if (usesGeneratedInternalSerials) {
+                const field = activeRow.querySelector('.serial-warranty-value');
+                if (field) field.value = '{}';
+            }
+            return;
+        }
         const map = collectPurchaseWarrantyRows();
-        purchaseWarrantyList.innerHTML = values.map(serial => { const meta=map[serial]||{}; const provider=meta.provider ?? ''; const until=meta.until ?? ''; return `<section class="opening-warranty-row" data-serial="${escapeHtml(serial)}"><strong>${escapeHtml(serial)}</strong><label>${escapeHtml(t.provider_or_distributor || 'Provider/NPP')}<input data-provider value="${escapeHtml(provider)}" placeholder="${escapeHtml(t.provider_placeholder || 'Leave blank if none')}"></label><label>${escapeHtml(t.warranty_until || 'Warranty until')}<input data-until value="${escapeHtml(until)}" placeholder="dd/mm/yyyy"></label></section>`; }).join('');
+        purchaseWarrantyList.innerHTML = values.map(serial => { const meta=map[serial]||{}; const provider=meta.provider ?? ''; const until=normalizeDate(meta.until ?? ''); return `<section class="opening-warranty-row" data-serial="${escapeHtml(serial)}"><strong>${escapeHtml(serial)}</strong><label>${escapeHtml(t.provider_or_distributor || 'Provider/NPP')}<input data-provider value="${escapeHtml(provider)}" placeholder="${escapeHtml(t.provider_placeholder || 'Leave blank if none')}"></label><label>${escapeHtml(t.warranty_until || 'Warranty until')}<div class="date-input-pair"><input data-until value="${escapeHtml(until)}" inputmode="numeric" placeholder="dd/mm/yyyy"><input data-until-picker type="date" value="${escapeHtml(dateToPickerValue(until))}"></div></label></section>`; }).join('');
+        bindWarrantyDateInputs(purchaseWarrantyList);
     };
     const savePurchaseWarrantyRows = () => { if(!activeRow)return; const active=new Set(unique(valuesOf(serialEditor.value))), clean={}; Object.entries(collectPurchaseWarrantyRows()).forEach(([serial,meta])=>{ if(active.has(serial) && (meta.provider || meta.until)) clean[serial]=meta; }); const field=activeRow.querySelector('.serial-warranty-value'); if(field) field.value=JSON.stringify(clean); };
     const refreshNames = () => {
@@ -367,7 +412,7 @@
             if (condition !== 'used') printToggle.checked = false;
             if (show) show.value = condition === 'used' && warrantyValid && printToggle.checked ? '1' : '0';
         } else if (show) {
-            show.value = warrantyValid && document.getElementById('show-manufacturer-warranty-note')?.checked ? '1' : '0';
+            show.value = config.type === 'purchase' && condition === 'used' && warrantyValid ? '1' : '0';
             if (!warrantyValid) show.value = '0';
         }
         const vat = row.querySelector('.vat-rate');
@@ -447,11 +492,11 @@
         ['manufacturer_warranty_provider','manufacturer_warranty_until'].forEach(name => { const field=row.querySelector(`[data-name="${name}"]`); if(field) field.value=values[name]||''; });
         const show = row.querySelector('[data-name="show_manufacturer_warranty"]'); if(show) show.value = values.show_manufacturer_warranty ? '1' : '0';
         const printToggle = row.querySelector('.manufacturer-print-toggle'); if(printToggle){printToggle.checked=!!values.show_manufacturer_warranty;printToggle.onchange=()=>{syncRowMetadata(row);saveDraft();};}
-        const condition = row.querySelector('.condition'); if(condition && (config.type === 'purchase' || config.isQuotation)) condition.onchange=()=>{syncRowMetadata(row);refreshRows();};
+        const condition = row.querySelector('.condition'); if(condition && (config.type === 'purchase' || config.isQuotation)) condition.onchange=()=>{syncRowMetadata(row);mergeDuplicateProductRows();refreshRows();saveDraft();};
         row.querySelector('[data-name="quantity"]').oninput = () => refreshRows();
         row.querySelector('[data-name="unit_price"]').oninput = event => { const cursor=event.target.selectionStart; event.target.value=formatMoney(event.target.value); event.target.setSelectionRange(event.target.value.length,event.target.value.length); refreshTotal(); };
         enhanceSelectSearch(row.querySelector('.product-select'), t.type_product_search || 'Type product name or SKU...');
-        row.querySelector('.product-select').onchange = () => loadProduct(row);
+        row.querySelector('.product-select').onchange = async () => { await loadProduct(row); mergeDuplicateProductRows(); refreshRows(); saveDraft(); };
         const quickProductButton = row.querySelector('.quick-product-button');
         if (quickProductButton) quickProductButton.onclick = () => { quickProductTarget = row; document.getElementById('product-dialog').showModal(); };
         if (!config.isQuotation) row.querySelector('.serial-launch').onclick = () => openSerial(row);
@@ -558,11 +603,15 @@
             const mergedSerials = unique([...valuesOf(serialEditor.value), ...(data.serials || [])]);
             serialEditor.value = mergedSerials.join('\n');
             syncQuantityFromSerials(activeRow, mergedSerials);
+            const warrantyField = activeRow.querySelector('.serial-warranty-value');
+            if (warrantyField) warrantyField.value = '{}';
             if (data.batch_id) setBatchIds(activeRow, [...batchIdsOf(activeRow), data.batch_id]);
             if (purchaseSerialPrintLink && data.print_url) {
                 purchaseSerialPrintLink.hidden = false;
                 purchaseSerialPrintLink.innerHTML = `${escapeHtml(t.temp_batch_created || 'Temporary batch created.')} <a href="${data.print_url}" target="_blank">${escapeHtml(t.open_label_print || 'Open label print page')}</a>. ${escapeHtml(t.temp_batch_visible_after_save || 'The batch will appear in Serial tool after the purchase document is saved.')}`;
             }
+            if (purchaseWarrantyList) purchaseWarrantyList.innerHTML = '';
+            if (purchaseWarrantyBox) purchaseWarrantyBox.hidden = true;
             renderSerialDialog();
             saveDraft();
         } catch (error) {
@@ -572,7 +621,40 @@
         }
     });
     serialEditor.addEventListener('input',()=>{const removed=normalizeSerialEditor();lookupSerialProduct();renderSerialDialog(!removed);saveDraft();});
-    serialApply.onclick=()=>{if(serialApply.disabled)return;const values=valuesOf(serialEditor.value);syncQuantityFromSerials(activeRow,values);savePurchaseWarrantyRows();activeRow.querySelector('.serial-value').value=serialEditor.value;serialDialog.close();refreshRows(true);saveDraft();};
+    const mergeDuplicateProductRows = () => {
+        if (!['purchase','sale'].includes(config.type)) return;
+        const seen = new Map();
+        [...list.children].forEach(row => row.classList.remove('duplicate-product-row'));
+        [...list.children].forEach(row => {
+            const productId = row.querySelector('.product-select')?.value || '';
+            if (!productId) return;
+            const condition = row.querySelector('.condition')?.value || 'new';
+            const key = `${productId}|${condition}`;
+            const first = seen.get(key);
+            if (!first) {
+                seen.set(key, row);
+                return;
+            }
+            const targetSerials = unique([...valuesOf(first.querySelector('.serial-value')?.value), ...valuesOf(row.querySelector('.serial-value')?.value)]);
+            const serialField = first.querySelector('.serial-value');
+            if (serialField) serialField.value = targetSerials.join('\n');
+            const targetWarranty = {...purchaseWarrantyMap(first), ...purchaseWarrantyMap(row)};
+            const targetWarrantyField = first.querySelector('.serial-warranty-value');
+            if (targetWarrantyField) targetWarrantyField.value = JSON.stringify(targetWarranty);
+            setBatchIds(first, [...batchIdsOf(first), ...batchIdsOf(row)]);
+            if (targetSerials.length) {
+                syncQuantityFromSerials(first, targetSerials);
+            } else {
+                const firstQuantity = parseInt(first.querySelector('[data-name="quantity"]')?.value || 0, 10) || 0;
+                const rowQuantity = parseInt(row.querySelector('[data-name="quantity"]')?.value || 0, 10) || 0;
+                const field = first.querySelector('[data-name="quantity"]');
+                if (field) field.value = Math.max(1, firstQuantity + rowQuantity);
+            }
+            row.remove();
+        });
+        refreshNames();
+    };
+    serialApply.onclick=()=>{if(serialApply.disabled)return;const values=valuesOf(serialEditor.value);syncQuantityFromSerials(activeRow,values);savePurchaseWarrantyRows();activeRow.querySelector('.serial-value').value=serialEditor.value;serialDialog.close();mergeDuplicateProductRows();refreshRows(true);saveDraft();};
     document.getElementById('serial-cancel').onclick=document.getElementById('serial-close').onclick=()=>serialDialog.close();
     document.getElementById('add-item').onclick=()=>addRow({});
     const manufacturerNoteChoice=document.getElementById('manufacturer-note-choice'),manufacturerNoteToggle=document.getElementById('show-manufacturer-warranty-note');const refreshManufacturerChoice=()=>{if(!manufacturerNoteChoice)return;manufacturerNoteChoice.hidden=![...list.children].some(row=>!row.querySelector('.manufacturer-field')?.hidden)};manufacturerNoteToggle?.addEventListener('change',()=>{[...list.children].forEach(syncRowMetadata);refreshManufacturerChoice()});
@@ -647,5 +729,6 @@
 })();
 </script>
 @endpush
+
 
 

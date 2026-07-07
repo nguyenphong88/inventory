@@ -60,7 +60,7 @@
                         <td>{{ $partner->type === 'company' ? __('ui.partners_page.company') : __('ui.partners_page.individual') }}</td>
                         <td>{{ $partner->phone }}</td>
                         <td>{{ $partner->address }}</td>
-                        <td>{{ number_format($partner->sales_revenue ?? 0, 0, ',', '.') }}{{ __('ui.common.currency_suffix') }}</td>
+                        <td>{{ number_format($partner->sales_revenue ?? 0, 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</td>
                         <td class="row-actions">
                             @if($currentUser?->canDo('partners', 'edit'))
                                 <a class="button" href="{{ route('partners.edit', $partner) }}">{{ __('ui.actions.edit') }}</a>
@@ -117,7 +117,7 @@
                         <div><dt>{{ __('ui.partners_page.tax_status') }}</dt><dd>{{ $partner->tax_status ?: __('ui.partners_page.not_looked_up') }}</dd></div>
                         <div><dt>{{ __('ui.partners_page.lookup_source') }}</dt><dd>{{ $partner->tax_lookup_source ?: '-' }}@if($partner->tax_lookup_at) - {{ $partner->tax_lookup_at->format('d/m/Y H:i') }}@endif</dd></div>
                     @endif
-                    <div><dt>{{ __('ui.partners_page.sales_revenue') }}</dt><dd>{{ number_format($partner->sales_revenue ?? 0, 0, ',', '.') }}{{ __('ui.common.currency_suffix') }}</dd></div>
+                    <div><dt>{{ __('ui.partners_page.sales_revenue') }}</dt><dd>{{ number_format($partner->sales_revenue ?? 0, 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</dd></div>
                 </dl>
             </article>
         @empty
@@ -140,3 +140,4 @@ document.querySelectorAll('.partner-expand').forEach(button => button.addEventLi
 }));
 </script>
 @endpush
+

@@ -1,5 +1,5 @@
 @php
-    $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . __('ui.common.currency_suffix');
+    $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
 
     $availableColumns = [
         'product' => ['label' => __('ui.documents.print_col_product'), 'width' => (int) ($settings['col_width_product'] ?? 18)],
@@ -276,3 +276,4 @@
 @endif
 </body>
 </html>
+

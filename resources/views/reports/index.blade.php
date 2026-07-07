@@ -2,7 +2,7 @@
 @section('title', $title)
 @section('content')
 @php
-    $money = fn ($value) => number_format((int) $value, 0, ',', '.') . __('ui.common.currency_suffix');
+    $money = fn ($value) => number_format((int) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
     $query = request()->query();
 @endphp
 
@@ -234,3 +234,4 @@
     </section>
 @endif
 @endsection
+

@@ -87,7 +87,7 @@
                     <td data-label="{{ __('ui.inventory_page.quantity_delta') }}" class="{{ $movement->quantity_delta < 0 ? 'negative' : 'positive' }}">
                         {{ $movement->quantity_delta > 0 ? '+' : '' }}{{ $movement->quantity_delta }}
                     </td>
-                    <td data-label="{{ __('ui.inventory_page.unit_cost') }}">{{ number_format($movement->unit_cost, 0, ',', '.') }}{{ __('ui.common.currency_suffix') }}</td>
+                    <td data-label="{{ __('ui.inventory_page.unit_cost') }}">{{ number_format($movement->unit_cost, 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</td>
                     <td data-label="{{ __('ui.inventory_page.operator') }}">{{ $movement->user?->name ?: '-' }}</td>
                 </tr>
             @empty
@@ -157,3 +157,4 @@
     {{ $serials->links() }}
 </section>
 @endsection
+

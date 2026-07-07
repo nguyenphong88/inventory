@@ -23,15 +23,15 @@ $pageMargin = ((int) (DB::table('settings')->where('key', 'print_margin')->value
 foreach (InventoryDocument::query()->with('partner')->get() as $document) {
     $type = $document->type;
     $show = $controller->show($type, $document)->render();
-    if (! str_contains($show, $document->code) || ! str_contains($show, 'Sáº£n pháº©m')) {
-        throw new RuntimeException("View lá»—i {$document->code}");
+    if (! str_contains($show, $document->code) || ! str_contains($show, __('ui.documents.product'))) {
+        throw new RuntimeException("View render failed for {$document->code}");
     }
 
     $print = $controller->print($type, $document, app(VietnameseNumber::class))
         ->with('autoPrint', false)
         ->render();
-    if (! str_contains($print, 'Loáº¡i sáº£n pháº©m') || str_contains($print, '<th>VAT</th>') || ! str_contains($print, $document->code)) {
-        throw new RuntimeException("Print lá»—i {$document->code}");
+    if (! str_contains($print, __('ui.documents.print_col_category')) || str_contains($print, '<th>VAT</th>') || ! str_contains($print, $document->code)) {
+        throw new RuntimeException("Print render failed for {$document->code}");
     }
 
     try {
@@ -57,7 +57,7 @@ foreach (InventoryDocument::query()->with('partner')->get() as $document) {
             $right = $x + $frame->get_margin_width();
             if ($right > $contentRight + 0.75) {
                 throw new RuntimeException(sprintf(
-                    'Khung %s cá»§a %s vÆ°á»£t vÃ¹ng in bÃªn pháº£i %.2fpt.',
+                    'Frame %s of %s overflows the printable right boundary by %.2fpt.',
                     $node->getAttribute('class'),
                     $document->code,
                     $right - $contentRight
@@ -67,11 +67,11 @@ foreach (InventoryDocument::query()->with('partner')->get() as $document) {
         $pdf = $wrapper->output();
     } catch (Throwable $e) {
         file_put_contents(storage_path('app/failed-document-print.html'), $print);
-        throw new RuntimeException("PDF lá»—i {$document->code}: ".$e->getMessage(), 0, $e);
+        throw new RuntimeException("PDF render failed for {$document->code}: ".$e->getMessage(), 0, $e);
     }
 
     if (strlen($pdf) < 1000) {
-        throw new RuntimeException("PDF lá»—i {$document->code}");
+        throw new RuntimeException("PDF output is too small for {$document->code}");
     }
     $count++;
 }

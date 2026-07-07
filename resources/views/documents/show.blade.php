@@ -5,7 +5,7 @@
 @section('content')
 @php
     $currentUser = auth()->user();
-    $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . __('ui.common.currency_suffix');
+    $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
     $title = match ($type) {
         'purchase' => __('ui.documents.view_title_purchase'),
         'quotation' => __('ui.documents.view_title_quotation'),
@@ -153,3 +153,4 @@
     </section>
 @endif
 @endsection
+
