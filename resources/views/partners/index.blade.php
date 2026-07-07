@@ -1,7 +1,14 @@
 @extends('layouts.app')
 @section('title', __('ui.partners_page.title'))
 @section('content')
-@php($currentUser = auth()->user())
+@php
+    $currentUser = auth()->user();
+    $roleLabels = [
+        'supplier' => __('ui.partners_page.role_supplier'),
+        'customer' => __('ui.partners_page.role_customer'),
+        'both' => __('ui.partners_page.role_both'),
+    ];
+@endphp
 <div class="topbar partner-topbar">
     <h1>{{ request('role') === 'customer' ? __('ui.partners_page.customers') : (request('role') === 'supplier' ? __('ui.partners_page.suppliers') : __('ui.partners_page.title')) }}</h1>
     @if($currentUser?->canDo('partners', 'create'))
@@ -49,7 +56,7 @@
                 @forelse($partners as $partner)
                     <tr>
                         <td>{{ $partner->name }}</td>
-                        <td>{{ __('ui.partners_page.role_'.$partner->role) }}</td>
+                        <td>{{ $roleLabels[$partner->role] ?? __('ui.common.not_available') }}</td>
                         <td>{{ $partner->type === 'company' ? __('ui.partners_page.company') : __('ui.partners_page.individual') }}</td>
                         <td>{{ $partner->phone }}</td>
                         <td>{{ $partner->address }}</td>
@@ -99,7 +106,7 @@
                     </div>
                 </div>
                 <dl class="partner-mobile-detail" id="partner-detail-{{ $partner->id }}" hidden>
-                    <div><dt>{{ __('ui.partners_page.role') }}</dt><dd>{{ __('ui.partners_page.role_'.$partner->role) }}</dd></div>
+                    <div><dt>{{ __('ui.partners_page.role') }}</dt><dd>{{ $roleLabels[$partner->role] ?? __('ui.common.not_available') }}</dd></div>
                     <div><dt>{{ __('ui.partners_page.partner_type') }}</dt><dd>{{ $partner->type === 'company' ? __('ui.partners_page.company') : __('ui.partners_page.individual') }}</dd></div>
                     <div><dt>{{ __('ui.partners_page.phone') }}</dt><dd><a href="tel:{{ $partner->phone }}">{{ $partner->phone }}</a></dd></div>
                     <div><dt>{{ __('ui.partners_page.address') }}</dt><dd>{{ $partner->address }}</dd></div>

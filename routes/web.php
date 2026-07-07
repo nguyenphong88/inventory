@@ -113,9 +113,9 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::get('documents/{type}/{document}/pdf', [DocumentController::class, 'pdf'])->whereIn('type',['purchase','sale','quotation'])->name('documents.pdf');
     Route::get('inventory', [InventoryController::class, 'index'])->middleware('permission:inventory,view')->name('inventory.index');
     Route::get('inventory/{product}', [InventoryController::class, 'show'])->middleware('permission:inventory,view')->name('inventory.show');
-    Route::get('reports', [ReportController::class, 'index'])->middleware('permission:reports,view')->name('reports.index');
-    Route::get('reports/{type}/print', [ReportController::class, 'print'])->middleware('permission:reports,print')->whereIn('type', ['inventory', 'cashflow', 'warranty'])->name('reports.print');
-    Route::get('reports/{type}/pdf', [ReportController::class, 'pdf'])->middleware('permission:reports,print')->whereIn('type', ['inventory', 'cashflow', 'warranty'])->name('reports.pdf');
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/{type}/print', [ReportController::class, 'print'])->whereIn('type', ['inventory', 'cashflow', 'warranty'])->name('reports.print');
+    Route::get('reports/{type}/pdf', [ReportController::class, 'pdf'])->whereIn('type', ['inventory', 'cashflow', 'warranty'])->name('reports.pdf');
     Route::get('transaction-options/{product}', [TransactionOptionController::class, 'show'])->name('transaction.options');
     Route::get('serial-tools', [SerialToolController::class, 'index'])->middleware('permission:products,create')->name('serials.index');
     Route::post('serial-tools', [SerialToolController::class, 'store'])->middleware('permission:products,create')->name('serials.store');

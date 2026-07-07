@@ -10,7 +10,12 @@
     $warehouses = $warehouses ?? collect();
     $shippingMethods = $shippingMethods ?? collect();
     $users = $users ?? collect();
-    $title = __('ui.documents.' . ($editing ? 'edit_' : 'create_') . match($type) { 'purchase' => 'purchase_title', 'quotation' => 'quotation_title', default => 'sale_title' });
+    $titleKey = match ($type) {
+        'purchase' => $editing ? 'ui.documents.edit_purchase_title' : 'ui.documents.create_purchase_title',
+        'quotation' => $editing ? 'ui.documents.edit_quotation_title' : 'ui.documents.create_quotation_title',
+        default => $editing ? 'ui.documents.edit_sale_title' : 'ui.documents.create_sale_title',
+    };
+    $title = __($titleKey);
     $initialItems = old('items');
     if ($initialItems === null && $editing) {
         $initialItems = $document->items->map(function ($item) use ($type) {

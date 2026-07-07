@@ -3,10 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.13',
+    'version' => '1.10.14',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.14' => [
+            $text('Gộp các nhóm ngôn ngữ bị khai báo lặp để tránh PHP ghi đè khóa dịch khi chạy trên hosting.'),
+            $text('Bổ sung đầy đủ khóa ngôn ngữ cho nhật ký thao tác, chat nội bộ, thông báo, tồn kho và bảng điều khiển.'),
+            $text('Gia cố hiển thị vai trò đối tác và tiêu đề phiếu bằng bảng nhãn rõ ràng, tránh lỗi khóa dịch động khi dữ liệu cũ thiếu giá trị.'),
+            $text('Điều chỉnh route báo cáo để quyền được kiểm tra theo từng loại báo cáo, giúp tài khoản chỉ có quyền tồn kho vẫn mở được báo cáo tồn kho.'),
+        ],
         '1.10.13' => [
             $text('Điều hướng tài khoản theo quyền được cấp: tài khoản không có quyền xem Bảng điều khiển sẽ tự vào trang được phép như Tồn kho hoặc chức năng đầu tiên được phân quyền.'),
             $text('Ẩn liên kết Bảng điều khiển trên menu desktop/mobile khi tài khoản không được cấp quyền xem, tránh lộ dữ liệu tổng hợp vượt quyền.'),
