@@ -73,7 +73,8 @@ class UserController extends Controller
     {
         abort_if($user->exists && $user->isSuperAdmin() && ! $request->user()->isSuperAdmin(), 403);
 
-        $roleRule = $request->user()->isSuperAdmin() ? 'in:super_admin,admin,employee' : 'in:admin,employee';
+        $roleRule = Rule::in($request->user()->isSuperAdmin() ? ['super_admin', 'admin', 'employee'] : ['admin', 'employee']);
+        $allowedPermissionKeys = $this->allowedPermissionKeys();
         $data = $request->validate([
             'name' => ['required', 'max:255'],
             'email' => ['required', 'email', Rule::unique('users')->ignore($user)],
@@ -81,7 +82,23 @@ class UserController extends Controller
             'active' => ['nullable', 'boolean'],
             'password' => [$user->exists ? 'nullable' : 'required', 'nullable', 'min:8', 'confirmed'],
             'permissions' => ['nullable', 'array'],
-            'permissions.*' => ['string'],
+            'permissions.*' => ['string', Rule::in($allowedPermissionKeys)],
+        ], [
+            'role.in' => __('ui.users.validation_role_invalid'),
+            'permissions.array' => __('ui.users.validation_permissions_array'),
+            'permissions.*.in' => __('ui.users.validation_permission_invalid'),
+            'password.required' => __('ui.users.validation_password_required'),
+            'password.confirmed' => __('ui.users.validation_password_confirmed'),
+            'password.min' => __('ui.users.validation_password_min', ['min' => 8]),
+        ], [
+            'name' => __('ui.users.name'),
+            'email' => __('ui.users.email'),
+            'role' => __('ui.users.role'),
+            'active' => __('ui.users.status'),
+            'password' => __('ui.users.password'),
+            'password_confirmation' => __('ui.users.password_confirmation'),
+            'permissions' => __('ui.users.permissions'),
+            'permissions.*' => __('ui.users.permission_selected'),
         ]);
 
         if ($user->exists && $request->user()->is($user) && ($data['role'] ?? null) !== $user->role) {
@@ -164,6 +181,11 @@ class UserController extends Controller
 
     private function normalizePermissions(array $permissions): array
     {
+        return array_values(array_intersect(array_unique($permissions), $this->allowedPermissionKeys()));
+    }
+
+    private function allowedPermissionKeys(): array
+    {
         $allowed = [];
         foreach (config('permissions.modules', []) as $module => $meta) {
             foreach (($meta['actions'] ?? []) as $key => $value) {
@@ -172,7 +194,7 @@ class UserController extends Controller
             }
         }
 
-        return array_values(array_intersect(array_unique($permissions), $allowed));
+        return $allowed;
     }
 
     private function defaultPermissions(string $role): array

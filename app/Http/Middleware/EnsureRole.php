@@ -11,7 +11,12 @@ class EnsureRole
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();
-        abort_unless($user && (in_array($user->role, $roles, true) || ($user->isSuperAdmin() && in_array('admin', $roles, true))), 403);
+        abort_unless(
+            $user && (in_array($user->role, $roles, true) || ($user->isSuperAdmin() && in_array('admin', $roles, true))),
+            403,
+            __('ui.errors.forbidden')
+        );
+
         return $next($request);
     }
 }

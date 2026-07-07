@@ -221,6 +221,8 @@ class DocumentController extends Controller
         }
 
         $data = $request->validate([
+            '_items_expected_count' => ['nullable', 'integer', 'min:0', 'max:1000'],
+            '_shipments_expected_count' => ['nullable', 'integer', 'min:0', 'max:1'],
             'partner_id' => ['required', 'exists:partners,id'],
             'warehouse_id' => ['nullable', 'exists:warehouses,id'],
             'document_date' => ['required', 'date_format:d/m/Y'],
@@ -273,6 +275,8 @@ class DocumentController extends Controller
             'payment_channel.required_if' => __('ui.documents.validation_payment_channel_required'),
             'debt_days.required_if' => __('ui.documents.validation_debt_days_required'),
             'validity_days.required' => __('ui.documents.validation_validity_days_required'),
+            '_items_expected_count.max' => __('ui.documents.validation_items_max', ['max' => 1000]),
+            '_shipments_expected_count.max' => __('ui.documents.validation_shipments_max'),
             'shipments.max' => __('ui.documents.validation_shipments_max'),
             'items.required' => __('ui.documents.validation_items_required'),
             'items.min' => __('ui.documents.validation_items_required'),
@@ -290,6 +294,28 @@ class DocumentController extends Controller
             'items.*.manufacturer_warranty_until.date_format' => __('ui.documents.validation_manufacturer_warranty_format'),
             'items.*.vat_tax_id.exists' => __('ui.documents.validation_vat_exists'),
         ]);
+
+        $expectedItems = (int) ($data['_items_expected_count'] ?? count($data['items'] ?? []));
+        $expectedShipments = (int) ($data['_shipments_expected_count'] ?? count($data['shipments'] ?? []));
+        unset($data['_items_expected_count'], $data['_shipments_expected_count']);
+
+        if ($expectedItems !== count($data['items'] ?? [])) {
+            throw ValidationException::withMessages([
+                'items' => __('ui.documents.validation_request_truncated', [
+                    'expected' => $expectedItems,
+                    'received' => count($data['items'] ?? []),
+                ]),
+            ]);
+        }
+
+        if ($expectedShipments !== count($data['shipments'] ?? [])) {
+            throw ValidationException::withMessages([
+                'shipments' => __('ui.documents.validation_shipping_request_truncated', [
+                    'expected' => $expectedShipments,
+                    'received' => count($data['shipments'] ?? []),
+                ]),
+            ]);
+        }
 
         $data['type'] = $type;
         $data['warehouse_id'] = config('inventory.warehouses_enabled')

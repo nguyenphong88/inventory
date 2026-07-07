@@ -84,6 +84,8 @@
 <div class="topbar"><h1>{{ $title }}</h1><div class="actions"><button type="button" id="clear-document-draft">{{ __('ui.documents.clear_draft') }}</button><a class="button document-cancel-link" href="{{ route('documents.index', $type) }}">{{ __('ui.documents.back_to_list') }}</a></div></div>
 <form method="POST" action="{{ $editing ? route('documents.update', [$type, $document]) : route('documents.store', $type) }}" id="document-form" class="document-shell">
     @csrf @if($editing) @method('PUT') @endif
+    <input type="hidden" name="_items_expected_count" id="items-expected-count" value="{{ count($initialItems) }}">
+    <input type="hidden" name="_shipments_expected_count" id="shipments-expected-count" value="{{ count($initialShipments) }}">
     <section class="form-section">
         <div class="section-heading"><h2>{{ __('ui.documents.document_info') }}</h2><button type="button" id="open-partner">+ {{ __('ui.documents.quick_partner') }}</button></div>
         <div class="form-grid">
@@ -639,7 +641,7 @@
     refreshShipmentNames();
     document.getElementById('document-form').addEventListener('input', saveDraft);
     document.getElementById('document-form').addEventListener('change', saveDraft);
-    document.getElementById('document-form').addEventListener('submit',event=>{refreshRows();refreshShipmentNames();const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();invalid[0].scrollIntoView({behavior:'smooth',block:'center'});beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
+    document.getElementById('document-form').addEventListener('submit',event=>{refreshRows();refreshShipmentNames();document.getElementById('items-expected-count').value=list.children.length;const shipmentExpected=document.getElementById('shipments-expected-count');if(shipmentExpected)shipmentExpected.value=document.querySelectorAll('#shipment-list .shipment-row').length;const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();invalid[0].scrollIntoView({behavior:'smooth',block:'center'});beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
     document.querySelectorAll('.document-cancel-link').forEach(link=>link.addEventListener('click',event=>{const ids=pendingBatchIds();if(!ids.length)return;event.preventDefault();discardPendingBatches(ids).finally(()=>{window.location.href=link.href;});}));
     window.addEventListener('beforeunload',()=>{if(!formSubmitting)discardPendingBatches();});
 })();

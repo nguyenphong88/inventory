@@ -3,10 +3,20 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.15',
+    'version' => '1.10.17',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.17' => [
+            $text('Gia cố luồng lưu phiếu mua, phiếu bán và báo giá: kiểm tra số dòng sản phẩm và vận chuyển server nhận được để phát hiện dữ liệu bị cắt do giới hạn hosting.'),
+            $text('Bổ sung thông báo cụ thể khi phiếu có dữ liệu quá lớn hoặc sản phẩm thiếu đơn vị tính hợp lệ, tránh trả về lỗi 500 không rõ nguyên nhân.'),
+            $text('Giữ nguyên dữ liệu người dùng đã nhập khi validation thất bại để nhân viên biết dòng nào cần sửa trước khi lưu lại.'),
+        ],
+        '1.10.16' => [
+            $text('Gia cố kiểm tra vai trò và phân quyền tài khoản để thông báo từ chối truy cập luôn dùng nội dung dịch rõ ràng thay vì lỗi mặc định.'),
+            $text('Chuẩn hóa validation khi tạo và sửa tài khoản: vai trò, mật khẩu và danh sách quyền được kiểm tra theo danh sách hợp lệ, tránh lưu quyền không tồn tại.'),
+            $text('Bổ sung thông báo song ngữ cho lỗi phân quyền chi tiết, giúp super admin biết chính xác trường cần sửa khi cấu hình tài khoản admin hoặc nhân viên.'),
+        ],
         '1.10.15' => [
             $text('Gia cố luồng lưu phiếu mua, phiếu bán và báo giá để lỗi database hoặc lỗi runtime được trả về thành thông báo rõ ràng thay vì trang 500.'),
             $text('Bổ sung thông báo validation cụ thể cho đối tác, kho, ngày lập phiếu, thanh toán, vận chuyển, sản phẩm, serial number, đơn giá và VAT.'),

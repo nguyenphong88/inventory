@@ -96,7 +96,7 @@ class InventoryService
             }
 
             $serials = $this->normalizeSerials($payload['serials'] ?? []);
-            $requiredSerials = (int) $payload['quantity'] * max(1, (int) $product->unit->serial_factor);
+            $requiredSerials = (int) $payload['quantity'] * $this->serialFactorForProduct($product, $index);
             $this->validateSerialCount($serials, $requiredSerials, $index);
 
             if ($document->type === 'sale') {
@@ -308,6 +308,20 @@ class InventoryService
                 "items.$index.serials" => __('ui.inventory_service.duplicate_serial_in_line'),
             ]);
         }
+    }
+
+    private function serialFactorForProduct(Product $product, int $index): int
+    {
+        $factor = (int) ($product->unit?->serial_factor ?? 0);
+        if ($factor < 1) {
+            throw ValidationException::withMessages([
+                "items.$index.product_id" => __('ui.inventory_service.product_unit_missing', [
+                    'product' => $product->name,
+                ]),
+            ]);
+        }
+
+        return $factor;
     }
 
     protected function saleSerialMetadata(Product $product, array $serials, int $index, ?int $warehouseId = null): array
