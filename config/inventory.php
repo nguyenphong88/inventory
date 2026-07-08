@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.21',
+    'version' => '1.10.22',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.22' => [
+            $text('Đồng bộ CSS chọn ngày bảo hành Hãng/NPP giữa app.css và features.css để local và hosting hiển thị cùng một kiểu giao diện sau khi cập nhật patch.'),
+            $text('Điều chỉnh logic tự gộp dòng sản phẩm trong phiếu mua/bán: chỉ gộp khi dòng đã có dữ liệu đủ rõ như serial, số lượng, đơn giá hoặc tình trạng được xác nhận, tránh gộp nhầm trước khi chọn hàng cũ/hàng mới.'),
+            $text('Gia cố khung chọn ngày bảo hành Hãng/NPP để nút lịch không làm lệch form và không tạo cảm giác có hai ô nhập ngày riêng biệt.'),
+        ],
         '1.10.21' => [
             $text('B&#7893; sung autocomplete cho m&#7909;c ch&#7885;n s&#7843;n ph&#7849;m trong B&#7843;ng gi&#225;, gi&#250;p t&#236;m nhanh theo t&#234;n s&#7843;n ph&#7849;m ho&#7863;c SKU thay v&#236; ph&#7843;i cu&#7897;n danh s&#225;ch d&#224;i.'),
             $text('Tinh g&#7885;n khung ch&#7885;n ng&#224;y b&#7843;o h&#224;nh H&#227;ng/NPP &#273;&#7875; n&#250;t l&#7883;ch kh&#244;ng l&#224;m l&#7879;ch form v&#224; kh&#244;ng t&#7841;o c&#7843;m gi&#225;c c&#243; hai &#244; nh&#7853;p ng&#224;y.'),

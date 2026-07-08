@@ -624,11 +624,16 @@
         }
     });
     serialEditor.addEventListener('input',()=>{const removed=normalizeSerialEditor();lookupSerialProduct();renderSerialDialog(!removed);saveDraft();});
+    const rowSerialCount = row => valuesOf(row.querySelector('.serial-value')?.value || '').length;
+    const rowQuantityValue = row => parseInt(row.querySelector('[data-name="quantity"]')?.value || 0, 10) || 0;
+    const rowUnitPriceValue = row => moneyValue(row.querySelector('[data-name="unit_price"]')?.value || 0);
     const canMergeProductRow = row => {
         const productId = row.querySelector('.product-select')?.value || '';
         if (!productId) return false;
-        if (config.type === 'purchase') return row.dataset.conditionTouched === '1';
-        if (config.type === 'sale') return valuesOf(row.querySelector('.serial-value')?.value || '').length > 0;
+        if (config.type === 'purchase') {
+            return row.dataset.conditionTouched === '1' && (rowSerialCount(row) > 0 || rowQuantityValue(row) > 1 || rowUnitPriceValue(row) > 0);
+        }
+        if (config.type === 'sale') return rowSerialCount(row) > 0;
         return false;
     };
     const mergeDuplicateProductRows = () => {
