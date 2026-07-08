@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.24',
+    'version' => '1.10.25',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.25' => [
+            $text('Chuẩn hóa thông báo kiểm tra dữ liệu tiếng Việt để tránh lỗi font khi hiển thị lỗi form.'),
+            $text('Cố định khung in/PDF báo cáo theo chiều rộng vùng in A4, hạn chế lệch sang phải trên local và hosting.'),
+            $text('Siết lại hiển thị thao tác tạo, sửa, xóa trong Kế toán và Quản lý file upload theo quyền tài khoản hiện tại.'),
+        ],
         '1.10.24' => [
             $text('Gia c&#7889; tab l&#224;m vi&#7879;c &#273;&#7875; t&#7921; lo&#7841;i b&#7887; tab tr&#249;ng c&#249;ng ch&#7913;c n&#259;ng, gi&#7919; m&#224;u tab &#273;ang ho&#7841;t &#273;&#7897;ng r&#245; r&#224;ng v&#224; l&#432;u l&#7841;i danh s&#225;ch tab s&#7841;ch sau khi render.'),
             $text('Tinh g&#7885;n khung ch&#7885;n &#273;&#7889;i t&#225;c v&#224; s&#7843;n ph&#7849;m trong phi&#7871;u mua/b&#225;n: autocomplete l&#224; tr&#432;&#7901;ng thao t&#225;c ch&#237;nh, dropdown g&#7889;c &#273;&#432;&#7907;c &#7849;n ho&#224;n to&#224;n &#273;&#7875; tr&#225;nh r&#7889;i m&#7855;t.'),

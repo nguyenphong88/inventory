@@ -2,6 +2,10 @@
 @section('title', __('ui.accounting_page.title'))
 @section('content')
 @php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
+@php($currentUser = auth()->user())
+@php($canCreateAccounting = $currentUser?->canDo('accounting', 'create'))
+@php($canEditAccounting = $currentUser?->canDo('accounting', 'edit'))
+@php($canDeleteAccounting = $currentUser?->canDo('accounting', 'delete'))
 <div class="topbar">
     <div><h1>{{ __('ui.accounting_page.heading') }}</h1><span class="muted">{{ __('ui.accounting_page.subtitle') }}</span></div>
     <div class="actions"><a class="button" href="{{ route('reports.index', ['type' => 'cashflow', 'from' => $from, 'to' => $to]) }}">{{ __('ui.accounting_page.cashflow_report') }}</a></div>
@@ -22,41 +26,47 @@
                 @csrf
                 @method('PUT')
                 <strong>{{ $account->type === 'cash' ? __('ui.accounting_page.cash') : __('ui.accounting_page.bank') }}</strong>
-                <label>{{ __('ui.accounting_page.name') }}<input name="name" value="{{ $account->name }}" required></label>
-                <label>{{ __('ui.accounting_page.opening_balance') }}<input class="money-input" name="opening_balance" inputmode="numeric" value="{{ $account->opening_balance }}" required></label>
+                <label>{{ __('ui.accounting_page.name') }}<input name="name" value="{{ $account->name }}" required @disabled(! $canEditAccounting)></label>
+                <label>{{ __('ui.accounting_page.opening_balance') }}<input class="money-input" name="opening_balance" inputmode="numeric" value="{{ $account->opening_balance }}" required @disabled(! $canEditAccounting)></label>
                 <div>{{ __('ui.accounting_page.current_balance') }}: <strong>{{ $money($balance) }}</strong></div>
-                <label class="check"><input type="checkbox" name="active" value="1" @checked($account->active)> {{ __('ui.accounting_page.active') }}</label>
-                <button>{{ __('ui.actions.save') }}</button>
+                <label class="check"><input type="checkbox" name="active" value="1" @checked($account->active) @disabled(! $canEditAccounting)> {{ __('ui.accounting_page.active') }}</label>
+                @if($canEditAccounting)
+                    <button>{{ __('ui.actions.save') }}</button>
+                @endif
             </form>
         @endforeach
     </div>
-    <details>
-        <summary>+ {{ __('ui.accounting_page.add_account') }}</summary>
-        <form method="POST" action="{{ route('accounting.accounts.store') }}" class="form-grid compact-form">
-            @csrf
-            <label>{{ __('ui.accounting_page.name') }}<input name="name" required></label>
-            <label>{{ __('ui.accounting_page.type') }}<select name="type"><option value="cash">{{ __('ui.accounting_page.cash') }}</option><option value="bank">{{ __('ui.accounting_page.bank') }}</option></select></label>
-            <label>{{ __('ui.accounting_page.opening_balance') }}<input class="money-input" name="opening_balance" value="0" inputmode="numeric" required></label>
-            <div class="actions"><button class="primary">{{ __('ui.accounting_page.create_account') }}</button></div>
-        </form>
-    </details>
+    @if($canCreateAccounting)
+        <details>
+            <summary>+ {{ __('ui.accounting_page.add_account') }}</summary>
+            <form method="POST" action="{{ route('accounting.accounts.store') }}" class="form-grid compact-form">
+                @csrf
+                <label>{{ __('ui.accounting_page.name') }}<input name="name" required></label>
+                <label>{{ __('ui.accounting_page.type') }}<select name="type"><option value="cash">{{ __('ui.accounting_page.cash') }}</option><option value="bank">{{ __('ui.accounting_page.bank') }}</option></select></label>
+                <label>{{ __('ui.accounting_page.opening_balance') }}<input class="money-input" name="opening_balance" value="0" inputmode="numeric" required></label>
+                <div class="actions"><button class="primary">{{ __('ui.accounting_page.create_account') }}</button></div>
+            </form>
+        </details>
+    @endif
 </section>
 
-<section class="panel">
-    <h2>{{ __('ui.accounting_page.record_transaction') }}</h2>
-    <form method="POST" action="{{ route('accounting.transactions.store') }}" class="form-grid">
-        @csrf
-        <label>{{ __('ui.accounting_page.transaction_type') }}<select name="direction"><option value="receipt">{{ __('ui.accounting_page.receipt') }}</option><option value="payment">{{ __('ui.accounting_page.payment') }}</option></select></label>
-        <label>{{ __('ui.accounting_page.account') }}<select name="account_id" required>@foreach($accounts->where('active', true) as $account)<option value="{{ $account->id }}">{{ $account->name }}</option>@endforeach</select></label>
-        <label>{{ __('ui.accounting_page.transaction_date') }}<input type="date" name="transaction_date" value="{{ today()->toDateString() }}" required></label>
-        <label>{{ __('ui.accounting_page.amount') }}<input class="money-input" inputmode="numeric" name="amount" required></label>
-        <label>{{ __('ui.accounting_page.category') }}<input name="category" list="account-categories" placeholder="{{ config('inventory.shipping_enabled') ? __('ui.accounting_page.shipping_cost_example') : __('ui.accounting_page.other_cost_example') }}" required><datalist id="account-categories"><option value="{{ __('ui.accounting_page.other_receipt') }}">@if(config('inventory.shipping_enabled'))<option value="{{ __('ui.accounting_page.shipping_cost') }}">@endif<option value="{{ __('ui.accounting_page.utility_cost') }}"><option value="{{ __('ui.accounting_page.salary_cost') }}"><option value="{{ __('ui.accounting_page.other_cost') }}"></datalist></label>
-        <label>{{ __('ui.accounting_page.partner') }}<select name="partner_id"><option value="">{{ __('ui.common.unassigned') }}</option>@foreach($partners as $partner)<option value="{{ $partner->id }}">{{ $partner->name }}</option>@endforeach</select></label>
-        <label>{{ __('ui.accounting_page.reference') }}<input name="reference"></label>
-        <label>{{ __('ui.accounting_page.note') }}<input name="note"></label>
-        <div class="full actions"><button class="primary">{{ __('ui.accounting_page.post_transaction') }}</button></div>
-    </form>
-</section>
+@if($canCreateAccounting)
+    <section class="panel">
+        <h2>{{ __('ui.accounting_page.record_transaction') }}</h2>
+        <form method="POST" action="{{ route('accounting.transactions.store') }}" class="form-grid">
+            @csrf
+            <label>{{ __('ui.accounting_page.transaction_type') }}<select name="direction"><option value="receipt">{{ __('ui.accounting_page.receipt') }}</option><option value="payment">{{ __('ui.accounting_page.payment') }}</option></select></label>
+            <label>{{ __('ui.accounting_page.account') }}<select name="account_id" required>@foreach($accounts->where('active', true) as $account)<option value="{{ $account->id }}">{{ $account->name }}</option>@endforeach</select></label>
+            <label>{{ __('ui.accounting_page.transaction_date') }}<input type="date" name="transaction_date" value="{{ today()->toDateString() }}" required></label>
+            <label>{{ __('ui.accounting_page.amount') }}<input class="money-input" inputmode="numeric" name="amount" required></label>
+            <label>{{ __('ui.accounting_page.category') }}<input name="category" list="account-categories" placeholder="{{ config('inventory.shipping_enabled') ? __('ui.accounting_page.shipping_cost_example') : __('ui.accounting_page.other_cost_example') }}" required><datalist id="account-categories"><option value="{{ __('ui.accounting_page.other_receipt') }}">@if(config('inventory.shipping_enabled'))<option value="{{ __('ui.accounting_page.shipping_cost') }}">@endif<option value="{{ __('ui.accounting_page.utility_cost') }}"><option value="{{ __('ui.accounting_page.salary_cost') }}"><option value="{{ __('ui.accounting_page.other_cost') }}"></datalist></label>
+            <label>{{ __('ui.accounting_page.partner') }}<select name="partner_id"><option value="">{{ __('ui.common.unassigned') }}</option>@foreach($partners as $partner)<option value="{{ $partner->id }}">{{ $partner->name }}</option>@endforeach</select></label>
+            <label>{{ __('ui.accounting_page.reference') }}<input name="reference"></label>
+            <label>{{ __('ui.accounting_page.note') }}<input name="note"></label>
+            <div class="full actions"><button class="primary">{{ __('ui.accounting_page.post_transaction') }}</button></div>
+        </form>
+    </section>
+@endif
 
 <section class="panel">
     <div class="section-heading"><h2>{{ __('ui.accounting_page.debts_to_process') }}</h2><span>{{ __('ui.accounting_page.documents_count', ['count' => $debts->count()]) }}</span></div>
@@ -65,15 +75,17 @@
             @php($remaining = max(0, $debt->grand_total - $debt->paid_amount))
             <details class="debt-card" @if(request('document') == $debt->id) open @endif>
                 <summary><strong>{{ $debt->code }} - {{ $debt->partner?->name }}</strong><span>{{ $debt->type === 'sale' ? __('ui.accounting_page.receivable') : __('ui.accounting_page.payable') }}: {{ $money($remaining) }}</span></summary>
-                <form method="POST" action="{{ route('accounting.debts.settle', $debt) }}" class="form-grid compact-form">
-                    @csrf
-                    <label>{{ __('ui.accounting_page.account') }}<select name="account_id" required>@foreach($accounts->where('active', true) as $account)<option value="{{ $account->id }}">{{ $account->name }}</option>@endforeach</select></label>
-                    <label>{{ $debt->type === 'sale' ? __('ui.accounting_page.receipt_date') : __('ui.accounting_page.payment_date') }}<input type="date" name="transaction_date" value="{{ today()->toDateString() }}" required></label>
-                    <label>{{ __('ui.accounting_page.amount') }}<input class="money-input" inputmode="numeric" name="amount" value="{{ $remaining }}" required></label>
-                    <label>{{ __('ui.accounting_page.reference') }}<input name="reference" value="{{ $debt->code }}"></label>
-                    <label class="full">{{ __('ui.accounting_page.note') }}<input name="note"></label>
-                    <div class="full actions"><button class="primary">{{ $debt->type === 'sale' ? __('ui.accounting_page.confirm_receipt') : __('ui.accounting_page.confirm_payment') }}</button></div>
-                </form>
+                @if($canCreateAccounting)
+                    <form method="POST" action="{{ route('accounting.debts.settle', $debt) }}" class="form-grid compact-form">
+                        @csrf
+                        <label>{{ __('ui.accounting_page.account') }}<select name="account_id" required>@foreach($accounts->where('active', true) as $account)<option value="{{ $account->id }}">{{ $account->name }}</option>@endforeach</select></label>
+                        <label>{{ $debt->type === 'sale' ? __('ui.accounting_page.receipt_date') : __('ui.accounting_page.payment_date') }}<input type="date" name="transaction_date" value="{{ today()->toDateString() }}" required></label>
+                        <label>{{ __('ui.accounting_page.amount') }}<input class="money-input" inputmode="numeric" name="amount" value="{{ $remaining }}" required></label>
+                        <label>{{ __('ui.accounting_page.reference') }}<input name="reference" value="{{ $debt->code }}"></label>
+                        <label class="full">{{ __('ui.accounting_page.note') }}<input name="note"></label>
+                        <div class="full actions"><button class="primary">{{ $debt->type === 'sale' ? __('ui.accounting_page.confirm_receipt') : __('ui.accounting_page.confirm_payment') }}</button></div>
+                    </form>
+                @endif
             </details>
         @empty
             <p>{{ __('ui.accounting_page.no_open_debts') }}</p>
@@ -96,7 +108,7 @@
                         <td>{{ $transaction->category }}<small>{{ $transaction->note }}</small></td>
                         <td>{{ $transaction->partner?->name }}<small>{{ $transaction->reference }}</small></td>
                         <td><strong>{{ $money($transaction->amount) }}</strong></td>
-                        <td>@if($transaction->source === 'manual')<form method="POST" action="{{ route('accounting.transactions.destroy', $transaction) }}" onsubmit="return confirm(@js(__('ui.accounting_page.delete_transaction_confirm')))">@csrf @method('DELETE')<button class="danger-button">{{ __('ui.actions.delete') }}</button></form>@endif</td>
+                        <td>@if($transaction->source === 'manual' && $canDeleteAccounting)<form method="POST" action="{{ route('accounting.transactions.destroy', $transaction) }}" onsubmit="return confirm(@js(__('ui.accounting_page.delete_transaction_confirm')))">@csrf @method('DELETE')<button class="danger-button">{{ __('ui.actions.delete') }}</button></form>@endif</td>
                     </tr>
                 @empty
                     <tr><td colspan="7">{{ __('ui.accounting_page.no_transactions') }}</td></tr>
