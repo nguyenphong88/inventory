@@ -26,8 +26,14 @@ class AppServiceProvider extends ServiceProvider
                 ? $settings['app_locale']
                 : 'en';
             $currencySuffix = trim((string) ($settings['currency_suffix'] ?? config('inventory.currency_suffix')));
-            if ($currencySuffix === '' || str_contains($currencySuffix, 'Ä') || str_contains($currencySuffix, '�')) {
-                $currencySuffix = 'đ';
+            if (
+                $currencySuffix === ''
+                || str_contains($currencySuffix, 'Ã')
+                || str_contains($currencySuffix, 'Ä')
+                || str_contains($currencySuffix, 'ï¿½')
+                || str_contains($currencySuffix, '�')
+            ) {
+                $currencySuffix = html_entity_decode('&#273;', ENT_QUOTES | ENT_HTML5, 'UTF-8');
             }
             config([
                 'inventory.low_stock_quantity' => (int) ($settings['inventory_alert_quantity'] ?? config('inventory.low_stock_quantity')),

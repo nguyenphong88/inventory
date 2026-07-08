@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', $case->code)
 @section('content')
+@php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
 @php
     $currentUser = auth()->user();
     $canPrintWarranty = $currentUser?->canDo('warranty_cases', 'print');
@@ -97,8 +98,8 @@
                             <td data-label="{{ __('ui.shipping_page.method') }}">{{ $shipment->method_name }}</td>
                             <td data-label="{{ __('ui.shipping_page.tracking_code') }}">{{ $shipment->tracking_code ?: '-' }}</td>
                             <td data-label="{{ __('ui.shipping_page.contact_name') }}">{{ trim(($shipment->contact_name ?: '') . ' ' . $shipment->contact_phone) ?: '-' }}</td>
-                            <td data-label="{{ __('ui.shipping_page.store_cost') }}">{{ number_format($shipment->cost, 0, ',', '.') }}đ</td>
-                            <td data-label="{{ __('ui.shipping_page.charge_back') }}">{{ number_format($shipment->charge_amount, 0, ',', '.') }}đ</td>
+                            <td data-label="{{ __('ui.shipping_page.store_cost') }}">{{ $money($shipment->cost) }}</td>
+                            <td data-label="{{ __('ui.shipping_page.charge_back') }}">{{ $money($shipment->charge_amount) }}</td>
                             <td data-label="{{ __('ui.shipping_page.status') }}">{{ $shippingStatusLabels[$shipment->status] ?? $shipment->status }}</td>
                         </tr>
                     @endforeach
@@ -114,7 +115,7 @@
                     <div><dt>{{ __('ui.warranty_show.provider') }}</dt><dd>{{ $case->externalPartner?->name ?: '-' }}</dd></div>
                     <div><dt>{{ __('ui.warranty_show.result') }}</dt><dd>{{ $providerOutcomeLabels[$case->provider_outcome] ?? '-' }}</dd></div>
                     @if($case->provider_compensation_amount)
-                        <div><dt>{{ __('ui.warranty_show.provider_refund') }}</dt><dd>{{ number_format($case->provider_compensation_amount, 0, ',', '.') }}đ</dd></div>
+                        <div><dt>{{ __('ui.warranty_show.provider_refund') }}</dt><dd>{{ $money($case->provider_compensation_amount) }}</dd></div>
                     @endif
                     <div class="full"><dt>{{ __('ui.warranty_show.note') }}</dt><dd>{{ $case->provider_note ?: '-' }}</dd></div>
                 </dl>

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', __('ui.dashboard_page.title'))
 @section('content')
+@php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
 <div class="dashboard-guide-actions">
     <a class="button primary" href="{{ route('guide.index') }}">{{ __('ui.dashboard_page.detailed_guide') }}</a>
     <button type="button" id="show-onboarding" hidden>{{ __('ui.dashboard_page.show_onboarding') }}</button>
@@ -40,10 +41,10 @@
 <div class="metrics dashboard-links">
     <a href="{{ route('documents.sale.index') }}"><span>{{ __('ui.dashboard_page.sale_orders') }}</span><strong>{{ $saleCount }}</strong></a>
     <a href="{{ route('documents.purchase.index') }}"><span>{{ __('ui.dashboard_page.purchase_orders') }}</span><strong>{{ $purchaseCount }}</strong></a>
-    <a href="{{ route('documents.index', ['type' => 'sale', 'status' => 'unpaid']) }}"><span>{{ __('ui.dashboard_page.receivable') }}</span><strong>{{ number_format($receivable, 0, ',', '.') }}đ</strong></a>
-    <a href="{{ route('documents.index', ['type' => 'purchase', 'status' => 'unpaid']) }}"><span>{{ __('ui.dashboard_page.payable') }}</span><strong>{{ number_format($payable, 0, ',', '.') }}đ</strong></a>
-    <a class="danger" href="{{ route('documents.index', ['type' => 'sale', 'status' => 'overdue']) }}"><span>{{ __('ui.dashboard_page.due_receivable') }}</span><strong>{{ number_format($dueReceivable, 0, ',', '.') }}đ</strong></a>
-    <a class="danger" href="{{ route('documents.index', ['type' => 'purchase', 'status' => 'overdue']) }}"><span>{{ __('ui.dashboard_page.due_payable') }}</span><strong>{{ number_format($duePayable, 0, ',', '.') }}đ</strong></a>
+    <a href="{{ route('documents.index', ['type' => 'sale', 'status' => 'unpaid']) }}"><span>{{ __('ui.dashboard_page.receivable') }}</span><strong>{{ $money($receivable) }}</strong></a>
+    <a href="{{ route('documents.index', ['type' => 'purchase', 'status' => 'unpaid']) }}"><span>{{ __('ui.dashboard_page.payable') }}</span><strong>{{ $money($payable) }}</strong></a>
+    <a class="danger" href="{{ route('documents.index', ['type' => 'sale', 'status' => 'overdue']) }}"><span>{{ __('ui.dashboard_page.due_receivable') }}</span><strong>{{ $money($dueReceivable) }}</strong></a>
+    <a class="danger" href="{{ route('documents.index', ['type' => 'purchase', 'status' => 'overdue']) }}"><span>{{ __('ui.dashboard_page.due_payable') }}</span><strong>{{ $money($duePayable) }}</strong></a>
     <a class="danger" href="{{ route('inventory.index', ['stock_status' => 'out']) }}"><span>{{ __('ui.dashboard_page.out_of_stock') }}</span><strong>{{ $outOfStock }}</strong></a>
     <a class="warning" href="{{ route('inventory.index', ['stock_status' => 'low']) }}"><span>{{ __('ui.dashboard_page.low_stock') }}</span><strong>{{ $lowStock }}</strong></a>
     <a class="warning" href="{{ route('inventory.index', ['stock_status' => 'aged']) }}"><span>{{ __('ui.dashboard_page.aged_stock', ['days' => config('inventory.stock_age_warning_days')]) }}</span><strong>{{ $agedStock }}</strong></a>
@@ -58,7 +59,7 @@
             <button class="primary">{{ __('ui.dashboard_page.filter') }}</button>
         </form>
     </div>
-    <div class="revenue-total">{{ number_format($revenue, 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</div>
+    <div class="revenue-total">{{ $money($revenue) }}</div>
     <div class="bar-chart">
         @forelse($daily as $date => $total)
             <div class="bar-column">

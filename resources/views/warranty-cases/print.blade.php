@@ -27,6 +27,7 @@
         'rejection' => $settings['warranty_rejection_note'] ?? __('ui.warranty_print.note_rejection'),
     ];
     $serviceType = $case->service_type === 'warranty' ? __('ui.warranty_show.service_warranty') : __('ui.warranty_show.service_repair');
+    $money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
 @endphp
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -110,7 +111,7 @@
                             {{ $shipment->method_name }}
                             {{ $shipment->tracking_code ? ' · ' . __('ui.warranty_print.tracking_code') . ' ' . $shipment->tracking_code : '' }}
                             {{ $shipment->contact_phone ? ' · ' . $shipment->contact_phone : '' }}
-                            {{ $shipment->charge_amount > 0 ? ' · ' . __('ui.warranty_print.collect') . ' ' . number_format($shipment->charge_amount, 0, ',', '.') . 'đ' : '' }}
+                            {{ $shipment->charge_amount > 0 ? ' · ' . __('ui.warranty_print.collect') . ' ' . $money($shipment->charge_amount) : '' }}
                             @if(!$loop->last)<br>@endif
                         @endforeach
                     </td>

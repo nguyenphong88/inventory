@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', __('ui.shipping_page.title'))
 @section('content')
+@php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
 @php
     $currentUser = auth()->user();
     $canCreateShipping = $currentUser?->canDo('shipping', 'create');
@@ -77,8 +78,8 @@
             <td data-label="{{ __('ui.shipping_page.stage') }}">{{ $stageLabels[$shipment->stage] ?? $shipment->stage }}</td>
             <td data-label="{{ __('ui.shipping_page.method') }}">{{ $shipment->method_name }}</td>
             <td data-label="{{ __('ui.shipping_page.tracking_code') }}">{{ $shipment->tracking_code ?: '-' }}</td>
-            <td data-label="{{ __('ui.shipping_page.store_cost') }}">{{ number_format($shipment->cost,0,',','.') }}đ</td>
-            <td data-label="{{ __('ui.shipping_page.charge_back') }}">{{ number_format($shipment->charge_amount,0,',','.') }}đ</td>
+            <td data-label="{{ __('ui.shipping_page.store_cost') }}">{{ $money($shipment->cost) }}</td>
+            <td data-label="{{ __('ui.shipping_page.charge_back') }}">{{ $money($shipment->charge_amount) }}</td>
             <td data-label="{{ __('ui.shipping_page.status') }}">{{ $shippingStatusLabels[$shipment->status] ?? $shipment->status }}</td>
         </tr>
     @empty<tr><td colspan="7">{{ __('ui.shipping_page.none') }}</td></tr>@endforelse

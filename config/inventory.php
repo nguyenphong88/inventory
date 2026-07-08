@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.22',
+    'version' => '1.10.23',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.23' => [
+            $text('S&#7917;a hi&#7875;n th&#7883; k&#253; hi&#7879;u ti&#7873;n t&#7879; khi d&#7919; li&#7879;u c&#224;i &#273;&#7863;t c&#361; b&#7883; sai m&#227; h&#243;a, tr&#225;nh hi&#7875;n th&#7883; sai tr&#234;n B&#7843;ng &#273;i&#7873;u khi&#7875;n, K&#7871; to&#225;n, B&#7843;ng gi&#225;, V&#7853;n chuy&#7875;n v&#224; B&#7843;o h&#224;nh.'),
+            $text('Gia c&#7889; n&#250;t Th&#234;m s&#7843;n ph&#7849;m trong phi&#7871;u mua/b&#225;n &#273;&#7875; b&#225;m theo v&#249;ng nh&#7853;p li&#7879;u khi cu&#7897;n danh s&#225;ch d&#242;ng s&#7843;n ph&#7849;m d&#224;i.'),
+            $text('Chu&#7849;n h&#243;a CSS d&#249;ng chung gi&#7919;a local v&#224; hosting cho khung d&#242;ng s&#7843;n ph&#7849;m trong phi&#7871;u, h&#7841;n ch&#7871; sai kh&#225;c giao di&#7879;n sau khi c&#7853;p nh&#7853;t patch.'),
+        ],
         '1.10.22' => [
             $text('Đồng bộ CSS chọn ngày bảo hành Hãng/NPP giữa app.css và features.css để local và hosting hiển thị cùng một kiểu giao diện sau khi cập nhật patch.'),
             $text('Điều chỉnh logic tự gộp dòng sản phẩm trong phiếu mua/bán: chỉ gộp khi dòng đã có dữ liệu đủ rõ như serial, số lượng, đơn giá hoặc tình trạng được xác nhận, tránh gộp nhầm trước khi chọn hàng cũ/hàng mới.'),

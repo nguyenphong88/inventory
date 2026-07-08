@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', __('ui.prices_page.title'))
 @section('content')
+@php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
 @php($currentUser = auth()->user())
 <div class="topbar"><h1>{{ __('ui.prices_page.title') }}</h1></div>
 
@@ -43,7 +44,7 @@
                 <tr>
                     <td data-label="{{ __('ui.prices_page.product') }}">{{ $price->product?->name }}<small>{{ $price->product?->sku }}</small></td>
                     <td data-label="{{ __('ui.prices_page.type') }}">{{ $price->type === 'purchase' ? __('ui.prices_page.purchase_price') : __('ui.prices_page.sale_price') }}</td>
-                    <td data-label="{{ __('ui.prices_page.price') }}">{{ number_format($price->price, 0, ',', '.') }}đ</td>
+                    <td data-label="{{ __('ui.prices_page.price') }}">{{ $money($price->price) }}</td>
                     <td data-label="{{ __('ui.prices_page.effective_time') }}">{{ $price->effective_at->format('d/m/Y H:i') }}</td>
                     <td data-label="{{ __('ui.actions.actions') }}">
                         @if($currentUser?->canDo('prices', 'delete'))
