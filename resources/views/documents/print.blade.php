@@ -27,6 +27,9 @@
         'quotation' => $settings['title_quotation'] ?? __('ui.documents.default_title_quotation'),
         default => $settings['title_sale'] ?? __('ui.documents.default_title_sale'),
     };
+    $signatureName = $type === 'sale'
+        ? ($document->salesperson?->name ?? $document->creator?->name)
+        : ($document->creator?->name);
 
     $manufacturerNotes = $document->items->filter(fn ($item) => $item->condition === 'used'
         && $item->show_manufacturer_warranty
@@ -263,7 +266,7 @@
                 <td><strong>{{ $settings['receiver_label'] ?? __('ui.documents.receiver_signature') }}</strong></td>
             </tr>
             <tr class="names">
-                <td>{{ $document->creator->name }}</td>
+                <td>{{ $signatureName }}</td>
                 <td></td>
             </tr>
         </table>

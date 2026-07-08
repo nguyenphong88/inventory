@@ -25,7 +25,9 @@ class SerialGenerator
     {
         $serials = [];
         while (count($serials) < $quantity) {
-            $serial = strtoupper($product->sku . '-' . now()->format('ymd') . '-' . Str::random(6));
+            $prefix = strtoupper(preg_replace('/[^A-Z0-9]/i', '', (string) $product->sku));
+            $prefix = substr($prefix, 0, 10) ?: 'SN';
+            $serial = strtoupper($prefix . now()->format('ymd') . Str::random(5));
             if (! $this->exists($serial) && ! in_array($serial, $serials, true)) {
                 $serials[] = $serial;
             }

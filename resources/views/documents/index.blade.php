@@ -97,7 +97,7 @@
         <div class="sales-user-grid">
             @foreach($saleUserStats as $stat)
                 <article class="sales-user-card">
-                    <span>{{ $stat->creator?->name ?: __('ui.documents.unknown_user') }}</span>
+                    <span>{{ $stat->user_name ?: __('ui.documents.unknown_user') }}</span>
                     <strong>{{ __('ui.documents.orders_count', ['count' => number_format($stat->document_count, 0, ',', '.')]) }}</strong>
                     <small>{{ $money($stat->total_amount) }}</small>
                 </article>

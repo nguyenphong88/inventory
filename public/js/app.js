@@ -68,7 +68,11 @@
     const workspaceTabs = document.getElementById('workspace-tabs');
     if (workspaceTabs) {
         const scope = String(workspaceTabs.dataset.scope || location.origin).replace(/\/+$/, '');
-        const storageKey = 'inventory-workspace-tabs-v2:' + scope;
+        const scopePath = (() => {
+            try { return new URL(scope, location.origin).pathname.replace(/\/+$/, '') || ''; } catch (_) { return ''; }
+        })();
+        const storageKey = 'inventory-workspace-tabs-v3:' + scope;
+        const legacyScopedKey = 'inventory-workspace-tabs-v2:' + scope;
         const legacyKey = 'inventory-workspace-tabs-v1';
         const list = document.getElementById('workspace-tabs-list');
         const row = document.getElementById('workspace-tabs-row');
@@ -76,7 +80,7 @@
         const mobileToggle = document.getElementById('workspace-tabs-mobile-toggle');
         const countBadge = document.getElementById('workspace-tabs-count');
         const maxTabs = 10;
-        const currentUrl = `${location.pathname}${location.search}`;
+        const currentUrl = tabUrl(`${location.pathname}${location.search}`);
         const excluded = [
             '/login',
             '/logout',
@@ -84,14 +88,33 @@
             '/documents/print',
             '/pdf',
         ];
-        const normalize = value => String(value || '').replace(/\/+$/, '') || '/';
-        const tabKey = value => {
+        function parseTab(value) {
             try {
                 const url = new URL(String(value || '/'), location.origin);
-                return normalize(url.pathname);
+                return {path: normalize(url.pathname), query: url.search || ''};
             } catch (_) {
-                return normalize(String(value || '').split('?')[0]);
+                const raw = String(value || '/');
+                const [path, query = ''] = raw.split('?');
+                return {path: normalize(path), query: query ? `?${query}` : ''};
             }
+        }
+        function normalize(value) {
+            let path = String(value || '/').split('?')[0] || '/';
+            path = path.replace(/\/+$/, '') || '/';
+            if (scopePath && scopePath !== '/' && path.startsWith(scopePath + '/')) {
+                path = path.slice(scopePath.length) || '/';
+            }
+            path = path.replace(/^\/public(?=\/|$)/, '') || '/';
+            return path.replace(/\/+$/, '') || '/';
+        }
+        function tabUrl(value) {
+            const parsed = parseTab(value);
+            const base = scopePath && scopePath !== '/' ? scopePath : '';
+            const path = parsed.path === '/' ? '' : parsed.path;
+            return `${base}${path}${parsed.query}` || '/';
+        }
+        const tabKey = value => {
+            return parseTab(value).path;
         };
         const currentKey = tabKey(currentUrl);
         const shouldTrack = !excluded.some(path => currentKey.includes(path));
@@ -111,13 +134,17 @@
                 if (Array.isArray(data) && data.length) {
                     return data.filter(item => item?.url && item?.title);
                 }
+                const legacyScoped = JSON.parse(localStorage.getItem(legacyScopedKey));
+                if (Array.isArray(legacyScoped) && legacyScoped.length) {
+                    return legacyScoped.filter(item => item?.url && item?.title).map(item => ({...item, url: tabUrl(item.url)}));
+                }
                 const legacy = JSON.parse(localStorage.getItem(legacyKey));
-                return Array.isArray(legacy) ? legacy.filter(item => item?.url && item?.title) : [];
+                return Array.isArray(legacy) ? legacy.filter(item => item?.url && item?.title).map(item => ({...item, url: tabUrl(item.url)})) : [];
             } catch (_) {
                 return [];
             }
         };
-        const saveTabs = tabs => localStorage.setItem(storageKey, JSON.stringify(tabs.slice(0, maxTabs)));
+        const saveTabs = tabs => localStorage.setItem(storageKey, JSON.stringify(tabs.slice(0, maxTabs).map(item => ({...item, url: tabUrl(item.url)}))));
         const renderTabs = tabs => {
             if (!list) return;
             const uniqueTabs = [];
@@ -126,7 +153,7 @@
                     uniqueTabs.push(tab);
                 }
             });
-            countBadge.textContent = String(uniqueTabs.length);
+            if (countBadge) countBadge.textContent = String(uniqueTabs.length);
             list.innerHTML = uniqueTabs.map(tab => {
                 const active = tabKey(tab.url) === currentKey ? ' is-active' : '';
                 const url = escapeAttr(tab.url);
@@ -137,7 +164,7 @@
                 </div>`;
             }).join('');
             workspaceTabs.hidden = uniqueTabs.length <= 1 && window.matchMedia('(max-width: 700px)').matches;
-            clearButton.hidden = uniqueTabs.length <= 1;
+            if (clearButton) clearButton.hidden = uniqueTabs.length <= 1;
         };
         let tabs = readTabs();
         if (shouldTrack) {
@@ -157,7 +184,7 @@
             saveTabs(tabs);
             renderTabs(tabs);
             if (url === currentKey) {
-                const next = tabs[0]?.url || workspaceTabs.dataset.homeUrl || '/';
+                const next = tabs[0]?.url || tabUrl(workspaceTabs.dataset.homeUrl || '/');
                 location.href = next;
             }
         });

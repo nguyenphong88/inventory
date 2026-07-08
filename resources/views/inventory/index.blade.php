@@ -237,10 +237,10 @@
             @php($unitCost = $product->stock_quantity > 0 ? intdiv($product->stock_value, $product->stock_quantity) : 0)
             <article class="compact-mobile-item">
                 <div class="compact-mobile-summary">
-                    <button type="button" class="compact-expand" aria-expanded="false" aria-controls="inventory-detail-{{ $product->id }}">â–¸</button>
+                    <button type="button" class="compact-expand" aria-expanded="false" aria-controls="inventory-detail-{{ $product->id }}">&#9656;</button>
                     <div class="compact-mobile-main">
                         <a class="compact-mobile-title text-clamp" href="{{ route('inventory.show', [$product, 'warehouse_id' => $warehouseId]) }}" title="{{ $product->name }}">{{ $product->name }}</a>
-                        <small>{{ $product->sku }} Â· {{ $product->unit?->name ?: __('ui.common.unassigned') }}</small>
+                        <small>{{ $product->sku }} &middot; {{ $product->unit?->name ?: __('ui.common.unassigned') }}</small>
                     </div>
                     <strong class="compact-mobile-number">{{ number_format($product->warehouse_stock_quantity, 0, ',', '.') }}</strong>
                 </div>
@@ -270,7 +270,7 @@ document.querySelectorAll('.compact-expand').forEach(button => button.addEventLi
     const detail = document.getElementById(button.getAttribute('aria-controls'));
     const open = button.getAttribute('aria-expanded') === 'true';
     button.setAttribute('aria-expanded', String(!open));
-    button.textContent = open ? 'â–¸' : 'â–¾';
+    button.textContent = open ? '\u25B6' : '\u25BE';
     detail.hidden = open;
 }));
 </script>

@@ -25,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
             $locale = in_array(($settings['app_locale'] ?? 'en'), ['en', 'vi'], true)
                 ? $settings['app_locale']
                 : 'en';
+            $currencySuffix = trim((string) ($settings['currency_suffix'] ?? config('inventory.currency_suffix')));
+            if ($currencySuffix === '' || str_contains($currencySuffix, 'Ä') || str_contains($currencySuffix, '�')) {
+                $currencySuffix = 'đ';
+            }
             config([
                 'inventory.low_stock_quantity' => (int) ($settings['inventory_alert_quantity'] ?? config('inventory.low_stock_quantity')),
                 'inventory.stock_age_warning_days' => (int) ($settings['inventory_alert_days'] ?? config('inventory.stock_age_warning_days')),
@@ -42,7 +46,7 @@ class AppServiceProvider extends ServiceProvider
                 'inventory.store_name' => $settings['store_name'] ?? 'Inventory',
                 'inventory.login_background' => $settings['login_background'] ?? null,
                 'inventory.currency' => $settings['currency_code'] ?? config('inventory.currency'),
-                'inventory.currency_suffix' => $settings['currency_suffix'] ?? config('inventory.currency_suffix'),
+                'inventory.currency_suffix' => $currencySuffix,
                 'app.locale' => $locale,
                 'inventory.app_locale' => $locale,
             ]);

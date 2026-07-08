@@ -72,9 +72,12 @@ class DocumentController extends Controller
         $saleUserStats = collect();
         if ($type === 'sale') {
             $saleUserStats = (clone $query)
-                ->select('created_by', DB::raw('COUNT(*) as document_count'), DB::raw('COALESCE(SUM(grand_total),0) as total_amount'))
-                ->groupBy('created_by')
-                ->with('creator')
+                ->leftJoin('users', 'users.id', '=', DB::raw('COALESCE(documents.salesperson_id, documents.created_by)'))
+                ->selectRaw('COALESCE(documents.salesperson_id, documents.created_by) as user_id')
+                ->selectRaw('COALESCE(users.name, ?) as user_name', [__('ui.documents.unknown_user')])
+                ->selectRaw('COUNT(*) as document_count')
+                ->selectRaw('COALESCE(SUM(documents.grand_total),0) as total_amount')
+                ->groupBy(DB::raw('COALESCE(documents.salesperson_id, documents.created_by)'), 'users.name')
                 ->orderByDesc('document_count')
                 ->get();
         }
@@ -224,6 +227,7 @@ class DocumentController extends Controller
             '_items_expected_count' => ['nullable', 'integer', 'min:0', 'max:1000'],
             '_shipments_expected_count' => ['nullable', 'integer', 'min:0', 'max:1'],
             'partner_id' => ['required', 'exists:partners,id'],
+            'salesperson_id' => [$type === 'sale' ? 'nullable' : 'exclude', 'exists:users,id'],
             'warehouse_id' => ['nullable', 'exists:warehouses,id'],
             'document_date' => ['required', 'date_format:d/m/Y'],
             'payment_method' => ['required', 'in:paid,debt'],
@@ -268,6 +272,7 @@ class DocumentController extends Controller
         ], [
             'partner_id.required' => __('ui.documents.validation_partner_required'),
             'partner_id.exists' => __('ui.documents.validation_partner_exists'),
+            'salesperson_id.exists' => __('ui.documents.validation_salesperson_exists'),
             'warehouse_id.exists' => __('ui.documents.validation_warehouse_exists'),
             'document_date.required' => __('ui.documents.validation_document_date_required'),
             'document_date.date_format' => __('ui.documents.validation_document_date_format'),
@@ -332,16 +337,23 @@ class DocumentController extends Controller
         $documentDate = Carbon::createFromFormat('d/m/Y', $data['document_date']);
         $data['document_date'] = $documentDate->toDateString();
         if ($type === 'quotation') {
+            $data['salesperson_id'] = null;
             $data['payment_method'] = 'paid';
             $data['payment_channel'] = null;
             $data['payment_status'] = 'paid';
             $data['due_date'] = null;
             $data['valid_until'] = $documentDate->copy()->addDays((int) $data['validity_days'])->toDateString();
         } elseif ($data['payment_method'] === 'debt') {
+            if ($type === 'sale') {
+                $data['salesperson_id'] = (int) ($data['salesperson_id'] ?? auth()->id());
+            }
             $data['payment_channel'] = null;
             $data['payment_status'] = 'unpaid';
             $data['due_date'] = $documentDate->copy()->addDays((int) $data['debt_days'])->toDateString();
         } else {
+            if ($type === 'sale') {
+                $data['salesperson_id'] = (int) ($data['salesperson_id'] ?? auth()->id());
+            }
             $data['payment_status'] = 'paid';
             $data['due_date'] = null;
             $data['payment_channel'] = config('inventory.accounting_enabled') ? $data['payment_channel'] : null;
@@ -508,7 +520,7 @@ class DocumentController extends Controller
 
     private function loadDocument(InventoryDocument $document): InventoryDocument
     {
-        return $document->load(['partner', 'creator', 'warehouse', 'shipments.method', 'shipments.staff', 'items.product.unit', 'items.product.category.parent', 'items.warranty', 'items.vatTax', 'items.sourceSerials', 'items.soldSerials']);
+        return $document->load(['partner', 'creator', 'salesperson', 'warehouse', 'shipments.method', 'shipments.staff', 'items.product.unit', 'items.product.category.parent', 'items.warranty', 'items.vatTax', 'items.sourceSerials', 'items.soldSerials']);
     }
 
     private function guardDocument(string $type, InventoryDocument $document): void

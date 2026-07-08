@@ -3,15 +3,23 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.19',
+    'version' => '1.10.20',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.20' => [
+            $text('C&#7889; &#273;&#7883;nh logic tab l&#224;m vi&#7879;c &#273;&#7875; kh&#244;ng t&#7841;o tr&#249;ng tab khi m&#7903; c&#249;ng m&#7897;t ch&#7913;c n&#259;ng v&#224; &#273;&#7891;ng nh&#7845;t URL gi&#7919;a local/hosting.'),
+            $text('B&#7893; sung nh&#226;n vi&#234;n b&#225;n h&#224;ng tr&#234;n phi&#7871;u b&#225;n, th&#7889;ng k&#234; &#273;&#417;n b&#225;n theo nh&#226;n vi&#234;n v&#224; d&#249;ng &#273;&#250;ng t&#234;n nh&#226;n vi&#234;n tr&#234;n ch&#7919; k&#253; phi&#7871;u.'),
+            $text('T&#7921; hi&#7875;n th&#7883; b&#7843;o h&#224;nh H&#227;ng/NPP c&#7911;a h&#224;ng c&#361; tr&#234;n phi&#7871;u mua khi serial c&#243; d&#7919; li&#7879;u h&#7907;p l&#7879; v&#224; &#7849;n l&#7921;a ch&#7885;n th&#7915;a tr&#234;n form.'),
+            $text('Chu&#7849;n h&#243;a &#273;&#7883;nh d&#7841;ng ng&#224;y b&#7843;o h&#224;nh H&#227;ng/NPP, l&#224;m g&#7885;n n&#250;t ch&#7885;n ng&#224;y v&#224; c&#7843;i thi&#7879;n hi&#7875;n th&#7883; d&#242;ng s&#7843;n ph&#7849;m trong phi&#7871;u.'),
+            $text('R&#250;t g&#7885;n serial sinh t&#7921; &#273;&#7897;ng, gi&#7919; ki&#7875;m tra duy nh&#7845;t v&#224; ch&#7881;nh b&#7889; c&#7909;c tem QR/Barcode.'),
+            $text('B&#7893; sung c&#417; ch&#7871; t&#7921; s&#7917;a k&#253; hi&#7879;u ti&#7873;n t&#7879; b&#7883; sai m&#227; h&#243;a &#273;&#7875; tr&#225;nh hi&#7875;n th&#7883; sai tr&#234;n b&#7843;ng &#273;i&#7873;u khi&#7875;n.'),
+        ],
         '1.10.19' => [
-            $text('Chuẩn hóa tab làm việc để không tạo trùng tab cùng chức năng và làm rõ trạng thái tab đang mở theo kiểu trình duyệt.'),
-            $text('Tinh gọn ô chọn sản phẩm, đối tác trong phiếu mua bán bằng cách dùng autocomplete làm trường nhập chính và ẩn dropdown gốc.'),
-            $text('Cải thiện luồng serial hàng cũ: chuẩn hóa ngày bảo hành Hãng/NPP, tự gộp dòng sản phẩm trùng và không gán bảo hành Hãng/NPP cho serial nội bộ tự tạo.'),
-            $text('Bổ sung thiết lập đơn vị tiền tệ trong Cài đặt và cập nhật bố cục tem QR/Barcode để thông tin SKU, thời gian, serial dễ đọc hơn.'),
+            $text('Chu&#7849;n h&#243;a tab l&#224;m vi&#7879;c &#273;&#7875; kh&#244;ng t&#7841;o tr&#249;ng tab c&#249;ng ch&#7913;c n&#259;ng v&#224; l&#224;m r&#245; tr&#7841;ng th&#225;i tab &#273;ang m&#7903; theo ki&#7875;u tr&#236;nh duy&#7879;t.'),
+            $text('Tinh g&#7885;n &#244; ch&#7885;n s&#7843;n ph&#7849;m, &#273;&#7889;i t&#225;c trong phi&#7871;u mua b&#225;n b&#7857;ng c&#225;ch d&#249;ng autocomplete l&#224;m tr&#432;&#7901;ng nh&#7853;p ch&#237;nh v&#224; &#7849;n dropdown g&#7889;c.'),
+            $text('C&#7843;i thi&#7879;n lu&#7891;ng serial h&#224;ng c&#361;: chu&#7849;n h&#243;a ng&#224;y b&#7843;o h&#224;nh H&#227;ng/NPP, t&#7921; g&#7897;p d&#242;ng s&#7843;n ph&#7849;m tr&#249;ng v&#224; kh&#244;ng g&#225;n b&#7843;o h&#224;nh H&#227;ng/NPP cho serial n&#7897;i b&#7897; t&#7921; t&#7841;o.'),
+            $text('B&#7893; sung thi&#7871;t l&#7853;p &#273;&#417;n v&#7883; ti&#7873;n t&#7879; trong C&#224;i &#273;&#7863;t v&#224; c&#7853;p nh&#7853;t b&#7889; c&#7909;c tem QR/Barcode &#273;&#7875; th&#244;ng tin SKU, th&#7901;i gian, serial d&#7877; &#273;&#7885;c h&#417;n.'),
         ],
         '1.10.18' => [
             $text('Chu&#7849;n h&#243;a validation cho s&#7843;n ph&#7849;m, nh&#7853;p t&#7891;n kho, &#273;&#7889;i t&#225;c v&#224; d&#7919; li&#7879;u n&#7873;n &#273;&#7875; th&#244;ng b&#225;o r&#245; tr&#432;&#7901;ng c&#7847;n s&#7917;a khi nh&#7853;p thi&#7871;u ho&#7863;c sai d&#7919; li&#7879;u.'),

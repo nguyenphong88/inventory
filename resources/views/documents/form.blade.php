@@ -91,6 +91,9 @@
         <div class="form-grid">
             <label>{{ $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer') }}<select name="partner_id" id="partner-select" required><option value="">-- {{ __('ui.documents.select_partner') }} --</option>@foreach($partners as $partner)<option value="{{ $partner->id }}" @selected(old('partner_id',$document->partner_id??null)==$partner->id)>{{ $partner->name }} - {{ $partner->phone }}</option>@endforeach</select></label>
             <label>{{ __('ui.documents.document_date') }}<input name="document_date" id="document-date" value="{{ old('document_date',$editing?$document->document_date->format('d/m/Y'):now()->format('d/m/Y')) }}" placeholder="dd/mm/yyyy" required></label>
+            @if($type === 'sale')
+                <label>{{ __('ui.documents.salesperson') }}<select name="salesperson_id" id="salesperson-select">@foreach($users as $user)<option value="{{ $user->id }}" @selected((int) old('salesperson_id', $document->salesperson_id ?? auth()->id()) === (int) $user->id)>{{ $user->name }}</option>@endforeach</select><small>{{ __('ui.documents.salesperson_help') }}</small></label>
+            @endif
             @if($isQuotation)
                 <input type="hidden" name="payment_method" value="paid"><input type="hidden" name="payment_status" value="paid">
                 <label>{{ __('ui.documents.quotation_validity_days') }}<input type="number" name="validity_days" id="validity-days" min="1" max="3650" value="{{ old('validity_days',$editing&&$document->valid_until?$document->document_date->diffInDays($document->valid_until):7) }}" required><small>{{ __('ui.documents.quotation_validity_help') }}</small></label>
@@ -117,7 +120,7 @@
     </section>
     @endif
 
-    <section class="form-section">
+    <section class="form-section document-items-section">
         <div class="section-heading"><h2>{{ __('ui.documents.items_count', ['count' => '']) }}<span id="document-item-count">0</span></h2><button type="button" class="primary" id="add-item">+ {{ __('ui.documents.add_product') }}</button></div>
         <div id="document-items"></div>
     </section>
@@ -412,8 +415,7 @@
             if (condition !== 'used') printToggle.checked = false;
             if (show) show.value = condition === 'used' && warrantyValid && printToggle.checked ? '1' : '0';
         } else if (show) {
-            show.value = config.type === 'purchase' && condition === 'used' && warrantyValid ? '1' : '0';
-            if (!warrantyValid) show.value = '0';
+            show.value = config.type === 'purchase' && condition === 'used' ? '1' : '0';
         }
         const vat = row.querySelector('.vat-rate');
         const vatTax = row.querySelector('.vat-tax');
@@ -478,6 +480,7 @@
     const addRow = async (values = {}) => {
         const row = template.content.firstElementChild.cloneNode(true);
         row.dataset.factor = 1;
+        row.dataset.conditionTouched = values.condition ? '1' : '';
         list.appendChild(row);
         row.querySelector('.remove-item').onclick = () => { if(list.children.length === 1) return; discardPendingBatches(batchIdsOf(row)); row.remove(); refreshNames(); refreshRows(); };
         row.querySelector('.product-select').value = values.product_id || '';
@@ -490,13 +493,13 @@
         row.querySelector('[data-name="unit_price"]').value = formatMoney(values.unit_price || 0);
         const vatTax=row.querySelector('.vat-tax');if(vatTax){vatTax.value=values.vat_tax_id||'';row.dataset.vatTouched=values.vat_tax_id!==undefined?'1':'';vatTax.onchange=()=>{row.dataset.vatTouched='1';syncRowMetadata(row);refreshRows();};}
         ['manufacturer_warranty_provider','manufacturer_warranty_until'].forEach(name => { const field=row.querySelector(`[data-name="${name}"]`); if(field) field.value=values[name]||''; });
-        const show = row.querySelector('[data-name="show_manufacturer_warranty"]'); if(show) show.value = values.show_manufacturer_warranty ? '1' : '0';
+        const show = row.querySelector('[data-name="show_manufacturer_warranty"]'); if(show) show.value = (values.show_manufacturer_warranty || config.type === 'purchase') ? '1' : '0';
         const printToggle = row.querySelector('.manufacturer-print-toggle'); if(printToggle){printToggle.checked=!!values.show_manufacturer_warranty;printToggle.onchange=()=>{syncRowMetadata(row);saveDraft();};}
-        const condition = row.querySelector('.condition'); if(condition && (config.type === 'purchase' || config.isQuotation)) condition.onchange=()=>{syncRowMetadata(row);mergeDuplicateProductRows();refreshRows();saveDraft();};
+        const condition = row.querySelector('.condition'); if(condition && (config.type === 'purchase' || config.isQuotation)) condition.onchange=()=>{row.dataset.conditionTouched='1';syncRowMetadata(row);mergeDuplicateProductRows();refreshRows();saveDraft();};
         row.querySelector('[data-name="quantity"]').oninput = () => refreshRows();
         row.querySelector('[data-name="unit_price"]').oninput = event => { const cursor=event.target.selectionStart; event.target.value=formatMoney(event.target.value); event.target.setSelectionRange(event.target.value.length,event.target.value.length); refreshTotal(); };
         enhanceSelectSearch(row.querySelector('.product-select'), t.type_product_search || 'Type product name or SKU...');
-        row.querySelector('.product-select').onchange = async () => { await loadProduct(row); mergeDuplicateProductRows(); refreshRows(); saveDraft(); };
+        row.querySelector('.product-select').onchange = async () => { await loadProduct(row); refreshRows(); saveDraft(); };
         const quickProductButton = row.querySelector('.quick-product-button');
         if (quickProductButton) quickProductButton.onclick = () => { quickProductTarget = row; document.getElementById('product-dialog').showModal(); };
         if (!config.isQuotation) row.querySelector('.serial-launch').onclick = () => openSerial(row);
@@ -621,11 +624,19 @@
         }
     });
     serialEditor.addEventListener('input',()=>{const removed=normalizeSerialEditor();lookupSerialProduct();renderSerialDialog(!removed);saveDraft();});
+    const canMergeProductRow = row => {
+        const productId = row.querySelector('.product-select')?.value || '';
+        if (!productId) return false;
+        if (config.type === 'purchase') return row.dataset.conditionTouched === '1';
+        if (config.type === 'sale') return valuesOf(row.querySelector('.serial-value')?.value || '').length > 0;
+        return false;
+    };
     const mergeDuplicateProductRows = () => {
         if (!['purchase','sale'].includes(config.type)) return;
         const seen = new Map();
         [...list.children].forEach(row => row.classList.remove('duplicate-product-row'));
         [...list.children].forEach(row => {
+            if (!canMergeProductRow(row)) return;
             const productId = row.querySelector('.product-select')?.value || '';
             if (!productId) return;
             const condition = row.querySelector('.condition')?.value || 'new';
@@ -654,7 +665,7 @@
         });
         refreshNames();
     };
-    serialApply.onclick=()=>{if(serialApply.disabled)return;const values=valuesOf(serialEditor.value);syncQuantityFromSerials(activeRow,values);savePurchaseWarrantyRows();activeRow.querySelector('.serial-value').value=serialEditor.value;serialDialog.close();mergeDuplicateProductRows();refreshRows(true);saveDraft();};
+    serialApply.onclick=()=>{if(serialApply.disabled)return;const values=valuesOf(serialEditor.value);syncQuantityFromSerials(activeRow,values);savePurchaseWarrantyRows();activeRow.dataset.conditionTouched='1';activeRow.querySelector('.serial-value').value=serialEditor.value;serialDialog.close();mergeDuplicateProductRows();refreshRows(true);saveDraft();};
     document.getElementById('serial-cancel').onclick=document.getElementById('serial-close').onclick=()=>serialDialog.close();
     document.getElementById('add-item').onclick=()=>addRow({});
     const manufacturerNoteChoice=document.getElementById('manufacturer-note-choice'),manufacturerNoteToggle=document.getElementById('show-manufacturer-warranty-note');const refreshManufacturerChoice=()=>{if(!manufacturerNoteChoice)return;manufacturerNoteChoice.hidden=![...list.children].some(row=>!row.querySelector('.manufacturer-field')?.hidden)};manufacturerNoteToggle?.addEventListener('change',()=>{[...list.children].forEach(syncRowMetadata);refreshManufacturerChoice()});
@@ -697,7 +708,7 @@
     };
     const draft = loadDraft();
     if (draft) {
-        ['partner_id','document_date','payment_method','payment_channel','debt_days','reference','note','validity_days'].forEach(name => {
+        ['partner_id','salesperson_id','document_date','payment_method','payment_channel','debt_days','reference','note','validity_days'].forEach(name => {
             const field = document.querySelector(`[name="${name}"]`);
             if (field && draft[name] !== undefined) field.value = draft[name];
         });

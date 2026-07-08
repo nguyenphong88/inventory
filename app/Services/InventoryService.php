@@ -109,6 +109,9 @@ class InventoryService
                     && filled($metadata['manufacturer_warranty_until']);
             } else {
                 $condition = config('inventory.used_goods_enabled') ? ($payload['condition'] ?? 'new') : 'new';
+                if ($document->type === 'purchase') {
+                    $payload['show_manufacturer_warranty'] = $condition === 'used';
+                }
             }
 
             $vatTax = $this->resolveVatTax($product, $condition, $payload);
@@ -277,6 +280,7 @@ class InventoryService
 
         return collect($data)->only([
             'partner_id',
+            'salesperson_id',
             'warehouse_id',
             'type',
             'document_date',
