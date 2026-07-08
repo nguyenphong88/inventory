@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.20',
+    'version' => '1.10.21',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.21' => [
+            $text('B&#7893; sung autocomplete cho m&#7909;c ch&#7885;n s&#7843;n ph&#7849;m trong B&#7843;ng gi&#225;, gi&#250;p t&#236;m nhanh theo t&#234;n s&#7843;n ph&#7849;m ho&#7863;c SKU thay v&#236; ph&#7843;i cu&#7897;n danh s&#225;ch d&#224;i.'),
+            $text('Tinh g&#7885;n khung ch&#7885;n ng&#224;y b&#7843;o h&#224;nh H&#227;ng/NPP &#273;&#7875; n&#250;t l&#7883;ch kh&#244;ng l&#224;m l&#7879;ch form v&#224; kh&#244;ng t&#7841;o c&#7843;m gi&#225;c c&#243; hai &#244; nh&#7853;p ng&#224;y.'),
+            $text('S&#7917;a k&#253; hi&#7879;u ti&#7873;n t&#7879; tr&#234;n B&#7843;ng &#273;i&#7873;u khi&#7875;n v&#224; K&#7871; to&#225;n n&#7897;i b&#7897; &#273;&#7875; hi&#7875;n th&#7883; &#273;&#250;ng &#273;&#417;n v&#7883; &#273;&#7891;ng Vi&#7879;t Nam.'),
+        ],
         '1.10.20' => [
             $text('C&#7889; &#273;&#7883;nh logic tab l&#224;m vi&#7879;c &#273;&#7875; kh&#244;ng t&#7841;o tr&#249;ng tab khi m&#7903; c&#249;ng m&#7897;t ch&#7913;c n&#259;ng v&#224; &#273;&#7891;ng nh&#7845;t URL gi&#7919;a local/hosting.'),
             $text('B&#7893; sung nh&#226;n vi&#234;n b&#225;n h&#224;ng tr&#234;n phi&#7871;u b&#225;n, th&#7889;ng k&#234; &#273;&#417;n b&#225;n theo nh&#226;n vi&#234;n v&#224; d&#249;ng &#273;&#250;ng t&#234;n nh&#226;n vi&#234;n tr&#234;n ch&#7919; k&#253; phi&#7871;u.'),

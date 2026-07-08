@@ -7,9 +7,9 @@
 </div>
 
 <div class="accounting-summary">
-    <section class="metric-card"><span>{{ __('ui.accounting_page.period_receipts') }}</span><strong>{{ number_format($receiptTotal, 0, ',', '.') }}Ä‘</strong></section>
-    <section class="metric-card"><span>{{ __('ui.accounting_page.period_payments') }}</span><strong>{{ number_format($paymentTotal, 0, ',', '.') }}Ä‘</strong></section>
-    <section class="metric-card"><span>{{ __('ui.accounting_page.balance_diff') }}</span><strong>{{ number_format($receiptTotal - $paymentTotal, 0, ',', '.') }}Ä‘</strong></section>
+    <section class="metric-card"><span>{{ __('ui.accounting_page.period_receipts') }}</span><strong>{{ number_format($receiptTotal, 0, ',', '.') }}đ</strong></section>
+    <section class="metric-card"><span>{{ __('ui.accounting_page.period_payments') }}</span><strong>{{ number_format($paymentTotal, 0, ',', '.') }}đ</strong></section>
+    <section class="metric-card"><span>{{ __('ui.accounting_page.balance_diff') }}</span><strong>{{ number_format($receiptTotal - $paymentTotal, 0, ',', '.') }}đ</strong></section>
 </div>
 
 <section class="panel">
@@ -23,7 +23,7 @@
                 <strong>{{ $account->type === 'cash' ? __('ui.accounting_page.cash') : __('ui.accounting_page.bank') }}</strong>
                 <label>{{ __('ui.accounting_page.name') }}<input name="name" value="{{ $account->name }}" required></label>
                 <label>{{ __('ui.accounting_page.opening_balance') }}<input class="money-input" name="opening_balance" inputmode="numeric" value="{{ $account->opening_balance }}" required></label>
-                <div>{{ __('ui.accounting_page.current_balance') }}: <strong>{{ number_format($balance, 0, ',', '.') }}Ä‘</strong></div>
+                <div>{{ __('ui.accounting_page.current_balance') }}: <strong>{{ number_format($balance, 0, ',', '.') }}đ</strong></div>
                 <label class="check"><input type="checkbox" name="active" value="1" @checked($account->active)> {{ __('ui.accounting_page.active') }}</label>
                 <button>{{ __('ui.actions.save') }}</button>
             </form>
@@ -63,7 +63,7 @@
         @forelse($debts as $debt)
             @php($remaining = max(0, $debt->grand_total - $debt->paid_amount))
             <details class="debt-card" @if(request('document') == $debt->id) open @endif>
-                <summary><strong>{{ $debt->code }} - {{ $debt->partner?->name }}</strong><span>{{ $debt->type === 'sale' ? __('ui.accounting_page.receivable') : __('ui.accounting_page.payable') }}: {{ number_format($remaining, 0, ',', '.') }}Ä‘</span></summary>
+                <summary><strong>{{ $debt->code }} - {{ $debt->partner?->name }}</strong><span>{{ $debt->type === 'sale' ? __('ui.accounting_page.receivable') : __('ui.accounting_page.payable') }}: {{ number_format($remaining, 0, ',', '.') }}đ</span></summary>
                 <form method="POST" action="{{ route('accounting.debts.settle', $debt) }}" class="form-grid compact-form">
                     @csrf
                     <label>{{ __('ui.accounting_page.account') }}<select name="account_id" required>@foreach($accounts->where('active', true) as $account)<option value="{{ $account->id }}">{{ $account->name }}</option>@endforeach</select></label>
