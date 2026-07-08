@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
     window.inventoryDuplicateBeep = () => {
         try {
             const context = new (window.AudioContext || window.webkitAudioContext)();
@@ -128,31 +128,39 @@
             || cleanTitle(document.querySelector('h1')?.textContent)
             || cleanTitle(document.title)
             || 'Trang đang mở';
+        const uniqueStoredTabs = tabs => {
+            const seen = new Set();
+            return (tabs || [])
+                .filter(item => item?.url && item?.title)
+                .map(item => ({...item, url: tabUrl(item.url), title: cleanTitle(item.title) || 'Trang đang mở'}))
+                .filter(item => {
+                    const key = tabKey(item.url);
+                    if (seen.has(key)) return false;
+                    seen.add(key);
+                    return true;
+                })
+                .slice(0, maxTabs);
+        };
         const readTabs = () => {
             try {
                 const data = JSON.parse(localStorage.getItem(storageKey));
                 if (Array.isArray(data) && data.length) {
-                    return data.filter(item => item?.url && item?.title);
+                    return uniqueStoredTabs(data);
                 }
                 const legacyScoped = JSON.parse(localStorage.getItem(legacyScopedKey));
                 if (Array.isArray(legacyScoped) && legacyScoped.length) {
-                    return legacyScoped.filter(item => item?.url && item?.title).map(item => ({...item, url: tabUrl(item.url)}));
+                    return uniqueStoredTabs(legacyScoped);
                 }
                 const legacy = JSON.parse(localStorage.getItem(legacyKey));
-                return Array.isArray(legacy) ? legacy.filter(item => item?.url && item?.title).map(item => ({...item, url: tabUrl(item.url)})) : [];
+                return Array.isArray(legacy) ? uniqueStoredTabs(legacy) : [];
             } catch (_) {
                 return [];
             }
         };
-        const saveTabs = tabs => localStorage.setItem(storageKey, JSON.stringify(tabs.slice(0, maxTabs).map(item => ({...item, url: tabUrl(item.url)}))));
+        const saveTabs = tabs => localStorage.setItem(storageKey, JSON.stringify(uniqueStoredTabs(tabs)));
         const renderTabs = tabs => {
             if (!list) return;
-            const uniqueTabs = [];
-            tabs.forEach(tab => {
-                if (!uniqueTabs.some(item => tabKey(item.url) === tabKey(tab.url))) {
-                    uniqueTabs.push(tab);
-                }
-            });
+            const uniqueTabs = uniqueStoredTabs(tabs);
             if (countBadge) countBadge.textContent = String(uniqueTabs.length);
             list.innerHTML = uniqueTabs.map(tab => {
                 const active = tabKey(tab.url) === currentKey ? ' is-active' : '';
@@ -163,9 +171,11 @@
                     <button type="button" class="workspace-tab-close" data-close-tab="${url}" aria-label="Đóng tab ${title}">&times;</button>
                 </div>`;
             }).join('');
+            saveTabs(uniqueTabs);
             workspaceTabs.hidden = uniqueTabs.length <= 1 && window.matchMedia('(max-width: 700px)').matches;
             if (clearButton) clearButton.hidden = uniqueTabs.length <= 1;
         };
+
         let tabs = readTabs();
         if (shouldTrack) {
             const title = getTitle();

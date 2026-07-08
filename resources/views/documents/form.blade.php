@@ -235,6 +235,8 @@
         select.classList.add('combo-native-select');
         select.tabIndex = -1;
         select.setAttribute('aria-hidden', 'true');
+        select.hidden = true;
+        select.style.display = 'none';
         const wrapper = document.createElement('div');
         wrapper.className = 'combo-search';
         select.parentNode.insertBefore(wrapper, select);
@@ -627,13 +629,21 @@
     const rowSerialCount = row => valuesOf(row.querySelector('.serial-value')?.value || '').length;
     const rowQuantityValue = row => parseInt(row.querySelector('[data-name="quantity"]')?.value || 0, 10) || 0;
     const rowUnitPriceValue = row => moneyValue(row.querySelector('[data-name="unit_price"]')?.value || 0);
+    const rowMergeCondition = row => {
+        if (config.type === 'sale') {
+            const state = serialState(row);
+            if (state.unknown.length || state.incompatible || state.conditions.length !== 1) return '';
+            return state.conditions[0];
+        }
+        return row.querySelector('.condition')?.value || 'new';
+    };
     const canMergeProductRow = row => {
         const productId = row.querySelector('.product-select')?.value || '';
         if (!productId) return false;
         if (config.type === 'purchase') {
             return row.dataset.conditionTouched === '1' && (rowSerialCount(row) > 0 || rowQuantityValue(row) > 1 || rowUnitPriceValue(row) > 0);
         }
-        if (config.type === 'sale') return rowSerialCount(row) > 0;
+        if (config.type === 'sale') return rowSerialCount(row) > 0 && !!rowMergeCondition(row);
         return false;
     };
     const mergeDuplicateProductRows = () => {
@@ -644,7 +654,8 @@
             if (!canMergeProductRow(row)) return;
             const productId = row.querySelector('.product-select')?.value || '';
             if (!productId) return;
-            const condition = row.querySelector('.condition')?.value || 'new';
+            const condition = rowMergeCondition(row);
+            if (!condition) return;
             const key = `${productId}|${condition}`;
             const first = seen.get(key);
             if (!first) {

@@ -3,10 +3,18 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.23',
+    'version' => '1.10.24',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.24' => [
+            $text('Gia c&#7889; tab l&#224;m vi&#7879;c &#273;&#7875; t&#7921; lo&#7841;i b&#7887; tab tr&#249;ng c&#249;ng ch&#7913;c n&#259;ng, gi&#7919; m&#224;u tab &#273;ang ho&#7841;t &#273;&#7897;ng r&#245; r&#224;ng v&#224; l&#432;u l&#7841;i danh s&#225;ch tab s&#7841;ch sau khi render.'),
+            $text('Tinh g&#7885;n khung ch&#7885;n &#273;&#7889;i t&#225;c v&#224; s&#7843;n ph&#7849;m trong phi&#7871;u mua/b&#225;n: autocomplete l&#224; tr&#432;&#7901;ng thao t&#225;c ch&#237;nh, dropdown g&#7889;c &#273;&#432;&#7907;c &#7849;n ho&#224;n to&#224;n &#273;&#7875; tr&#225;nh r&#7889;i m&#7855;t.'),
+            $text('Chu&#7849;n h&#243;a khung ch&#7885;n ng&#224;y b&#7843;o h&#224;nh H&#227;ng/NPP &#273;&#7875; n&#250;t l&#7883;ch n&#7857;m trong c&#249;ng m&#7897;t &#244; nh&#7853;p v&#224; kh&#244;ng t&#7841;o th&#234;m tr&#432;&#7901;ng ng&#224;y ph&#7909;.'),
+            $text('Gia c&#7889; n&#250;t Th&#234;m s&#7843;n ph&#7849;m trong phi&#7871;u mua/b&#225;n khi cu&#7897;n danh s&#225;ch d&#224;i, &#273;&#7891;ng th&#7901;i l&#224;m r&#245; vi&#7873;n v&#224; n&#7873;n c&#7911;a t&#7915;ng d&#242;ng s&#7843;n ph&#7849;m &#273;&#7875; nh&#7853;p li&#7879;u d&#7877; ph&#226;n bi&#7879;t h&#417;n.'),
+            $text('R&#250;t g&#7885;n serial t&#7921; sinh cho tem QR/Barcode nh&#432;ng v&#7851;n ki&#7875;m tra duy nh&#7845;t tr&#234;n to&#224;n h&#7879; th&#7889;ng tr&#432;&#7899;c khi l&#432;u batch.'),
+            $text('Chu&#7849;n h&#243;a t&#7921; g&#7897;p d&#242;ng s&#7843;n ph&#7849;m trong phi&#7871;u b&#225;n: ch&#7881; g&#7897;p khi c&#249;ng s&#7843;n ph&#7849;m v&#224; c&#249;ng t&#236;nh tr&#7841;ng serial, h&#224;ng c&#361; v&#224; h&#224;ng m&#7899;i lu&#244;n &#273;&#432;&#7907;c t&#225;ch ri&#234;ng.'),
+        ],
         '1.10.23' => [
             $text('S&#7917;a hi&#7875;n th&#7883; k&#253; hi&#7879;u ti&#7873;n t&#7879; khi d&#7919; li&#7879;u c&#224;i &#273;&#7863;t c&#361; b&#7883; sai m&#227; h&#243;a, tr&#225;nh hi&#7875;n th&#7883; sai tr&#234;n B&#7843;ng &#273;i&#7873;u khi&#7875;n, K&#7871; to&#225;n, B&#7843;ng gi&#225;, V&#7853;n chuy&#7875;n v&#224; B&#7843;o h&#224;nh.'),
             $text('Gia c&#7889; n&#250;t Th&#234;m s&#7843;n ph&#7849;m trong phi&#7871;u mua/b&#225;n &#273;&#7875; b&#225;m theo v&#249;ng nh&#7853;p li&#7879;u khi cu&#7897;n danh s&#225;ch d&#242;ng s&#7843;n ph&#7849;m d&#224;i.'),

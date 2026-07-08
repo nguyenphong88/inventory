@@ -1,4 +1,4 @@
-.login-page{background:#101927 var(--login-background) center/cover fixed no-repeat;position:relative}
+﻿.login-page{background:#101927 var(--login-background) center/cover fixed no-repeat;position:relative}
 .login-page:before{content:"";position:fixed;inset:0;background:#07111fcc;z-index:0}
 .login-card{position:relative;z-index:1}
 .file-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
@@ -36,3 +36,114 @@
 .action-menu summary::after{content:"\25BE";font-size:12px;color:var(--muted)}
 .document-items-section{position:relative;overflow:visible}.document-items-section>.section-heading{position:sticky!important;top:10px!important;z-index:70!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;background:color-mix(in srgb,var(--surface) 96%,transparent)!important;border:1px solid var(--border)!important;border-radius:10px!important;padding:10px!important;box-shadow:0 10px 24px rgba(0,0,0,.08)!important}.document-items-section>.section-heading h2{margin:0!important}.document-items-section>.section-heading .primary,.document-items-section>.section-heading #add-item{margin-left:auto!important;white-space:nowrap!important}
 @media(max-width:700px){.document-items-section>.section-heading{top:8px!important}.document-items-section>.section-heading .primary,.document-items-section>.section-heading #add-item{width:100%!important;margin-left:0!important}}
+
+/* Hotfix 1.10.24: stabilize document controls across local and hosting */
+.combo-search > select.combo-native-select,
+.combo-search > .combo-native-select {
+    display: none !important;
+    visibility: hidden !important;
+    position: absolute !important;
+    inline-size: 1px !important;
+    block-size: 1px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+.document-items-section {
+    position: relative !important;
+    overflow: visible !important;
+}
+.document-items-section > .section-heading {
+    position: sticky !important;
+    top: 10px !important;
+    z-index: 90 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    background: color-mix(in srgb, var(--surface) 97%, transparent) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 10px !important;
+    padding: 10px !important;
+    box-shadow: 0 12px 26px rgba(15, 23, 42, .10) !important;
+}
+.document-items-section > .section-heading h2 {
+    margin: 0 !important;
+}
+.document-items-section > .section-heading .primary,
+.document-items-section > .section-heading #add-item {
+    margin-left: auto !important;
+    white-space: nowrap !important;
+}
+.document-row {
+    border: 1px solid color-mix(in srgb, var(--border) 82%, var(--primary)) !important;
+    background: color-mix(in srgb, var(--surface) 94%, var(--primary)) !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, .06) !important;
+}
+.document-row:nth-child(even) {
+    background: color-mix(in srgb, var(--surface-2) 78%, var(--surface)) !important;
+}
+.document-row:focus-within {
+    border-color: color-mix(in srgb, var(--primary) 65%, var(--border)) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 14%, transparent), 0 10px 24px rgba(15, 23, 42, .08) !important;
+}
+.date-input-pair {
+    position: relative !important;
+    display: block !important;
+}
+.date-input-pair input[data-until] {
+    inline-size: 100% !important;
+    padding-right: 48px !important;
+}
+.date-input-pair input[type="date"] {
+    position: absolute !important;
+    inset-block: 0 !important;
+    right: 0 !important;
+    inline-size: 44px !important;
+    min-inline-size: 44px !important;
+    max-inline-size: 44px !important;
+    block-size: 100% !important;
+    min-block-size: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: transparent !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    text-indent: -999px !important;
+    cursor: pointer !important;
+    overflow: hidden !important;
+}
+.date-input-pair input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 1 !important;
+    inline-size: 100% !important;
+    block-size: 100% !important;
+    margin: 0 !important;
+    cursor: pointer !important;
+}
+@media (max-width: 700px) {
+    .document-items-section > .section-heading {
+        top: 8px !important;
+        display: grid !important;
+    }
+    .document-items-section > .section-heading .primary,
+    .document-items-section > .section-heading #add-item {
+        inline-size: 100% !important;
+        margin-left: 0 !important;
+    }
+}
+
+/* Hotfix 1.10.24: keep document item actions visible while editing long documents */
+.document-shell,
+.document-shell form,
+.document-items-section,
+form:has(.document-items-section) {
+    overflow: visible !important;
+}
+.document-items-section > .section-heading {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 320 !important;
+    backdrop-filter: blur(10px);
+}
+.document-items-section > .section-heading #add-item {
+    flex: 0 0 auto !important;
+}

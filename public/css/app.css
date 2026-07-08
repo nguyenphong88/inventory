@@ -1,4 +1,4 @@
-:root{font-family:Inter,"Segoe UI",Arial,sans-serif;color-scheme:light;--bg:#f3f6fa;--surface:#fff;--surface-2:#f8fafc;--text:#172033;--muted:#667085;--border:#dbe2ea;--primary:#1769c2;--primary-hover:#0f57a5;--sidebar:#172231;--sidebar-text:#dbe4ef;--danger:#c92a2a;--success:#087f5b;--shadow:0 12px 32px rgba(16,24,40,.12)}
+﻿:root{font-family:Inter,"Segoe UI",Arial,sans-serif;color-scheme:light;--bg:#f3f6fa;--surface:#fff;--surface-2:#f8fafc;--text:#172033;--muted:#667085;--border:#dbe2ea;--primary:#1769c2;--primary-hover:#0f57a5;--sidebar:#172231;--sidebar-text:#dbe4ef;--danger:#c92a2a;--success:#087f5b;--shadow:0 12px 32px rgba(16,24,40,.12)}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#0e1520;--surface:#17202d;--surface-2:#111a26;--text:#e8eef6;--muted:#a8b3c2;--border:#334155;--primary:#4d9bea;--primary-hover:#71b3f4;--sidebar:#090f18;--sidebar-text:#dce6f2;--danger:#ef6262;--success:#54c99a;--shadow:0 14px 34px rgba(0,0,0,.34)}
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;min-width:0;background:var(--bg);color:var(--text)}body{min-height:100vh}a{color:var(--primary)}h1{font-size:clamp(1.45rem,2vw,2rem);margin:0 0 20px}h2{font-size:1.25rem}small{color:var(--muted)}
 .sidebar{background:var(--sidebar);color:var(--sidebar-text);position:fixed;inset:0 auto 0 0;width:230px;padding:20px 14px;display:flex;flex-direction:column;overflow:auto;z-index:60}.brand{font-size:20px;font-weight:700;padding:8px 12px 22px;display:flex;align-items:center;gap:10px}.brand img{width:38px;height:38px;object-fit:contain;background:#fff;border-radius:6px}.sidebar-close{display:none;margin-left:auto;color:var(--sidebar-text)}.sidebar nav{display:grid;gap:4px}.sidebar a,.link-button{color:var(--sidebar-text);text-decoration:none;padding:10px 12px;border-radius:6px;display:block;border:0;background:none;width:100%;text-align:left;font:inherit}.sidebar a:hover,.link-button:hover{background:#ffffff16}.sidebar form{margin-top:auto}.nav-label{font-size:11px;text-transform:uppercase;color:#93a4b8;padding:16px 12px 5px}.main{margin-left:230px;min-height:100vh;padding:clamp(14px,2vw,24px);max-width:calc(100vw - 230px);overflow-x:hidden}.app-header,.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.header-title,.header-tools{display:flex;align-items:center;gap:12px;min-width:0}.menu-toggle{display:none}.icon-button,.theme-toggle{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:7px;padding:8px 10px}.theme-toggle{display:flex;align-items:center;gap:7px}.theme-icon{font-size:18px}.user-summary{white-space:nowrap}.mobile-backdrop{display:none}
@@ -71,3 +71,114 @@ table td.row-actions.document-actions{white-space:normal}
 .date-input-pair input[type=date]{inline-size:44px!important;min-width:44px!important;max-width:44px!important;padding:0!important;color:transparent!important;text-indent:-999px!important;cursor:pointer!important;overflow:hidden!important}
 .date-input-pair input[type=date]::-webkit-calendar-picker-indicator{opacity:1!important;margin:auto!important;cursor:pointer!important}
 .action-menu summary::after{content:"\25BE";font-size:12px;color:var(--muted)}
+
+/* Hotfix 1.10.24: stabilize document controls across local and hosting */
+.combo-search > select.combo-native-select,
+.combo-search > .combo-native-select {
+    display: none !important;
+    visibility: hidden !important;
+    position: absolute !important;
+    inline-size: 1px !important;
+    block-size: 1px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+.document-items-section {
+    position: relative !important;
+    overflow: visible !important;
+}
+.document-items-section > .section-heading {
+    position: sticky !important;
+    top: 10px !important;
+    z-index: 90 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    background: color-mix(in srgb, var(--surface) 97%, transparent) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 10px !important;
+    padding: 10px !important;
+    box-shadow: 0 12px 26px rgba(15, 23, 42, .10) !important;
+}
+.document-items-section > .section-heading h2 {
+    margin: 0 !important;
+}
+.document-items-section > .section-heading .primary,
+.document-items-section > .section-heading #add-item {
+    margin-left: auto !important;
+    white-space: nowrap !important;
+}
+.document-row {
+    border: 1px solid color-mix(in srgb, var(--border) 82%, var(--primary)) !important;
+    background: color-mix(in srgb, var(--surface) 94%, var(--primary)) !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, .06) !important;
+}
+.document-row:nth-child(even) {
+    background: color-mix(in srgb, var(--surface-2) 78%, var(--surface)) !important;
+}
+.document-row:focus-within {
+    border-color: color-mix(in srgb, var(--primary) 65%, var(--border)) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 14%, transparent), 0 10px 24px rgba(15, 23, 42, .08) !important;
+}
+.date-input-pair {
+    position: relative !important;
+    display: block !important;
+}
+.date-input-pair input[data-until] {
+    inline-size: 100% !important;
+    padding-right: 48px !important;
+}
+.date-input-pair input[type="date"] {
+    position: absolute !important;
+    inset-block: 0 !important;
+    right: 0 !important;
+    inline-size: 44px !important;
+    min-inline-size: 44px !important;
+    max-inline-size: 44px !important;
+    block-size: 100% !important;
+    min-block-size: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: transparent !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    text-indent: -999px !important;
+    cursor: pointer !important;
+    overflow: hidden !important;
+}
+.date-input-pair input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 1 !important;
+    inline-size: 100% !important;
+    block-size: 100% !important;
+    margin: 0 !important;
+    cursor: pointer !important;
+}
+@media (max-width: 700px) {
+    .document-items-section > .section-heading {
+        top: 8px !important;
+        display: grid !important;
+    }
+    .document-items-section > .section-heading .primary,
+    .document-items-section > .section-heading #add-item {
+        inline-size: 100% !important;
+        margin-left: 0 !important;
+    }
+}
+
+/* Hotfix 1.10.24: keep document item actions visible while editing long documents */
+.document-shell,
+.document-shell form,
+.document-items-section,
+form:has(.document-items-section) {
+    overflow: visible !important;
+}
+.document-items-section > .section-heading {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 320 !important;
+    backdrop-filter: blur(10px);
+}
+.document-items-section > .section-heading #add-item {
+    flex: 0 0 auto !important;
+}
