@@ -2164,6 +2164,7 @@ return [
         'manifest_missing_field' => 'Manifest thiếu trường: :field',
         'invalid_format_product' => 'Định dạng hoặc sản phẩm của patch không hợp lệ.',
         'invalid_file_list' => 'Danh sách file trong manifest không hợp lệ.',
+        'invalid_manifest_json' => 'Không đọc được manifest.json: :message',
         'php_min_required' => 'Patch yêu cầu PHP :version trở lên.',
         'invalid_version_order' => 'Phiên bản đích phải mới hơn phiên bản nguồn.',
         'invalid_manifest_file' => 'Thông tin file trong manifest không hợp lệ.',

@@ -81,6 +81,21 @@
         const mobileToggle = document.getElementById('workspace-tabs-mobile-toggle');
         const countBadge = document.getElementById('workspace-tabs-count');
         const maxTabs = 10;
+        const rawPath = value => {
+            try {
+                const url = new URL(String(value || '/'), location.origin);
+                return url.pathname.replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
+            } catch (_) {
+                const path = String(value || '/').split('?')[0] || '/';
+                return (`/${path}`).replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
+            }
+        };
+        const basePathCandidates = [...new Set([
+            scopePath,
+            rawPath(workspaceTabs.dataset.scope || '/'),
+            '/inventory/public',
+            '/public',
+        ].filter(path => path && path !== '/'))].sort((a, b) => b.length - a.length);
         const currentUrl = tabUrl(`${location.pathname}${location.search}`);
         const excluded = [
             '/login',
@@ -101,16 +116,18 @@
         }
         function normalize(value) {
             let path = String(value || '/').split('?')[0] || '/';
+            if (!path.startsWith('/')) path = `/${path}`;
             path = path.replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
-            if (scopePath && scopePath !== '/') {
-                while (path === scopePath || path.startsWith(scopePath + '/')) {
-                    path = path.slice(scopePath.length) || '/';
+            basePathCandidates.forEach(basePath => {
+                while (path === basePath || path.startsWith(basePath + '/')) {
+                    path = path.slice(basePath.length) || '/';
                     path = path.replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
                 }
-            }
+            });
             while (/^\/public(?=\/|$)/.test(path)) {
                 path = path.replace(/^\/public(?=\/|$)/, '') || '/';
             }
+            if (!path.startsWith('/')) path = `/${path}`;
             return path.replace(/\/+$/, '') || '/';
         }
         function tabUrl(value) {
@@ -156,6 +173,10 @@
             }
         };
         const saveTabs = tabs => localStorage.setItem(storageKey, JSON.stringify(uniqueStoredTabs(tabs)));
+        const clearTabs = () => {
+            localStorage.removeItem(storageKey);
+            localStorage.removeItem(closedStorageKey);
+        };
         const readClosedTabs = () => {
             try {
                 const data = JSON.parse(localStorage.getItem(closedStorageKey) || '[]');
@@ -231,13 +252,20 @@
             const existingTabs = readTabs();
             markClosedTab(url);
             tabs = existingTabs.filter(item => tabKey(item.url) !== url);
-            saveTabs(tabs);
-            renderTabs(tabs);
             if (url === currentKey) {
                 const next = tabs[0]?.url || fallbackUrl();
-                if (tabs.length) forgetClosedTab(next);
+                if (tabs.length) {
+                    forgetClosedTab(next);
+                    saveTabs(tabs);
+                    renderTabs(tabs);
+                } else {
+                    clearTabs();
+                }
                 location.replace(next);
+                return;
             }
+            saveTabs(tabs);
+            renderTabs(tabs);
         });
         clearButton?.addEventListener('click', () => {
             readTabs().filter(item => tabKey(item.url) !== currentKey).forEach(item => markClosedTab(item.url));

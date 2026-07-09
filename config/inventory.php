@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.29',
+    'version' => '1.10.30',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.30' => [
+            $text('Chuẩn hóa đường dẫn tab làm việc để không nhân đôi thư mục ứng dụng khi đóng tab, mở lại tab hoặc quay lại bằng trình duyệt.'),
+            $text('Đóng tab cuối cùng sẽ xóa trạng thái tab cũ và quay về trang mặc định an toàn, tránh khôi phục lại các tab đã đóng.'),
+            $text('Bộ cập nhật đọc manifest.json an toàn hơn, tự bỏ BOM UTF-8 và hiển thị lỗi manifest rõ nguyên nhân thay vì chỉ báo Syntax error.'),
+        ],
         '1.10.29' => [
             $text('Kh&#7855;c ph&#7909;c thanh S&#7843;n ph&#7849;m trong phi&#7871;u mua/b&#225;n b&#7883; k&#233;o gi&#227;n sau khi c&#7853;p nh&#7853;t patch rollup t&#7915; 1.10.21 l&#234;n 1.10.28.'),
             $text('Chu&#7849;n h&#243;a c&#417; ch&#7871; ghim n&#250;t Th&#234;m s&#7843;n ph&#7849;m b&#7857;ng sticky CSS, lo&#7841;i b&#7887; ph&#7847;n JavaScript t&#237;nh left/width g&#226;y l&#7879;ch layout tr&#234;n hosting.'),

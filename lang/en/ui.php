@@ -2171,6 +2171,7 @@ return [
         'manifest_missing_field' => 'Manifest is missing field: :field',
         'invalid_format_product' => 'The patch format or product is invalid.',
         'invalid_file_list' => 'The file list in manifest is invalid.',
+        'invalid_manifest_json' => 'Cannot read manifest.json: :message',
         'php_min_required' => 'This patch requires PHP :version or newer.',
         'invalid_version_order' => 'The target version must be newer than the source version.',
         'invalid_manifest_file' => 'File information in manifest is invalid.',

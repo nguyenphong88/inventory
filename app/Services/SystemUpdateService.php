@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
+use JsonException;
 use RuntimeException;
 use Throwable;
 use ZipArchive;
@@ -48,7 +49,7 @@ class SystemUpdateService
                 throw new RuntimeException(__('ui.system_update_service.missing_manifest'));
             }
 
-            $manifest = json_decode($manifestRaw, true, flags: JSON_THROW_ON_ERROR);
+            $manifest = $this->decodeManifest($manifestRaw);
             $this->validateManifest($manifest);
 
             $payloadRoot = $root . '/payload';
@@ -93,7 +94,7 @@ class SystemUpdateService
             throw new RuntimeException(__('ui.system_update_service.staged_missing'));
         }
 
-        $manifest = json_decode((string) File::get($manifestPath), true, flags: JSON_THROW_ON_ERROR);
+        $manifest = $this->decodeManifest((string) File::get($manifestPath));
         $this->validateManifest($manifest);
 
         return $this->describe($id, $manifest);
@@ -312,6 +313,27 @@ class SystemUpdateService
         foreach ($manifest['delete'] as $path) {
             $this->safePath($path);
         }
+    }
+
+    private function decodeManifest(string $raw): array
+    {
+        $raw = preg_replace('/^\xEF\xBB\xBF/', '', $raw) ?? $raw;
+
+        try {
+            $manifest = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            throw new RuntimeException(__('ui.system_update_service.invalid_manifest_json', [
+                'message' => $e->getMessage(),
+            ]));
+        }
+
+        if (! is_array($manifest)) {
+            throw new RuntimeException(__('ui.system_update_service.invalid_manifest_json', [
+                'message' => __('ui.system_update_service.invalid_file_list'),
+            ]));
+        }
+
+        return $manifest;
     }
 
     private function safePath(string $path): string
