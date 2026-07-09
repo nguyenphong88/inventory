@@ -195,13 +195,18 @@ class SystemUpdateService
                     File::copy($temporary, $destination);
                     File::delete($temporary);
                 }
+
+                $this->mirrorPublicAsset($relative, $destination);
             }
 
             foreach ($manifest['delete'] as $relative) {
-                $path = base_path($this->safePath($relative));
+                $relative = $this->safePath($relative);
+                $path = base_path($relative);
                 if (is_file($path)) {
                     File::delete($path);
                 }
+
+                $this->deleteMirroredPublicAsset($relative);
             }
 
             if (! empty($manifest['run_migrations'])) {
@@ -447,6 +452,73 @@ class SystemUpdateService
         if (function_exists('opcache_reset')) {
             @opcache_reset();
         }
+    }
+
+    private function mirrorPublicAsset(string $relative, string $source): void
+    {
+        if (! str_starts_with($relative, 'public/') || ! is_file($source)) {
+            return;
+        }
+
+        try {
+            $sourcePublicRoot = base_path('public');
+            $targetPublicRoot = public_path();
+            if ($this->samePath($sourcePublicRoot, $targetPublicRoot)) {
+                return;
+            }
+
+            $targetRelative = substr($relative, strlen('public/'));
+            if ($targetRelative === '' || str_starts_with($targetRelative, 'uploads/')) {
+                return;
+            }
+
+            $target = rtrim($targetPublicRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $targetRelative);
+            File::ensureDirectoryExists(dirname($target), 0775, true);
+            File::copy($source, $target);
+        } catch (Throwable $e) {
+            throw new RuntimeException(__('ui.system_update_service.public_asset_sync_failed', [
+                'path' => $relative,
+                'message' => $e->getMessage(),
+            ]), 0, $e);
+        }
+    }
+
+    private function deleteMirroredPublicAsset(string $relative): void
+    {
+        if (! str_starts_with($relative, 'public/')) {
+            return;
+        }
+
+        try {
+            $sourcePublicRoot = base_path('public');
+            $targetPublicRoot = public_path();
+            if ($this->samePath($sourcePublicRoot, $targetPublicRoot)) {
+                return;
+            }
+
+            $targetRelative = substr($relative, strlen('public/'));
+            if ($targetRelative === '' || str_starts_with($targetRelative, 'uploads/')) {
+                return;
+            }
+
+            $target = rtrim($targetPublicRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $targetRelative);
+            if (is_file($target)) {
+                File::delete($target);
+            }
+        } catch (Throwable) {
+            // Deleting a mirrored stale asset is best-effort and must not block rollback.
+        }
+    }
+
+    private function samePath(string $first, string $second): bool
+    {
+        $normalize = static function (string $path): string {
+            $resolved = realpath($path) ?: $path;
+
+            return strtolower(str_replace('\\', '/', rtrim($resolved, '/\\')));
+        };
+
+        return $normalize($first) === $normalize($second);
     }
 
     private function writeLog(array $log): void

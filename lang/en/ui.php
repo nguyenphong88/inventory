@@ -2181,6 +2181,7 @@ return [
         'disallowed_patch_root' => 'The patch is not allowed to modify directory: :root',
         'protected_patch_path' => 'The patch is not allowed to modify: :path',
         'custom_logo_protected' => 'The patch is not allowed to modify the custom logo: :path',
+        'public_asset_sync_failed' => 'Could not sync public asset :path to the hosting webroot: :message',
         'invalid_package_id' => 'The update package ID is invalid.',
     ],
     'warranty_case_service' => [

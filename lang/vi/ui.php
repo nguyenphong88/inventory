@@ -2174,6 +2174,7 @@ return [
         'disallowed_patch_root' => 'Patch không được thay đổi thư mục: :root',
         'protected_patch_path' => 'Patch không được thay đổi: :path',
         'custom_logo_protected' => 'Patch không được thay đổi logo tùy chỉnh: :path',
+        'public_asset_sync_failed' => 'Không đồng bộ được file giao diện :path sang webroot thật của hosting: :message',
         'invalid_package_id' => 'Mã gói cập nhật không hợp lệ.',
     ],
     'warranty_case_service' => [

@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.31',
+    'version' => '1.10.32',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.32' => [
+            $text('T&#7921; &#273;&#7897;ng &#273;&#7891;ng b&#7897; app.js, app.css v&#224; features.css sang webroot th&#7853;t tr&#234;n hosting cPanel khi th&#432; m&#7909;c public c&#7911;a Laravel kh&#225;c webroot &#273;ang ph&#7909;c v&#7909; domain.'),
+            $text('B&#7893; sung c&#417; ch&#7871; mirror public asset trong b&#7897; c&#7853;p nh&#7853;t &#273;&#7875; c&#225;c patch sau kh&#244;ng c&#242;n gi&#7919; giao di&#7879;n c&#361; do CSS/JS kh&#244;ng &#273;&#432;&#7907;c copy &#273;&#250;ng n&#417;i.'),
+            $text('Th&#244;ng b&#225;o r&#245; nguy&#234;n nh&#226;n n&#7871;u hosting kh&#244;ng cho ghi file giao di&#7879;n v&#224;o webroot th&#7853;t trong l&#250;c c&#7853;p nh&#7853;t.'),
+        ],
         '1.10.31' => [
             $text('Tự cuộn và focus vào trường bắt buộc đầu tiên khi lưu phiếu mua/bán còn thiếu đối tác hoặc dữ liệu bắt buộc.'),
             $text('Sắp xếp danh sách phiếu mua, phiếu bán và báo giá theo ngày chứng từ mới, thời điểm tạo mới và mã mới hơn.'),

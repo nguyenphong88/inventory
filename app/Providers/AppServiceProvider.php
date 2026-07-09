@@ -6,6 +6,7 @@ use App\Models\UserNotification;
 use App\Services\SystemNotificationService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -17,6 +18,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->syncPublicAssetsForSplitWebroot();
+
         Paginator::defaultView('pagination::default');
         Paginator::defaultSimpleView('pagination::simple-default');
 
@@ -92,5 +95,45 @@ class AppServiceProvider extends ServiceProvider
         } catch (Throwable) {
             return false;
         }
+    }
+
+    private function syncPublicAssetsForSplitWebroot(): void
+    {
+        try {
+            $sourceRoot = base_path('public');
+            $targetRoot = public_path();
+
+            if (! is_dir($sourceRoot) || $this->samePath($sourceRoot, $targetRoot)) {
+                return;
+            }
+
+            foreach (['css/app.css', 'css/features.css', 'js/app.js'] as $relative) {
+                $source = $sourceRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+                if (! is_file($source)) {
+                    continue;
+                }
+
+                $target = rtrim($targetRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+                if (is_file($target) && hash_file('sha256', $source) === hash_file('sha256', $target)) {
+                    continue;
+                }
+
+                File::ensureDirectoryExists(dirname($target), 0775, true);
+                File::copy($source, $target);
+            }
+        } catch (Throwable) {
+            // Hosting cPanel may expose a read-only public webroot. Failing silently keeps the app usable.
+        }
+    }
+
+    private function samePath(string $first, string $second): bool
+    {
+        $normalize = static function (string $path): string {
+            $resolved = realpath($path) ?: $path;
+
+            return strtolower(str_replace('\\', '/', rtrim($resolved, '/\\')));
+        };
+
+        return $normalize($first) === $normalize($second);
     }
 }
