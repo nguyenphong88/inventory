@@ -46,6 +46,7 @@ class ShippingController extends Controller
             'shipments' => $shipments,
             'hasWarrantyCaseTable' => Schema::hasTable('warranty_cases'),
             'schemaWarning' => null,
+            ...$this->shippingPermissions(),
         ]);
     }
 
@@ -136,7 +137,19 @@ class ShippingController extends Controller
             'shipments' => $this->emptyPaginator($request),
             'hasWarrantyCaseTable' => $this->safeHasTable('warranty_cases'),
             'schemaWarning' => __('ui.shipping_page.schema_unavailable'),
+            ...$this->shippingPermissions(),
         ]);
+    }
+
+    private function shippingPermissions(): array
+    {
+        $user = auth()->user();
+
+        return [
+            'canCreateShipping' => (bool) $user?->canDo('shipping', 'create'),
+            'canEditShipping' => (bool) $user?->canDo('shipping', 'edit'),
+            'canDeleteShipping' => (bool) $user?->canDo('shipping', 'delete'),
+        ];
     }
 
     private function safeHasTable(string $table): bool

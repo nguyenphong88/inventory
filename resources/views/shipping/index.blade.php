@@ -1,12 +1,12 @@
 @extends('layouts.app')
 @section('title', __('ui.shipping_page.title'))
 @section('content')
-@php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
 @php
+    $money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
     $currentUser = auth()->user();
-    $canCreateShipping = $currentUser?->canDo('shipping', 'create');
-    $canEditShipping = $currentUser?->canDo('shipping', 'edit');
-    $canDeleteShipping = $currentUser?->canDo('shipping', 'delete');
+    $shippingCanCreate = isset($canCreateShipping) ? (bool) $canCreateShipping : (bool) $currentUser?->canDo('shipping', 'create');
+    $shippingCanEdit = isset($canEditShipping) ? (bool) $canEditShipping : (bool) $currentUser?->canDo('shipping', 'edit');
+    $shippingCanDelete = isset($canDeleteShipping) ? (bool) $canDeleteShipping : (bool) $currentUser?->canDo('shipping', 'delete');
     $shippingTypeLabels = [
         'self' => __('ui.shipping_page.self_short'),
         'staff' => __('ui.shipping_page.staff'),
@@ -35,7 +35,7 @@
     <div class="alert error">{{ $schemaWarning }}</div>
 @endif
 
-@if($canCreateShipping)<section class="panel">
+@if($shippingCanCreate)<section class="panel">
     <h2>{{ __('ui.shipping_page.create_method') }}</h2>
     <form method="POST" action="{{ route('shipping.store') }}" class="form-grid">
         @csrf
@@ -55,7 +55,7 @@
     <h2>{{ __('ui.shipping_page.methods') }}</h2>
     <table><thead><tr><th>{{ __('ui.shipping_page.method_name') }}</th><th>{{ __('ui.shipping_page.type') }}</th><th>{{ __('ui.shipping_page.contact_name') }}</th><th>{{ __('ui.shipping_page.requirements') }}</th><th>{{ __('ui.shipping_page.status') }}</th><th>{{ __('ui.actions.actions') }}</th></tr></thead><tbody>
     @foreach($methods as $method)
-        @if(! $canEditShipping)
+        @if(! $shippingCanEdit)
         <tr><td data-label="{{ __('ui.shipping_page.method_name') }}">{{ $method->name }}</td><td data-label="{{ __('ui.shipping_page.type') }}">{{ $shippingTypeLabels[$method->type] ?? $method->type }}</td><td data-label="{{ __('ui.shipping_page.contact_name') }}">{{ trim(($method->contact_name?:'').' '.$method->contact_phone)?:'-' }}</td><td data-label="{{ __('ui.shipping_page.requirements') }}">{{ collect([$method->requires_staff?__('ui.shipping_page.staff'):null,$method->requires_tracking_code?__('ui.shipping_page.tracking_code'):null])->filter()->join(', ') ?: '-' }}</td><td data-label="{{ __('ui.shipping_page.status') }}">{{ $method->active?__('ui.shipping_page.active'):__('ui.warehouse_page.inactive') }}</td><td></td></tr>
         @else
         <tr><form method="POST" action="{{ route('shipping.update',$method) }}">@csrf @method('PUT')
@@ -64,7 +64,7 @@
             <td data-label="{{ __('ui.shipping_page.contact_name') }}"><input name="contact_name" value="{{ $method->contact_name }}" placeholder="{{ __('ui.shipping_page.contact_name') }}"><input name="contact_phone" value="{{ $method->contact_phone }}" placeholder="{{ __('ui.shipping_page.contact_phone') }}"></td>
             <td data-label="{{ __('ui.shipping_page.requirements') }}"><label class="check"><input type="checkbox" name="requires_staff" value="1" @checked($method->requires_staff)> {{ __('ui.shipping_page.staff') }}</label><label class="check"><input type="checkbox" name="requires_tracking_code" value="1" @checked($method->requires_tracking_code)> {{ __('ui.shipping_page.tracking_code') }}</label><input name="tracking_url_template" value="{{ $method->tracking_url_template }}" placeholder="{{ __('ui.shipping_page.lookup_link') }}"></td>
             <td data-label="{{ __('ui.shipping_page.status') }}"><label class="check"><input type="checkbox" name="active" value="1" @checked($method->active)> {{ __('ui.shipping_page.active') }}</label></td>
-            <td data-label="{{ __('ui.actions.actions') }}"><div class="row-actions"><button type="submit">{{ __('ui.actions.save') }}</button></form>@if($canDeleteShipping)<form method="POST" action="{{ route('shipping.destroy',$method) }}" onsubmit="return confirm('{{ __('ui.shipping_page.delete_confirm') }}')">@csrf @method('DELETE')<button type="submit" class="danger-button">{{ __('ui.actions.delete') }}</button></form>@endif</div></td>
+            <td data-label="{{ __('ui.actions.actions') }}"><div class="row-actions"><button type="submit">{{ __('ui.actions.save') }}</button></form>@if($shippingCanDelete)<form method="POST" action="{{ route('shipping.destroy',$method) }}" onsubmit="return confirm('{{ __('ui.shipping_page.delete_confirm') }}')">@csrf @method('DELETE')<button type="submit" class="danger-button">{{ __('ui.actions.delete') }}</button></form>@endif</div></td>
         </tr>
         @endif
     @endforeach

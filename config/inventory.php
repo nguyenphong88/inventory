@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.34',
+    'version' => '1.10.35',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.35' => [
+            $text('B&#7893; sung bi&#7871;n quy&#7873;n t&#7841;o/s&#7917;a/x&#243;a v&#7853;n chuy&#7875;n tr&#7921;c ti&#7871;p t&#7915; controller v&#224; fallback trong giao di&#7879;n, tr&#225;nh l&#7895;i 500 khi trang V&#7853;n chuy&#7875;n render trong m&#244;i tr&#432;&#7901;ng hosting c&#243; cache giao di&#7879;n c&#361;.'),
+            $text('Chu&#7849;n h&#243;a t&#234;n package Composer th&#224;nh inventory/inventory-management &#273;&#7875; kh&#244;ng g&#7855;n s&#7843;n ph&#7849;m g&#7889;c v&#7899;i t&#234;n d&#7921; &#225;n kh&#225;ch h&#224;ng.'),
+        ],
         '1.10.34' => [
             $text('T&#259;ng c&#432;&#7901;ng c&#417; ch&#7871; d&#7921; ph&#242;ng cho trang V&#7853;n chuy&#7875;n &#273;&#7875; kh&#244;ng tr&#7843; l&#7895;i 500 khi hosting thi&#7871;u b&#7843;ng/c&#7897;t ho&#7863;c cache schema ch&#432;a &#273;&#7891;ng b&#7897; sau c&#7853;p nh&#7853;t.'),
             $text('Chu&#7849;n h&#243;a ki&#7875;m tra b&#7855;t bu&#7897;c cho &#244; ch&#7885;n d&#7841;ng autocomplete trong phi&#7871;u mua/b&#225;n, t&#7921; cu&#7897;n v&#224; focus v&#224;o tr&#432;&#7901;ng c&#242;n thi&#7871;u thay v&#236; &#273;&#7875; tr&#236;nh duy&#7879;t b&#225;o l&#7895;i kh&#244;ng th&#7875; focus.'),

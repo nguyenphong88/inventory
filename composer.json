@@ -1,5 +1,5 @@
 {
-    "name": "hai-an/inventory-management",
+    "name": "inventory/inventory-management",
     "type": "project",
     "description": "Open-source inventory, serial, sales and warranty management for Vietnamese stores.",
     "license": "MIT",
