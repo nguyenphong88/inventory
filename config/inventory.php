@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.33',
+    'version' => '1.10.34',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.34' => [
+            $text('T&#259;ng c&#432;&#7901;ng c&#417; ch&#7871; d&#7921; ph&#242;ng cho trang V&#7853;n chuy&#7875;n &#273;&#7875; kh&#244;ng tr&#7843; l&#7895;i 500 khi hosting thi&#7871;u b&#7843;ng/c&#7897;t ho&#7863;c cache schema ch&#432;a &#273;&#7891;ng b&#7897; sau c&#7853;p nh&#7853;t.'),
+            $text('Chu&#7849;n h&#243;a ki&#7875;m tra b&#7855;t bu&#7897;c cho &#244; ch&#7885;n d&#7841;ng autocomplete trong phi&#7871;u mua/b&#225;n, t&#7921; cu&#7897;n v&#224; focus v&#224;o tr&#432;&#7901;ng c&#242;n thi&#7871;u thay v&#236; &#273;&#7875; tr&#236;nh duy&#7879;t b&#225;o l&#7895;i kh&#244;ng th&#7875; focus.'),
+        ],
         '1.10.33' => [
             $text('Ngăn trang Vận chuyển trả lỗi 500 khi hosting chưa có đủ bảng hoặc cột vận chuyển; hệ thống sẽ hiển thị cảnh báo rõ để chạy bảo trì sau cập nhật.'),
             $text('Bổ sung nút nổi Thêm sản phẩm trong phiếu mua/bán để người nhập liệu luôn thêm được dòng mới khi cuộn sâu trong danh sách sản phẩm.'),

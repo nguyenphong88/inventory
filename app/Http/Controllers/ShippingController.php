@@ -19,21 +19,16 @@ class ShippingController extends Controller
     {
         abort_unless(config('inventory.shipping_enabled'), 404);
 
-        if (! $this->shippingSchemaReady()) {
-            return view('shipping.index', [
-                'methods' => collect(),
-                'shipments' => $this->emptyPaginator($request),
-                'hasWarrantyCaseTable' => Schema::hasTable('warranty_cases'),
-                'schemaWarning' => __('ui.shipping_page.schema_unavailable'),
-            ]);
-        }
-
-        $with = ['method', 'document.partner', 'staff'];
-        if (Schema::hasTable('warranty_cases')) {
-            $with[] = 'warrantyCase';
-        }
-
         try {
+            if (! $this->shippingSchemaReady()) {
+                return $this->shippingFallbackView($request);
+            }
+
+            $with = ['method', 'document.partner', 'staff'];
+            if ($this->safeHasTable('warranty_cases')) {
+                $with[] = 'warrantyCase';
+            }
+
             $methods = ShippingMethod::query()->orderByDesc('active')->orderBy('name')->get();
             $shipments = Shipment::query()
                 ->with($with)
@@ -43,12 +38,7 @@ class ShippingController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return view('shipping.index', [
-                'methods' => collect(),
-                'shipments' => $this->emptyPaginator($request),
-                'hasWarrantyCaseTable' => Schema::hasTable('warranty_cases'),
-                'schemaWarning' => __('ui.shipping_page.schema_unavailable'),
-            ]);
+            return $this->shippingFallbackView($request);
         }
 
         return view('shipping.index', [
@@ -114,7 +104,7 @@ class ShippingController extends Controller
 
     private function shippingSchemaReady(): bool
     {
-        if (! Schema::hasTable('shipping_methods') || ! Schema::hasTable('shipments')) {
+        if (! $this->safeHasTable('shipping_methods') || ! $this->safeHasTable('shipments')) {
             return false;
         }
 
@@ -131,12 +121,44 @@ class ShippingController extends Controller
         ];
 
         foreach ($requiredShipmentColumns as $column) {
-            if (! Schema::hasColumn('shipments', $column)) {
+            if (! $this->safeHasColumn('shipments', $column)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    private function shippingFallbackView(Request $request): View
+    {
+        return view('shipping.index', [
+            'methods' => collect(),
+            'shipments' => $this->emptyPaginator($request),
+            'hasWarrantyCaseTable' => $this->safeHasTable('warranty_cases'),
+            'schemaWarning' => __('ui.shipping_page.schema_unavailable'),
+        ]);
+    }
+
+    private function safeHasTable(string $table): bool
+    {
+        try {
+            return Schema::hasTable($table);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return false;
+        }
+    }
+
+    private function safeHasColumn(string $table, string $column): bool
+    {
+        try {
+            return Schema::hasColumn($table, $column);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return false;
+        }
     }
 
     private function emptyPaginator(Request $request): LengthAwarePaginator

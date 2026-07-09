@@ -250,6 +250,12 @@
     const enhanceSelectSearch = (select, placeholder) => {
         if (!select || select.dataset.searchReady === '1') return;
         select.dataset.searchReady = '1';
+        const isRequired = select.required;
+        select.dataset.comboRequired = isRequired ? '1' : '0';
+        if (isRequired) {
+            select.required = false;
+            select.removeAttribute('required');
+        }
         select.classList.add('combo-native-select');
         select.tabIndex = -1;
         select.setAttribute('aria-hidden', 'true');
@@ -264,6 +270,7 @@
         input.className = 'combo-filter';
         input.placeholder = placeholder;
         input.autocomplete = 'off';
+        if (isRequired) input.setAttribute('aria-required', 'true');
         wrapper.insertBefore(input, select);
         const suggestions = document.createElement('div');
         suggestions.className = 'combo-suggestions';
@@ -278,17 +285,23 @@
             wrapper.classList.remove('is-invalid');
             error.hidden = true;
             error.textContent = '';
+            input.setCustomValidity('');
         };
         wrapper.validateRequired = () => {
-            if (!select.required || select.value) {
+            if (select.dataset.comboRequired !== '1' || select.value) {
                 clearError();
                 return true;
             }
+            const message = t.required_select || 'Vui lòng chọn thông tin bắt buộc.';
             wrapper.classList.add('is-invalid');
-            error.textContent = t.required_select || 'Vui lòng chọn thông tin bắt buộc.';
+            input.setCustomValidity(message);
+            error.textContent = message;
             error.hidden = false;
             wrapper.scrollIntoView({behavior: 'smooth', block: 'center'});
-            setTimeout(() => input.focus({preventScroll: true}), 250);
+            setTimeout(() => {
+                input.focus({preventScroll: true});
+                input.reportValidity?.();
+            }, 250);
             return false;
         };
         const close = () => { wrapper.dataset.open = '0'; };
