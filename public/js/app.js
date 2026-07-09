@@ -72,6 +72,7 @@
             try { return new URL(scope, location.origin).pathname.replace(/\/+$/, '') || ''; } catch (_) { return ''; }
         })();
         const storageKey = 'inventory-workspace-tabs-v3:' + scope;
+        const closedStorageKey = storageKey + ':closed';
         const legacyScopedKey = 'inventory-workspace-tabs-v2:' + scope;
         const legacyKey = 'inventory-workspace-tabs-v1';
         const list = document.getElementById('workspace-tabs-list');
@@ -158,6 +159,25 @@
             }
         };
         const saveTabs = tabs => localStorage.setItem(storageKey, JSON.stringify(uniqueStoredTabs(tabs)));
+        const readClosedTabs = () => {
+            try {
+                const data = JSON.parse(sessionStorage.getItem(closedStorageKey) || '[]');
+                return new Set(Array.isArray(data) ? data : []);
+            } catch (_) {
+                return new Set();
+            }
+        };
+        const saveClosedTabs = closed => sessionStorage.setItem(closedStorageKey, JSON.stringify([...closed].slice(-maxTabs * 3)));
+        const markClosedTab = value => {
+            const closed = readClosedTabs();
+            closed.add(tabKey(value));
+            saveClosedTabs(closed);
+        };
+        const forgetClosedTab = value => {
+            const closed = readClosedTabs();
+            closed.delete(tabKey(value));
+            saveClosedTabs(closed);
+        };
         const renderTabs = tabs => {
             if (!list) return;
             const uniqueTabs = uniqueStoredTabs(tabs);
@@ -177,7 +197,20 @@
         };
 
         let tabs = readTabs();
+        if (shouldTrack && readClosedTabs().has(currentKey)) {
+            tabs = tabs.filter(item => tabKey(item.url) !== currentKey);
+            saveTabs(tabs);
+            const fallback = tabUrl(workspaceTabs.dataset.homeUrl || '/');
+            const next = tabs[0]?.url || fallback;
+            forgetClosedTab(next);
+            if (tabKey(next) !== currentKey) {
+                location.replace(next);
+                return;
+            }
+            forgetClosedTab(currentKey);
+        }
         if (shouldTrack) {
+            forgetClosedTab(currentKey);
             const title = getTitle();
             tabs = tabs.filter(item => tabKey(item.url) !== currentKey);
             tabs.unshift({url: currentUrl, title, at: Date.now()});
@@ -190,19 +223,27 @@
             event.preventDefault();
             event.stopPropagation();
             const url = tabKey(button.dataset.closeTab);
+            markClosedTab(url);
             tabs = readTabs().filter(item => tabKey(item.url) !== url);
             saveTabs(tabs);
             renderTabs(tabs);
             if (url === currentKey) {
                 const next = tabs[0]?.url || tabUrl(workspaceTabs.dataset.homeUrl || '/');
-                location.href = next;
+                forgetClosedTab(next);
+                location.replace(next);
             }
         });
         clearButton?.addEventListener('click', () => {
+            readTabs().filter(item => tabKey(item.url) !== currentKey).forEach(item => markClosedTab(item.url));
             tabs = readTabs().filter(item => tabKey(item.url) === currentKey);
             saveTabs(tabs);
             renderTabs(tabs);
         });
+        document.addEventListener('click', event => {
+            const anchor = event.target.closest('a[href]');
+            if (!anchor || anchor.closest('.workspace-tabs')) return;
+            forgetClosedTab(anchor.href);
+        }, true);
         mobileToggle?.addEventListener('click', () => {
             const open = workspaceTabs.dataset.open !== '1';
             workspaceTabs.dataset.open = open ? '1' : '0';

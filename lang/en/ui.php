@@ -855,6 +855,7 @@ return [
         'serial_option_used' => 'Used item',
         'serial_option_new' => 'New item',
         'serial_option_provider_warranty' => 'Manufacturer/NPP warranty: :provider until :date',
+        'serial_selected_other_line' => 'Selected in another line',
         'provider_or_distributor' => 'Provider/NPP',
         'warranty_until' => 'Warranty until',
         'provider_placeholder' => 'Leave blank if none',

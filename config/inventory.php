@@ -3,10 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.25',
+    'version' => '1.10.26',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.26' => [
+            $text('Sửa luồng tab làm việc: đóng tab hiện tại dùng điều hướng thay thế, đóng tab cuối quay về bảng điều khiển an toàn và không khôi phục tab đã đóng khi bấm Back.'),
+            $text('Khôi phục tùy chọn hiển thị bảo hành Hãng/NPP trên phiếu bán cho hàng cũ; phiếu mua vẫn tự hiển thị thông tin bảo hành theo serial.'),
+            $text('Cố định thanh Sản phẩm trong phiếu và nút Thêm sản phẩm khi cuộn trong phiếu mua/bán dài.'),
+            $text('Đánh dấu và khóa serial đã được chọn ở dòng khác trong popup chọn serial bán hàng để tránh chọn trùng.'),
+        ],
         '1.10.25' => [
             $text('Chuẩn hóa thông báo kiểm tra dữ liệu tiếng Việt để tránh lỗi font khi hiển thị lỗi form.'),
             $text('Cố định khung in/PDF báo cáo theo chiều rộng vùng in A4, hạn chế lệch sang phải trên local và hosting.'),

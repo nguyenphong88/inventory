@@ -147,3 +147,31 @@ form:has(.document-items-section) {
 .document-items-section > .section-heading #add-item {
     flex: 0 0 auto !important;
 }
+
+/* Hotfix 1.10.26: JS fallback for long purchase/sale documents */
+.document-items-section > .section-heading.is-fixed {
+    position: fixed !important;
+    top: 8px !important;
+    z-index: 720 !important;
+    background: color-mix(in srgb, var(--surface) 97%, transparent) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, .18) !important;
+}
+.serial-option.selected-elsewhere,
+.serial-option:disabled {
+    opacity: .72 !important;
+    cursor: not-allowed !important;
+    font-weight: 800 !important;
+    border-color: var(--danger) !important;
+    background: color-mix(in srgb, var(--danger) 10%, var(--surface)) !important;
+    color: var(--text) !important;
+}
+@media (max-width: 700px) {
+    .document-items-section > .section-heading.is-fixed {
+        left: 8px !important;
+        right: 8px !important;
+        width: auto !important;
+        top: 8px !important;
+    }
+}

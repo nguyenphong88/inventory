@@ -218,6 +218,8 @@
     const purchaseSerialLabelType = document.getElementById('purchase-serial-label-type');
     const purchaseSerialGenerate = document.getElementById('purchase-serial-generate');
     const purchaseSerialPrintLink = document.getElementById('purchase-serial-print-link');
+    const itemHeading = document.querySelector('.document-items-section > .section-heading');
+    const itemSection = document.querySelector('.document-items-section');
     let activeRow = null;
     let quickProductTarget = null;
     let serialLookupTimer = null;
@@ -229,6 +231,24 @@
     const formatMoney = value => moneyValue(value).toLocaleString('vi-VN');
     const beep = () => window.inventoryDuplicateBeep?.();
     const escapeHtml = value => String(value).replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
+    const syncItemHeadingPosition = () => {
+        if (!itemHeading || !itemSection) return;
+        const rect = itemSection.getBoundingClientRect();
+        const headingHeight = itemHeading.offsetHeight || 0;
+        const shouldFloat = rect.top < 8 && rect.bottom > headingHeight + 80;
+        itemHeading.classList.toggle('is-fixed', shouldFloat);
+        if (shouldFloat) {
+            itemSection.style.paddingTop = `${headingHeight + 14}px`;
+            itemHeading.style.left = `${Math.max(8, rect.left)}px`;
+            itemHeading.style.width = `${Math.max(280, rect.width)}px`;
+        } else {
+            itemSection.style.paddingTop = '';
+            itemHeading.style.left = '';
+            itemHeading.style.width = '';
+        }
+    };
+    window.addEventListener('scroll', syncItemHeadingPosition, {passive: true});
+    window.addEventListener('resize', syncItemHeadingPosition);
     const enhanceSelectSearch = (select, placeholder) => {
         if (!select || select.dataset.searchReady === '1') return;
         select.dataset.searchReady = '1';
@@ -408,14 +428,16 @@
             if (providerField) providerField.value = provider;
             if (untilField) untilField.value = formatDate(until);
         }
-        const warrantyValid = condition === 'used' && (config.type === 'sale' ? serialState(row).records.some(item => item.condition === 'used' && isFutureDate(item.manufacturer_warranty_until)) : purchaseWarrantyHasFuture(row));
+        const stateForWarranty = config.type === 'sale' ? serialState(row) : null;
+        const saleHasUsedSerial = stateForWarranty ? stateForWarranty.records.some(item => (item.condition || 'new') === 'used') : false;
+        const saleHasWarrantyInfo = stateForWarranty ? stateForWarranty.records.some(item => (item.condition || 'new') === 'used' && (item.manufacturer_warranty_provider || item.manufacturer_warranty_until)) : false;
         const manufacturer = row.querySelector('.manufacturer-field');
-        if (manufacturer) manufacturer.hidden = config.type === 'sale' ? !warrantyValid : condition !== 'used';
+        if (manufacturer) manufacturer.hidden = config.type === 'sale' ? !saleHasUsedSerial : condition !== 'used';
         const show = row.querySelector('[data-name="show_manufacturer_warranty"]');
         const printToggle = row.querySelector('.manufacturer-print-toggle');
         if (printToggle) {
-            if (condition !== 'used') printToggle.checked = false;
-            if (show) show.value = condition === 'used' && warrantyValid && printToggle.checked ? '1' : '0';
+            if (condition !== 'used' || !saleHasUsedSerial) printToggle.checked = false;
+            if (show) show.value = condition === 'used' && saleHasUsedSerial && saleHasWarrantyInfo && printToggle.checked ? '1' : '0';
         } else if (show) {
             show.value = config.type === 'purchase' && condition === 'used' ? '1' : '0';
         }
@@ -526,6 +548,11 @@
         if (!activeRow) return;
         const values = valuesOf(serialEditor.value);
         const duplicateSet = new Set(values.filter((value,index)=>values.indexOf(value)!==index));
+        const selectedInOtherRows = new Set();
+        [...list.children].forEach(row => {
+            if (row === activeRow) return;
+            valuesOf(row.querySelector('.serial-value')?.value || '').forEach(value => selectedInOtherRows.add(value));
+        });
         const state = serialState(activeRow, serialEditor.value);
         if (withSound && (duplicateSet.size || state.unknown.length)) beep();
         const required = requiredFor(activeRow);
@@ -538,14 +565,16 @@
         const options = document.getElementById('serial-options');
         options.innerHTML = (activeRow._serialOptions||[]).map(item=>{
             const warranty=item.condition==='used'&&isFutureDate(item.manufacturer_warranty_until)
-                ? ` · ${escapeHtml((t.serial_option_provider_warranty || 'Manufacturer/NPP warranty: :provider until :date')
+                ? ` - ${escapeHtml((t.serial_option_provider_warranty || 'Manufacturer/NPP warranty: :provider until :date')
                     .replace(':provider', item.manufacturer_warranty_provider || (t.provider_or_distributor || 'Provider/NPP'))
                     .replace(':date', formatDate(item.manufacturer_warranty_until)))}`
                 : '';
             const conditionLabel = item.condition==='used' ? (t.serial_option_used || 'Used item') : (t.serial_option_new || 'New item');
-            return `<button type="button" class="serial-option ${values.includes(item.serial)?'selected':''}" data-serial="${escapeHtml(item.serial)}">${escapeHtml(item.serial)} · ${escapeHtml(conditionLabel)}${warranty}</button>`;
+            const usedElsewhere = selectedInOtherRows.has(item.serial);
+            const elsewhereLabel = usedElsewhere ? ` - ${escapeHtml(t.serial_selected_other_line || 'Selected in another line')}` : '';
+            return `<button type="button" class="serial-option ${values.includes(item.serial)?'selected':''} ${usedElsewhere?'selected-elsewhere':''}" data-serial="${escapeHtml(item.serial)}" ${usedElsewhere?'disabled aria-disabled="true"':''}>${escapeHtml(item.serial)} - ${escapeHtml(conditionLabel)}${warranty}${elsewhereLabel}</button>`;
         }).join('');
-        options.querySelectorAll('button').forEach(button=>button.onclick=()=>{let selected=valuesOf(serialEditor.value);selected=selected.includes(button.dataset.serial)?selected.filter(value=>value!==button.dataset.serial):[...selected,button.dataset.serial];serialEditor.value=selected.join('\n');renderSerialDialog();});
+        options.querySelectorAll('button:not(:disabled)').forEach(button=>button.onclick=()=>{let selected=valuesOf(serialEditor.value);selected=selected.includes(button.dataset.serial)?selected.filter(value=>value!==button.dataset.serial):[...selected,button.dataset.serial];serialEditor.value=selected.join('\n');renderSerialDialog();});
         renderPurchaseWarrantyRows();
     };
     const normalizeSerialEditor = () => {
@@ -729,7 +758,7 @@
             if (field && draft[name] !== undefined) field.value = draft[name];
         });
     }
-    Promise.all((draft?.items?.length ? draft.items : config.initialItems).map(addRow)).then(()=>{refreshRows();refreshManufacturerChoice()});
+    Promise.all((draft?.items?.length ? draft.items : config.initialItems).map(addRow)).then(()=>{refreshRows();refreshManufacturerChoice();syncItemHeadingPosition();});
 
     const paymentFields=document.getElementById('payment-fields'),payment=document.getElementById('payment-method'),channelField=document.getElementById('payment-channel-field'),channel=document.getElementById('payment-channel'),debtDaysField=document.getElementById('debt-days-field'),debtDays=document.getElementById('debt-days'),due=document.getElementById('due-date-field'),dueDate=document.getElementById('due-date'),documentDate=document.getElementById('document-date'),paymentStatus=document.getElementById('payment-status');
     const parseVietnameseDate=value=>{const parts=String(value||'').split('/').map(Number);if(parts.length!==3||!parts[0]||!parts[1]||!parts[2])return null;const date=new Date(parts[2],parts[1]-1,parts[0]);return date.getFullYear()===parts[2]&&date.getMonth()===parts[1]-1&&date.getDate()===parts[0]?date:null;};

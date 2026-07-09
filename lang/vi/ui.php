@@ -855,6 +855,7 @@ return [
         'serial_option_used' => 'Hàng cũ',
         'serial_option_new' => 'Hàng mới',
         'serial_option_provider_warranty' => 'BH Hãng/NPP: :provider tới :date',
+        'serial_selected_other_line' => 'Đã chọn ở dòng khác',
         'provider_or_distributor' => 'Hãng/NPP',
         'warranty_until' => 'Còn bảo hành tới',
         'provider_placeholder' => 'Bỏ trống nếu không có',
