@@ -220,3 +220,63 @@ form:has(.document-items-section) {
     font-size: 12px !important;
     margin-top: 2px !important;
 }
+
+/* Hotfix 1.10.29: ổn định thanh Sản phẩm trong phiếu mua/bán.
+   Luôn dùng sticky trong khung nội dung, không dùng fixed để tránh kéo giãn layout trên hosting. */
+.document-shell,
+.document-shell form,
+.document-items-section {
+    overflow: visible !important;
+    max-width: 100% !important;
+}
+.document-items-section > .section-heading,
+.document-items-section > .section-heading.is-fixed {
+    position: sticky !important;
+    top: 10px !important;
+    left: auto !important;
+    right: auto !important;
+    inset-inline: auto !important;
+    z-index: 360 !important;
+    width: auto !important;
+    inline-size: auto !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    margin: 0 0 14px !important;
+    padding: 10px 14px !important;
+    background: color-mix(in srgb, var(--surface) 97%, transparent) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 12px 26px rgba(15, 23, 42, .10) !important;
+    backdrop-filter: blur(10px) !important;
+}
+.document-items-section > .section-heading h2 {
+    min-width: 0 !important;
+    margin: 0 !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+}
+.document-items-section > .section-heading #add-item {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    margin-left: auto !important;
+    white-space: nowrap !important;
+}
+@media (max-width: 700px) {
+    .document-items-section > .section-heading,
+    .document-items-section > .section-heading.is-fixed {
+        top: 8px !important;
+        display: grid !important;
+        grid-template-columns: 1fr !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 10px !important;
+    }
+    .document-items-section > .section-heading #add-item {
+        width: 100% !important;
+        margin-left: 0 !important;
+    }
+}

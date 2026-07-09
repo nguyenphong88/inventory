@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.28',
+    'version' => '1.10.29',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.29' => [
+            $text('Kh&#7855;c ph&#7909;c thanh S&#7843;n ph&#7849;m trong phi&#7871;u mua/b&#225;n b&#7883; k&#233;o gi&#227;n sau khi c&#7853;p nh&#7853;t patch rollup t&#7915; 1.10.21 l&#234;n 1.10.28.'),
+            $text('Chu&#7849;n h&#243;a c&#417; ch&#7871; ghim n&#250;t Th&#234;m s&#7843;n ph&#7849;m b&#7857;ng sticky CSS, lo&#7841;i b&#7887; ph&#7847;n JavaScript t&#237;nh left/width g&#226;y l&#7879;ch layout tr&#234;n hosting.'),
+            $text('&#272;&#7891;ng b&#7897; app.css v&#224; features.css &#273;&#7875; local v&#224; hosting hi&#7875;n th&#7883; thanh s&#7843;n ph&#7849;m trong phi&#7871;u theo c&#249;ng m&#7897;t chu&#7849;n.'),
+        ],
         '1.10.28' => [
             $text('Kh&#7855;c ph&#7909;c lu&#7891;ng tab l&#224;m vi&#7879;c &#273;&#7875; tab &#273;&#227; &#273;&#243;ng kh&#244;ng t&#7921; xu&#7845;t hi&#7879;n l&#7841;i khi &#273;&#243;ng tab cu&#7889;i ho&#7863;c quay l&#7841;i b&#7857;ng tr&#236;nh duy&#7879;t.'),
             $text('B&#7893; sung ki&#7875;m tra tr&#432;&#7901;ng &#273;&#7889;i t&#225;c b&#7855;t bu&#7897;c tr&#234;n phi&#7871;u mua/b&#225;n, t&#7921; cu&#7897;n v&#224; focus v&#224;o &#244; c&#7847;n nh&#7853;p tr&#432;&#7899;c khi l&#432;u.'),

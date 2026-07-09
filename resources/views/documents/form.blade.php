@@ -233,22 +233,12 @@
     const escapeHtml = value => String(value).replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
     const syncItemHeadingPosition = () => {
         if (!itemHeading || !itemSection) return;
-        const rect = itemSection.getBoundingClientRect();
-        const headingHeight = itemHeading.offsetHeight || 0;
-        const shouldFloat = rect.top < 8 && rect.bottom > headingHeight + 80;
-        itemHeading.classList.toggle('is-fixed', shouldFloat);
-        if (shouldFloat) {
-            itemSection.style.paddingTop = `${headingHeight + 14}px`;
-            itemHeading.style.left = `${Math.max(8, rect.left)}px`;
-            itemHeading.style.width = `${Math.max(280, rect.width)}px`;
-        } else {
-            itemSection.style.paddingTop = '';
-            itemHeading.style.left = '';
-            itemHeading.style.width = '';
-        }
+        itemHeading.classList.remove('is-fixed');
+        itemSection.style.removeProperty('padding-top');
+        itemHeading.style.removeProperty('left');
+        itemHeading.style.removeProperty('right');
+        itemHeading.style.removeProperty('width');
     };
-    window.addEventListener('scroll', syncItemHeadingPosition, {passive: true});
-    window.addEventListener('resize', syncItemHeadingPosition);
     const enhanceSelectSearch = (select, placeholder) => {
         if (!select || select.dataset.searchReady === '1') return;
         select.dataset.searchReady = '1';
