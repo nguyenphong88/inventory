@@ -839,6 +839,7 @@ return [
         'serial_check_purchase' => 'Please check quantity or duplicate serials before saving.',
         'type_partner_search' => 'Type name or phone...',
         'type_product_search' => 'Type product name or SKU...',
+        'required_select' => 'Please choose the required information.',
         'no_suggestion' => 'No matching suggestions.',
         'not_selected_product' => 'No product selected',
         'product_info_line' => ':sku - :unit - :factor serial/unit',

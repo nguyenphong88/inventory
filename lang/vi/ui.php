@@ -839,6 +839,7 @@ return [
         'serial_check_purchase' => 'Vui lòng kiểm tra số lượng hoặc serial bị trùng trước khi lưu.',
         'type_partner_search' => 'Gõ tên hoặc số điện thoại...',
         'type_product_search' => 'Gõ tên sản phẩm hoặc SKU...',
+        'required_select' => 'Vui lòng chọn thông tin bắt buộc.',
         'no_suggestion' => 'Không có gợi ý phù hợp.',
         'not_selected_product' => 'Chưa chọn sản phẩm',
         'product_info_line' => ':sku - :unit - :factor serial/đơn vị',

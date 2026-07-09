@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.30',
+    'version' => '1.10.31',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.31' => [
+            $text('Tự cuộn và focus vào trường bắt buộc đầu tiên khi lưu phiếu mua/bán còn thiếu đối tác hoặc dữ liệu bắt buộc.'),
+            $text('Sắp xếp danh sách phiếu mua, phiếu bán và báo giá theo ngày chứng từ mới, thời điểm tạo mới và mã mới hơn.'),
+            $text('Bổ sung kiểm tra manifest patch an toàn và đồng bộ lại các file giao diện cần thiết để giảm lỗi cache khi cập nhật trên hosting.'),
+        ],
         '1.10.30' => [
             $text('Chuẩn hóa đường dẫn tab làm việc để không nhân đôi thư mục ứng dụng khi đóng tab, mở lại tab hoặc quay lại bằng trình duyệt.'),
             $text('Đóng tab cuối cùng sẽ xóa trạng thái tab cũ và quay về trang mặc định an toàn, tránh khôi phục lại các tab đã đóng.'),
