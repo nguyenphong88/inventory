@@ -71,7 +71,7 @@
         const scopePath = (() => {
             try { return new URL(scope, location.origin).pathname.replace(/\/+$/, '') || ''; } catch (_) { return ''; }
         })();
-        const storageKey = 'inventory-workspace-tabs-v3:' + scope;
+        const storageKey = 'inventory-workspace-tabs-v4:' + scope;
         const closedStorageKey = storageKey + ':closed';
         const legacyScopedKey = 'inventory-workspace-tabs-v2:' + scope;
         const legacyKey = 'inventory-workspace-tabs-v1';
@@ -101,11 +101,16 @@
         }
         function normalize(value) {
             let path = String(value || '/').split('?')[0] || '/';
-            path = path.replace(/\/+$/, '') || '/';
-            if (scopePath && scopePath !== '/' && path.startsWith(scopePath + '/')) {
-                path = path.slice(scopePath.length) || '/';
+            path = path.replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
+            if (scopePath && scopePath !== '/') {
+                while (path === scopePath || path.startsWith(scopePath + '/')) {
+                    path = path.slice(scopePath.length) || '/';
+                    path = path.replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
+                }
             }
-            path = path.replace(/^\/public(?=\/|$)/, '') || '/';
+            while (/^\/public(?=\/|$)/.test(path)) {
+                path = path.replace(/^\/public(?=\/|$)/, '') || '/';
+            }
             return path.replace(/\/+$/, '') || '/';
         }
         function tabUrl(value) {
@@ -195,20 +200,23 @@
             workspaceTabs.hidden = uniqueTabs.length <= 1 && window.matchMedia('(max-width: 700px)').matches;
             if (clearButton) clearButton.hidden = uniqueTabs.length <= 1;
         };
-
-        let tabs = readTabs();
-        if (shouldTrack && readClosedTabs().has(currentKey)) {
-            tabs = tabs.filter(item => tabKey(item.url) !== currentKey);
+        const fallbackUrl = () => tabUrl(workspaceTabs.dataset.homeUrl || '/');
+        const redirectIfCurrentTabWasClosed = () => {
+            if (!shouldTrack || !readClosedTabs().has(currentKey)) return false;
+            tabs = readTabs().filter(item => tabKey(item.url) !== currentKey);
             saveTabs(tabs);
-            const fallback = tabUrl(workspaceTabs.dataset.homeUrl || '/');
-            const next = tabs[0]?.url || fallback;
+            const next = tabs[0]?.url || fallbackUrl();
             forgetClosedTab(next);
             if (tabKey(next) !== currentKey) {
                 location.replace(next);
-                return;
+                return true;
             }
             forgetClosedTab(currentKey);
-        }
+            return false;
+        };
+
+        let tabs = readTabs();
+        if (redirectIfCurrentTabWasClosed()) return;
         if (shouldTrack) {
             forgetClosedTab(currentKey);
             const title = getTitle();
@@ -228,7 +236,7 @@
             saveTabs(tabs);
             renderTabs(tabs);
             if (url === currentKey) {
-                const next = tabs[0]?.url || tabUrl(workspaceTabs.dataset.homeUrl || '/');
+                const next = tabs[0]?.url || fallbackUrl();
                 forgetClosedTab(next);
                 location.replace(next);
             }
@@ -244,6 +252,13 @@
             if (!anchor || anchor.closest('.workspace-tabs')) return;
             forgetClosedTab(anchor.href);
         }, true);
+        window.addEventListener('pageshow', event => {
+            if (redirectIfCurrentTabWasClosed()) return;
+            if (event.persisted) {
+                tabs = readTabs();
+                renderTabs(tabs);
+            }
+        });
         mobileToggle?.addEventListener('click', () => {
             const open = workspaceTabs.dataset.open !== '1';
             workspaceTabs.dataset.open = open ? '1' : '0';

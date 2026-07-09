@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.26',
+    'version' => '1.10.27',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.27' => [
+            $text('Chuẩn hóa URL tab làm việc theo đường dẫn gốc của ứng dụng, tránh nhân đôi /inventory/public khi đóng tab hoặc quay lại bằng trình duyệt.'),
+            $text('Làm mới vùng lưu tab và đồng bộ lại danh sách tab khi trình duyệt khôi phục trang, giúp tab đã đóng không tự xuất hiện lại.'),
+        ],
         '1.10.26' => [
             $text('Sửa luồng tab làm việc: đóng tab hiện tại dùng điều hướng thay thế, đóng tab cuối quay về bảng điều khiển an toàn và không khôi phục tab đã đóng khi bấm Back.'),
             $text('Khôi phục tùy chọn hiển thị bảo hành Hãng/NPP trên phiếu bán cho hàng cũ; phiếu mua vẫn tự hiển thị thông tin bảo hành theo serial.'),
