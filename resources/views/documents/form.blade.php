@@ -270,8 +270,29 @@
         const suggestions = document.createElement('div');
         suggestions.className = 'combo-suggestions';
         wrapper.appendChild(suggestions);
+        const error = document.createElement('small');
+        error.className = 'combo-error field-error';
+        error.hidden = true;
+        wrapper.appendChild(error);
         const optionText = option => option?.textContent?.trim() || '';
         const syncLabel = () => { input.value = select.value ? optionText(select.selectedOptions[0]) : ''; };
+        const clearError = () => {
+            wrapper.classList.remove('is-invalid');
+            error.hidden = true;
+            error.textContent = '';
+        };
+        wrapper.validateRequired = () => {
+            if (!select.required || select.value) {
+                clearError();
+                return true;
+            }
+            wrapper.classList.add('is-invalid');
+            error.textContent = t.required_select || 'Vui lòng chọn thông tin bắt buộc.';
+            error.hidden = false;
+            wrapper.scrollIntoView({behavior: 'smooth', block: 'center'});
+            setTimeout(() => input.focus({preventScroll: true}), 250);
+            return false;
+        };
         const close = () => { wrapper.dataset.open = '0'; };
         const render = () => {
             const keyword = input.value.toLowerCase().trim();
@@ -286,12 +307,19 @@
             if (!button) return;
             select.value = button.dataset.value;
             syncLabel();
+            clearError();
             close();
             select.dispatchEvent(new Event('change', {bubbles: true}));
         });
-        input.addEventListener('input', render);
+        input.addEventListener('input', () => {
+            clearError();
+            render();
+        });
         input.addEventListener('focus', render);
-        select.addEventListener('change', syncLabel);
+        select.addEventListener('change', () => {
+            syncLabel();
+            if (select.value) clearError();
+        });
         document.addEventListener('click', event => { if (!wrapper.contains(event.target)) close(); });
         syncLabel();
     };
@@ -779,7 +807,7 @@
     refreshShipmentNames();
     document.getElementById('document-form').addEventListener('input', saveDraft);
     document.getElementById('document-form').addEventListener('change', saveDraft);
-    document.getElementById('document-form').addEventListener('submit',event=>{refreshRows();refreshShipmentNames();document.getElementById('items-expected-count').value=list.children.length;const shipmentExpected=document.getElementById('shipments-expected-count');if(shipmentExpected)shipmentExpected.value=document.querySelectorAll('#shipment-list .shipment-row').length;const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();invalid[0].scrollIntoView({behavior:'smooth',block:'center'});beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
+    document.getElementById('document-form').addEventListener('submit',event=>{refreshRows();refreshShipmentNames();document.getElementById('items-expected-count').value=list.children.length;const shipmentExpected=document.getElementById('shipments-expected-count');if(shipmentExpected)shipmentExpected.value=document.querySelectorAll('#shipment-list .shipment-row').length;const invalidCombo=[...document.querySelectorAll('.combo-search')].find(wrapper=>typeof wrapper.validateRequired==='function'&&!wrapper.validateRequired());if(invalidCombo){event.preventDefault();beep();return;}const nativeInvalid=document.getElementById('document-form').querySelector(':invalid');if(nativeInvalid){event.preventDefault();nativeInvalid.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>{nativeInvalid.focus?.({preventScroll:true});nativeInvalid.reportValidity?.();},250);return;}const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();invalid[0].scrollIntoView({behavior:'smooth',block:'center'});beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
     document.querySelectorAll('.document-cancel-link').forEach(link=>link.addEventListener('click',event=>{const ids=pendingBatchIds();if(!ids.length)return;event.preventDefault();discardPendingBatches(ids).finally(()=>{window.location.href=link.href;});}));
     window.addEventListener('beforeunload',()=>{if(!formSubmitting)discardPendingBatches();});
 })();

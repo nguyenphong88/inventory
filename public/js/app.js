@@ -71,7 +71,7 @@
         const scopePath = (() => {
             try { return new URL(scope, location.origin).pathname.replace(/\/+$/, '') || ''; } catch (_) { return ''; }
         })();
-        const storageKey = 'inventory-workspace-tabs-v4:' + scope;
+        const storageKey = 'inventory-workspace-tabs-v5:' + scope;
         const closedStorageKey = storageKey + ':closed';
         const legacyScopedKey = 'inventory-workspace-tabs-v2:' + scope;
         const legacyKey = 'inventory-workspace-tabs-v1';
@@ -150,15 +150,7 @@
         const readTabs = () => {
             try {
                 const data = JSON.parse(localStorage.getItem(storageKey));
-                if (Array.isArray(data) && data.length) {
-                    return uniqueStoredTabs(data);
-                }
-                const legacyScoped = JSON.parse(localStorage.getItem(legacyScopedKey));
-                if (Array.isArray(legacyScoped) && legacyScoped.length) {
-                    return uniqueStoredTabs(legacyScoped);
-                }
-                const legacy = JSON.parse(localStorage.getItem(legacyKey));
-                return Array.isArray(legacy) ? uniqueStoredTabs(legacy) : [];
+                return Array.isArray(data) ? filterClosedTabs(uniqueStoredTabs(data)) : [];
             } catch (_) {
                 return [];
             }
@@ -166,13 +158,18 @@
         const saveTabs = tabs => localStorage.setItem(storageKey, JSON.stringify(uniqueStoredTabs(tabs)));
         const readClosedTabs = () => {
             try {
-                const data = JSON.parse(sessionStorage.getItem(closedStorageKey) || '[]');
+                const data = JSON.parse(localStorage.getItem(closedStorageKey) || '[]');
                 return new Set(Array.isArray(data) ? data : []);
             } catch (_) {
                 return new Set();
             }
         };
-        const saveClosedTabs = closed => sessionStorage.setItem(closedStorageKey, JSON.stringify([...closed].slice(-maxTabs * 3)));
+        const saveClosedTabs = closed => localStorage.setItem(closedStorageKey, JSON.stringify([...closed].slice(-maxTabs * 3)));
+        const filterClosedTabs = items => {
+            const closed = readClosedTabs();
+            if (!closed.size) return items;
+            return items.filter(item => !closed.has(tabKey(item.url)));
+        };
         const markClosedTab = value => {
             const closed = readClosedTabs();
             closed.add(tabKey(value));
@@ -206,7 +203,7 @@
             tabs = readTabs().filter(item => tabKey(item.url) !== currentKey);
             saveTabs(tabs);
             const next = tabs[0]?.url || fallbackUrl();
-            forgetClosedTab(next);
+            if (tabs.length) forgetClosedTab(next);
             if (tabKey(next) !== currentKey) {
                 location.replace(next);
                 return true;
@@ -231,13 +228,14 @@
             event.preventDefault();
             event.stopPropagation();
             const url = tabKey(button.dataset.closeTab);
+            const existingTabs = readTabs();
             markClosedTab(url);
-            tabs = readTabs().filter(item => tabKey(item.url) !== url);
+            tabs = existingTabs.filter(item => tabKey(item.url) !== url);
             saveTabs(tabs);
             renderTabs(tabs);
             if (url === currentKey) {
                 const next = tabs[0]?.url || fallbackUrl();
-                forgetClosedTab(next);
+                if (tabs.length) forgetClosedTab(next);
                 location.replace(next);
             }
         });

@@ -81,7 +81,11 @@ class DocumentController extends Controller
                 ->orderByDesc('document_count')
                 ->get();
         }
-        $documents = $query->latest('document_date')->paginate(Pagination::perPage($request))->withQueryString();
+        $documents = $query
+            ->orderByDesc('document_date')
+            ->orderByDesc('id')
+            ->paginate(Pagination::perPage($request))
+            ->withQueryString();
         $suggestions = InventoryDocument::query()->with('partner')->where('type', $type)->latest('id')->limit(100)->get();
 
         return view('documents.index', compact('type', 'documents', 'suggestions', 'saleUserStats'));

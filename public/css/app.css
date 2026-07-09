@@ -210,3 +210,13 @@ form:has(.document-items-section) {
         top: 8px !important;
     }
 }
+
+/* Hotfix 1.10.28: visible validation state for required autocomplete fields */
+.combo-search.is-invalid .combo-filter {
+    border-color: var(--danger) !important;
+    background: color-mix(in srgb, var(--danger) 8%, var(--surface)) !important;
+}
+.combo-error {
+    font-size: 12px !important;
+    margin-top: 2px !important;
+}

@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.27',
+    'version' => '1.10.28',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.28' => [
+            $text('Kh&#7855;c ph&#7909;c lu&#7891;ng tab l&#224;m vi&#7879;c &#273;&#7875; tab &#273;&#227; &#273;&#243;ng kh&#244;ng t&#7921; xu&#7845;t hi&#7879;n l&#7841;i khi &#273;&#243;ng tab cu&#7889;i ho&#7863;c quay l&#7841;i b&#7857;ng tr&#236;nh duy&#7879;t.'),
+            $text('B&#7893; sung ki&#7875;m tra tr&#432;&#7901;ng &#273;&#7889;i t&#225;c b&#7855;t bu&#7897;c tr&#234;n phi&#7871;u mua/b&#225;n, t&#7921; cu&#7897;n v&#224; focus v&#224;o &#244; c&#7847;n nh&#7853;p tr&#432;&#7899;c khi l&#432;u.'),
+            $text('S&#7855;p x&#7871;p danh s&#225;ch phi&#7871;u mua, phi&#7871;u b&#225;n v&#224; b&#225;o gi&#225; theo ng&#224;y m&#7899;i nh&#7845;t, &#432;u ti&#234;n b&#7843;n ghi t&#7841;o sau khi c&#249;ng ng&#224;y.'),
+        ],
         '1.10.27' => [
             $text('Chuẩn hóa URL tab làm việc theo đường dẫn gốc của ứng dụng, tránh nhân đôi /inventory/public khi đóng tab hoặc quay lại bằng trình duyệt.'),
             $text('Làm mới vùng lưu tab và đồng bộ lại danh sách tab khi trình duyệt khôi phục trang, giúp tab đã đóng không tự xuất hiện lại.'),
