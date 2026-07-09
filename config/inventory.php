@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.32',
+    'version' => '1.10.33',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.33' => [
+            $text('Ngăn trang Vận chuyển trả lỗi 500 khi hosting chưa có đủ bảng hoặc cột vận chuyển; hệ thống sẽ hiển thị cảnh báo rõ để chạy bảo trì sau cập nhật.'),
+            $text('Bổ sung nút nổi Thêm sản phẩm trong phiếu mua/bán để người nhập liệu luôn thêm được dòng mới khi cuộn sâu trong danh sách sản phẩm.'),
+        ],
         '1.10.32' => [
             $text('T&#7921; &#273;&#7897;ng &#273;&#7891;ng b&#7897; app.js, app.css v&#224; features.css sang webroot th&#7853;t tr&#234;n hosting cPanel khi th&#432; m&#7909;c public c&#7911;a Laravel kh&#225;c webroot &#273;ang ph&#7909;c v&#7909; domain.'),
             $text('B&#7893; sung c&#417; ch&#7871; mirror public asset trong b&#7897; c&#7853;p nh&#7853;t &#273;&#7875; c&#225;c patch sau kh&#244;ng c&#242;n gi&#7919; giao di&#7879;n c&#361; do CSS/JS kh&#244;ng &#273;&#432;&#7907;c copy &#273;&#250;ng n&#417;i.'),

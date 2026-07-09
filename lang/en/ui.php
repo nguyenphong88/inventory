@@ -1472,6 +1472,7 @@ return [
     'shipping_page' => [
         'title' => 'Shipping',
         'subtitle' => 'Manage shipping methods, tracking codes and shipping fees.',
+        'schema_unavailable' => 'Shipping data is not ready or required columns are missing. Please run post-update maintenance or reapply the patch to finish shipping setup.',
         'create_method' => 'Create shipping method',
         'method_name' => 'Method name',
         'method_placeholder' => 'Self delivery, Viettel Post, J&T Express...',

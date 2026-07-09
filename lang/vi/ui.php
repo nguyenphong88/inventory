@@ -1465,6 +1465,7 @@ return [
     'shipping_page' => [
         'title' => 'Vận chuyển',
         'subtitle' => 'Quản lý hình thức, vận đơn và chi phí vận chuyển.',
+        'schema_unavailable' => 'Dữ liệu vận chuyển chưa sẵn sàng hoặc thiếu cột cần thiết. Vui lòng chạy bảo trì sau cập nhật hoặc cài lại patch để hoàn tất dữ liệu vận chuyển.',
         'create_method' => 'Tạo hình thức vận chuyển',
         'method_name' => 'Tên hình thức',
         'method_placeholder' => 'Tự giao, Viettel Post, J&T Express...',

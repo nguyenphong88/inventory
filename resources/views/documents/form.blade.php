@@ -124,6 +124,7 @@
         <div class="section-heading"><h2>{{ __('ui.documents.items_count', ['count' => '']) }}<span id="document-item-count">0</span></h2><button type="button" class="primary" id="add-item">+ {{ __('ui.documents.add_product') }}</button></div>
         <div id="document-items"></div>
     </section>
+    <button type="button" class="floating-add-item" id="floating-add-item" hidden>+ {{ __('ui.documents.add_product') }}</button>
 
     <section class="form-section form-grid">
         <label class="full">{{ __('ui.documents.note') }}<textarea name="note" rows="3">{{ old('note',$document->note??'') }}</textarea></label>
@@ -220,6 +221,7 @@
     const purchaseSerialPrintLink = document.getElementById('purchase-serial-print-link');
     const itemHeading = document.querySelector('.document-items-section > .section-heading');
     const itemSection = document.querySelector('.document-items-section');
+    const floatingAddItem = document.getElementById('floating-add-item');
     let activeRow = null;
     let quickProductTarget = null;
     let serialLookupTimer = null;
@@ -238,6 +240,12 @@
         itemHeading.style.removeProperty('left');
         itemHeading.style.removeProperty('right');
         itemHeading.style.removeProperty('width');
+    };
+    const updateFloatingAddItem = () => {
+        if (!floatingAddItem || !itemHeading || !itemSection) return;
+        const sectionRect = itemSection.getBoundingClientRect();
+        const insideItemSection = sectionRect.top < 16 && sectionRect.bottom > window.innerHeight * 0.45;
+        floatingAddItem.hidden = !insideItemSection;
     };
     const enhanceSelectSearch = (select, placeholder) => {
         if (!select || select.dataset.searchReady === '1') return;
@@ -730,7 +738,19 @@
     };
     serialApply.onclick=()=>{if(serialApply.disabled)return;const values=valuesOf(serialEditor.value);syncQuantityFromSerials(activeRow,values);savePurchaseWarrantyRows();activeRow.dataset.conditionTouched='1';activeRow.querySelector('.serial-value').value=serialEditor.value;serialDialog.close();mergeDuplicateProductRows();refreshRows(true);saveDraft();};
     document.getElementById('serial-cancel').onclick=document.getElementById('serial-close').onclick=()=>serialDialog.close();
-    document.getElementById('add-item').onclick=()=>addRow({});
+    const addItemButton = document.getElementById('add-item');
+    const handleAddItem = () => {
+        addRow({}).then(() => {
+            refreshRows();
+            refreshManufacturerChoice();
+            updateFloatingAddItem();
+            saveDraft();
+        });
+    };
+    addItemButton.onclick = handleAddItem;
+    floatingAddItem?.addEventListener('click', handleAddItem);
+    window.addEventListener('scroll', updateFloatingAddItem, {passive:true});
+    window.addEventListener('resize', updateFloatingAddItem);
     const manufacturerNoteChoice=document.getElementById('manufacturer-note-choice'),manufacturerNoteToggle=document.getElementById('show-manufacturer-warranty-note');const refreshManufacturerChoice=()=>{if(!manufacturerNoteChoice)return;manufacturerNoteChoice.hidden=![...list.children].some(row=>!row.querySelector('.manufacturer-field')?.hidden)};manufacturerNoteToggle?.addEventListener('change',()=>{[...list.children].forEach(syncRowMetadata);refreshManufacturerChoice()});
     const draftKey = `inventory-document-draft-${config.type}-${config.documentId || 'new'}`;
     document.getElementById('clear-document-draft')?.addEventListener('click', () => {
@@ -776,7 +796,7 @@
             if (field && draft[name] !== undefined) field.value = draft[name];
         });
     }
-    Promise.all((draft?.items?.length ? draft.items : config.initialItems).map(addRow)).then(()=>{refreshRows();refreshManufacturerChoice();syncItemHeadingPosition();});
+    Promise.all((draft?.items?.length ? draft.items : config.initialItems).map(addRow)).then(()=>{refreshRows();refreshManufacturerChoice();syncItemHeadingPosition();updateFloatingAddItem();});
 
     const paymentFields=document.getElementById('payment-fields'),payment=document.getElementById('payment-method'),channelField=document.getElementById('payment-channel-field'),channel=document.getElementById('payment-channel'),debtDaysField=document.getElementById('debt-days-field'),debtDays=document.getElementById('debt-days'),due=document.getElementById('due-date-field'),dueDate=document.getElementById('due-date'),documentDate=document.getElementById('document-date'),paymentStatus=document.getElementById('payment-status');
     const parseVietnameseDate=value=>{const parts=String(value||'').split('/').map(Number);if(parts.length!==3||!parts[0]||!parts[1]||!parts[2])return null;const date=new Date(parts[2],parts[1]-1,parts[0]);return date.getFullYear()===parts[2]&&date.getMonth()===parts[1]-1&&date.getDate()===parts[0]?date:null;};

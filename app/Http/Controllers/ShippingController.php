@@ -8,7 +8,10 @@ use App\Services\ActivityLogger;
 use App\Support\Pagination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
+use Throwable;
 
 class ShippingController extends Controller
 {
@@ -16,13 +19,43 @@ class ShippingController extends Controller
     {
         abort_unless(config('inventory.shipping_enabled'), 404);
 
-        return view('shipping.index', [
-            'methods' => ShippingMethod::query()->orderByDesc('active')->orderBy('name')->get(),
-            'shipments' => Shipment::query()
-                ->with(['method', 'document.partner', 'warrantyCase', 'staff'])
+        if (! $this->shippingSchemaReady()) {
+            return view('shipping.index', [
+                'methods' => collect(),
+                'shipments' => $this->emptyPaginator($request),
+                'hasWarrantyCaseTable' => Schema::hasTable('warranty_cases'),
+                'schemaWarning' => __('ui.shipping_page.schema_unavailable'),
+            ]);
+        }
+
+        $with = ['method', 'document.partner', 'staff'];
+        if (Schema::hasTable('warranty_cases')) {
+            $with[] = 'warrantyCase';
+        }
+
+        try {
+            $methods = ShippingMethod::query()->orderByDesc('active')->orderBy('name')->get();
+            $shipments = Shipment::query()
+                ->with($with)
                 ->latest('id')
                 ->paginate(Pagination::perPage($request))
-                ->withQueryString(),
+                ->withQueryString();
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return view('shipping.index', [
+                'methods' => collect(),
+                'shipments' => $this->emptyPaginator($request),
+                'hasWarrantyCaseTable' => Schema::hasTable('warranty_cases'),
+                'schemaWarning' => __('ui.shipping_page.schema_unavailable'),
+            ]);
+        }
+
+        return view('shipping.index', [
+            'methods' => $methods,
+            'shipments' => $shipments,
+            'hasWarrantyCaseTable' => Schema::hasTable('warranty_cases'),
+            'schemaWarning' => null,
         ]);
     }
 
@@ -77,5 +110,43 @@ class ShippingController extends Controller
         $data['active'] = $request->boolean('active', true);
 
         return $data;
+    }
+
+    private function shippingSchemaReady(): bool
+    {
+        if (! Schema::hasTable('shipping_methods') || ! Schema::hasTable('shipments')) {
+            return false;
+        }
+
+        $requiredShipmentColumns = [
+            'shipping_method_id',
+            'document_id',
+            'staff_id',
+            'stage',
+            'method_name',
+            'tracking_code',
+            'cost',
+            'charge_amount',
+            'status',
+        ];
+
+        foreach ($requiredShipmentColumns as $column) {
+            if (! Schema::hasColumn('shipments', $column)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function emptyPaginator(Request $request): LengthAwarePaginator
+    {
+        return new LengthAwarePaginator(
+            [],
+            0,
+            Pagination::perPage($request),
+            1,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
     }
 }

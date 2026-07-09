@@ -31,6 +31,10 @@
 @endphp
 <div class="topbar"><h1>{{ __('ui.shipping_page.title') }}</h1><span class="muted">{{ __('ui.shipping_page.subtitle') }}</span></div>
 
+@if(!empty($schemaWarning))
+    <div class="alert error">{{ $schemaWarning }}</div>
+@endif
+
 @if($canCreateShipping)<section class="panel">
     <h2>{{ __('ui.shipping_page.create_method') }}</h2>
     <form method="POST" action="{{ route('shipping.store') }}" class="form-grid">
@@ -74,7 +78,7 @@
     @forelse($shipments as $shipment)
         @php($document=$shipment->document)
         <tr>
-            <td data-label="{{ __('ui.shipping_page.linked_record') }}">@if($document)<a href="{{ route('documents.show',[$document->type,$document]) }}">{{ $document->code }}</a><small>{{ $document->partner?->name }}</small>@elseif($shipment->warrantyCase)<a href="{{ route('warranty-cases.show',$shipment->warrantyCase) }}">{{ $shipment->warrantyCase->code }}</a>@else - @endif</td>
+            <td data-label="{{ __('ui.shipping_page.linked_record') }}">@if($document)<a href="{{ route('documents.show',[$document->type,$document]) }}">{{ $document->code }}</a><small>{{ $document->partner?->name }}</small>@elseif(($hasWarrantyCaseTable ?? false) && $shipment->warrantyCase)<a href="{{ route('warranty-cases.show',$shipment->warrantyCase) }}">{{ $shipment->warrantyCase->code }}</a>@else - @endif</td>
             <td data-label="{{ __('ui.shipping_page.stage') }}">{{ $stageLabels[$shipment->stage] ?? $shipment->stage }}</td>
             <td data-label="{{ __('ui.shipping_page.method') }}">{{ $shipment->method_name }}</td>
             <td data-label="{{ __('ui.shipping_page.tracking_code') }}">{{ $shipment->tracking_code ?: '-' }}</td>
