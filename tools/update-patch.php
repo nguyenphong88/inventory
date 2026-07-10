@@ -11,6 +11,150 @@ $allowedRoots = ['app', 'bootstrap', 'config', 'database', 'lang', 'public', 're
 $excludedPrefixes = ['storage/', 'vendor/', 'node_modules/', 'public/uploads/', 'bootstrap/cache/', '.git/'];
 
 $normalize = static fn (string $path): string => str_replace('\\', '/', $path);
+$safePatchPath = static function (string $path) use ($allowedRoots, $excludedPrefixes, $normalize): string {
+    $path = trim($normalize($path), '/');
+
+    if ($path === '' || str_contains($path, '..') || str_starts_with($path, '/') || preg_match('#^[A-Za-z]:/#', $path)) {
+        throw new RuntimeException("Invalid patch path: {$path}");
+    }
+
+    $root = strtok($path, '/');
+    if (! in_array($root, $allowedRoots, true)) {
+        throw new RuntimeException("Disallowed patch root: {$path}");
+    }
+
+    if (array_filter($excludedPrefixes, fn (string $prefix) => str_starts_with($path, $prefix))) {
+        throw new RuntimeException("Excluded patch path: {$path}");
+    }
+
+    if (preg_match('#^public/images/store-logo-custom\.(png|jpe?g|webp)$#i', $path)) {
+        throw new RuntimeException("Protected custom logo path: {$path}");
+    }
+
+    return $path;
+};
+$zipEntry = static function (string $entry) use ($normalize): string {
+    $entry = preg_replace('#/+#', '/', trim($normalize($entry))) ?: $entry;
+
+    return ltrim($entry, './');
+};
+$readZipEntry = static function (ZipArchive $zip, string $entry) use ($zipEntry): string|false {
+    $entry = $zipEntry($entry);
+    $contents = $zip->getFromName($entry);
+    if ($contents !== false) {
+        return $contents;
+    }
+
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $name = $zip->getNameIndex($i);
+        if (! is_string($name)) {
+            continue;
+        }
+
+        $normalized = $zipEntry($name);
+        if ($normalized === $entry || str_ends_with($normalized, '/' . $entry)) {
+            return $zip->getFromIndex($i);
+        }
+    }
+
+    return false;
+};
+$validatePatch = static function (string $zipPath) use ($safePatchPath, $zipEntry, $readZipEntry): array {
+    $zip = new ZipArchive();
+    if ($zip->open($zipPath) !== true) {
+        throw new RuntimeException("Cannot open patch ZIP: {$zipPath}");
+    }
+
+    $entries = [];
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $stat = $zip->statIndex($i);
+        $name = $zipEntry((string) ($stat['name'] ?? ''));
+        if ($name === '' || str_contains($name, "\0") || str_starts_with($name, '/') || str_contains($name, '../')) {
+            $zip->close();
+            throw new RuntimeException("Unsafe ZIP entry: {$name}");
+        }
+
+        if (str_ends_with($name, '/')) {
+            continue;
+        }
+
+        if ($name !== 'manifest.json' && ! str_starts_with($name, 'payload/')) {
+            $zip->close();
+            throw new RuntimeException("Patch ZIP contains a file outside manifest/payload: {$name}");
+        }
+
+        $entries[$name] = true;
+    }
+
+    $manifestRaw = $readZipEntry($zip, 'manifest.json');
+    if ($manifestRaw === false) {
+        $zip->close();
+        throw new RuntimeException('Patch ZIP is missing manifest.json.');
+    }
+
+    $manifest = json_decode(preg_replace('/^\xEF\xBB\xBF/', '', $manifestRaw) ?? $manifestRaw, true, flags: JSON_THROW_ON_ERROR);
+    foreach (['format', 'product', 'from_version', 'to_version', 'php_min', 'files', 'delete'] as $key) {
+        if (! array_key_exists($key, $manifest)) {
+            $zip->close();
+            throw new RuntimeException("Manifest is missing field: {$key}");
+        }
+    }
+
+    if ((int) $manifest['format'] !== 1 || $manifest['product'] !== 'inventory-management') {
+        $zip->close();
+        throw new RuntimeException('Manifest format/product is invalid.');
+    }
+
+    if (! is_array($manifest['files']) || ! is_array($manifest['delete'])) {
+        $zip->close();
+        throw new RuntimeException('Manifest files/delete must be arrays.');
+    }
+
+    $expectedEntries = ['manifest.json' => true];
+    $seenPaths = [];
+    foreach ($manifest['files'] as $file) {
+        if (! is_array($file) || empty($file['path']) || ! preg_match('/^[a-f0-9]{64}$/i', (string) ($file['sha256'] ?? ''))) {
+            $zip->close();
+            throw new RuntimeException('Manifest file entry must contain path and a valid sha256.');
+        }
+
+        $path = $safePatchPath((string) $file['path']);
+        if (isset($seenPaths[$path])) {
+            $zip->close();
+            throw new RuntimeException("Duplicate manifest file path: {$path}");
+        }
+        $seenPaths[$path] = true;
+
+        $payloadEntry = 'payload/' . $path;
+        $contents = $readZipEntry($zip, $payloadEntry);
+        if ($contents === false) {
+            $zip->close();
+            throw new RuntimeException("Missing payload file: {$path}");
+        }
+
+        if (! hash_equals(strtolower((string) $file['sha256']), hash('sha256', $contents))) {
+            $zip->close();
+            throw new RuntimeException("Checksum mismatch: {$path}");
+        }
+
+        $expectedEntries[$payloadEntry] = true;
+    }
+
+    foreach ($manifest['delete'] as $path) {
+        $safePatchPath((string) $path);
+    }
+
+    foreach (array_keys($entries) as $entry) {
+        if (! isset($expectedEntries[$entry])) {
+            $zip->close();
+            throw new RuntimeException("Patch ZIP contains payload not listed in manifest: {$entry}");
+        }
+    }
+
+    $zip->close();
+
+    return $manifest;
+};
 $files = static function () use ($root, $allowedRoots, $excludedPrefixes, $normalize): array {
     $result = [];
     foreach ($allowedRoots as $directory) {
@@ -132,8 +276,33 @@ if ($command === 'build') {
         $zip->addFile($root.'/'.$path, 'payload/'.$path);
     }
     $zip->close();
+    $validatePatch($output);
     echo "Patch {$from} -> {$to}: ".count($changed)." changed, ".count($deleted)." deleted -> {$output}\n";
     echo 'SHA-256: '.hash_file('sha256', $output)."\n";
+    exit(0);
+}
+
+if ($command === 'validate') {
+    $path = $argv[2] ?? null;
+    if (! $path) {
+        fwrite(STDERR, "Usage: php tools/update-patch.php validate PATCH.zip\n");
+        exit(1);
+    }
+
+    $path = str_replace('\\', '/', $path);
+    if (! preg_match('#^([A-Za-z]:)?/#', $path)) {
+        $path = $root.'/'.$path;
+    }
+
+    try {
+        $manifest = $validatePatch($path);
+    } catch (Throwable $e) {
+        fwrite(STDERR, "Patch validation failed: {$e->getMessage()}\n");
+        exit(1);
+    }
+
+    echo "Patch validation passed: {$manifest['from_version']} -> {$manifest['to_version']}, ".count($manifest['files'])." files.\n";
+    echo 'SHA-256: '.hash_file('sha256', $path)."\n";
     exit(0);
 }
 
@@ -153,13 +322,10 @@ if ($command === 'build-files') {
 
     $selected = [];
     foreach ($paths as $path) {
-        $path = trim($normalize($path), '/');
-        if ($path === '' || str_contains($path, '..') || str_starts_with($path, '/') || ! in_array(strtok($path, '/'), $allowedRoots, true)) {
-            fwrite(STDERR, "Invalid patch path: {$path}\n");
-            exit(1);
-        }
-        if (array_filter($excludedPrefixes, fn (string $prefix) => str_starts_with($path, $prefix))) {
-            fwrite(STDERR, "Excluded patch path: {$path}\n");
+        try {
+            $path = $safePatchPath($path);
+        } catch (Throwable $e) {
+            fwrite(STDERR, $e->getMessage()."\n");
             exit(1);
         }
         $absolute = $root.'/'.$path;
@@ -204,11 +370,12 @@ if ($command === 'build-files') {
         $zip->addFile($root.'/'.$path, 'payload/'.$path);
     }
     $zip->close();
+    $validatePatch($output);
     echo "Patch {$from} -> {$to}: ".count($selected)." selected files -> {$output}\n";
     echo 'SHA-256: '.hash_file('sha256', $output)."\n";
     exit(0);
 }
 
-fwrite(STDERR, "Commands:\n  php tools/update-patch.php snapshot [VERSION]\n  php tools/update-patch.php build FROM_VERSION OUTPUT.zip [notes.txt]\n  php tools/update-patch.php build-files FROM_VERSION OUTPUT.zip FILE [FILE...]\n");
+fwrite(STDERR, "Commands:\n  php tools/update-patch.php snapshot [VERSION]\n  php tools/update-patch.php build FROM_VERSION OUTPUT.zip [notes.txt]\n  php tools/update-patch.php build-files FROM_VERSION OUTPUT.zip FILE [FILE...]\n  php tools/update-patch.php validate PATCH.zip\n");
 exit(1);
 
