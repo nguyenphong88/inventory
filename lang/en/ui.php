@@ -631,6 +631,7 @@ return [
         'cash' => 'Cash',
         'bank' => 'Bank transfer',
         'product' => 'Product',
+        'product_out_of_stock' => 'Out of stock',
         'serial' => 'Serial',
         'warranty' => 'Warranty',
         'condition' => 'Condition',

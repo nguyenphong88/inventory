@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.41',
+    'version' => '1.10.42',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.42' => [
+            $text('Hi&#7875;n th&#7883; &#273;&#250;ng nh&#227;n H&#7871;t h&#224;ng b&#7857;ng ti&#7871;ng Vi&#7879;t trong danh s&#225;ch ch&#7885;n s&#7843;n ph&#7849;m c&#7911;a phi&#7871;u b&#225;n.'),
+            $text('Chu&#7849;n h&#243;a giao di&#7879;n n&#250;t n&#7893;i Th&#234;m s&#7843;n ph&#7849;m tr&#234;n desktop v&#224; mobile, bao g&#7891;m m&#224;u n&#7873;n, bo g&#243;c v&#224; tr&#7841;ng th&#225;i t&#432;&#417;ng t&#225;c.'),
+        ],
         '1.10.41' => [
             $text('Hi&#7875;n th&#7883; l&#7895;i l&#432;u phi&#7871;u theo &#273;&#250;ng d&#242;ng v&#224; t&#234;n s&#7843;n ph&#7849;m, t&#7921; cu&#7897;n t&#7899;i d&#242;ng c&#7847;n s&#7917;a v&#224; gi&#7919; nguy&#234;n d&#7919; li&#7879;u &#273;&#227; nh&#7853;p.'),
             $text('B&#7893; sung m&#227; tra c&#7913;u cho l&#7895;i h&#7879; th&#7889;ng ch&#432;a d&#7921; ki&#7871;n khi l&#432;u phi&#7871;u; qu&#7843;n tr&#7883; vi&#234;n c&#243; th&#7875; t&#236;m &#273;&#250;ng s&#7921; c&#7889; trong log m&#224; kh&#244;ng c&#7847;n nh&#226;n vi&#234;n r&#224; t&#7915;ng serial.'),

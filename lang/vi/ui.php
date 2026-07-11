@@ -631,6 +631,7 @@ return [
         'cash' => 'Tiền mặt',
         'bank' => 'Chuyển khoản',
         'product' => 'Sản phẩm',
+        'product_out_of_stock' => 'Hết hàng',
         'serial' => 'Serial',
         'warranty' => 'Bảo hành',
         'condition' => 'Tình trạng',
