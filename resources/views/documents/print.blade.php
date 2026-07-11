@@ -48,6 +48,9 @@
         'google_sans_flex' => '"Google Sans Flex", "Google Sans", "Noto Sans", "DejaVu Sans", Arial, sans-serif',
     ];
     $printFontFamily = $fontFamilies[$settings['print_font_family'] ?? 'dejavu_sans'] ?? $fontFamilies['dejavu_sans'];
+    $printMarginMm = max(0, (int) ($settings['print_margin'] ?? 8));
+    $sheetHeightMm = max(232, 297 - ($printMarginMm * 2) - 6);
+    $sheetHeightCss = number_format($sheetHeightMm, 2, '.', '');
 @endphp
 <!doctype html>
 <html lang="{{ app()->getLocale() }}">
@@ -59,10 +62,10 @@
         @font-face{font-family:"Be Vietnam Pro";src:url("{{ public_path('fonts/BeVietnamPro-Bold.ttf') }}") format("truetype");font-weight:700}
         @font-face{font-family:"Noto Sans";src:url("{{ public_path('fonts/NotoSans.ttf') }}") format("truetype")}
         @font-face{font-family:"Source Sans 3";src:url("{{ public_path('fonts/SourceSans3.ttf') }}") format("truetype")}
-        @page{size:A4 portrait;margin:{{ (int) ($settings['print_margin'] ?? 8) }}mm}
+        @page{size:A4 portrait;margin:{{ $printMarginMm }}mm}
         *{box-sizing:border-box}
         html,body{margin:0;padding:0;font-family:{!! $printFontFamily !!};font-size:{{ (float) ($settings['print_font_size'] ?? 10.5) }}px;color:#111}
-        .sheet{position:relative;min-height:277mm;padding:4mm 4mm 18mm;overflow:hidden;border:{{ ($settings['print_template'] ?? '2') === '2' ? '1px solid #111' : '0' }}}
+        .sheet{position:relative;height:{{ $sheetHeightCss }}mm;max-height:{{ $sheetHeightCss }}mm;min-height:0;box-sizing:border-box;padding:4mm 4mm 12mm;overflow:hidden;border:{{ ($settings['print_template'] ?? '2') === '2' ? '1px solid #111' : '0' }};page-break-after:auto;break-after:auto;page-break-inside:avoid;break-inside:avoid}
         .store{width:100%;border-collapse:collapse;table-layout:fixed;border-bottom:1px solid #111}
         .store td{padding:1mm 2mm 4mm;vertical-align:middle;border:0}
         .store-logo{width:34%}.store-logo img{display:block;max-width:100%;height:auto}
@@ -78,7 +81,7 @@
         .notes{margin-top:4mm;white-space:pre-line;overflow-wrap:anywhere}.warranty-notes{margin:1.5mm 0 0 0;padding-left:4mm}.warranty-notes li{margin-bottom:.8mm}
         .signatures{margin-top:8mm;text-align:center;page-break-inside:avoid}.signatures td{width:50%;height:16mm;vertical-align:top}.signatures .names td{height:10mm;vertical-align:bottom}
         .footer{position:absolute;left:4mm;right:4mm;bottom:3mm;border-top:1px solid #bbb;padding-top:2mm;text-align:center;color:#555}
-        @media print{.sheet{min-height:277mm}}
+        @media print{.sheet{height:{{ $sheetHeightCss }}mm;max-height:{{ $sheetHeightCss }}mm;min-height:0}}
     </style>
 </head>
 <body>

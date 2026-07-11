@@ -24,7 +24,7 @@
         <label class="sr-only" for="partner-search-input">{{ __('ui.partners_page.search') }}</label>
         <div class="partner-search-input">
             <input id="partner-search-input" name="q" value="{{ request('q') }}" list="partner-suggestions" placeholder="{{ __('ui.partners_page.search_placeholder') }}" autocomplete="off">
-            <button class="partner-search-button" type="submit" aria-label="{{ __('ui.partners_page.search') }}" title="{{ __('ui.partners_page.search') }}">?</button>
+            <button class="partner-search-button" type="submit" aria-label="{{ __('ui.partners_page.search') }}" title="{{ __('ui.partners_page.search') }}">&#8981;</button>
         </div>
         <datalist id="partner-suggestions">
             @foreach($suggestions as $item)

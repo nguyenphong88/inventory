@@ -13,7 +13,7 @@
         html, body { margin: 0; padding: 0; width: 100%; }
         body { font-family: DejaVu Sans, Arial, sans-serif; color: #111827; font-size: 11px; }
         img { max-width: 100%; }
-        .page { width: 100%; max-width: 100%; min-height: 281mm; margin: 0; padding: 5mm; border: 1px solid #222; overflow: hidden; }
+        .page { width: 100%; max-width: 100%; min-height: auto; margin: 0; padding: 5mm; border: 1px solid #222; overflow: visible; }
         .header { display: table; width: 100%; table-layout: fixed; border-bottom: 1px solid #222; padding-bottom: 10px; margin-bottom: 18px; }
         .brand, .meta { display: table-cell; vertical-align: top; width: 50%; }
         .brand h1 { margin: 0 0 4px; font-size: 16px; }
@@ -30,7 +30,7 @@
         th { background: #f3f4f6; text-align: center; font-size: 9px; text-transform: uppercase; }
         td.num, th.num { text-align: right; }
         .note { margin-top: 10px; color: #4b5563; }
-        .footer { margin-top: 18mm; padding-top: 16px; display: table; width: 100%; table-layout: fixed; text-align: center; font-weight: 700; }
+        .footer { margin-top: 8mm; padding-top: 16px; display: table; width: 100%; table-layout: fixed; text-align: center; font-weight: 700; }
         .footer div { display: table-cell; width: 50%; }
         .footer span { display: block; margin-top: 44px; font-weight: 400; }
         @media print { .no-print { display: none !important; } body { background: white; } }

@@ -77,12 +77,13 @@
         'serialLookupUrl' => route('documents.serial-lookup', $type),
         'csrf' => csrf_token(),
         'i18n' => __('ui.documents'),
+        'serverErrors' => $errors->messages(),
     ];
 @endphp
 @section('title', $title)
 @section('content')
 <div class="topbar"><h1>{{ $title }}</h1><div class="actions"><button type="button" id="clear-document-draft">{{ __('ui.documents.clear_draft') }}</button><a class="button document-cancel-link" href="{{ route('documents.index', $type) }}">{{ __('ui.documents.back_to_list') }}</a></div></div>
-<form method="POST" action="{{ $editing ? route('documents.update', [$type, $document]) : route('documents.store', $type) }}" id="document-form" class="document-shell">
+<form method="POST" action="{{ $editing ? route('documents.update', [$type, $document]) : route('documents.store', $type) }}" id="document-form" class="document-shell" novalidate>
     @csrf @if($editing) @method('PUT') @endif
     <input type="hidden" name="_items_expected_count" id="items-expected-count" value="{{ count($initialItems) }}">
     <input type="hidden" name="_shipments_expected_count" id="shipments-expected-count" value="{{ count($initialShipments) }}">
@@ -108,7 +109,7 @@
             </div>
             @endif
             <label>{{ __('ui.documents.reference') }}<input name="reference" value="{{ old('reference',$document->reference??'') }}"></label>
-            @if(!$isQuotation && config('inventory.warehouses_enabled'))<label>{{ $type==='purchase' ? __('ui.documents.warehouse_in') : __('ui.documents.warehouse_out') }}<select name="warehouse_id" id="warehouse-select" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected(old('warehouse_id',$document->warehouse_id??$warehouses->first()?->id)===$warehouse->id)>{{ $warehouse->name }}{{ $warehouse->is_default?' · ' . __('ui.documents.default_warehouse_suffix'):'' }}</option>@endforeach</select></label>@else<input type="hidden" name="warehouse_id" id="warehouse-select" value="{{ $warehouses->firstWhere('is_default',true)?->id??$warehouses->first()?->id }}">@endif
+            @if(!$isQuotation && config('inventory.warehouses_enabled'))<label>{{ $type==='purchase' ? __('ui.documents.warehouse_in') : __('ui.documents.warehouse_out') }}<select name="warehouse_id" id="warehouse-select" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected(old('warehouse_id',$document->warehouse_id??$warehouses->first()?->id)===$warehouse->id)>{{ $warehouse->name }}{{ $warehouse->is_default ? ' - ' . __('ui.documents.default_warehouse_suffix') : '' }}</option>@endforeach</select></label>@else<input type="hidden" name="warehouse_id" id="warehouse-select" value="{{ $warehouses->firstWhere('is_default',true)?->id??$warehouses->first()?->id }}">@endif
         </div>
     </section>
 
@@ -133,13 +134,13 @@
     <div class="document-total" id="document-total-box" hidden>{{ __('ui.documents.estimated_total_after_vat') }} <span id="document-total">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</span></div>
 </form>
 
-<dialog id="partner-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_partner_title') }}</h2><button type="button" id="close-partner">×</button></div><form id="quick-partner-form" class="dialog-body form-grid"><input type="hidden" name="role" value="{{ $type==='purchase'?'supplier':'customer' }}"><label>{{ __('ui.documents.partner_type') }}<select name="type" id="quick-type"><option value="individual">{{ __('ui.documents.individual') }}</option><option value="company">{{ __('ui.documents.company') }}</option></select></label><label>{{ __('ui.documents.name') }}<input name="name" required></label><label>{{ __('ui.documents.phone') }}<input name="phone" inputmode="numeric" maxlength="11" required></label><label class="full">{{ __('ui.documents.address') }}<textarea name="address" required></textarea></label><div class="company-only full business-lookup" data-lookup-url="{{ route('partners.business-lookup') }}" hidden><label>{{ __('ui.documents.tax_code') }}<div class="input-action"><input name="tax_code" inputmode="numeric"><button type="button" class="business-lookup-button">{{ __('ui.documents.lookup_tax_code') }}</button></div><small class="business-lookup-status"></small></label></div><label class="company-only" hidden>{{ __('ui.documents.representative') }}<input name="representative"></label><label class="company-only" hidden>{{ __('ui.documents.invoice_email') }}<input type="email" name="invoice_email"></label><label class="company-only" hidden>{{ __('ui.documents.tax_status') }}<input name="tax_status" readonly></label><label class="company-only" hidden>{{ __('ui.documents.tax_authority') }}<input name="tax_authority" readonly></label><input type="hidden" name="tax_lookup_source"><input type="hidden" name="tax_lookup_at"><div id="quick-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-partner">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_partner') }}</button></div></form></dialog>
-<dialog id="product-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_product_title') }}</h2><button type="button" id="close-product">×</button></div><form id="quick-product-form" class="dialog-body form-grid"><label>{{ __('ui.documents.product_name') }}<input name="name" required></label><label>{{ __('ui.documents.product_category') }}<select name="product_category_id" required><option value="">{{ __('ui.documents.select_category') }}</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label }}</option>@endforeach</select></label><label>{{ __('ui.documents.unit') }}<select name="unit_id" required><option value="">{{ __('ui.documents.select_unit') }}</option>@foreach($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></label><label>{{ __('ui.documents.sku') }}<input name="sku" maxlength="120" placeholder="{{ __('ui.documents.auto_sku_placeholder') }}"></label><div id="quick-product-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-product">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_product') }}</button></div></form></dialog>
+<dialog id="partner-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_partner_title') }}</h2><button type="button" id="close-partner" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-partner-form" class="dialog-body form-grid"><input type="hidden" name="role" value="{{ $type==='purchase'?'supplier':'customer' }}"><label>{{ __('ui.documents.partner_type') }}<select name="type" id="quick-type"><option value="individual">{{ __('ui.documents.individual') }}</option><option value="company">{{ __('ui.documents.company') }}</option></select></label><label>{{ __('ui.documents.name') }}<input name="name" required></label><label>{{ __('ui.documents.phone') }}<input name="phone" inputmode="numeric" maxlength="11" required></label><label class="full">{{ __('ui.documents.address') }}<textarea name="address" required></textarea></label><div class="company-only full business-lookup" data-lookup-url="{{ route('partners.business-lookup') }}" hidden><label>{{ __('ui.documents.tax_code') }}<div class="input-action"><input name="tax_code" inputmode="numeric"><button type="button" class="business-lookup-button">{{ __('ui.documents.lookup_tax_code') }}</button></div><small class="business-lookup-status"></small></label></div><label class="company-only" hidden>{{ __('ui.documents.representative') }}<input name="representative"></label><label class="company-only" hidden>{{ __('ui.documents.invoice_email') }}<input type="email" name="invoice_email"></label><label class="company-only" hidden>{{ __('ui.documents.tax_status') }}<input name="tax_status" readonly></label><label class="company-only" hidden>{{ __('ui.documents.tax_authority') }}<input name="tax_authority" readonly></label><input type="hidden" name="tax_lookup_source"><input type="hidden" name="tax_lookup_at"><div id="quick-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-partner">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_partner') }}</button></div></form></dialog>
+<dialog id="product-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_product_title') }}</h2><button type="button" id="close-product" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-product-form" class="dialog-body form-grid"><label>{{ __('ui.documents.product_name') }}<input name="name" required></label><label>{{ __('ui.documents.product_category') }}<select name="product_category_id" required><option value="">{{ __('ui.documents.select_category') }}</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label }}</option>@endforeach</select></label><label>{{ __('ui.documents.unit') }}<select name="unit_id" required><option value="">{{ __('ui.documents.select_unit') }}</option>@foreach($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></label><label>{{ __('ui.documents.sku') }}<input name="sku" maxlength="120" placeholder="{{ __('ui.documents.auto_sku_placeholder') }}"></label><div id="quick-product-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-product">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_product') }}</button></div></form></dialog>
 
-<dialog id="serial-dialog" class="serial-dialog"><div class="dialog-header"><div><h2>{{ __('ui.documents.serial_dialog_title') }}</h2><small id="serial-dialog-product"></small></div><button type="button" id="serial-close">×</button></div><div class="dialog-body"><textarea id="serial-editor" placeholder="{{ __('ui.documents.serial_placeholder') }}"></textarea><div class="dialog-status"><strong id="serial-dialog-count">0/0 serial</strong><span id="serial-dialog-message">{{ __('ui.documents.serial_not_entered') }}</span></div><div id="serial-duplicates" class="serial-summary"></div><div id="serial-invalid" class="serial-summary"></div><div id="purchase-serial-generator" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.quick_serial_for_purchase') }}</h3><p class="muted">{{ __('ui.documents.quick_serial_help') }}</p><div class="form-grid"><label>{{ __('ui.documents.serial_count_to_create') }}<input id="purchase-serial-count" type="number" min="1" max="1000" value="1"></label><label>{{ __('ui.documents.label_type') }}<select id="purchase-serial-label-type"><option value="qr">QR + Serial</option><option value="barcode">Barcode + Serial</option></select></label></div><button type="button" class="button" id="purchase-serial-generate">{{ __('ui.documents.create_batch_fill_serial') }}</button><p class="muted" id="purchase-serial-print-link" hidden></p></div><div id="serial-options" class="serial-dialog-list"></div><div id="purchase-warranty-box" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</h3><p class="muted">{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</p><div id="purchase-warranty-list" class="opening-warranty-list"></div></div><div class="actions" style="margin-top:16px"><button type="button" id="serial-cancel">{{ __('ui.documents.cancel') }}</button><button type="button" class="primary" id="serial-apply">{{ __('ui.documents.apply_serial') }}</button></div></div></dialog>
+<dialog id="serial-dialog" class="serial-dialog"><div class="dialog-header"><div><h2>{{ __('ui.documents.serial_dialog_title') }}</h2><small id="serial-dialog-product"></small></div><button type="button" id="serial-close" aria-label="{{ __('ui.common.close') }}">&times;</button></div><div class="dialog-body"><textarea id="serial-editor" placeholder="{{ __('ui.documents.serial_placeholder') }}"></textarea><div class="dialog-status"><strong id="serial-dialog-count">0/0 serial</strong><span id="serial-dialog-message">{{ __('ui.documents.serial_not_entered') }}</span></div><div id="serial-duplicates" class="serial-summary"></div><div id="serial-invalid" class="serial-summary"></div><div id="purchase-serial-generator" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.quick_serial_for_purchase') }}</h3><p class="muted">{{ __('ui.documents.quick_serial_help') }}</p><div class="form-grid"><label>{{ __('ui.documents.serial_count_to_create') }}<input id="purchase-serial-count" type="number" min="1" max="1000" value="1"></label><label>{{ __('ui.documents.label_type') }}<select id="purchase-serial-label-type"><option value="qr">QR + Serial</option><option value="barcode">Barcode + Serial</option></select></label></div><button type="button" class="button" id="purchase-serial-generate">{{ __('ui.documents.create_batch_fill_serial') }}</button><p class="muted" id="purchase-serial-print-link" hidden></p></div><div id="serial-options" class="serial-dialog-list"></div><div id="purchase-warranty-box" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</h3><p class="muted">{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</p><div id="purchase-warranty-list" class="opening-warranty-list"></div></div><div class="actions" style="margin-top:16px"><button type="button" id="serial-cancel">{{ __('ui.documents.cancel') }}</button><button type="button" class="primary" id="serial-apply">{{ __('ui.documents.apply_serial') }}</button></div></div></dialog>
 
 <template id="item-template"><section class="document-row">
-    <label class="product-field">{{ __('ui.documents.product') }}<div class="input-action"><select data-name="product_id" class="product-select" required><option value="">-- {{ __('ui.documents.select_product') }} --</option>@foreach($products as $product)<option value="{{ $product->id }}">{{ $product->name }} - {{ $product->sku }}</option>@endforeach</select>@if($type !== 'sale')<button type="button" class="quick-product-button">+ {{ __('ui.documents.quick_new') }}</button>@endif</div><small class="product-info">{{ __('ui.documents.product_info_hint') }}</small></label>
+    <label class="product-field">{{ __('ui.documents.product') }}<div class="input-action"><select data-name="product_id" class="product-select" required><option value="">-- {{ __('ui.documents.select_product') }} --</option>@foreach($products as $product)@php $stockTotal = (int) ($product->stock_total ?? $product->stock_quantity ?? 0); $availableSerialCount = (int) ($product->available_serial_count ?? 0); $saleUnavailable = $type === 'sale' && $stockTotal <= 0 && $availableSerialCount <= 0; @endphp<option value="{{ $product->id }}" @disabled($saleUnavailable) data-disabled="{{ $saleUnavailable ? '1' : '0' }}">{{ $product->name }} - {{ $product->sku }}{{ $saleUnavailable ? ' (' . __('ui.dashboard.out_of_stock') . ')' : '' }}</option>@endforeach</select>@if($type !== 'sale')<button type="button" class="quick-product-button">+ {{ __('ui.documents.quick_new') }}</button>@endif</div><small class="product-info">{{ __('ui.documents.product_info_hint') }}</small></label>
     <label class="quantity-field">{{ __('ui.documents.quantity') }}<input data-name="quantity" type="number" min="1" max="99999" value="1" required></label>
     @if($isQuotation)<input type="hidden" data-name="serials" class="serial-value" value="">@else<label class="serial-field">Serial number<input type="hidden" data-name="serials" class="serial-value"><input type="hidden" data-name="manufacturer_warranties" class="serial-warranty-value"><input type="hidden" data-name="quick_serial_batch_ids" class="quick-serial-batches"><button type="button" class="serial-launch"><span>{{ __('ui.documents.serial_dialog_title') }}</span><span class="serial-count">0/0</span></button><span class="serial-summary"></span></label>@endif
     <div class="item-details full-row">
@@ -280,6 +281,7 @@
         error.hidden = true;
         wrapper.appendChild(error);
         const optionText = option => option?.textContent?.trim() || '';
+        const isOptionDisabled = option => option?.disabled || option?.dataset?.disabled === '1' || option?.getAttribute('aria-disabled') === 'true';
         const syncLabel = () => { input.value = select.value ? optionText(select.selectedOptions[0]) : ''; };
         const clearError = () => {
             wrapper.classList.remove('is-invalid');
@@ -309,13 +311,18 @@
             const keyword = input.value.toLowerCase().trim();
             const options = [...select.options].filter(option => option.value && (!keyword || optionText(option).toLowerCase().includes(keyword))).slice(0, 10);
             suggestions.innerHTML = options.length
-                ? options.map(option => `<button type="button" data-value="${escapeHtml(option.value)}">${escapeHtml(optionText(option))}</button>`).join('')
+                ? options.map(option => {
+                    const disabled = isOptionDisabled(option);
+                    const classes = disabled ? ' class="is-disabled"' : '';
+                    const disabledAttr = disabled ? ' disabled aria-disabled="true"' : '';
+                    return `<button type="button" data-value="${escapeHtml(option.value)}"${classes}${disabledAttr}>${escapeHtml(optionText(option))}</button>`;
+                }).join('')
                 : `<span>${escapeHtml(t.no_suggestion || 'No matching suggestions.')}</span>`;
             wrapper.dataset.open = options.length || keyword ? '1' : '0';
         };
         suggestions.addEventListener('click', event => {
             const button = event.target.closest('button[data-value]');
-            if (!button) return;
+            if (!button || button.disabled || button.classList.contains('is-disabled')) return;
             select.value = button.dataset.value;
             syncLabel();
             clearError();
@@ -524,7 +531,7 @@
         row.dataset.factor = data.serial_factor;
         row.dataset.vatRate = data.vat_rate || 0;
         row.dataset.vatTaxId = data.vat_tax_id || '';
-        row.querySelector('.product-info').textContent = (t.product_info_line || ':sku · :unit · :factor serial/unit')
+        row.querySelector('.product-info').textContent = (t.product_info_line || ':sku - :unit - :factor serial/đơn vị')
             .replace(':sku', data.sku)
             .replace(':unit', data.unit)
             .replace(':factor', data.serial_factor);
@@ -838,7 +845,19 @@
             focusTarget.reportValidity?.();
         },250);
     };
-    const firstServerError = [...document.querySelectorAll('.alert.error,.field-error:not([hidden])')].find(element=>element.textContent.trim());
+    const firstFieldError = [...document.querySelectorAll('.field-error:not([hidden])')].find(element=>element.textContent.trim());
+    const firstAlertError = [...document.querySelectorAll('.alert.error')].find(element=>element.textContent.trim());
+    const firstItemErrorKey = Object.keys(config.serverErrors || {}).find(key => /^items\.\d+(?:\.|$)/.test(key));
+    const firstItemErrorIndex = firstItemErrorKey ? Number(firstItemErrorKey.split('.')[1]) : -1;
+    const firstItemErrorRow = firstItemErrorIndex >= 0 ? list.children[firstItemErrorIndex] : null;
+    if (firstItemErrorRow) {
+        firstItemErrorRow.classList.add('has-server-error');
+        const inlineError = document.createElement('div');
+        inlineError.className = 'field-error full-row document-row-server-error';
+        inlineError.textContent = (config.serverErrors[firstItemErrorKey] || []).join(' ');
+        firstItemErrorRow.prepend(inlineError);
+    }
+    const firstServerError = firstItemErrorRow || firstFieldError || firstAlertError;
     if (firstServerError) requestAnimationFrame(()=>revealInvalidField(firstServerError));
     document.getElementById('document-form').addEventListener('input', saveDraft);
     document.getElementById('document-form').addEventListener('change', saveDraft);
@@ -848,6 +867,3 @@
 })();
 </script>
 @endpush
-
-
-

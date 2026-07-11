@@ -25,6 +25,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
@@ -396,18 +398,58 @@ class DocumentController extends Controller
                 ? $inventory->updateDocument($document, $data, (int) $request->user()->getKey())
                 : $inventory->createDocument($data, (int) $request->user()->getKey());
         } catch (ValidationException $exception) {
-            throw $exception;
+            throw $this->contextualizeDocumentValidation($exception, $request);
         } catch (QueryException $exception) {
             report($exception);
             throw ValidationException::withMessages([
                 'document' => $this->databaseSaveMessage($exception),
             ]);
         } catch (Throwable $exception) {
-            report($exception);
+            $incident = now()->format('ymd-His') . '-' . Str::upper(Str::random(6));
+            Log::error('document_save_failed', [
+                'incident' => $incident,
+                'document_type' => $type,
+                'document_id' => $document?->getKey(),
+                'user_id' => $request->user()?->getKey(),
+                'partner_id' => $request->input('partner_id'),
+                'warehouse_id' => $request->input('warehouse_id'),
+                'item_count' => count((array) $request->input('items', [])),
+                'product_ids' => collect((array) $request->input('items', []))->pluck('product_id')->filter()->values()->all(),
+                'exception' => $exception,
+            ]);
             throw ValidationException::withMessages([
-                'document' => __('ui.documents.save_failed'),
+                'document' => __('ui.documents.save_failed_incident', ['incident' => $incident]),
             ]);
         }
+    }
+
+    private function contextualizeDocumentValidation(ValidationException $exception, Request $request): ValidationException
+    {
+        $items = array_values((array) $request->input('items', []));
+        $productIds = collect($items)->pluck('product_id')->filter()->unique()->values();
+        $productNames = Product::query()->whereIn('id', $productIds)->pluck('name', 'id');
+        $messages = [];
+
+        foreach ($exception->errors() as $key => $errors) {
+            if (preg_match('/^items\.(\d+)(?:\.|$)/', (string) $key, $matches)) {
+                $index = (int) $matches[1];
+                $productId = $items[$index]['product_id'] ?? null;
+                $product = $productNames->get($productId) ?: __('ui.documents.unknown_product');
+                $prefix = __('ui.documents.item_error_context', [
+                    'line' => $index + 1,
+                    'product' => $product,
+                ]);
+                $messages[$key] = array_map(
+                    fn (string $message): string => $prefix . ': ' . $message,
+                    (array) $errors
+                );
+                continue;
+            }
+
+            $messages[$key] = $errors;
+        }
+
+        return ValidationException::withMessages($messages)->status($exception->status);
     }
 
     private function databaseSaveMessage(QueryException $exception): string
@@ -512,7 +554,14 @@ class DocumentController extends Controller
             'type' => $type,
             'document' => $document,
             'partners' => Partner::query()->whereIn('role', $partnerRole)->orderBy('name')->get(),
-            'products' => Product::query()->with(['unit', 'category.parent'])->orderBy('name')->get(),
+            'products' => Product::query()
+                ->with(['unit', 'category.parent'])
+                ->withCount([
+                    'serialNumbers as available_serial_count' => fn ($query) => $query->where('status', 'available'),
+                ])
+                ->withSum('stockMovements as stock_total', 'quantity_delta')
+                ->orderBy('name')
+                ->get(),
             'categories' => ProductCategory::treeOptions(),
             'units' => Unit::query()->orderBy('name')->get(),
             'warranties' => Warranty::query()->orderBy('months')->get(),

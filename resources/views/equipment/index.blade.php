@@ -12,7 +12,7 @@
     @csrf
     <div class="form-grid">
         @if(config('inventory.warehouses_enabled'))
-            <label>{{ __('ui.equipment_page.warehouse_out') }}<select name="warehouse_out_id" id="equipment-warehouse" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}">{{ $warehouse->name }}{{ $warehouse->is_default?' · ' . __('ui.warehouse_page.default'):'' }}</option>@endforeach</select></label>
+            <label>{{ __('ui.equipment_page.warehouse_out') }}<select name="warehouse_out_id" id="equipment-warehouse" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}">{{ $warehouse->name }}{{ $warehouse->is_default ? ' - ' . __('ui.warehouse_page.default') : '' }}</option>@endforeach</select></label>
         @else
             <input type="hidden" id="equipment-warehouse" value="{{ $warehouses->firstWhere('is_default',true)?->id??$warehouses->first()?->id }}">
         @endif
@@ -33,17 +33,21 @@
 </tbody></table>{{ $items->links() }}</section>
 @endsection
 @if($canCreateEquipment)
-@push('scripts')
-<script>
-(() => {
-    const api = @json(route('warehouse-stock.options'));
-    const messages = @json([
+@php
+    $equipmentStockApi = route('warehouse-stock.options');
+    $equipmentMessages = [
         'chooseSerial' => __('ui.equipment_page.serial_select'),
         'availableProducts' => __('ui.equipment_page.available_products'),
         'noAvailableProducts' => __('ui.equipment_page.no_available_products'),
         'serialRequired' => __('ui.equipment_page.serial_required'),
         'productOptionSummary' => __('ui.equipment_page.product_option_summary'),
-    ]);
+    ];
+@endphp
+@push('scripts')
+<script>
+(() => {
+    const api = @json($equipmentStockApi);
+    const messages = @json($equipmentMessages);
     const warehouse = document.getElementById('equipment-warehouse');
     const search = document.getElementById('equipment-product-search');
     const productId = document.getElementById('equipment-product-id');
