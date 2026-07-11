@@ -17,6 +17,11 @@
             "Database\\Seeders\\": "database/seeders/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
     "scripts": {
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
@@ -40,6 +45,7 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require-dev": {
-        "laravel/tinker": "^3.0"
+        "laravel/tinker": "^3.0",
+        "phpunit/phpunit": "^11.5.50"
     }
 }

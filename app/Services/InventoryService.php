@@ -138,7 +138,7 @@ class InventoryService
 
             $document->type === 'purchase'
                 ? $this->receiveSerials($item, $product, $serials, $payload, $userId)
-                : $this->sellSerials($item, $serials);
+                : $this->sellSerials($item, $serials, $index);
 
             StockMovement::query()->create([
                 'product_id' => $product->getKey(),
@@ -262,7 +262,11 @@ class InventoryService
             }
         } else {
             foreach ($document->items as $item) {
-                $item->soldSerials()->update([
+                $soldSerialIds = $item->soldSerials()
+                    ->lockForUpdate()
+                    ->pluck('serial_numbers.id');
+
+                SerialNumber::query()->whereKey($soldSerialIds)->update([
                     'sale_document_item_id' => null,
                     'status' => 'available',
                     'sold_at' => null,
@@ -335,6 +339,7 @@ class InventoryService
             ->whereIn('serial', $serials)
             ->where('status', 'available')
             ->when($warehouseId, fn ($query) => $query->where('warehouse_id', $warehouseId))
+            ->lockForUpdate()
             ->get();
 
         if ($records->count() !== count($serials)) {
@@ -540,13 +545,27 @@ class InventoryService
         return str_pad($day, 2, '0', STR_PAD_LEFT) . '/' . str_pad($month, 2, '0', STR_PAD_LEFT) . '/' . $year;
     }
 
-    protected function sellSerials(DocumentItem $item, array $serials): void
+    protected function sellSerials(DocumentItem $item, array $serials, int $index): void
     {
-        SerialNumber::query()->whereIn('serial', $serials)->update([
-            'sale_document_item_id' => $item->getKey(),
-            'status' => 'sold',
-            'sold_at' => now(),
-        ]);
+        $warehouseId = (int) $item->document()->value('warehouse_id');
+        $updated = SerialNumber::query()
+            ->where('product_id', $item->product_id)
+            ->where('warehouse_id', $warehouseId)
+            ->where('status', 'available')
+            ->whereIn('serial', $serials)
+            ->update([
+                'sale_document_item_id' => $item->getKey(),
+                'status' => 'sold',
+                'sold_at' => now(),
+            ]);
+
+        if ($updated !== count($serials)) {
+            throw ValidationException::withMessages([
+                "items.$index.serials" => __('ui.inventory_service.serials_not_available', [
+                    'serials' => implode(', ', $serials),
+                ]),
+            ]);
+        }
     }
 
     protected function normalizeSerials(array|string $serials): array

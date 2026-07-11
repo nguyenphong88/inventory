@@ -25,3 +25,4 @@
 /releases/*.sql
 /.phpunit.cache
 /.agents/
+/tmp/

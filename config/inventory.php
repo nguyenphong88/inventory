@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.42',
+    'version' => '1.10.43',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.43' => [
+            $text('T&#259;ng c&#432;&#7901;ng kh&#243;a v&#224; ki&#7875;m tra nguy&#234;n t&#7917; khi xu&#7845;t serial, ng&#259;n serial &#273;&#227; b&#225;n b&#7883; ghi &#273;&#232; sang d&#242;ng phi&#7871;u kh&#225;c.'),
+            $text('B&#7893; sung b&#7897; test PHPUnit ch&#7841;y tr&#234;n MySQL ri&#234;ng bi&#7879;t, c&#243; ch&#7889;t an to&#224;n ng&#259;n test nh&#7847;m v&#224;o c&#417; s&#7903; d&#7919; li&#7879;u th&#7853;t.'),
+        ],
         '1.10.42' => [
             $text('Hi&#7875;n th&#7883; &#273;&#250;ng nh&#227;n H&#7871;t h&#224;ng b&#7857;ng ti&#7871;ng Vi&#7879;t trong danh s&#225;ch ch&#7885;n s&#7843;n ph&#7849;m c&#7911;a phi&#7871;u b&#225;n.'),
             $text('Chu&#7849;n h&#243;a giao di&#7879;n n&#250;t n&#7893;i Th&#234;m s&#7843;n ph&#7849;m tr&#234;n desktop v&#224; mobile, bao g&#7891;m m&#224;u n&#7873;n, bo g&#243;c v&#224; tr&#7841;ng th&#225;i t&#432;&#417;ng t&#225;c.'),
