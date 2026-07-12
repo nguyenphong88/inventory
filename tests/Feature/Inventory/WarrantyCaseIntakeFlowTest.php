@@ -1,0 +1,312 @@
+<?php
+
+namespace Tests\Feature\Inventory;
+
+use App\Models\WarrantyCaseEvent;
+use App\Services\WarrantyCaseService;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Tests\TestCase;
+
+class WarrantyCaseIntakeFlowTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    public function test_warranty_intake_accepts_only_a_sold_serial_with_remaining_store_warranty(): void
+    {
+        $fixture = $this->fixture();
+
+        $info = $this->service()->serialInfo($fixture['serial'], $fixture['category_id'], $fixture['product_id']);
+
+        $this->assertTrue($info['found']);
+        $this->assertTrue($info['eligible']);
+        $this->assertSame($fixture['product_id'], $info['product_id']);
+        $this->assertSame($fixture['sale_document_id'], $info['sale_document_id']);
+
+        $case = $this->service()->create($this->payload($fixture), $fixture['user_id']);
+
+        $this->assertSame('warranty', $case->service_type);
+        $this->assertSame($fixture['serial_id'], $case->serial_number_id);
+        $this->assertSame($fixture['sale_document_id'], $case->sale_document_id);
+        $this->assertSame('received', $case->status);
+
+        $expired = $this->fixture(soldAt: now()->subMonths(13), warrantyMonths: 12);
+
+        try {
+            $this->service()->create($this->payload($expired), $expired['user_id']);
+            $this->fail('Warranty intake should reject an expired serial as eligible.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('eligibility', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('warranty_cases', ['serial_number_id' => $expired['serial_id']]);
+    }
+
+    public function test_warranty_intake_rejects_a_serial_that_has_not_been_sold(): void
+    {
+        $fixture = $this->fixture(serialStatus: 'available', attachSaleItem: false);
+
+        try {
+            $this->service()->create($this->payload($fixture), $fixture['user_id']);
+            $this->fail('Warranty intake should require a serial sold by the store.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('serial_text', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('warranty_cases', ['serial_text' => $fixture['serial']]);
+    }
+
+    public function test_repair_service_accepts_an_external_serial_when_a_product_is_selected(): void
+    {
+        $fixture = $this->fixture();
+        $externalSerial = 'EXTERNAL-'.uniqid();
+        $payload = $this->payload($fixture, [
+            'service_type' => 'repair_service',
+            'eligibility' => 'not_sold_here',
+            'serial_text' => $externalSerial,
+        ]);
+
+        $case = $this->service()->create($payload, $fixture['user_id']);
+
+        $this->assertSame('repair_service', $case->service_type);
+        $this->assertSame($externalSerial, $case->serial_text);
+        $this->assertSame($fixture['product_id'], $case->product_id);
+        $this->assertNull($case->serial_number_id);
+        $this->assertNull($case->sale_document_id);
+    }
+
+    public function test_an_open_case_for_the_same_serial_cannot_be_created_twice(): void
+    {
+        $fixture = $this->fixture();
+        $first = $this->service()->create($this->payload($fixture), $fixture['user_id']);
+
+        try {
+            $this->service()->create($this->payload($fixture), $fixture['user_id']);
+            $this->fail('A serial must not have two open warranty cases.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('serial_text', $exception->errors());
+        }
+
+        $this->assertSame(1, DB::table('warranty_cases')->where('serial_number_id', $fixture['serial_id'])->count());
+        $this->assertDatabaseHas('warranty_cases', ['id' => $first->id, 'status' => 'received']);
+    }
+
+    public function test_selected_product_must_belong_to_the_selected_category(): void
+    {
+        $fixture = $this->fixture();
+        $otherCategoryId = DB::table('product_categories')->insertGetId([
+            'name' => 'Other Warranty Category '.uniqid(),
+            'vat_rate' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $payload = $this->payload($fixture, [
+            'service_type' => 'repair_service',
+            'eligibility' => 'not_sold_here',
+            'serial_text' => 'CATEGORY-MISMATCH-'.uniqid(),
+            'product_category_id' => $otherCategoryId,
+        ]);
+
+        try {
+            $this->service()->create($payload, $fixture['user_id']);
+            $this->fail('A product outside the selected category should be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('product_id', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('warranty_cases', ['serial_text' => $payload['serial_text']]);
+    }
+
+    public function test_expected_return_days_calculates_date_and_case_event_are_atomic(): void
+    {
+        $fixture = $this->fixture();
+        $payload = $this->payload($fixture, [
+            'received_date' => '2026-07-12',
+            'expected_return_days' => 9,
+        ]);
+
+        $case = $this->service()->create($payload, $fixture['user_id']);
+
+        $this->assertSame('2026-07-21', $case->expected_return_date?->toDateString());
+        $this->assertSame(9, $case->expected_return_days);
+        $this->assertDatabaseHas('warranty_case_events', [
+            'warranty_case_id' => $case->id,
+            'user_id' => $fixture['user_id'],
+            'from_status' => null,
+            'to_status' => 'received',
+            'action' => 'intake',
+        ]);
+
+        $rollbackFixture = $this->fixture();
+        $caseCount = DB::table('warranty_cases')->count();
+        $eventCount = DB::table('warranty_case_events')->count();
+        $failIntakeEvent = true;
+        WarrantyCaseEvent::creating(function () use (&$failIntakeEvent): void {
+            if ($failIntakeEvent) {
+                throw new RuntimeException('Forced intake event failure.');
+            }
+        });
+
+        try {
+            $this->service()->create($this->payload($rollbackFixture), $rollbackFixture['user_id']);
+            $this->fail('The case must roll back when its intake event cannot be created.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Forced intake event failure.', $exception->getMessage());
+        } finally {
+            $failIntakeEvent = false;
+        }
+
+        $this->assertSame($caseCount, DB::table('warranty_cases')->count());
+        $this->assertSame($eventCount, DB::table('warranty_case_events')->count());
+        $this->assertDatabaseMissing('warranty_cases', ['serial_number_id' => $rollbackFixture['serial_id']]);
+    }
+
+    private function fixture(
+        string $serialStatus = 'sold',
+        bool $attachSaleItem = true,
+        mixed $soldAt = null,
+        int $warrantyMonths = 12,
+    ): array {
+        $now = now();
+        $soldAt ??= now()->subMonth();
+        $userId = DB::table('users')->insertGetId([
+            'name' => 'Warranty Intake User',
+            'email' => 'warranty-intake-'.uniqid().'@example.test',
+            'password' => bcrypt('password'),
+            'role' => 'super_admin',
+            'active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $categoryId = DB::table('product_categories')->insertGetId([
+            'name' => 'Warranty Category '.uniqid(),
+            'vat_rate' => 0,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $unitId = DB::table('units')->insertGetId([
+            'name' => 'Warranty Unit '.uniqid(),
+            'serial_factor' => 1,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $productId = DB::table('products')->insertGetId([
+            'product_category_id' => $categoryId,
+            'unit_id' => $unitId,
+            'name' => 'Warranty Product '.uniqid(),
+            'sku' => 'WARRANTY-'.uniqid(),
+            'active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $partnerId = DB::table('partners')->insertGetId([
+            'role' => 'customer',
+            'type' => 'individual',
+            'name' => 'Warranty Customer',
+            'phone' => '0900000000',
+            'address' => 'Warranty test address',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $warrantyId = DB::table('warranties')->insertGetId([
+            'name' => 'Warranty '.$warrantyMonths.' months '.uniqid(),
+            'months' => $warrantyMonths,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $warehouseId = (int) DB::table('warehouses')->where('is_default', true)->value('id');
+        $saleDocumentId = DB::table('documents')->insertGetId([
+            'partner_id' => $partnerId,
+            'created_by' => $userId,
+            'warehouse_id' => $warehouseId,
+            'type' => 'sale',
+            'code' => 'SALE-WARRANTY-'.uniqid(),
+            'document_date' => $soldAt->toDateString(),
+            'payment_method' => 'paid',
+            'payment_status' => 'paid',
+            'subtotal' => 100000,
+            'tax_total' => 0,
+            'grand_total' => 100000,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $saleItemId = DB::table('document_items')->insertGetId([
+            'document_id' => $saleDocumentId,
+            'product_id' => $productId,
+            'warranty_id' => $warrantyId,
+            'quantity' => 1,
+            'gross_unit_price' => 100000,
+            'net_unit_price' => 100000,
+            'vat_rate' => 0,
+            'tax_amount' => 0,
+            'line_total' => 100000,
+            'condition' => 'new',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $serial = 'WARRANTY-SERIAL-'.uniqid();
+        $serialId = DB::table('serial_numbers')->insertGetId([
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'sale_document_item_id' => $attachSaleItem ? $saleItemId : null,
+            'serial' => $serial,
+            'condition' => 'new',
+            'status' => $serialStatus,
+            'received_at' => $now->copy()->subMonths(2),
+            'sold_at' => $attachSaleItem ? $soldAt : null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return compact(
+            'userId',
+            'categoryId',
+            'unitId',
+            'productId',
+            'partnerId',
+            'warrantyId',
+            'warehouseId',
+            'saleDocumentId',
+            'saleItemId',
+            'serial',
+            'serialId',
+        ) + [
+            'user_id' => $userId,
+            'category_id' => $categoryId,
+            'product_id' => $productId,
+            'partner_id' => $partnerId,
+            'serial_id' => $serialId,
+            'sale_document_id' => $saleDocumentId,
+        ];
+    }
+
+    private function payload(array $fixture, array $overrides = []): array
+    {
+        return array_replace([
+            'service_type' => 'warranty',
+            'eligibility' => 'eligible',
+            'serial_text' => $fixture['serial'],
+            'product_category_id' => $fixture['category_id'],
+            'product_id' => $fixture['product_id'],
+            'customer_id' => $fixture['partner_id'],
+            'customer_name' => 'Current Warranty Customer',
+            'customer_phone' => '0911111111',
+            'received_date' => now()->toDateString(),
+            'expected_return_days' => 7,
+            'symptoms' => 'Device does not power on.',
+            'physical_condition' => 'No visible damage.',
+            'accessories' => 'Power cable.',
+            'shipping_cost' => 0,
+            'service_estimate' => 0,
+            'service_cost' => 0,
+            'refund_amount' => 0,
+        ], $overrides);
+    }
+
+    private function service(): WarrantyCaseService
+    {
+        return app(WarrantyCaseService::class);
+    }
+}
