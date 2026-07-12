@@ -1974,7 +1974,7 @@ return [
         'unsupported_barcode_character' => 'Ký tự barcode không được hỗ trợ: :char',
         'missing_stock_serials' => 'Có :missing sản phẩm tồn kho chưa có serial.',
     ],
-    'guide' => [
+    'guide_legacy' => [
         'page_title' => 'Hướng dẫn sử dụng',
         'heading' => 'Hướng dẫn sử dụng',
         'subtitle' => 'Từ thiết lập ban đầu đến vận hành hằng ngày.',
@@ -2052,6 +2052,141 @@ return [
                     'Khi tùy chỉnh mẫu, nên dùng font hỗ trợ tiếng Việt.',
                 ],
             ],
+        ],
+    ],
+    'guide' => [
+        'page_title' => 'Hướng dẫn sử dụng',
+        'heading' => 'Hướng dẫn sử dụng hệ thống',
+        'subtitle' => 'Quy trình trực quan từ thiết lập ban đầu đến vận hành, đối soát và sao lưu.',
+        'table_of_contents' => 'Mục lục',
+        'callback_urls' => 'URL callback dùng cho ứng dụng cloud',
+        'eyebrow' => 'Inventory Management',
+        'intro_title' => 'Bắt đầu đúng để vận hành chính xác',
+        'intro' => 'Thực hiện lần lượt các chương bên dưới. Mỗi chương nêu điều kiện cần có, thao tác chính và điểm cần kiểm tra trước khi chuyển bước.',
+        'prerequisites' => 'Cần chuẩn bị',
+        'warning' => 'Lưu ý quan trọng',
+        'steps' => 'Các bước thực hiện',
+        'tips' => 'Mẹo sử dụng',
+        'back_to_contents' => 'Quay lại mục lục',
+        'start_cards' => [
+            ['title' => 'Thiết lập một lần', 'text' => 'Cửa hàng, quyền, danh mục, kho và mẫu phiếu.'],
+            ['title' => 'Vận hành hằng ngày', 'text' => 'Mua, bán, tồn kho, vận chuyển và công nợ.'],
+            ['title' => 'Kiểm tra định kỳ', 'text' => 'Báo cáo, nhật ký, sao lưu và cập nhật hệ thống.'],
+        ],
+        'sections' => [
+            'login' => ['number' => '01', 'title' => 'Đăng nhập và giao diện', 'intro' => 'Làm quen với phiên đăng nhập, menu, tab và giao diện sáng/tối.', 'steps' => [
+                ['title' => 'Đăng nhập', 'text' => 'Dùng tài khoản riêng được cấp; không chia sẻ tài khoản để nhật ký phản ánh đúng người thao tác.'],
+                ['title' => 'Xử lý phiên trùng', 'text' => 'Khi có yêu cầu đăng nhập mới, đọc IP và thiết bị trước khi cho phép hoặc từ chối.'],
+                ['title' => 'Điều hướng', 'text' => 'Dùng menu nhóm, tab đang mở và nút quay lại chức năng trước; chọn giao diện sáng hoặc tối ở góc trên.'],
+            ], 'tips' => ['Đăng xuất khi dùng máy chung và khóa màn hình khi rời máy.']],
+
+            'accounts' => ['number' => '02', 'title' => 'Tài khoản và phân quyền', 'intro' => 'Cấp đúng quyền xem, thêm, sửa, xóa cho từng nhóm công việc.', 'prerequisites' => ['Chỉ Super Admin hoặc tài khoản có quyền quản lý tài khoản mới thực hiện được.'], 'warning' => 'Không cấp quyền xóa, cập nhật hệ thống hoặc xóa toàn bộ dữ liệu nếu công việc không yêu cầu.', 'steps' => [
+                ['title' => 'Tạo tài khoản', 'text' => 'Nhập họ tên, email, mật khẩu, vai trò và trạng thái hoạt động.'],
+                ['title' => 'Gán phạm vi', 'text' => 'Chọn từng phân hệ như sản phẩm, mua bán, kho, bảo hành hoặc kế toán; tiếp tục chọn quyền xem, thêm, sửa, xóa.'],
+                ['title' => 'Kiểm tra', 'text' => 'Đăng nhập thử bằng tài khoản mới và xác nhận menu, nút thao tác, dữ liệu hiển thị đúng phạm vi.'],
+            ]],
+
+            'settings' => ['number' => '03', 'title' => 'Cài đặt hệ thống', 'intro' => 'Thiết lập nhận diện cửa hàng và bật đúng các phân hệ đang sử dụng.', 'steps' => [
+                ['title' => 'Thông tin cửa hàng', 'text' => 'Nhập tên, địa chỉ, điện thoại, logo, ảnh nền đăng nhập, đơn vị tiền tệ và footer.'],
+                ['title' => 'Bật tính năng', 'text' => 'Chọn VAT, hàng cũ/mới, nhiều kho, vật tư, vận chuyển, kế toán, bảo hành và chat nội bộ theo nhu cầu.'],
+                ['title' => 'Thiết lập cảnh báo', 'text' => 'Đặt ngưỡng sắp hết hàng, số ngày cảnh báo tồn và các mặc định phù hợp.'],
+            ], 'warning' => 'Tắt tính năng chỉ ẩn luồng liên quan; kiểm tra dữ liệu đang sử dụng trước khi thay đổi.'],
+
+            'catalog' => ['number' => '04', 'title' => 'Danh mục nền', 'intro' => 'Danh mục chuẩn giúp tìm kiếm, thống kê, VAT và bảo hành chính xác.', 'steps' => [
+                ['title' => 'Nhóm và loại sản phẩm', 'text' => 'Tạo cây nhiều cấp, ví dụ CPU → CPU AMD → AM4; chọn đúng cấp cha khi tạo loại con.'],
+                ['title' => 'Đơn vị và bảo hành', 'text' => 'Tạo đơn vị, số serial trên mỗi đơn vị và thời hạn bảo hành cửa hàng.'],
+                ['title' => 'Bảng giá', 'text' => 'Tạo mức giá theo sản phẩm để chọn nhanh khi mua hoặc bán.'],
+            ]],
+
+            'products' => ['number' => '05', 'title' => 'Sản phẩm, import và nhập tồn', 'intro' => 'Tách hồ sơ sản phẩm khỏi từng lần phát sinh tồn kho.', 'prerequisites' => ['Đã có nhóm/loại sản phẩm và đơn vị tính.'], 'steps' => [
+                ['title' => 'Tạo sản phẩm', 'text' => 'Nhập tên, loại, đơn vị và SKU; để trống SKU nếu muốn hệ thống tự tạo.'],
+                ['title' => 'Import', 'text' => 'Tải file mẫu, giữ đúng tiêu đề cột, kiểm tra bản xem trước và lỗi từng dòng trước khi xác nhận. Nhiều dòng cùng SKU có thể đại diện cho nhiều serial.'],
+                ['title' => 'Nhập tồn', 'text' => 'Chọn sản phẩm, kho, số lượng, tình trạng, giá vốn và serial. Mỗi lần nhập là một lịch sử riêng.'],
+            ], 'warning' => 'Serial phải duy nhất toàn hệ thống. Không sửa file import bằng cách đổi tên hoặc xóa cột bắt buộc.', 'tips' => ['Có thể nhập tồn chưa đủ serial rồi bổ sung bằng công cụ Serial/QR theo đúng số lượng còn thiếu.']],
+
+            'serials' => ['number' => '06', 'title' => 'Serial, QR và barcode', 'intro' => 'Theo dõi duy nhất từng thiết bị từ lúc nhập đến khi bán, bảo hành hoặc trả kho.', 'steps' => [
+                ['title' => 'Nhập hoặc quét', 'text' => 'Mỗi serial một dòng; hệ thống dừng và đánh dấu khi gặp giá trị trùng chính xác.'],
+                ['title' => 'Tạo tem', 'text' => 'Chọn sản phẩm và kho đang thiếu serial, số lượng, tình trạng và loại tem rồi tạo batch.'],
+                ['title' => 'Tra cứu', 'text' => 'Nhập serial để xem sản phẩm, loại, lần nhập, lần bán và lịch sử liên quan.'],
+            ], 'warning' => 'Không dùng bảo hành Hãng/NPP cho hàng không có serial thực tế để đối chiếu.'],
+
+            'partners' => ['number' => '07', 'title' => 'Đối tác', 'intro' => 'Quản lý khách hàng, nhà cung cấp và doanh nghiệp dùng chung cho các chứng từ.', 'steps' => [
+                ['title' => 'Chọn vai trò', 'text' => 'Tạo khách hàng, nhà cung cấp hoặc đối tác mua và bán.'],
+                ['title' => 'Nhập thông tin', 'text' => 'Khách lẻ cần tên và liên hệ; doanh nghiệp cần thêm mã số thuế và người đại diện.'],
+                ['title' => 'Tra cứu', 'text' => 'Dùng tên, điện thoại, địa chỉ hoặc mã số thuế; có thể tra cứu doanh nghiệp nếu dịch vụ được cấu hình.'],
+            ]],
+
+            'documents' => ['number' => '08', 'title' => 'Mua vào, bán ra và báo giá', 'intro' => 'Ba loại chứng từ có ảnh hưởng tồn kho khác nhau.', 'prerequisites' => ['Đã có đối tác, sản phẩm, kho và serial cần thiết.'], 'steps' => [
+                ['title' => 'Chọn đối tác và kho', 'text' => 'Tìm bằng ô gợi ý, kiểm tra ngày chứng từ, kho nhận hoặc kho xuất.'],
+                ['title' => 'Thêm sản phẩm', 'text' => 'Chọn sản phẩm, tình trạng, số lượng, serial, giá, bảo hành và VAT. Hàng cũ và hàng mới phải ở dòng riêng.'],
+                ['title' => 'Thanh toán', 'text' => 'Thanh toán ngay ghi nhận đã trả; công nợ cần số ngày nợ để tự tính hạn thanh toán.'],
+                ['title' => 'Lưu và kiểm tra', 'text' => 'Mua làm tăng tồn, bán làm giảm tồn; báo giá chỉ dùng tham khảo và không đổi tồn kho.'],
+            ], 'warning' => 'Không bán serial không còn trong kho. Khi có lỗi, đọc thông báo theo dòng sản phẩm và sửa đúng trường được đánh dấu.'],
+
+            'warehouse' => ['number' => '09', 'title' => 'Kho, chuyển kho và vật tư sử dụng', 'intro' => 'Theo dõi vị trí và trạng thái thực tế của hàng hóa.', 'steps' => [
+                ['title' => 'Quản lý kho', 'text' => 'Tạo tên, vị trí và chọn kho mặc định; nếu tắt nhiều kho, mọi phát sinh dùng kho mặc định.'],
+                ['title' => 'Chuyển kho', 'text' => 'Chọn kho nguồn, kho đích khác nguồn, sản phẩm và serial đang còn tại kho nguồn.'],
+                ['title' => 'Vật tư sử dụng', 'text' => 'Xuất sản phẩm cho nhân viên quản lý, ghi ngày mượn/trả; khi trả phải chọn kho nhận lại.'],
+                ['title' => 'Kiểm tra tồn', 'text' => 'Lọc theo kho, loại, tình trạng, tên, SKU hoặc serial; đối chiếu báo cáo tồn định kỳ.'],
+            ]],
+
+            'shipping' => ['number' => '10', 'title' => 'Vận chuyển', 'intro' => 'Ghi nhận một chặng vận chuyển cho chứng từ mua, bán hoặc bảo hành.', 'steps' => [
+                ['title' => 'Tạo hình thức', 'text' => 'Khai báo tự giao, khách tự mang/lấy, Grab hoặc đơn vị chuyển phát; thêm người liên hệ khi cần.'],
+                ['title' => 'Gắn vào chứng từ', 'text' => 'Chọn chiều nhận/gửi, mã vận đơn, trạng thái, bên chịu phí và ghi chú.'],
+                ['title' => 'Phân biệt chi phí', 'text' => 'Chi phí thực trả là tiền cửa hàng trả cho vận chuyển; phí tính vào phiếu là khoản thu lại từ đối tác và cộng vào tổng chứng từ.'],
+            ]],
+
+            'vat' => ['number' => '11', 'title' => 'VAT và thuế', 'intro' => 'Áp dụng đúng thuế suất theo loại sản phẩm và tình trạng hàng.', 'steps' => [
+                ['title' => 'Bật VAT', 'text' => 'Bật trong Cài đặt, sau đó tạo các mức VAT đang sử dụng.'],
+                ['title' => 'Gán mặc định', 'text' => 'Chọn loại sản phẩm áp dụng mức VAT; vẫn có thể đổi trên từng dòng chứng từ đủ điều kiện.'],
+                ['title' => 'Kiểm tra phiếu', 'text' => 'VAT chỉ áp dụng cho hàng mới; đơn giá in là giá chưa thuế và tổng thanh toán gồm thuế.'],
+            ]],
+
+            'accounting' => ['number' => '12', 'title' => 'Kế toán, thu chi, công nợ và báo cáo thuế', 'intro' => 'Theo dõi dòng tiền nội bộ phát sinh từ chứng từ và giao dịch thủ công.', 'steps' => [
+                ['title' => 'Tạo tài khoản tiền', 'text' => 'Khai báo quỹ tiền mặt, tài khoản ngân hàng và số dư đầu kỳ.'],
+                ['title' => 'Thu chi', 'text' => 'Chứng từ đã thanh toán tự đồng bộ giao dịch; khoản khác có thể tạo thủ công kèm nhóm và đối tác.'],
+                ['title' => 'Công nợ', 'text' => 'Ghi nhận thanh toán từng phần hoặc toàn phần, không nhập vượt số dư còn phải thu/trả.'],
+                ['title' => 'Đối soát', 'text' => 'Lọc theo thời gian, tài khoản và nhóm; dùng báo cáo thu chi và báo cáo thuế để kiểm tra.'],
+            ], 'warning' => 'Đây là dữ liệu quản trị nội bộ; cần đối chiếu với chứng từ kế toán và quy định thuế hiện hành.'],
+
+            'warranty' => ['number' => '13', 'title' => 'Bảo hành và sửa chữa dịch vụ', 'intro' => 'Tách rõ tiếp nhận, xử lý và trả sản phẩm cho khách.', 'steps' => [
+                ['title' => 'Tiếp nhận', 'text' => 'Tra serial, xác minh người mang đến, lỗi báo, ngoại quan, phụ kiện, ảnh/video và ngày dự kiến trả.'],
+                ['title' => 'Phân luồng', 'text' => 'Đủ điều kiện thì nhận bảo hành; không đủ điều kiện có thể từ chối hoặc chuyển sang sửa chữa có phí.'],
+                ['title' => 'Xử lý', 'text' => 'Ghi nhận xử lý tại cửa hàng hoặc Hãng/NPP: sửa, đổi serial, hoàn tiền hoặc từ chối.'],
+                ['title' => 'Hoàn trả', 'text' => 'Xác nhận kết quả với khách, cập nhật chi phí, vận chuyển, bằng chứng và in đúng mẫu trả/từ chối.'],
+            ], 'warning' => 'Không hiển thị thông tin người mua gốc trên phiếu giao cho người mang sản phẩm đến.'],
+
+            'cloud' => ['number' => '14', 'title' => 'Lưu bằng chứng bằng Dropbox hoặc Box', 'intro' => 'Kết nối OAuth để lưu ảnh/video bảo hành bên ngoài hosting. Token truy cập và refresh token được mã hóa bằng Crypt.', 'prerequisites' => ['Có quyền tạo ứng dụng trên Dropbox Developers hoặc Box Developer Console.', 'Website đang chạy bằng HTTPS và bạn đang đăng nhập bằng tài khoản có quyền Cài đặt.', 'Xác định thư mục Dropbox hoặc Box sẽ dùng để lưu bằng chứng.'], 'warning' => 'Không gửi App secret, access token hoặc refresh token qua chat, email hay ảnh chụp. Không dùng URL localhost cho website đang chạy trên hosting.', 'steps' => [
+                ['title' => 'Lấy URL callback từ website đang chạy', 'text' => 'Sao chép đúng URL Dropbox hoặc Box hiển thị ngay bên dưới vào phần Redirect URI của ứng dụng cloud. URL được tạo theo domain và đường dẫn cài đặt hiện tại nên không tự ghép hoặc thay đổi dấu gạch cuối.'],
+                ['title' => 'Tạo Dropbox app', 'text' => 'Trong Dropbox App Console, tạo scoped-access app, chọn App folder nếu chỉ cần thư mục ứng dụng hoặc Full Dropbox nếu nghiệp vụ thật sự yêu cầu. Thêm chính xác callback Dropbox từ hệ thống vào Redirect URIs.'],
+                ['title' => 'Cấp quyền Dropbox tối thiểu', 'text' => 'Chỉ bật quyền đọc/ghi metadata, nội dung tệp và tạo liên kết chia sẻ cần cho việc upload và mở lại bằng chứng. Không cấp quyền quản lý tài khoản hoặc quyền rộng hơn nghiệp vụ.'],
+                ['title' => 'Kết nối Dropbox', 'text' => 'Sao chép App key và App secret vào Cài đặt, nhập thư mục (mặc định /Inventory-Warranty), lưu, chọn Đăng nhập Dropbox và chấp thuận OAuth.'],
+                ['title' => 'Tạo Box app', 'text' => 'Trong Box Developer Console, tạo Custom App dùng OAuth 2.0, thêm chính xác callback Box lấy từ hệ thống và giới hạn Application Access ở mức cần thiết.'],
+                ['title' => 'Cấp quyền Box tối thiểu', 'text' => 'Chỉ bật đọc/ghi tệp và thư mục cần thiết. Không bật quản trị doanh nghiệp, người dùng hoặc quyền rộng nếu quy trình không cần.'],
+                ['title' => 'Kết nối Box', 'text' => 'Nhập Client ID, Client secret và Box Folder ID (0 là thư mục gốc), lưu, chọn Đăng nhập Box rồi chấp thuận OAuth.'],
+                ['title' => 'Kiểm tra và ngắt kết nối', 'text' => 'Upload một file thử trong hồ sơ bảo hành, mở lại file và xác nhận đúng thư mục. Khi đổi app hoặc ngừng dùng, chọn ngắt kết nối trong hệ thống và thu hồi quyền ứng dụng tại Dropbox/Box.'],
+            ], 'tips' => ['Nếu callback bị từ chối, kiểm tra HTTPS, domain, đường dẫn và dấu gạch cuối phải khớp tuyệt đối.', 'Không cần nhập token thủ công; hệ thống lưu mã hóa và tự dùng refresh token khi nhà cung cấp cấp token mới.']],
+
+            'communication' => ['number' => '15', 'title' => 'Chat nội bộ và thông báo', 'intro' => 'Trao đổi trong ứng dụng và đi thẳng đến việc cần xử lý.', 'steps' => [
+                ['title' => 'Chat', 'text' => 'Chọn tài khoản, gửi tin nhắn Unicode hoặc emoji; khi đọc tin cũ, dùng nút về tin mới nhất thay vì cuộn thủ công.'],
+                ['title' => 'Thông báo', 'text' => 'Mở từng thông báo để đến đúng khu vực, sau đó đánh dấu đã đọc hoặc xóa tin cũ.'],
+                ['title' => 'Bảo mật', 'text' => 'Không gửi mật khẩu, secret OAuth, token hoặc dữ liệu nhạy cảm qua chat.'],
+            ]],
+
+            'templates' => ['number' => '16', 'title' => 'Mẫu phiếu, in, PDF và báo cáo', 'intro' => 'Giữ từng loại mẫu đúng nghiệp vụ và kiểm tra trước khi phát hành.', 'steps' => [
+                ['title' => 'Chọn mẫu', 'text' => 'Tùy chỉnh riêng mẫu mua/bán/báo giá và mẫu bảo hành/sửa chữa; chọn logo, font tiếng Việt, cột và nội dung hiển thị.'],
+                ['title' => 'Xem trước', 'text' => 'Kiểm tra khổ A4, lề, bảng tổng tiền, chữ ký, footer và dữ liệu dài trước khi lưu mẫu.'],
+                ['title' => 'In hoặc PDF', 'text' => 'Mở bản xem, xác nhận không tràn ngang hoặc sinh trang trắng; thử lại sau khi đổi logo, font hoặc cột.'],
+                ['title' => 'Báo cáo', 'text' => 'Báo cáo tồn nằm trong Kho, thu chi/thuế trong Kế toán và bảo hành trong Quản lý bảo hành; lọc đúng thời gian trước khi xuất.'],
+            ]],
+
+            'maintenance' => ['number' => '17', 'title' => 'File upload, cập nhật và sao lưu', 'intro' => 'Bảo vệ dữ liệu trước mọi thay đổi hệ thống.', 'prerequisites' => ['Có bản sao lưu database và thư mục file người dùng.', 'Đã đọc phiên bản nguồn, phiên bản đích và changelog patch.', 'Đã thử patch trên bản demo có cấu hình gần giống hosting thật.'], 'warning' => 'Không đưa .env, secret, dữ liệu upload hoặc database khách hàng vào Git hay gói patch.', 'steps' => [
+                ['title' => 'Quản lý file', 'text' => 'Chỉ upload định dạng được phép; hệ thống kiểm tra tên, phần mở rộng, MIME và kích thước. Xóa file không còn được sử dụng sau khi đối chiếu.'],
+                ['title' => 'Sao lưu', 'text' => 'Xuất database và sao chép storage/file người dùng; ghi rõ domain, phiên bản và thời điểm sao lưu.'],
+                ['title' => 'Kiểm tra patch', 'text' => 'Upload ZIP ở Cập nhật hệ thống, chạy kiểm tra manifest/checksum rồi mới cài. Không bỏ qua lỗi phiên bản hoặc file bị cấm.'],
+                ['title' => 'Bảo trì sau cập nhật', 'text' => 'Chạy migration qua luồng cập nhật, dọn cache, tạo lại cache cần thiết và kiểm tra PDF.'],
+                ['title' => 'Kiểm tra nhanh', 'text' => 'Đăng nhập, dashboard, sản phẩm, mua/bán, tồn kho, vận chuyển, bảo hành, chat, in/PDF và nhật ký lỗi. Nếu lỗi, dừng sử dụng và khôi phục bản sao lưu.'],
+            ]],
         ],
     ],
     'errors' => [

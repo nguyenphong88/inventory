@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.43',
+    'version' => '1.10.44',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.44' => [
+            $text('Nâng cấp hướng dẫn sử dụng song ngữ thành 17 nhóm nghiệp vụ, trình bày theo điều kiện chuẩn bị, từng bước thao tác, cảnh báo và mẹo kiểm tra.'),
+            $text('Bổ sung hướng dẫn kết nối Dropbox và Box bằng OAuth theo domain đang chạy, gồm callback, quyền tối thiểu, thư mục lưu, kiểm tra kết nối và ngắt kết nối an toàn.'),
+            $text('Tối ưu mục lục và bố cục hướng dẫn trên desktop/mobile để người dùng mới tra cứu nhanh từng chức năng của hệ thống.'),
+        ],
         '1.10.43' => [
             $text('T&#259;ng c&#432;&#7901;ng kh&#243;a v&#224; ki&#7875;m tra nguy&#234;n t&#7917; khi xu&#7845;t serial, ng&#259;n serial &#273;&#227; b&#225;n b&#7883; ghi &#273;&#232; sang d&#242;ng phi&#7871;u kh&#225;c.'),
             $text('B&#7893; sung b&#7897; test PHPUnit ch&#7841;y tr&#234;n MySQL ri&#234;ng bi&#7879;t, c&#243; ch&#7889;t an to&#224;n ng&#259;n test nh&#7847;m v&#224;o c&#417; s&#7903; d&#7919; li&#7879;u th&#7853;t.'),
