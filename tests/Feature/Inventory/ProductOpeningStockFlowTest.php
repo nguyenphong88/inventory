@@ -1,0 +1,292 @@
+<?php
+
+namespace Tests\Feature\Inventory;
+
+use App\Http\Controllers\ProductController;
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class ProductOpeningStockFlowTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'inventory.warehouses_enabled' => true,
+            'inventory.used_goods_enabled' => true,
+        ]);
+    }
+
+    public function test_product_creation_requires_category_and_unit(): void
+    {
+        $fixture = $this->fixture();
+        $name = 'Required Relations '.uniqid();
+
+        try {
+            $this->storeProduct($fixture['user'], [
+                'name' => $name,
+                'sku' => 'REQUIRED-'.uniqid(),
+            ]);
+            $this->fail('Product creation should require a category and unit.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('product_category_id', $exception->errors());
+            $this->assertArrayHasKey('unit_id', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('products', ['name' => $name]);
+    }
+
+    public function test_manual_sku_is_preserved_and_must_be_unique(): void
+    {
+        $fixture = $this->fixture();
+        $sku = 'MANUAL-'.uniqid();
+        $firstName = 'Manual SKU Product '.uniqid();
+
+        $this->storeProduct($fixture['user'], $this->productPayload($fixture, $firstName, $sku));
+
+        $this->assertDatabaseHas('products', ['name' => $firstName, 'sku' => $sku]);
+
+        $duplicateName = 'Duplicate SKU Product '.uniqid();
+        try {
+            $this->storeProduct($fixture['user'], $this->productPayload($fixture, $duplicateName, $sku));
+            $this->fail('Product creation should reject a duplicate manually entered SKU.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('sku', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('products', ['name' => $duplicateName]);
+        $this->assertSame(1, DB::table('products')->where('sku', $sku)->count());
+    }
+
+    public function test_blank_sku_is_generated_and_is_unique(): void
+    {
+        $fixture = $this->fixture();
+        $firstName = 'Generated SKU Product A '.uniqid();
+        $secondName = 'Generated SKU Product B '.uniqid();
+
+        $this->storeProduct($fixture['user'], $this->productPayload($fixture, $firstName, ''));
+        $this->storeProduct($fixture['user'], $this->productPayload($fixture, $secondName, ''));
+
+        $firstSku = (string) DB::table('products')->where('name', $firstName)->value('sku');
+        $secondSku = (string) DB::table('products')->where('name', $secondName)->value('sku');
+
+        $this->assertMatchesRegularExpression('/^SP-\d{8}-\d{4}$/', $firstSku);
+        $this->assertMatchesRegularExpression('/^SP-\d{8}-\d{4}$/', $secondSku);
+        $this->assertNotSame($firstSku, $secondSku);
+        $this->assertSame(1, DB::table('products')->where('sku', $firstSku)->count());
+        $this->assertSame(1, DB::table('products')->where('sku', $secondSku)->count());
+    }
+
+    public function test_opening_stock_can_be_recorded_without_serials(): void
+    {
+        $fixture = $this->fixture();
+        $reference = 'OPENING-WITHOUT-SERIAL-'.uniqid();
+
+        $this->storeOpeningStock($fixture['user'], [[
+            'product_id' => $fixture['product_id'],
+            'warehouse_id' => $fixture['warehouse_id'],
+            'quantity' => 5,
+            'unit_cost' => 125000,
+            'condition' => 'new',
+            'serials' => '',
+            'note' => $reference,
+        ]]);
+
+        $this->assertDatabaseHas('stock_movements', [
+            'product_id' => $fixture['product_id'],
+            'warehouse_id' => $fixture['warehouse_id'],
+            'user_id' => $fixture['user']->getKey(),
+            'type' => 'opening',
+            'condition' => 'new',
+            'quantity_delta' => 5,
+            'unit_cost' => 125000,
+            'reference' => $reference,
+        ]);
+        $this->assertSame(0, DB::table('serial_numbers')->where('product_id', $fixture['product_id'])->count());
+    }
+
+    public function test_opening_stock_keeps_quantity_warehouse_condition_serials_and_movement_consistent(): void
+    {
+        $fixture = $this->fixture();
+        $reference = 'OPENING-CONSISTENT-'.uniqid();
+        $serialA = 'OPENING-SERIAL-A-'.uniqid();
+        $serialB = 'OPENING-SERIAL-B-'.uniqid();
+
+        $this->storeOpeningStock($fixture['user'], [[
+            'product_id' => $fixture['product_id'],
+            'warehouse_id' => $fixture['warehouse_id'],
+            'quantity' => 3,
+            'unit_cost' => 250000,
+            'condition' => 'used',
+            'serials' => $serialA."\n".$serialB,
+            'note' => $reference,
+        ]]);
+
+        $movement = DB::table('stock_movements')->where('reference', $reference)->sole();
+        $this->assertSame($fixture['product_id'], (int) $movement->product_id);
+        $this->assertSame($fixture['warehouse_id'], (int) $movement->warehouse_id);
+        $this->assertSame(3, (int) $movement->quantity_delta);
+        $this->assertSame('used', $movement->condition);
+        $this->assertSame(250000, (int) $movement->unit_cost);
+
+        foreach ([$serialA, $serialB] as $serial) {
+            $this->assertDatabaseHas('serial_numbers', [
+                'product_id' => $fixture['product_id'],
+                'warehouse_id' => $fixture['warehouse_id'],
+                'serial' => $serial,
+                'condition' => 'used',
+                'status' => 'available',
+            ]);
+        }
+        $this->assertSame(2, DB::table('serial_numbers')->whereIn('serial', [$serialA, $serialB])->count());
+    }
+
+    public function test_duplicate_opening_serial_rolls_back_all_rows_and_movements(): void
+    {
+        $fixture = $this->fixture();
+        $otherProductId = $this->createProduct($fixture, 'Other Product '.uniqid(), 'OTHER-'.uniqid());
+        $duplicate = 'GLOBAL-DUPLICATE-'.uniqid();
+        $firstReference = 'OPENING-SHOULD-ROLLBACK-'.uniqid();
+        $secondReference = 'OPENING-DUPLICATE-'.uniqid();
+
+        DB::table('serial_numbers')->insert([
+            'product_id' => $otherProductId,
+            'warehouse_id' => $fixture['warehouse_id'],
+            'serial' => $duplicate,
+            'condition' => 'new',
+            'status' => 'available',
+            'received_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            $this->storeOpeningStock($fixture['user'], [
+                [
+                    'product_id' => $fixture['product_id'],
+                    'warehouse_id' => $fixture['warehouse_id'],
+                    'quantity' => 1,
+                    'unit_cost' => 100,
+                    'condition' => 'new',
+                    'serials' => 'ROLLBACK-SERIAL-'.uniqid(),
+                    'note' => $firstReference,
+                ],
+                [
+                    'product_id' => $fixture['product_id'],
+                    'warehouse_id' => $fixture['warehouse_id'],
+                    'quantity' => 1,
+                    'unit_cost' => 200,
+                    'condition' => 'new',
+                    'serials' => $duplicate,
+                    'note' => $secondReference,
+                ],
+            ]);
+            $this->fail('Opening stock should reject a serial that already exists in the system.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('rows', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('stock_movements', ['reference' => $firstReference]);
+        $this->assertDatabaseMissing('stock_movements', ['reference' => $secondReference]);
+        $this->assertSame(1, DB::table('serial_numbers')->where('serial', $duplicate)->count());
+        $this->assertSame(0, DB::table('serial_numbers')
+            ->where('product_id', $fixture['product_id'])
+            ->where('serial', $duplicate)
+            ->count());
+    }
+
+    private function storeProduct(User $user, array $payload): void
+    {
+        $request = Request::create('/products', 'POST', $payload);
+        $request->setUserResolver(fn (): User => $user);
+
+        app(ProductController::class)->store($request);
+    }
+
+    private function storeOpeningStock(User $user, array $rows): void
+    {
+        $request = Request::create('/products-opening-stock', 'POST', ['rows' => $rows]);
+        $request->setUserResolver(fn (): User => $user);
+
+        app(ProductController::class)->storeOpeningStock($request);
+    }
+
+    private function productPayload(array $fixture, string $name, ?string $sku): array
+    {
+        return [
+            'name' => $name,
+            'sku' => $sku,
+            'product_category_id' => $fixture['category_id'],
+            'unit_id' => $fixture['unit_id'],
+            'description' => 'Product opening stock regression test',
+        ];
+    }
+
+    private function createProduct(array $fixture, string $name, string $sku): int
+    {
+        return DB::table('products')->insertGetId([
+            'product_category_id' => $fixture['category_id'],
+            'unit_id' => $fixture['unit_id'],
+            'name' => $name,
+            'sku' => $sku,
+            'active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function fixture(): array
+    {
+        $suffix = uniqid();
+        $now = now();
+        $user = User::query()->create([
+            'name' => 'Product Opening Stock User',
+            'email' => "product-opening-$suffix@example.test",
+            'password' => bcrypt('password'),
+            'role' => 'super_admin',
+            'active' => true,
+        ]);
+        $categoryId = DB::table('product_categories')->insertGetId([
+            'name' => "Opening Category $suffix",
+            'vat_rate' => 0,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $unitId = DB::table('units')->insertGetId([
+            'name' => "Opening Unit $suffix",
+            'serial_factor' => 1,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $warehouseId = DB::table('warehouses')->insertGetId([
+            'name' => "Opening Warehouse $suffix",
+            'location' => 'Opening stock test location',
+            'is_default' => false,
+            'active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $fixture = [
+            'user' => $user,
+            'category_id' => $categoryId,
+            'unit_id' => $unitId,
+            'warehouse_id' => $warehouseId,
+        ];
+        $fixture['product_id'] = $this->createProduct(
+            $fixture,
+            "Opening Product $suffix",
+            "OPENING-$suffix",
+        );
+
+        return $fixture;
+    }
+}
