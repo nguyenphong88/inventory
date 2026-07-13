@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -127,6 +128,7 @@ class ProductOpeningStockFlowTest extends TestCase
     public function test_opening_stock_page_restores_rows_after_validation_error(): void
     {
         $this->withoutMiddleware(EnsureCurrentSession::class);
+        URL::forceRootUrl('http://localhost');
         $fixture = $this->fixture();
         $oldRows = [[
             'product_id' => $fixture['product_id'],
