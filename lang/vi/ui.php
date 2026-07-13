@@ -1061,6 +1061,7 @@ return [
         'duplicate_serial_file' => 'Sản phẩm :name: có serial trùng trong file import.',
         'serial_limit' => 'Sản phẩm :name: tồn :stock chỉ cho phép tối đa :required serial.',
         'duplicate_serial_system' => 'Sản phẩm :name: serial đã tồn tại trong hệ thống: :serials',
+        'serial_conflict_retry' => 'Có serial vừa được ghi nhận bởi thao tác khác. Dữ liệu import được giữ lại; vui lòng kiểm tra và thử lại.',
         'invalid_condition' => 'Dòng :line: tình trạng phải là Hàng mới hoặc Hàng cũ.',
         'template_header' => 'Tên sản phẩm,SKU,Loại sản phẩm,Đơn vị,Tồn đầu,Serial,Tình trạng,Giá mua,Giá bán,Mô tả',
         'template_row_with_stock' => 'Ryzen 5 5700X,,CPU / CPU AMD,Chiếc,1,SN-DEMO-001,Hàng mới,1000000,1200000,Dòng có tồn và serial',
@@ -1242,6 +1243,7 @@ return [
         'cannot_disable_default_or_stocked' => 'Không thể tắt kho mặc định hoặc kho vẫn còn hàng.',
         'transferred' => 'Đã chuyển kho.',
         'transfer_serial_factor' => 'Số serial phải chia hết cho :factor serial/đơn vị.',
+        'transfer_duplicate_serial' => 'Danh sách chuyển kho có serial bị trùng.',
         'transfer_serial_unavailable' => 'Có serial không thuộc kho nguồn hoặc không còn tồn.',
     ],
     'shipping' => [
@@ -1990,6 +1992,7 @@ return [
         'no_batches' => 'Chưa có batch serial.',
         'unsupported_barcode_character' => 'Ký tự barcode không được hỗ trợ: :char',
         'missing_stock_serials' => 'Có :missing sản phẩm tồn kho chưa có serial.',
+        'serial_conflict_retry' => 'Có serial vừa được ghi nhận bởi thao tác khác. Vui lòng thử tạo lại.',
     ],
     'guide_legacy' => [
         'page_title' => 'Hướng dẫn sử dụng',

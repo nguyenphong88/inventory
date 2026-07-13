@@ -1064,6 +1064,7 @@ return [
         'duplicate_serial_file' => 'Product :name has duplicate serial numbers in the import file.',
         'serial_limit' => 'Product :name: stock :stock allows at most :required serial numbers.',
         'duplicate_serial_system' => 'Product :name: these serial numbers already exist in the system: :serials',
+        'serial_conflict_retry' => 'Another operation has just recorded one of these serial numbers. The import data was kept; please review it and try again.',
         'invalid_condition' => 'Row :line: condition must be New or Used.',
         'template_header' => 'Product name,SKU,Product category,Unit,Opening stock,Serial,Condition,Purchase price,Sale price,Description',
         'template_row_with_stock' => 'Ryzen 5 5700X,,CPU / CPU AMD,Piece,1,SN-DEMO-001,New,1000000,1200000,Row with stock and serial',
@@ -1249,6 +1250,7 @@ return [
         'cannot_disable_default_or_stocked' => 'Cannot disable the default warehouse or a warehouse that still has stock.',
         'transferred' => 'Stock has been transferred.',
         'transfer_serial_factor' => 'The number of serials must be divisible by :factor serials per unit.',
+        'transfer_duplicate_serial' => 'The warehouse transfer contains duplicate serial numbers.',
         'transfer_serial_unavailable' => 'Some serials do not belong to the source warehouse or are no longer available.',
     ],
     'shipping' => [
@@ -1997,6 +1999,7 @@ return [
         'no_batches' => 'No serial batches yet.',
         'unsupported_barcode_character' => 'Unsupported barcode character: :char',
         'missing_stock_serials' => ':missing stock items do not have serial numbers yet.',
+        'serial_conflict_retry' => 'Another operation has just recorded one of these serial numbers. Please generate the serials again.',
     ],
     'guide_legacy' => [
         'page_title' => 'User guide',

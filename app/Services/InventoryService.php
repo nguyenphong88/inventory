@@ -11,6 +11,7 @@ use App\Models\SerialNumber;
 use App\Models\StockMovement;
 use App\Models\VatTax;
 use App\Models\Warehouse;
+use App\Support\SerialUniqueness;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -311,7 +312,7 @@ class InventoryService
             ]);
         }
 
-        if (count($serials) !== count(array_unique($serials))) {
+        if (SerialUniqueness::hasDuplicates($serials)) {
             throw ValidationException::withMessages([
                 "items.$index.serials" => __('ui.inventory_service.duplicate_serial_in_line'),
             ]);

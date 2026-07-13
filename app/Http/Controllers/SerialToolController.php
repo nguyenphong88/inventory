@@ -10,13 +10,16 @@ use App\Services\ActivityLogger;
 use App\Services\Barcode39;
 use App\Services\SerialGenerator;
 use App\Support\Pagination;
+use App\Support\SerialUniqueness;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SerialToolController extends Controller
 {
@@ -59,30 +62,40 @@ class SerialToolController extends Controller
         $serials = $generator->generate($product, (int) $data['quantity']);
         $warehouseId = (int) $data['warehouse_id'];
 
-        $batch = DB::transaction(function () use ($product, $data, $serials, $warehouseId) {
-            $batch = SerialBatch::query()->create([
-                'product_id' => $product->id,
-                'created_by' => auth()->id(),
-                'label_type' => $data['label_type'],
-                'quantity' => count($serials),
-                'assigned_to_stock' => true,
-                'serials' => $serials,
-            ]);
-            foreach ($serials as $serial) {
-                SerialNumber::query()->create([
+        try {
+            $batch = DB::transaction(function () use ($product, $data, $serials, $warehouseId) {
+                $batch = SerialBatch::query()->create([
                     'product_id' => $product->id,
-                    'warehouse_id' => $warehouseId,
-                    'serial' => $serial,
-                    'condition' => $data['condition'],
-                    'status' => 'available',
-                    'manufacturer_warranty_provider' => $data['manufacturer_warranty_provider'] ?? null,
-                    'manufacturer_warranty_until' => $data['manufacturer_warranty_until'] ?? null,
-                    'received_at' => now(),
+                    'created_by' => auth()->id(),
+                    'label_type' => $data['label_type'],
+                    'quantity' => count($serials),
+                    'assigned_to_stock' => true,
+                    'serials' => $serials,
+                ]);
+                foreach ($serials as $serial) {
+                    SerialNumber::query()->create([
+                        'product_id' => $product->id,
+                        'warehouse_id' => $warehouseId,
+                        'serial' => $serial,
+                        'condition' => $data['condition'],
+                        'status' => 'available',
+                        'manufacturer_warranty_provider' => $data['manufacturer_warranty_provider'] ?? null,
+                        'manufacturer_warranty_until' => $data['manufacturer_warranty_until'] ?? null,
+                        'received_at' => now(),
+                    ]);
+                }
+
+                return $batch;
+            });
+        } catch (QueryException $exception) {
+            if (SerialUniqueness::isConstraintViolation($exception)) {
+                throw ValidationException::withMessages([
+                    'quantity' => __('ui.serial_tools.serial_conflict_retry'),
                 ]);
             }
 
-            return $batch;
-        });
+            throw $exception;
+        }
         ActivityLogger::record('serial_batch.created', $batch, null, $batch->toArray());
 
         return redirect()->route('serials.print', $batch)->with('success', __('ui.serials.created', ['count' => count($serials)]));

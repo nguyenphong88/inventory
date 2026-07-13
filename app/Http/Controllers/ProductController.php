@@ -12,6 +12,7 @@ use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Models\WarehouseTransfer;
 use App\Services\ActivityLogger;
+use App\Support\SerialUniqueness;
 use App\Support\Pagination;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -143,7 +144,7 @@ class ProductController extends Controller
                         ])]);
                     }
                     $serials = array_column($serialRows, 'serial');
-                    if (count($serials) !== count(array_unique($serials))) {
+                    if (SerialUniqueness::hasDuplicates($serials)) {
                         throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_duplicate_serial', ['line' => $index + 1])]);
                     }
                     $existing = SerialNumber::query()->whereIn('serial', $serials)->pluck('serial')->all();
@@ -370,7 +371,7 @@ class ProductController extends Controller
         }
 
         $serials = array_column($serialRows, 'serial');
-        if (count($serials) !== count(array_unique($serials))) {
+        if (SerialUniqueness::hasDuplicates($serials)) {
             throw ValidationException::withMessages(['opening_serials' => __('ui.products.legacy_opening_duplicate_serial')]);
         }
 
