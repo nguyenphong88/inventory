@@ -3,10 +3,17 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.50',
+    'version' => '1.10.51',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.51' => [
+            $text('Bảo toàn lịch sử dữ liệu: không cho xóa sản phẩm đã có serial hoặc phát sinh nghiệp vụ, không cho xóa loại sản phẩm còn sản phẩm, loại con hoặc lịch sử bảo hành; khi đổi tên hoặc chuyển loại, các màn hình liên quan tự hiển thị thông tin mới.'),
+            $text('Bổ sung cơ chế giữ serial tạm thời theo người dùng, phiên đăng nhập và tab trình duyệt để cảnh báo ngay khi cùng một serial đang được chọn ở nơi khác; giao dịch vẫn khóa và kiểm tra lại tồn kho trước khi ghi nhận.'),
+            $text('Áp dụng kiểm soát thao tác đồng thời cho phiếu bán và phiếu nhận bảo hành hoặc sửa dịch vụ, bao gồm trường hợp nhiều tab, nhiều người dùng và sản phẩm chỉ còn một serial.'),
+            $text('Bổ sung âm báo có thể bật hoặc tắt, nhấp nháy tiêu đề tab khi có chat nội bộ hoặc yêu cầu đăng nhập mới, đồng thời tránh phát lặp trên nhiều tab của cùng trình duyệt.'),
+            $text('Cải thiện trạng thái menu đang sử dụng, sửa lỗi biên dịch giao diện thông báo và chừa vùng thao tác để Chat nội bộ không che nút Tiếp tục của phiếu bảo hành trên desktop và thiết bị di động.'),
+        ],
         '1.10.50' => [
             $text('Khắc phục lỗi 500 ngẫu nhiên do APP_KEY tạm thời không được đọc khi Apache xử lý đồng thời nhiều yêu cầu từ nhiều tab, chat nội bộ và kiểm tra phiên đăng nhập.'),
             $text('Chuyển việc nạp biến môi trường sang vùng dữ liệu riêng của từng yêu cầu, tương thích Apache, PHP-FPM và hosting dùng webroot tách riêng mà không thay đổi hoặc ghi đè tệp .env.'),
