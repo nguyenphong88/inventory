@@ -3,10 +3,13 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.53',
+    'version' => '1.10.54',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.54' => [
+            $text('Sửa lỗi 500 tại trang Chuyển kho do mảng thông báo JavaScript lồng trực tiếp trong chỉ thị Blade @json gây lỗi phân tích cú pháp; tách dữ liệu thông báo sang biến PHP để biên dịch ổn định.'),
+        ],
         '1.10.53' => [
             $text('Căn chỉnh lại biểu mẫu Nhập tồn kho: đưa nút Xóa dòng vào tiêu đề của đúng dòng nhập, đánh số từng dòng và tách rõ khu vực ghi chú với nhóm hành động Thêm dòng, Lưu nhập tồn.'),
             $text('Tối ưu bố cục bảo hành Hãng/NPP theo từng serial trên desktop, tablet và thiết bị di động; đồng bộ app.css, features.css và cache-busting theo nội dung tệp để hosting hiển thị giao diện mới ngay sau cập nhật.'),

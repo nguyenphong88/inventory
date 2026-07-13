@@ -22,6 +22,16 @@ class WarehouseTransferFlowTest extends TestCase
         Config::set('inventory.warehouses_enabled', true);
     }
 
+    public function test_transfer_page_renders_without_blade_parse_errors(): void
+    {
+        $fixture = $this->fixture('TRANSFER-PAGE-RENDER', 'available');
+
+        $this->actingAs($fixture['user'])
+            ->get(route('warehouse-transfers.index'))
+            ->assertOk()
+            ->assertSee(__('ui.warehouse_transfer_page.title'));
+    }
+
     public function test_available_serial_is_transferred_and_creates_balanced_movements(): void
     {
         $fixture = $this->fixture('TRANSFER-AVAILABLE', 'available');

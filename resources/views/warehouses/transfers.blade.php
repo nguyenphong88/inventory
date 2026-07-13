@@ -20,10 +20,8 @@
 @endsection
 @if($canCreateTransfer)
 @push('scripts')
-<script>
-(() => {
-    const api=@json(route('warehouse-stock.options'));
-    const messages=@json([
+@php
+    $transferMessages = [
         'selectedUnits' => __('ui.warehouse_transfer_page.selected_units'),
         'incompleteUnit' => __('ui.warehouse_transfer_page.incomplete_unit'),
         'chooseProductFirst' => __('ui.warehouse_transfer_page.choose_product_first'),
@@ -32,7 +30,12 @@
         'noAvailableProducts' => __('ui.warehouse_transfer_page.no_available_products'),
         'noAvailableSerials' => __('ui.warehouse_transfer_page.no_available_serials'),
         'validation' => __('ui.warehouse_transfer_page.validation'),
-    ]);
+    ];
+@endphp
+<script>
+(() => {
+    const api=@json(route('warehouse-stock.options'));
+    const messages=@json($transferMessages);
     const source=document.getElementById('transfer-source'), target=document.getElementById('transfer-target');
     const search=document.getElementById('transfer-product-search'), productId=document.getElementById('transfer-product-id'), productsList=document.getElementById('transfer-products');
     const serialSearch=document.getElementById('transfer-serial-search'), serialBox=document.getElementById('transfer-serials'), count=document.getElementById('transfer-count'), help=document.getElementById('transfer-product-help');
