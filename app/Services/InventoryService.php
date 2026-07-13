@@ -48,6 +48,19 @@ class InventoryService
             $document->load(['items.sourceSerials', 'items.soldSerials']);
             $before = $document->toArray();
 
+            if ($document->type === 'sale') {
+                $warrantyCases = $this->lockedSaleWarrantyCases($document);
+                if ($warrantyCases->isNotEmpty()) {
+                    $this->assertProtectedSaleHistoryUnchanged($document, $data, $warrantyCases);
+                    $document->update($this->warrantySafeHeaderData($data));
+                    app(ShipmentService::class)->replaceForDocument($document, $data['shipments'] ?? []);
+                    app(AccountingService::class)->syncDocument($document->fresh(), $userId);
+                    ActivityLogger::record('document.updated', $document, $before, $document->fresh()->toArray());
+
+                    return $document->fresh(['items', 'partner']);
+                }
+            }
+
             $this->reverseDocument($document, false);
             $document->update([
                 ...$this->headerData($data),
@@ -62,7 +75,7 @@ class InventoryService
             ActivityLogger::record('document.updated', $document, $before, $document->fresh()->toArray());
 
             return $document->fresh(['items', 'partner']);
-        });
+        }, 3);
     }
 
     public function deleteDocument(InventoryDocument $document): void
@@ -75,7 +88,7 @@ class InventoryService
             $this->reverseDocument($document, true);
             $document->delete();
             ActivityLogger::record('document.deleted', $document, $before, null);
-        });
+        }, 3);
     }
 
     private function writeItems(InventoryDocument $document, array $data, int $userId): void
@@ -262,21 +275,112 @@ class InventoryService
                 $item->sourceSerials()->delete();
             }
         } else {
-            foreach ($document->items as $item) {
-                $soldSerialIds = $item->soldSerials()
-                    ->lockForUpdate()
-                    ->pluck('serial_numbers.id');
+            $warrantyCases = $this->lockedSaleWarrantyCases($document);
 
-                SerialNumber::query()->whereKey($soldSerialIds)->update([
-                    'sale_document_item_id' => null,
-                    'status' => 'available',
-                    'sold_at' => null,
-                ]);
+            if ($warrantyCases->isNotEmpty()) {
+                $this->throwSaleWarrantyLock($warrantyCases, $deleting);
             }
+
+            $soldSerials = $document->items->flatMap->soldSerials;
+            SerialNumber::query()->whereKey($soldSerials->pluck('id'))->update([
+                'sale_document_item_id' => null,
+                'status' => 'available',
+                'sold_at' => null,
+            ]);
         }
 
         StockMovement::query()->where('document_id', $document->id)->delete();
         $document->items()->delete();
+    }
+
+    private function lockedSaleWarrantyCases(InventoryDocument $document)
+    {
+        $itemIds = $document->items->pluck('id');
+        $soldSerials = SerialNumber::query()
+            ->whereIn('sale_document_item_id', $itemIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        $document->items->each(function (DocumentItem $item) use ($soldSerials): void {
+            $item->setRelation('soldSerials', $soldSerials->where('sale_document_item_id', $item->id)->values());
+        });
+
+        $warrantyCases = DB::table('warranty_cases')
+            ->where('sale_document_id', $document->getKey());
+        if ($soldSerials->isNotEmpty()) {
+            $warrantyCases->orWhereIn('serial_number_id', $soldSerials->pluck('id'))
+                ->orWhereIn('replacement_serial_id', $soldSerials->pluck('id'));
+        }
+
+        return $warrantyCases
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['id', 'code']);
+    }
+
+    private function assertProtectedSaleHistoryUnchanged(InventoryDocument $document, array $data, $warrantyCases): void
+    {
+        $immutableHeaderChanged = (int) ($data['partner_id'] ?? 0) !== (int) $document->partner_id
+            || (int) ($data['warehouse_id'] ?? Warehouse::defaultId()) !== (int) $document->warehouse_id
+            || (string) ($data['document_date'] ?? '') !== $document->document_date?->format('Y-m-d')
+            || (int) ($data['shipping_cost'] ?? 0) !== (int) $document->shipping_cost;
+
+        $submittedItems = collect($data['items'] ?? [])->map(function (array $item): string {
+            $serials = $this->normalizeSerials($item['serials'] ?? []);
+            sort($serials, SORT_NATURAL);
+
+            return json_encode([
+                'product_id' => (int) ($item['product_id'] ?? 0),
+                'quantity' => (int) ($item['quantity'] ?? 0),
+                'serials' => $serials,
+                'unit_price' => (int) ($item['unit_price'] ?? 0),
+                'warranty_id' => (int) ($item['warranty_id'] ?? 0),
+            ], JSON_UNESCAPED_UNICODE);
+        })->sort()->values()->all();
+
+        $storedItems = $document->items->map(function (DocumentItem $item): string {
+            $serials = $item->soldSerials->pluck('serial')->map(fn ($serial) => trim((string) $serial))->all();
+            sort($serials, SORT_NATURAL);
+
+            return json_encode([
+                'product_id' => (int) $item->product_id,
+                'quantity' => (int) $item->quantity,
+                'serials' => $serials,
+                'unit_price' => (int) $item->gross_unit_price,
+                'warranty_id' => (int) ($item->warranty_id ?? 0),
+            ], JSON_UNESCAPED_UNICODE);
+        })->sort()->values()->all();
+
+        if ($immutableHeaderChanged || $submittedItems !== $storedItems) {
+            $this->throwSaleWarrantyLock($warrantyCases, false);
+        }
+    }
+
+    private function warrantySafeHeaderData(array $data): array
+    {
+        return collect($data)->only([
+            'salesperson_id',
+            'payment_method',
+            'payment_channel',
+            'payment_status',
+            'due_date',
+            'reference',
+            'shipping_method',
+            'note',
+        ])->all();
+    }
+
+    private function throwSaleWarrantyLock($warrantyCases, bool $deleting): never
+    {
+        throw ValidationException::withMessages([
+            'document' => __('ui.inventory_service.sale_document_warranty_locked', [
+                'action' => $deleting
+                    ? __('ui.inventory_service.action_delete')
+                    : __('ui.inventory_service.action_edit_items'),
+                'cases' => $warrantyCases->pluck('code')->filter()->implode(', '),
+            ]),
+        ]);
     }
 
     private function headerData(array $data): array
