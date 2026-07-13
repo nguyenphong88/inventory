@@ -9,6 +9,14 @@ use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Env;
+
+// putenv() is process-wide and can leak or disappear between concurrent
+// requests under threaded SAPIs such as Apache WinNT. On ZTS builds Laravel
+// still loads .env through the request-local $_ENV and $_SERVER adapters.
+if (PHP_ZTS && PHP_SAPI === 'apache2handler') {
+    Env::disablePutenv();
+}
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
