@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Inventory;
 
+use App\Models\User;
+use App\Models\UserPermission;
 use App\Models\WarrantyCaseEvent;
 use App\Services\WarrantyCaseService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -13,6 +16,13 @@ use Tests\TestCase;
 class WarrantyCaseIntakeFlowTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['inventory.warranty_management_enabled' => true]);
+    }
 
     public function test_warranty_intake_accepts_only_a_sold_serial_with_remaining_store_warranty(): void
     {
@@ -101,12 +111,149 @@ class WarrantyCaseIntakeFlowTest extends TestCase
 
         $this->assertTrue($info['found']);
         $this->assertSame($fixture['product_id'], $info['product_id']);
+        $this->assertTrue($this->service()->serialInfo($fixture['serial'], $parentCategoryId)['found']);
+        $this->assertTrue($this->service()->serialInfo($fixture['serial'], $fixture['category_id'])['found']);
+        $this->assertEqualsCanonicalizing(
+            [$rootCategoryId, $parentCategoryId, $fixture['category_id']],
+            \App\Models\ProductCategory::descendantIds($rootCategoryId)->all(),
+        );
 
         $case = $this->service()->create($this->payload($fixture, [
             'product_category_id' => $rootCategoryId,
         ]), $fixture['user_id']);
 
         $this->assertSame($fixture['serial_id'], $case->serial_number_id);
+    }
+
+    public function test_duplicate_serial_is_rejected_even_when_a_product_is_selected(): void
+    {
+        $fixture = $this->fixture();
+        $otherProductId = DB::table('products')->insertGetId([
+            'product_category_id' => $fixture['category_id'],
+            'unit_id' => $fixture['unit_id'],
+            'name' => 'Duplicate Serial Product '.uniqid(),
+            'sku' => 'DUPLICATE-'.uniqid(),
+            'active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('serial_numbers')->insert([
+            'product_id' => $otherProductId,
+            'warehouse_id' => $fixture['warehouse_id'],
+            'serial' => $fixture['serial'],
+            'condition' => 'new',
+            'status' => 'available',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $info = $this->service()->serialInfo(
+            $fixture['serial'],
+            $fixture['category_id'],
+            $fixture['product_id'],
+        );
+
+        $this->assertTrue($info['ambiguous']);
+
+        try {
+            $this->service()->create($this->payload($fixture), $fixture['user_id']);
+            $this->fail('Duplicate serial data must block warranty intake.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('serial_text', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('warranty_cases', ['serial_text' => $fixture['serial']]);
+    }
+
+    public function test_known_serial_cannot_be_received_as_an_external_repair_for_another_product(): void
+    {
+        $fixture = $this->fixture();
+        $otherCategoryId = DB::table('product_categories')->insertGetId([
+            'name' => 'External Repair Category '.uniqid(),
+            'vat_rate' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherProductId = DB::table('products')->insertGetId([
+            'product_category_id' => $otherCategoryId,
+            'unit_id' => $fixture['unit_id'],
+            'name' => 'External Repair Product '.uniqid(),
+            'sku' => 'EXTERNAL-REPAIR-'.uniqid(),
+            'active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $payload = $this->payload($fixture, [
+            'service_type' => 'repair_service',
+            'eligibility' => 'not_sold_here',
+            'product_category_id' => $otherCategoryId,
+            'product_id' => $otherProductId,
+        ]);
+
+        try {
+            $this->service()->create($payload, $fixture['user_id']);
+            $this->fail('A known serial must not be treated as an external repair serial.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('serial_text', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('warranty_cases', ['serial_text' => $fixture['serial']]);
+    }
+
+    public function test_http_validation_keeps_intake_input_and_does_not_create_a_case(): void
+    {
+        $fixture = $this->fixture();
+        $user = User::query()->findOrFail($fixture['user_id']);
+        $payload = $this->payload($fixture, [
+            'service_type' => 'repair_service',
+            'eligibility' => 'not_sold_here',
+            'serial_text' => 'EXTERNAL-VALIDATION-'.uniqid(),
+            'product_id' => null,
+            'attachments' => [UploadedFile::fake()->create('unsafe.php', 1, 'application/x-php')],
+            'shipments' => [[
+                'stage' => 'incoming',
+                'status' => 'pending',
+                'tracking_code' => 'TRACK-KEEP-001',
+            ]],
+        ]);
+
+        $response = $this->actingAs($user)
+            ->from('http://localhost/warranty-management/create')
+            ->post('http://localhost/warranty-management', $payload);
+
+        $response
+            ->assertRedirect('http://localhost/warranty-management/create')
+            ->assertSessionHasErrors('attachments.0')
+            ->assertSessionHasInput('serial_text', $payload['serial_text'])
+            ->assertSessionHasInput('customer_name', $payload['customer_name'])
+            ->assertSessionHasInput('shipments.0.tracking_code', 'TRACK-KEEP-001');
+        $this->assertDatabaseMissing('warranty_cases', ['serial_text' => $payload['serial_text']]);
+    }
+
+    public function test_quick_create_controls_require_their_own_module_permissions(): void
+    {
+        $fixture = $this->fixture();
+        $user = User::query()->findOrFail($fixture['user_id']);
+        $user->update(['role' => 'employee']);
+        UserPermission::query()->create([
+            'user_id' => $user->id,
+            'module' => 'warranty_cases',
+            'action' => 'create',
+        ]);
+
+        $this->actingAs($user)
+            ->get('http://localhost/warranty-management/create')
+            ->assertOk()
+            ->assertDontSee('id="open-quick-product"', false)
+            ->assertDontSee('id="open-quick-customer"', false);
+
+        $this->actingAs($user)
+            ->post('http://localhost/warranty-management/quick-product', [
+                'name' => 'Forbidden Quick Product '.uniqid(),
+                'product_category_id' => $fixture['category_id'],
+                'unit_id' => $fixture['unit_id'],
+            ])
+            ->assertForbidden();
     }
 
     public function test_an_open_case_for_the_same_serial_cannot_be_created_twice(): void
@@ -307,8 +454,10 @@ class WarrantyCaseIntakeFlowTest extends TestCase
         ) + [
             'user_id' => $userId,
             'category_id' => $categoryId,
+            'unit_id' => $unitId,
             'product_id' => $productId,
             'partner_id' => $partnerId,
+            'warehouse_id' => $warehouseId,
             'serial_id' => $serialId,
             'sale_document_id' => $saleDocumentId,
         ];
