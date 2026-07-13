@@ -6,11 +6,15 @@ use App\Models\DocumentItem;
 use App\Models\EquipmentUsage;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\ProductPrice;
+use App\Models\SerialBatch;
 use App\Models\SerialNumber;
 use App\Models\StockMovement;
 use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Models\WarehouseTransfer;
+use App\Models\WarrantyCase;
+use App\Models\WarrantyCaseItem;
 use App\Services\ActivityLogger;
 use App\Support\SerialUniqueness;
 use App\Support\Pagination;
@@ -189,27 +193,35 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
-        $hasDocumentHistory = DocumentItem::query()->where('product_id', $product->id)->exists()
-            || $product->stockMovements()->where(fn ($query) => $query->where('type', '!=', 'opening')->orWhereNotNull('document_id'))->exists()
-            || $product->serialNumbers()->where(fn ($query) => $query->whereNotNull('source_document_item_id')->orWhereNotNull('sale_document_item_id'))->exists();
-        if ($hasDocumentHistory) {
-            return back()->withErrors(['delete' => __('ui.products.cannot_delete_has_documents')]);
-        }
-        if (WarehouseTransfer::query()->where('product_id', $product->id)->exists()) {
-            return back()->withErrors(['delete' => __('ui.products.cannot_delete_has_transfers')]);
-        }
-        if (EquipmentUsage::query()->where('product_id', $product->id)->exists()) {
-            return back()->withErrors(['delete' => __('ui.products.cannot_delete_has_equipment')]);
-        }
-        if ($product->serialNumbers()->where('status', '!=', 'available')->exists()) {
-            return back()->withErrors(['delete' => __('ui.products.cannot_delete_unavailable_serials')]);
-        }
+        $result = DB::transaction(function () use ($product): array {
+            $locked = Product::query()->lockForUpdate()->findOrFail($product->id);
+            if ($locked->serialNumbers()->exists()) {
+                return ['error' => __('ui.products.cannot_delete_has_serials')];
+            }
+            $hasHistory = DocumentItem::query()->where('product_id', $locked->id)->exists()
+                || $locked->stockMovements()->exists()
+                || WarrantyCase::query()->where('product_id', $locked->id)->exists()
+                || WarrantyCaseItem::query()->where('product_id', $locked->id)->exists()
+                || SerialBatch::query()->where('product_id', $locked->id)->exists()
+                || ProductPrice::query()->where('product_id', $locked->id)->exists();
+            if ($hasHistory) {
+                return ['error' => __('ui.products.cannot_delete_has_history')];
+            }
+            if (WarehouseTransfer::query()->where('product_id', $locked->id)->exists()) {
+                return ['error' => __('ui.products.cannot_delete_has_transfers')];
+            }
+            if (EquipmentUsage::query()->where('product_id', $locked->id)->exists()) {
+                return ['error' => __('ui.products.cannot_delete_has_equipment')];
+            }
+            $before = $locked->toArray();
+            $locked->delete();
 
-        $before = $product->toArray() + [
-            'removed_opening_stock' => $product->stock_quantity,
-            'removed_serial_count' => $product->serialNumbers()->count(),
-        ];
-        DB::transaction(fn () => $product->delete());
+            return ['before' => $before];
+        });
+        if (isset($result['error'])) {
+            return back()->withErrors(['delete' => $result['error']]);
+        }
+        $before = $result['before'];
         ActivityLogger::record('product.deleted', $product, $before, null);
 
         return back()->with('success', __('ui.products.deleted'));
@@ -242,6 +254,12 @@ class ProductController extends Controller
                 $before = $product->exists ? $product->toArray() : null;
                 $data['sku'] = $data['sku'] ?: $this->nextSku();
                 $product->fill($data)->save();
+                if ($before && $product->wasChanged('product_category_id')) {
+                    WarrantyCaseItem::query()->where('product_id', $product->id)->update([
+                        'product_category_id' => $product->product_category_id,
+                        'updated_at' => now(),
+                    ]);
+                }
                 $this->storeLegacyOpeningStockIfPresent($request, $product);
                 ActivityLogger::record($before ? 'product.updated' : 'product.created', $product, $before, $product->fresh()->toArray());
             });

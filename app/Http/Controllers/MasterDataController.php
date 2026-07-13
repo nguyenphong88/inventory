@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Unit;
 use App\Models\VatTax;
 use App\Models\Warranty;
+use App\Models\WarrantyCaseItem;
 use App\Services\ActivityLogger;
 use App\Support\Pagination;
 use Illuminate\Database\QueryException;
@@ -15,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\DB;
 
 class MasterDataController extends Controller
 {
@@ -89,12 +92,30 @@ class MasterDataController extends Controller
         [$model] = $this->resolve($entity);
         $this->authorizeEntity($entity, 'delete');
         $item = $model::query()->findOrFail($id);
-        $before = $item->toArray();
         try {
-            $item->delete();
+            $result = DB::transaction(function () use ($entity, $model, $id): array {
+                $locked = $model::query()->lockForUpdate()->findOrFail($id);
+                if ($entity === 'categories' && $locked->children()->exists()) {
+                    return ['error' => __('ui.master_data.cannot_delete_category_has_children')];
+                }
+                if ($entity === 'categories' && Product::query()->where('product_category_id', $locked->id)->exists()) {
+                    return ['error' => __('ui.master_data.cannot_delete_category_has_products')];
+                }
+                if ($entity === 'categories' && WarrantyCaseItem::query()->where('product_category_id', $locked->id)->exists()) {
+                    return ['error' => __('ui.master_data.cannot_delete_category_has_history')];
+                }
+                $before = $locked->toArray();
+                $locked->delete();
+
+                return ['before' => $before];
+            });
         } catch (\Throwable) {
             return back()->withErrors(['delete' => __('ui.master_data.cannot_delete_in_use')]);
         }
+        if (isset($result['error'])) {
+            return back()->withErrors(['delete' => $result['error']]);
+        }
+        $before = $result['before'];
         ActivityLogger::record($entity . '.deleted', $item, $before, null);
 
         return redirect()->route('master.index', $entity)->with('success', __('ui.master_data.deleted'));
@@ -127,6 +148,9 @@ class MasterDataController extends Controller
         $rules = ['name' => ['required', 'string', 'max:255', Rule::unique($item->getTable())->ignore($item)]];
         if ($entity === 'categories') {
             $rules['parent_id'] = ['nullable', 'integer', Rule::exists('product_categories', 'id')];
+            if ($item->exists) {
+                $rules['parent_id'][] = Rule::notIn(ProductCategory::descendantIds((int) $item->getKey())->all());
+            }
         }
         $rules[match ($entity) { 'categories' => 'vat_tax_id', 'units' => 'serial_factor', default => 'months' }] = match ($entity) {
             'categories' => ['nullable', Rule::exists('vat_taxes', 'id')->where('active', true)],
@@ -156,6 +180,7 @@ class MasterDataController extends Controller
             'name.unique' => __('ui.master_data.validation_name_unique'),
             'parent_id.integer' => __('ui.master_data.validation_parent_invalid'),
             'parent_id.exists' => __('ui.master_data.validation_parent_invalid'),
+            'parent_id.not_in' => __('ui.master_data.validation_parent_cycle'),
             'vat_tax_id.exists' => __('ui.master_data.validation_vat_invalid'),
             $numericField . '.required' => __('ui.master_data.validation_number_required'),
             $numericField . '.integer' => __('ui.master_data.validation_number_integer'),
