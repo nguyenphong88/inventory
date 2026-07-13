@@ -113,6 +113,16 @@ class ProductOpeningStockFlowTest extends TestCase
         $this->assertSame(0, DB::table('serial_numbers')->where('product_id', $fixture['product_id'])->count());
     }
 
+    public function test_opening_stock_page_compiles_product_autocomplete_without_blade_parse_error(): void
+    {
+        $source = file_get_contents(resource_path('views/products/opening-stock.blade.php'));
+        $compiled = app('blade.compiler')->compileString($source);
+
+        $this->assertStringContainsString('opening-stock-form', $compiled);
+        $this->assertStringContainsString('enhanceProductSearch', $compiled);
+        $this->assertStringContainsString('product_search_placeholder', $compiled);
+    }
+
     public function test_opening_stock_keeps_quantity_warehouse_condition_serials_and_movement_consistent(): void
     {
         $fixture = $this->fixture();
