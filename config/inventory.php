@@ -3,10 +3,13 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.47',
+    'version' => '1.10.48',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.48' => [
+            $text('Gi&#7919; nguy&#234;n to&#224;n b&#7897; c&#225;c d&#242;ng Nh&#7853;p t&#7891;n kho, s&#7843;n ph&#7849;m, kho, t&#236;nh tr&#7841;ng, gi&#225; v&#7889;n, serial v&#224; th&#244;ng tin b&#7843;o h&#224;nh khi bi&#7875;u m&#7851;u tr&#7843; v&#7873; l&#7895;i validation.'),
+        ],
         '1.10.47' => [
             $text('Kh&#244;i ph&#7909;c r&#224;ng bu&#7897;c serial duy nh&#7845;t tr&#234;n to&#224;n h&#7879; th&#7889;ng, ch&#7863;n tr&#249;ng kh&#244;ng ph&#226;n bi&#7879;t hoa th&#432;&#7901;ng v&#224; gi&#7919; d&#7919; li&#7879;u nh&#7853;p khi x&#7843;y ra xung &#273;&#7897;t.'),
             $text('Gi&#7899;i h&#7841;n thao t&#225;c n&#7841;p v&#224; &#225;p d&#7909;ng g&#243;i c&#7853;p nh&#7853;t h&#7879; th&#7889;ng cho super admin.'),
