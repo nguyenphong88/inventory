@@ -321,4 +321,3 @@ document.querySelectorAll('.compact-expand').forEach(button => button.addEventLi
 }));
 </script>
 @endpush
-
