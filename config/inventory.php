@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.52',
+    'version' => '1.10.53',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.53' => [
+            $text('Căn chỉnh lại biểu mẫu Nhập tồn kho: đưa nút Xóa dòng vào tiêu đề của đúng dòng nhập, đánh số từng dòng và tách rõ khu vực ghi chú với nhóm hành động Thêm dòng, Lưu nhập tồn.'),
+            $text('Tối ưu bố cục bảo hành Hãng/NPP theo từng serial trên desktop, tablet và thiết bị di động; đồng bộ app.css, features.css và cache-busting theo nội dung tệp để hosting hiển thị giao diện mới ngay sau cập nhật.'),
+        ],
         '1.10.52' => [
             $text('Khắc phục lỗi mở thông báo Tồn kho nhưng workspace nhận nhầm trang đích là tab đã đóng và tự động quay về tab đang thao tác trước đó.'),
             $text('Đồng bộ URL đích của thông báo qua cả thao tác click và phiên redirect phía máy chủ, bảo đảm các trang Tồn kho, công nợ và cảnh báo nghiệp vụ được mở lại đúng dù tab tương ứng từng bị đóng.'),

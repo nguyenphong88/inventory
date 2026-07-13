@@ -1163,6 +1163,7 @@ return [
             'intro' => 'Dùng màn này để nhập tồn đầu kỳ hoặc bổ sung tồn sau kiểm kê. Mỗi dòng là một lần nhập tồn cho một sản phẩm; số lượng tối đa mỗi dòng là 1.000.',
             'serial_help' => 'Serial không bắt buộc khi nhập tồn, có thể gán sau bằng công cụ Serial / QR. Với hàng cũ còn bảo hành Hãng/NPP, hãy quét serial từng dòng rồi nhập bảo hành ở bảng tự hiện bên dưới, không cần gõ dấu phân tách thủ công.',
             'add_row' => '+ Thêm dòng nhập tồn',
+            'row_title' => 'Dòng nhập tồn',
             'save' => 'Lưu nhập tồn',
             'recent_title' => 'Danh sách nhập tồn gần đây',
             'date' => 'Ngày',

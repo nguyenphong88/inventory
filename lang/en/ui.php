@@ -1170,6 +1170,7 @@ return [
             'intro' => 'Use this screen to record opening stock or add stock after inventory counting. Each row is one stock entry for one product; the maximum quantity per row is 1,000.',
             'serial_help' => 'Serial numbers are optional when adding stock and can be assigned later with the Serial / QR tool. For used products that still have manufacturer/NPP warranty, scan serial numbers line by line and enter warranty data in the table below; no manual separator is required.',
             'add_row' => '+ Add stock row',
+            'row_title' => 'Stock entry row',
             'save' => 'Save stock entry',
             'recent_title' => 'Recent stock entries',
             'date' => 'Date',

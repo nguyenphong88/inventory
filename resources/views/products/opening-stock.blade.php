@@ -14,7 +14,7 @@
 <form class="panel" method="POST" action="{{ route('products.opening-stock.store') }}" id="opening-stock-form">
     @csrf
     <div id="opening-stock-rows"></div>
-    <div class="actions">
+    <div class="actions opening-stock-form-actions">
         <button type="button" class="button" id="add-opening-row">{{ __('ui.products.opening.add_row') }}</button>
         <button type="submit" class="primary">{{ __('ui.products.opening.save') }}</button>
     </div>
@@ -44,6 +44,10 @@
 
 <template id="opening-stock-template">
     <section class="document-item opening-stock-row">
+        <header class="opening-stock-row-header">
+            <strong>{{ __('ui.products.opening.row_title') }} <span class="opening-stock-row-number"></span></strong>
+            <button type="button" class="danger-button remove-opening-row">{{ __('ui.products.opening.remove_row') }}</button>
+        </header>
         <div class="form-grid opening-stock-grid">
             <label class="full">{{ __('ui.products.fields.name') }}
                 <select data-name="product_id" class="opening-product" required>
@@ -109,8 +113,7 @@
             <div class="opening-warranty-list"></div>
         </section>
 
-        <label class="full">{{ __('ui.products.opening.note') }}<input data-name="note" placeholder="{{ __('ui.products.opening.note_placeholder') }}"></label>
-        <div class="full row-footer"><button type="button" class="danger-button remove-opening-row">{{ __('ui.products.opening.remove_row') }}</button></div>
+        <label class="full opening-stock-note">{{ __('ui.products.opening.note') }}<input data-name="note" placeholder="{{ __('ui.products.opening.note_placeholder') }}"></label>
     </section>
 </template>
 @endsection
@@ -210,7 +213,7 @@
         });
         row.querySelector('.opening-warranties-value').value=JSON.stringify(map);
     };
-    const refreshNames=()=>[...list.children].forEach((row,index)=>row.querySelectorAll('[data-name]').forEach(field=>field.name=`rows[${index}][${field.dataset.name}]`));
+    const refreshNames=()=>[...list.children].forEach((row,index)=>{row.querySelector('.opening-stock-row-number').textContent=index+1;row.querySelectorAll('[data-name]').forEach(field=>field.name=`rows[${index}][${field.dataset.name}]`)});
     const normalizeSerials=field=>{
         const clean=[],seen=new Set();let removed=false;
         serials(field.value).forEach(value=>{

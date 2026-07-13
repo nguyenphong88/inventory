@@ -123,6 +123,16 @@ class ProductOpeningStockFlowTest extends TestCase
         $this->assertStringContainsString('opening-stock-form', $compiled);
         $this->assertStringContainsString('enhanceProductSearch', $compiled);
         $this->assertStringContainsString('product_search_placeholder', $compiled);
+        $this->assertStringContainsString('opening-stock-row-header', $compiled);
+        $this->assertStringContainsString('opening-stock-form-actions', $compiled);
+
+        $features = file_get_contents(public_path('css/features.css'));
+        $app = file_get_contents(public_path('css/app.css'));
+        foreach ([$features, $app] as $css) {
+            $this->assertStringContainsString('.opening-stock-row-header', $css);
+            $this->assertStringContainsString('@media(max-width:1100px){.opening-fast-entry{grid-template-columns:1fr}', $css);
+            $this->assertStringContainsString('.opening-stock-form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))', $css);
+        }
     }
 
     public function test_opening_stock_page_restores_rows_after_validation_error(): void
