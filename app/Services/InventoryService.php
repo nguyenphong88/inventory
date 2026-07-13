@@ -306,11 +306,28 @@ class InventoryService
             $item->setRelation('soldSerials', $soldSerials->where('sale_document_item_id', $item->id)->values());
         });
 
-        $warrantyCases = DB::table('warranty_cases')
+        $warrantyItemCases = DB::table('warranty_case_items')
             ->where('sale_document_id', $document->getKey());
         if ($soldSerials->isNotEmpty()) {
-            $warrantyCases->orWhereIn('serial_number_id', $soldSerials->pluck('id'))
+            $warrantyItemCases->orWhereIn('serial_number_id', $soldSerials->pluck('id'))
                 ->orWhereIn('replacement_serial_id', $soldSerials->pluck('id'));
+        }
+        $warrantyItemCaseIds = $warrantyItemCases
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('warranty_case_id')
+            ->unique();
+
+        $warrantyCases = DB::table('warranty_cases')
+            ->where(function ($query) use ($document, $soldSerials): void {
+                $query->where('sale_document_id', $document->getKey());
+                if ($soldSerials->isNotEmpty()) {
+                    $query->orWhereIn('serial_number_id', $soldSerials->pluck('id'))
+                        ->orWhereIn('replacement_serial_id', $soldSerials->pluck('id'));
+                }
+            });
+        if ($warrantyItemCaseIds->isNotEmpty()) {
+            $warrantyCases->orWhereIn('id', $warrantyItemCaseIds);
         }
 
         return $warrantyCases

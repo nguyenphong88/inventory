@@ -7,6 +7,7 @@ use App\Models\ProductCategory;
 use App\Models\SerialNumber;
 use App\Models\StockMovement;
 use App\Models\WarrantyCase;
+use App\Models\WarrantyCaseItem;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -140,18 +141,35 @@ class WarrantyCaseService
                 throw ValidationException::withMessages(['items' => __('ui.warranty_case_service.duplicate_serial_in_case')]);
             }
 
+            $serialTexts = collect($submittedItems)
+                ->pluck('serial_text')
+                ->map(fn ($serial) => trim((string) $serial))
+                ->filter()
+                ->unique()
+                ->sort()
+                ->values();
+            SerialNumber::query()
+                ->whereIn('serial', $serialTexts)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $productIds = collect($submittedItems)
+                ->pluck('product_id')
+                ->filter()
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+            Product::query()
+                ->whereKey($productIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
             $resolvedItems = [];
             foreach (array_values($submittedItems) as $index => $item) {
                 $field = $legacyInput ? '' : "items.$index.";
-
-                // Serialize warranty intake against sale edits before deriving
-                // sale linkage, warranty eligibility, or stock history.
-                SerialNumber::query()
-                    ->where('serial', trim((string) ($item['serial_text'] ?? '')))
-                    ->orderBy('id')
-                    ->lockForUpdate()
-                    ->get();
-
                 $info = $this->serialInfo($item['serial_text'], (int) $item['product_category_id'], isset($item['product_id']) ? (int) $item['product_id'] : null);
                 if ($info['ambiguous'] ?? false) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.serial_not_unique')]);
                 if (($info['exists'] ?? false) && ! ($info['found'] ?? false)) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.known_serial_mismatch')]);
@@ -162,16 +180,25 @@ class WarrantyCaseService
                 if ($data['service_type'] === 'warranty' && ! ($info['found'] ?? false)) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.warranty_serial_not_found')]);
                 if ($data['service_type'] === 'warranty' && ! ($info['eligible'] ?? false) && ($item['eligibility'] ?? '') === 'eligible') throw ValidationException::withMessages([$field.'eligibility' => __('ui.warranty_case_service.expired_not_eligible')]);
                 if (! empty($info['serial_id'])) {
-                    SerialNumber::query()->lockForUpdate()->findOrFail($info['serial_id']);
+                    WarrantyCaseItem::query()
+                        ->where('serial_number_id', $info['serial_id'])
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get();
                     $openCase = WarrantyCase::query()->whereIn('status', self::OPEN_STATUSES)->where(function ($query) use ($info): void {
                         $query->where('serial_number_id', $info['serial_id'])->orWhereHas('items', fn ($items) => $items->where('serial_number_id', $info['serial_id']));
-                    })->value('code');
+                    })->orderBy('id')->lockForUpdate()->value('code');
                     if ($openCase) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.open_case_exists', ['code' => $openCase])]);
                 } else {
+                    WarrantyCaseItem::query()
+                        ->where('serial_text', trim($item['serial_text']))
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get();
                     $openCase = WarrantyCase::query()->whereIn('status', self::OPEN_STATUSES)->where(function ($query) use ($item): void {
                         $query->where('serial_text', trim($item['serial_text']))
                             ->orWhereHas('items', fn ($items) => $items->where('serial_text', trim($item['serial_text'])));
-                    })->value('code');
+                    })->orderBy('id')->lockForUpdate()->value('code');
                     if ($openCase) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.open_case_exists', ['code' => $openCase])]);
                 }
                 $resolvedItems[] = [$item, $info];

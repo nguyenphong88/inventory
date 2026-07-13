@@ -170,6 +170,47 @@ class SaleEditSerialHistoryIntegrityTest extends TestCase
         $this->assertSame(2, (int) $document->items()->value('quantity'));
     }
 
+    public function test_warranty_item_after_the_legacy_first_item_protects_its_sale_history(): void
+    {
+        $fixture = $this->fixture();
+        $document = $this->createSale($fixture);
+        $caseId = $this->attachWarrantyCase($fixture, $document);
+
+        DB::table('warranty_cases')->where('id', $caseId)->update([
+            'serial_number_id' => $fixture['serial_c_id'],
+            'product_id' => $fixture['product_c'],
+            'sale_document_id' => null,
+            'serial_text' => $fixture['serial_c'],
+        ]);
+        DB::table('warranty_case_items')->insert([
+            'warranty_case_id' => $caseId,
+            'position' => 1,
+            'serial_number_id' => $fixture['serial_b_id'],
+            'product_id' => $fixture['product_b'],
+            'sale_document_id' => $document->id,
+            'serial_text' => $fixture['serial_b'],
+            'eligibility' => 'eligible',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->expectWarrantyLock(fn () => $this->service()->updateDocument(
+            $document,
+            $this->payload($fixture, [
+                $this->line($fixture['product_a'], $fixture['serial_a']),
+                $this->line($fixture['product_c'], $fixture['serial_c']),
+            ]),
+            $fixture['user_id'],
+        ));
+        $this->expectWarrantyLock(fn () => $this->service()->deleteDocument($document));
+
+        $this->assertDatabaseHas('serial_numbers', [
+            'id' => $fixture['serial_b_id'],
+            'status' => 'sold',
+        ]);
+        $this->assertDatabaseHas('documents', ['id' => $document->id]);
+    }
+
     public function test_warranty_case_blocks_sale_deletion_and_keeps_all_history(): void
     {
         $fixture = $this->fixture();
@@ -203,12 +244,14 @@ class SaleEditSerialHistoryIntegrityTest extends TestCase
         ]);
         $payload['document_date'] = now()->format('d/m/Y');
 
+        $editPath = "/documents/sale/{$document->id}/edit";
+        $updatePath = "/documents/sale/{$document->id}";
         $response = $this->actingAs($user)
-            ->from(route('documents.edit', ['type' => 'sale', 'document' => $document]))
-            ->put(route('documents.update', ['type' => 'sale', 'document' => $document]), $payload);
+            ->from($editPath)
+            ->put($updatePath, $payload);
 
         $response
-            ->assertRedirect(route('documents.edit', ['type' => 'sale', 'document' => $document]))
+            ->assertRedirect($editPath)
             ->assertSessionHasErrors('document')
             ->assertSessionHasInput('items.0.serials.0', $fixture['serial_a_2']);
     }
