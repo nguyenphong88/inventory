@@ -34,6 +34,7 @@ class NotificationUxSafetyTest extends TestCase
 
         $this->assertStringContainsString('window.inventoryNotify?.(`chat:', $javascript);
         $this->assertStringContainsString('window.inventoryNotify?.(`login:${data.id}`', $javascript);
+        $this->assertStringContainsString('path !== navigationRoot && currentPath.startsWith(`${path}/`)', $javascript);
         $this->assertStringContainsString("link.setAttribute('aria-current', 'page')", $javascript);
     }
 }

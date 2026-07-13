@@ -153,9 +153,14 @@
     let savedNavState = null;
     try { savedNavState = JSON.parse(localStorage.getItem(navStateKey)); } catch (_) {}
     const currentPath = location.pathname.replace(/\/$/, '') || '/';
-    document.querySelectorAll('.sidebar a[href]').forEach(link => {
-        const path = new URL(link.href, location.origin).pathname.replace(/\/$/, '') || '/';
-        if (path === currentPath) link.setAttribute('aria-current', 'page');
+    const sidebarLinks = [...document.querySelectorAll('.sidebar a[href]')];
+    const sidebarPath = link => new URL(link.href, location.origin).pathname.replace(/\/$/, '') || '/';
+    const navigationRoot = sidebarLinks.map(sidebarPath).sort((left, right) => left.length - right.length)[0] || '/';
+    sidebarLinks.forEach(link => {
+        const path = sidebarPath(link);
+        if (path === currentPath || (path !== navigationRoot && currentPath.startsWith(`${path}/`))) {
+            link.setAttribute('aria-current', 'page');
+        }
     });
     navGroups.forEach(group => {
         const name = group.dataset.navGroup;
