@@ -475,7 +475,7 @@
                     </div>
                     @forelse($systemNotifications as $notice)
                         <article class="notification-item {{ $notice->read_at ? '' : 'unread' }}">
-                            <a href="{{ route('notifications.open',$notice) }}"><strong>{{ $notice->title }}</strong><span>{{ $notice->message }}</span></a>
+                            <a href="{{ route('notifications.open',$notice) }}" data-workspace-target="{{ $notice->url }}"><strong>{{ $notice->title }}</strong><span>{{ $notice->message }}</span></a>
                             <div class="notification-item-actions">
                                 @unless($notice->read_at)
                                     <form method="POST" action="{{ route('notifications.read',$notice) }}">@csrf @method('PATCH')<button type="submit">{{ __('ui.notifications.mark_read') }}</button></form>
@@ -494,7 +494,7 @@
         </div>
     </header>
 
-    <section class="workspace-tabs" id="workspace-tabs" data-current-title="@yield('title')" data-home-url="{{ $homeUrl }}" data-scope="{{ url('/') }}" aria-label="{{ __('ui.workspace.label') }}">
+    <section class="workspace-tabs" id="workspace-tabs" data-current-title="@yield('title')" data-home-url="{{ $homeUrl }}" data-scope="{{ url('/') }}" data-reopen-url="{{ session('workspace_reopen_url') }}" aria-label="{{ __('ui.workspace.label') }}">
         <button type="button" class="workspace-tabs-mobile-toggle" id="workspace-tabs-mobile-toggle" aria-expanded="false">
             {{ __('ui.workspace.recent_tabs') }} <span id="workspace-tabs-count">0</span>
         </button>

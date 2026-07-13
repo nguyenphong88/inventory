@@ -345,6 +345,9 @@
             return false;
         };
 
+        const reopenedUrl = String(workspaceTabs.dataset.reopenUrl || '').trim();
+        if (reopenedUrl) forgetClosedTab(reopenedUrl);
+
         let tabs = readTabs();
         if (redirectIfCurrentTabWasClosed()) return;
         if (shouldTrack) {
@@ -388,7 +391,7 @@
         document.addEventListener('click', event => {
             const anchor = event.target.closest('a[href]');
             if (!anchor || anchor.closest('.workspace-tabs')) return;
-            forgetClosedTab(anchor.href);
+            forgetClosedTab(anchor.dataset.workspaceTarget || anchor.href);
         }, true);
         window.addEventListener('pageshow', event => {
             if (redirectIfCurrentTabWasClosed()) return;

@@ -12,7 +12,9 @@ class NotificationController extends Controller
         $this->authorizeOwner($notification);
         $notification->update(['read_at' => now()]);
 
-        return redirect()->to($notification->url);
+        return redirect()
+            ->to($notification->url)
+            ->with('workspace_reopen_url', $notification->url);
     }
 
     public function read(UserNotification $notification): RedirectResponse

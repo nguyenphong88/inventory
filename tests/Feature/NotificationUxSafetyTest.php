@@ -37,4 +37,15 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString('path !== navigationRoot && currentPath.startsWith(`${path}/`)', $javascript);
         $this->assertStringContainsString("link.setAttribute('aria-current', 'page')", $javascript);
     }
+
+    public function test_notification_navigation_reopens_its_workspace_destination(): void
+    {
+        $javascript = file_get_contents(__DIR__.'/../../public/js/app.js');
+        $layout = file_get_contents(__DIR__.'/../../resources/views/layouts/app.blade.php');
+
+        $this->assertStringContainsString('data-workspace-target="{{ $notice->url }}"', $layout);
+        $this->assertStringContainsString('data-reopen-url="{{ session(\'workspace_reopen_url\') }}"', $layout);
+        $this->assertStringContainsString('forgetClosedTab(anchor.dataset.workspaceTarget || anchor.href);', $javascript);
+        $this->assertStringContainsString('if (reopenedUrl) forgetClosedTab(reopenedUrl);', $javascript);
+    }
 }

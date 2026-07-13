@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.51',
+    'version' => '1.10.52',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.52' => [
+            $text('Khắc phục lỗi mở thông báo Tồn kho nhưng workspace nhận nhầm trang đích là tab đã đóng và tự động quay về tab đang thao tác trước đó.'),
+            $text('Đồng bộ URL đích của thông báo qua cả thao tác click và phiên redirect phía máy chủ, bảo đảm các trang Tồn kho, công nợ và cảnh báo nghiệp vụ được mở lại đúng dù tab tương ứng từng bị đóng.'),
+        ],
         '1.10.51' => [
             $text('Bảo toàn lịch sử dữ liệu: không cho xóa sản phẩm đã có serial hoặc phát sinh nghiệp vụ, không cho xóa loại sản phẩm còn sản phẩm, loại con hoặc lịch sử bảo hành; khi đổi tên hoặc chuyển loại, các màn hình liên quan tự hiển thị thông tin mới.'),
             $text('Bổ sung cơ chế giữ serial tạm thời theo người dùng, phiên đăng nhập và tab trình duyệt để cảnh báo ngay khi cùng một serial đang được chọn ở nơi khác; giao dịch vẫn khóa và kiểm tra lại tồn kho trước khi ghi nhận.'),
