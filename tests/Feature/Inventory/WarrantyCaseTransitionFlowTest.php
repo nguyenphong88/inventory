@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Inventory;
 
+use App\Http\Controllers\WarrantyCaseController;
 use App\Models\User;
 use App\Models\WarrantyCase;
 use App\Services\WarrantyCaseService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -29,6 +31,22 @@ class WarrantyCaseTransitionFlowTest extends TestCase
         $this->assertSame(['returned'], $service->transitionsFor(
             $this->makeCase($fixture, 'repair_service', 'ready_return'),
         ));
+    }
+
+    public function test_show_page_initializes_warranty_action_permissions_before_rendering(): void
+    {
+        config(['inventory.warranty_management_enabled' => true]);
+
+        $fixture = $this->fixture();
+        $case = $this->makeCase($fixture, 'warranty', 'inspecting');
+
+        $this->actingAs($fixture['user']);
+        view()->share('errors', new ViewErrorBag());
+
+        $html = app(WarrantyCaseController::class)->show($case)->render();
+
+        $this->assertStringContainsString(__('ui.warranty_show.print_intake'), $html);
+        $this->assertStringContainsString(__('ui.warranty_show.pdf_intake'), $html);
     }
 
     public function test_sending_to_provider_requires_a_supplier_and_rolls_back(): void

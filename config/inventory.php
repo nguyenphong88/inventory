@@ -3,10 +3,13 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.45',
+    'version' => '1.10.46',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.46' => [
+            $text('Kh&#7855;c ph&#7909;c l&#7895;i 500 khi m&#7903; chi ti&#7871;t phi&#7871;u b&#7843;o h&#224;nh sau khi t&#7841;o m&#7899;i do c&#225;c bi&#7871;n quy&#7873;n In/PDF ch&#432;a &#273;&#432;&#7907;c Blade kh&#7903;i t&#7841;o &#273;&#250;ng ph&#7841;m vi.'),
+        ],
         '1.10.45' => [
             $text('B&#7893; sung &#244; t&#236;m ki&#7871;m s&#7843;n ph&#7849;m theo t&#234;n ho&#7863;c SKU trong m&#7909;c Nh&#7853;p t&#7891;n kho, thay cho danh s&#225;ch th&#7843; xu&#7889;ng kh&#243; tra c&#7913;u khi c&#243; nhi&#7873;u s&#7843;n ph&#7849;m.'),
             $text('M&#7903; r&#7897;ng tra c&#7913;u serial khi ti&#7871;p nh&#7853;n b&#7843;o h&#224;nh theo to&#224;n b&#7897; c&#226;y lo&#7841;i s&#7843;n ph&#7849;m, &#273;&#7891;ng th&#7901;i b&#7893; sung autocomplete t&#234;n s&#7843;n ph&#7849;m cho d&#7883;ch v&#7909; s&#7917;a ch&#7919;a ngo&#224;i h&#7879; th&#7889;ng.'),

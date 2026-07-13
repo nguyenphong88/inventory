@@ -1,8 +1,8 @@
 @extends('layouts.app')
 @section('title', $case->code)
 @section('content')
-@php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
 @php
+    $money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
     $currentUser = auth()->user();
     $canPrintWarranty = $currentUser?->canDo('warranty_cases', 'print');
     $canDeleteWarranty = $currentUser?->canDo('warranty_cases', 'delete');
