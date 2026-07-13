@@ -92,7 +92,10 @@ class WarrantyCaseService
             ? $serial->sold_at->copy()->addMonths($months)
             : null;
         $open = WarrantyCase::query()
-            ->where('serial_number_id', $serial->id)
+            ->where(function ($query) use ($serial): void {
+                $query->where('serial_number_id', $serial->id)
+                    ->orWhereHas('items', fn ($items) => $items->where('serial_number_id', $serial->id));
+            })
             ->whereIn('status', self::OPEN_STATUSES)
             ->first();
 
@@ -122,82 +125,61 @@ class WarrantyCaseService
     public function create(array $data, int $userId): WarrantyCase
     {
         return DB::transaction(function () use ($data, $userId): WarrantyCase {
-            // Serialize warranty intake against sale edits before deriving customer,
-            // sale document, warranty eligibility, or stock history from this serial.
-            SerialNumber::query()
-                ->where('serial', trim((string) $data['serial_text']))
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
-
-            $info = $this->serialInfo(
-                $data['serial_text'],
-                $data['product_category_id'] ?? null,
-                $data['product_id'] ?? null
-            );
-
-            if ($info['ambiguous'] ?? false) {
-                throw ValidationException::withMessages([
-                    'serial_text' => __('ui.warranty_case_service.serial_not_unique'),
-                ]);
+            $legacyInput = ! isset($data['items']);
+            $submittedItems = $data['items'] ?? [[
+                'serial_text' => $data['serial_text'] ?? '',
+                'product_category_id' => $data['product_category_id'] ?? null,
+                'product_id' => $data['product_id'] ?? null,
+                'eligibility' => $data['eligibility'] ?? null,
+                'symptoms' => $data['symptoms'] ?? null,
+                'physical_condition' => $data['physical_condition'] ?? null,
+                'accessories' => $data['accessories'] ?? null,
+            ]];
+            $normalizedSerials = collect($submittedItems)->map(fn ($item) => mb_strtolower(trim((string) ($item['serial_text'] ?? ''))));
+            if ($normalizedSerials->duplicates()->isNotEmpty()) {
+                throw ValidationException::withMessages(['items' => __('ui.warranty_case_service.duplicate_serial_in_case')]);
             }
 
-            if (($info['exists'] ?? false) && ! ($info['found'] ?? false)) {
-                throw ValidationException::withMessages([
-                    'serial_text' => __('ui.warranty_case_service.known_serial_mismatch'),
-                ]);
-            }
+            $resolvedItems = [];
+            foreach (array_values($submittedItems) as $index => $item) {
+                $field = $legacyInput ? '' : "items.$index.";
 
-            if (! empty($data['product_id'])
-                && ! empty($data['product_category_id'])
-                && Product::query()
-                    ->whereKey($data['product_id'])
-                    ->whereIn('product_category_id', ProductCategory::descendantIds((int) $data['product_category_id']))
-                    ->doesntExist()) {
-                throw ValidationException::withMessages([
-                    'product_id' => __('ui.warranty_case_service.product_not_in_category'),
-                ]);
-            }
+                // Serialize warranty intake against sale edits before deriving
+                // sale linkage, warranty eligibility, or stock history.
+                SerialNumber::query()
+                    ->where('serial', trim((string) ($item['serial_text'] ?? '')))
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
 
-            if (! ($info['found'] ?? false) && empty($data['product_id'])) {
-                throw ValidationException::withMessages([
-                    'product_id' => __('ui.warranty_case_service.product_required_for_external_serial'),
-                ]);
+                $info = $this->serialInfo($item['serial_text'], (int) $item['product_category_id'], isset($item['product_id']) ? (int) $item['product_id'] : null);
+                if ($info['ambiguous'] ?? false) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.serial_not_unique')]);
+                if (($info['exists'] ?? false) && ! ($info['found'] ?? false)) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.known_serial_mismatch')]);
+                if (! empty($item['product_id']) && Product::query()->whereKey($item['product_id'])->whereIn('product_category_id', ProductCategory::descendantIds((int) $item['product_category_id']))->doesntExist()) {
+                    throw ValidationException::withMessages([$field.'product_id' => __('ui.warranty_case_service.product_not_in_category')]);
+                }
+                if (! ($info['found'] ?? false) && empty($item['product_id'])) throw ValidationException::withMessages([$field.'product_id' => __('ui.warranty_case_service.product_required_for_external_serial')]);
+                if ($data['service_type'] === 'warranty' && ! ($info['found'] ?? false)) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.warranty_serial_not_found')]);
+                if ($data['service_type'] === 'warranty' && ! ($info['eligible'] ?? false) && ($item['eligibility'] ?? '') === 'eligible') throw ValidationException::withMessages([$field.'eligibility' => __('ui.warranty_case_service.expired_not_eligible')]);
+                if (! empty($info['serial_id'])) {
+                    SerialNumber::query()->lockForUpdate()->findOrFail($info['serial_id']);
+                    $openCase = WarrantyCase::query()->whereIn('status', self::OPEN_STATUSES)->where(function ($query) use ($info): void {
+                        $query->where('serial_number_id', $info['serial_id'])->orWhereHas('items', fn ($items) => $items->where('serial_number_id', $info['serial_id']));
+                    })->value('code');
+                    if ($openCase) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.open_case_exists', ['code' => $openCase])]);
+                } else {
+                    $openCase = WarrantyCase::query()->whereIn('status', self::OPEN_STATUSES)->where(function ($query) use ($item): void {
+                        $query->where('serial_text', trim($item['serial_text']))
+                            ->orWhereHas('items', fn ($items) => $items->where('serial_text', trim($item['serial_text'])));
+                    })->value('code');
+                    if ($openCase) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.open_case_exists', ['code' => $openCase])]);
+                }
+                $resolvedItems[] = [$item, $info];
             }
 
             if (empty($data['customer_name']) || empty($data['customer_phone'])) {
                 throw ValidationException::withMessages([
                     'customer_name' => __('ui.warranty_case_service.customer_required'),
-                ]);
-            }
-
-            if ($data['service_type'] === 'warranty' && ! ($info['found'] ?? false)) {
-                throw ValidationException::withMessages([
-                    'serial_text' => __('ui.warranty_case_service.warranty_serial_not_found'),
-                ]);
-            }
-
-            $openCase = ! empty($info['serial_id'])
-                ? WarrantyCase::query()
-                    ->where('serial_number_id', $info['serial_id'])
-                    ->whereIn('status', self::OPEN_STATUSES)
-                    ->lockForUpdate()
-                    ->value('code')
-                : null;
-
-            if ($openCase) {
-                throw ValidationException::withMessages([
-                    'serial_text' => __('ui.warranty_case_service.open_case_exists', [
-                        'code' => $openCase,
-                    ]),
-                ]);
-            }
-
-            if ($data['service_type'] === 'warranty'
-                && ! ($info['eligible'] ?? false)
-                && ($data['eligibility'] ?? '') === 'eligible') {
-                throw ValidationException::withMessages([
-                    'eligibility' => __('ui.warranty_case_service.expired_not_eligible'),
                 ]);
             }
 
@@ -207,25 +189,50 @@ class WarrantyCaseService
                     ->toDateString();
             }
 
-            unset($data['product_category_id']);
+            unset($data['items'], $data['product_category_id']);
+            [$firstItem, $firstInfo] = $resolvedItems[0];
 
             $case = WarrantyCase::query()->create([
                 ...$data,
                 'code' => $this->nextCode($data['service_type']),
-                'serial_number_id' => $info['serial_id'] ?? null,
-                'product_id' => $info['product_id'] ?? $data['product_id'],
+                'serial_number_id' => $firstInfo['serial_id'] ?? null,
+                'product_id' => $firstInfo['product_id'] ?? $firstItem['product_id'],
                 'customer_id' => $data['customer_id'] ?? null,
-                'original_customer_id' => $info['customer_id'] ?? null,
-                'sale_document_id' => $info['sale_document_id'] ?? null,
-                'customer_name' => $data['customer_name'] ?: ($info['customer'] ?? ''),
-                'customer_phone' => $data['customer_phone'] ?: ($info['phone'] ?? ''),
-                'warranty_expires_at' => isset($info['expires_at'])
-                    ? Carbon::createFromFormat('d/m/Y', $info['expires_at'])->toDateString()
+                'original_customer_id' => $firstInfo['customer_id'] ?? null,
+                'sale_document_id' => $firstInfo['sale_document_id'] ?? null,
+                'serial_text' => $firstItem['serial_text'],
+                'eligibility' => $firstItem['eligibility'],
+                'customer_name' => $data['customer_name'] ?: ($firstInfo['customer'] ?? ''),
+                'customer_phone' => $data['customer_phone'] ?: ($firstInfo['phone'] ?? ''),
+                'warranty_expires_at' => isset($firstInfo['expires_at'])
+                    ? Carbon::createFromFormat('d/m/Y', $firstInfo['expires_at'])->toDateString()
                     : null,
                 'expected_return_days' => $data['expected_return_days'] ?? null,
                 'created_by' => $userId,
                 'status' => 'received',
             ]);
+
+            foreach ($resolvedItems as $position => [$item, $info]) {
+                $serial = ! empty($info['serial_id']) ? SerialNumber::query()->find($info['serial_id']) : null;
+                $case->items()->create([
+                    'position' => $position + 1,
+                    'serial_number_id' => $info['serial_id'] ?? null,
+                    'product_id' => $info['product_id'] ?? $item['product_id'],
+                    'product_category_id' => $info['category_id'] ?? $item['product_category_id'],
+                    'original_customer_id' => $info['customer_id'] ?? null,
+                    'sale_document_id' => $info['sale_document_id'] ?? null,
+                    'serial_text' => trim($item['serial_text']),
+                    'eligibility' => $item['eligibility'],
+                    'warranty_name' => $info['warranty'] ?? null,
+                    'sold_at' => $serial?->sold_at?->toDateString(),
+                    'warranty_expires_at' => isset($info['expires_at']) ? Carbon::createFromFormat('d/m/Y', $info['expires_at'])->toDateString() : null,
+                    'manufacturer_warranty_provider' => $info['manufacturer_provider'] ?? null,
+                    'manufacturer_warranty_until' => $serial?->manufacturer_warranty_until?->toDateString(),
+                    'symptoms' => $item['symptoms'] ?? null,
+                    'physical_condition' => $item['physical_condition'] ?? null,
+                    'accessories' => $item['accessories'] ?? null,
+                ]);
+            }
 
             $case->events()->create([
                 'user_id' => $userId,
@@ -240,7 +247,7 @@ class WarrantyCaseService
 
             ActivityLogger::record('warranty_case.created', $case, null, $case->toArray());
 
-            return $case;
+            return $case->load('items');
         }, 3);
     }
 
@@ -296,7 +303,20 @@ class WarrantyCaseService
             }
 
             if ($to === 'ready_return' && ($data['resolution'] ?? null) === 'replaced') {
-                $this->reserveReplacementSerial($case, $data, $userId);
+                $replacements = $data['item_replacements'] ?? [];
+                foreach ($case->items()->with('serialNumber')->get() as $item) {
+                    $replacementId = $replacements[$item->id] ?? null;
+                    $itemResolution = $data['item_updates'][$item->id]['resolution'] ?? 'replaced';
+                    if ($itemResolution === 'replaced' && ! $replacementId) {
+                        throw ValidationException::withMessages(["item_replacements.$item->id" => __('ui.warranty_case_service.replacement_serial_required')]);
+                    }
+                    if ($replacementId) $this->reserveReplacementSerial($case, ['replacement_serial_id' => $replacementId], $userId, $item);
+                }
+                if ($case->items()->count() <= 1 && empty($replacements)) $this->reserveReplacementSerial($case, $data, $userId);
+            }
+
+            foreach (($data['item_updates'] ?? []) as $itemId => $itemUpdate) {
+                $case->items()->whereKey($itemId)->update(collect($itemUpdate)->only(['diagnosis','resolution','resolution_note'])->all());
             }
 
             $before = $case->toArray();
@@ -339,7 +359,7 @@ class WarrantyCaseService
         });
     }
 
-    private function reserveReplacementSerial(WarrantyCase $case, array $data, int $userId): void
+    private function reserveReplacementSerial(WarrantyCase $case, array $data, int $userId, $item = null): void
     {
         if (empty($data['replacement_serial_id'])) {
             throw ValidationException::withMessages([
@@ -348,7 +368,8 @@ class WarrantyCaseService
         }
 
         $replacement = SerialNumber::query()->lockForUpdate()->findOrFail($data['replacement_serial_id']);
-        if ($replacement->product_id !== $case->product_id || $replacement->status !== 'available') {
+        $productId = $item?->product_id ?? $case->product_id;
+        if ($replacement->product_id !== $productId || $replacement->status !== 'available') {
             throw ValidationException::withMessages([
                 'replacement_serial_id' => __('ui.warranty_case_service.replacement_serial_invalid'),
             ]);
@@ -356,12 +377,12 @@ class WarrantyCaseService
 
         $replacement->update([
             'status' => 'sold',
-            'sale_document_item_id' => $case->serialNumber?->sale_document_item_id,
+            'sale_document_item_id' => $item?->serialNumber?->sale_document_item_id ?? $case->serialNumber?->sale_document_item_id,
             'sold_at' => now(),
         ]);
 
         StockMovement::query()->create([
-            'product_id' => $case->product_id,
+            'product_id' => $productId,
             'warehouse_id' => $replacement->warehouse_id,
             'user_id' => $userId,
             'type' => 'adjustment',
@@ -369,6 +390,10 @@ class WarrantyCaseService
             'unit_cost' => 0,
             'reference' => __('ui.warranty_case_service.replacement_stock_reference', ['code' => $case->code]),
         ]);
+        if ($item) {
+            $item->update(['replacement_serial_id' => $replacement->id]);
+            if ((int) $item->position === 1) $case->update(['replacement_serial_id' => $replacement->id]);
+        }
     }
 
     private function nextCode(string $serviceType): string

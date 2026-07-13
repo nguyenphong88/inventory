@@ -2340,6 +2340,7 @@ return [
         'invalid_package_id' => 'Mã gói cập nhật không hợp lệ.',
     ],
     'warranty_case_service' => [
+        'duplicate_serial_in_case' => 'Không được nhập trùng serial trong cùng một phiếu.',
         'no_store_warranty' => 'Không bảo hành',
         'product_not_in_category' => 'Sản phẩm không thuộc loại sản phẩm đã chọn.',
         'product_required_for_external_serial' => 'Cần chọn sản phẩm khi serial không có trong hệ thống.',

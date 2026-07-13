@@ -13,6 +13,7 @@
     $steps[] = __('ui.warranty_intake.step_documents');
     $canCreateProducts = auth()->user()?->canDo('products', 'create') ?? false;
     $canCreatePartners = auth()->user()?->canDo('partners', 'create') ?? false;
+    $oldWarrantyItems = old('items', [['serial_text'=>'','product_category_id'=>'','product_id'=>'','eligibility'=>'eligible','symptoms'=>'','physical_condition'=>'','accessories'=>'']]);
 @endphp
 <div class="topbar">
     <h1>{{ __('ui.warranty_intake.heading') }}</h1>
@@ -29,56 +30,22 @@
     </nav>
 
     <section class="form-section">
-        <h2>1. {{ __('ui.warranty_intake.product_section') }}</h2>
-        <div class="form-grid">
-            <label>
-                {{ __('ui.warranty_intake.product_category') }}
-                <select name="product_category_id" id="warranty-category" required>
-                    <option value="">{{ __('ui.warranty_intake.select_product_category') }}</option>
-                    @foreach($categories as $category)
-                        <option value="{{ $category->id }}" @selected(old('product_category_id') == $category->id)>
-                            {{ $category->tree_label ?? $category->name }}
-                        </option>
-                    @endforeach
-                </select>
-                <small>{{ __('ui.warranty_intake.category_hint') }}</small>
-            </label>
-
-            <label>
-                {{ __('ui.warranty_intake.serial_number') }}
-                <div class="input-action">
-                    <input name="serial_text" id="warranty-serial" value="{{ old('serial_text') }}" required>
-                    <button type="button" id="lookup-warranty-serial">{{ __('ui.actions.check') }}</button>
-                </div>
-            </label>
-
-            <label>
-                {{ __('ui.warranty_intake.product') }}
-                <select name="product_id" id="warranty-product">
-                    <option value="">{{ __('ui.warranty_intake.select_external_serial_product') }}</option>
-                    @foreach($products as $product)
-                        <option value="{{ $product->id }}" data-category="{{ $product->product_category_id }}" @selected(old('product_id') == $product->id)>
-                            {{ $product->name }} · {{ $product->sku }}
-                        </option>
-                    @endforeach
-                </select>
-            </label>
-
-            @if($canCreateProducts)
-                <div class="actions align-end">
-                    <button type="button" id="open-quick-product">+ {{ __('ui.warranty_intake.quick_product') }}</button>
-                </div>
-            @endif
-
-            <div class="full warranty-eligibility" id="warranty-serial-result">{{ __('ui.warranty_intake.serial_lookup_hint') }}</div>
-
-            <div class="full" id="original-customer-box" hidden>
-                <strong>{{ __('ui.warranty_intake.original_customer') }}:</strong>
-                <span id="original-customer"></span>
-                <small>{{ __('ui.warranty_intake.original_customer_hint') }}</small>
-            </div>
-        </div>
+        <div class="section-heading"><h2>1. {{ __('ui.warranty_intake.product_section') }}</h2><button type="button" id="add-warranty-item">+ Thêm sản phẩm</button></div>
+        <p class="muted">Mỗi serial chỉ được xuất hiện một lần trong phiếu. Có thể kết hợp sản phẩm đã bán trong hệ thống và sản phẩm sửa dịch vụ bên ngoài.</p>
+        <div id="warranty-item-list"></div>
     </section>
+
+    <template id="warranty-item-template">
+        <article class="document-row warranty-item-row">
+            <strong class="full-row warranty-item-title"></strong>
+            <label class="third">{{ __('ui.warranty_intake.product_category') }}<select data-item-name="product_category_id" required><option value="">{{ __('ui.warranty_intake.select_product_category') }}</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label ?? $category->name }}</option>@endforeach</select></label>
+            <label class="third">{{ __('ui.warranty_intake.serial_number') }}<div class="input-action"><input data-item-name="serial_text" required><button type="button" data-lookup>{{ __('ui.actions.check') }}</button></div></label>
+            <label class="third">{{ __('ui.warranty_intake.product') }}<select data-item-name="product_id"><option value="">{{ __('ui.warranty_intake.select_external_serial_product') }}</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->product_category_id }}">{{ $product->name }} · {{ $product->sku }}</option>@endforeach</select></label>
+            <label class="third">{{ __('ui.warranty_intake.initial_assessment') }}<select data-item-name="eligibility" required><option value="eligible">{{ __('ui.warranty_intake.eligible') }}</option><option value="pending_inspection">{{ __('ui.warranty_intake.pending_inspection') }}</option><option value="expired">{{ __('ui.warranty_intake.expired') }}</option><option value="not_sold_here">{{ __('ui.warranty_intake.not_sold_here') }}</option><option value="user_damage">{{ __('ui.warranty_intake.user_damage') }}</option></select></label>
+            <div class="full-row warranty-eligibility" data-result>{{ __('ui.warranty_intake.serial_lookup_hint') }}</div>
+            <div class="full-row row-footer"><button type="button" class="danger-button" data-remove>Xóa sản phẩm</button></div>
+        </article>
+    </template>
 
     <section class="form-section">
         <h2>2. {{ __('ui.warranty_intake.customer_section') }}</h2>
@@ -115,16 +82,6 @@
                 </select>
             </label>
             <label>
-                {{ __('ui.warranty_intake.initial_assessment') }}
-                <select name="eligibility" id="warranty-eligibility">
-                    <option value="eligible" @selected(old('eligibility') === 'eligible')>{{ __('ui.warranty_intake.eligible') }}</option>
-                    <option value="pending_inspection" @selected(old('eligibility') === 'pending_inspection')>{{ __('ui.warranty_intake.pending_inspection') }}</option>
-                    <option value="expired" @selected(old('eligibility') === 'expired')>{{ __('ui.warranty_intake.expired') }}</option>
-                    <option value="not_sold_here" @selected(old('eligibility') === 'not_sold_here')>{{ __('ui.warranty_intake.not_sold_here') }}</option>
-                    <option value="user_damage" @selected(old('eligibility') === 'user_damage')>{{ __('ui.warranty_intake.user_damage') }}</option>
-                </select>
-            </label>
-            <label>
                 {{ __('ui.warranty_intake.expected_duration') }}
                 <select name="expected_return_days" id="expected-days">
                     <option value="">{{ __('ui.warranty_intake.no_due_date') }}</option>
@@ -148,13 +105,10 @@
 
     <section class="form-section">
         <h2>3. {{ __('ui.warranty_intake.condition_section') }}</h2>
-        <div class="form-grid">
-            <label class="full">{{ __('ui.warranty_intake.symptoms') }}<textarea name="symptoms" required>{{ old('symptoms') }}</textarea></label>
-            <label class="full">{{ __('ui.warranty_intake.physical_condition') }}<textarea name="physical_condition" placeholder="{{ __('ui.warranty_intake.physical_condition_placeholder') }}">{{ old('physical_condition') }}</textarea></label>
-            <label>{{ __('ui.warranty_intake.accessories') }}<input name="accessories" value="{{ old('accessories') }}" placeholder="{{ __('ui.warranty_intake.accessories_placeholder') }}"></label>
-            <label class="service-cost">{{ __('ui.warranty_intake.service_estimate') }}<input class="money-input" name="service_estimate" inputmode="numeric" value="{{ old('service_estimate', 0) }}"></label>
-        </div>
+        <div id="warranty-condition-list"></div>
+        <label class="service-cost">{{ __('ui.warranty_intake.service_estimate') }}<input class="money-input" name="service_estimate" inputmode="numeric" value="{{ old('service_estimate', 0) }}"></label>
     </section>
+    <template id="warranty-condition-template"><article class="document-row warranty-condition-row"><strong class="full-row warranty-condition-title"></strong><label class="full-row">{{ __('ui.warranty_intake.symptoms') }}<textarea data-item-name="symptoms" required></textarea></label><label class="half">{{ __('ui.warranty_intake.physical_condition') }}<textarea data-item-name="physical_condition" placeholder="{{ __('ui.warranty_intake.physical_condition_placeholder') }}"></textarea></label><label class="half">{{ __('ui.warranty_intake.accessories') }}<input data-item-name="accessories" placeholder="{{ __('ui.warranty_intake.accessories_placeholder') }}"></label></article></template>
 
     @if(config('inventory.shipping_enabled'))
         <section class="form-section">
@@ -322,6 +276,7 @@
 @push('scripts')
 <script>
 (() => {
+    if (!document.getElementById('warranty-category')) return;
     const i18n = @json(__('ui.warranty_intake'));
     const productSearchText = {
         placeholder: @json(__('ui.documents.type_product_search')),
@@ -514,6 +469,91 @@
     document.getElementById('warranty-intake').addEventListener('submit', () => {
         document.querySelectorAll('.money-input').forEach(input => input.value = input.value.replace(/\D/g, ''));
     });
+})();
+</script>
+@endpush
+
+@push('scripts')
+<script>
+(() => {
+    const list = document.getElementById('warranty-item-list');
+    const conditions = document.getElementById('warranty-condition-list');
+    const template = document.getElementById('warranty-item-template');
+    const conditionTemplate = document.getElementById('warranty-condition-template');
+    const oldItems = @json($oldWarrantyItems);
+    const descendants = @json($categoryDescendants);
+    const lookupUrl = @json(route('warranty-cases.serial'));
+    const i18n = @json(__('ui.warranty_intake'));
+
+    const reindex = () => {
+        [...list.children].forEach((row, index) => {
+            row.dataset.index = index;
+            row.querySelector('.warranty-item-title').textContent = `Sản phẩm ${index + 1}`;
+            row.querySelectorAll('[data-item-name]').forEach(input => input.name = `items[${index}][${input.dataset.itemName}]`);
+        });
+        [...conditions.children].forEach((row, index) => {
+            row.dataset.index = index;
+            const productRow = list.children[index];
+            const serial = productRow?.querySelector('[data-item-name="serial_text"]')?.value;
+            const productSelect = productRow?.querySelector('[data-item-name="product_id"]');
+            const product = productSelect?.value ? productSelect.selectedOptions[0]?.textContent?.trim() : '';
+            row.querySelector('.warranty-condition-title').textContent = `Sản phẩm ${index + 1}: ${product || serial || 'Chưa chọn'}`;
+            row.querySelectorAll('[data-item-name]').forEach(input => input.name = `items[${index}][${input.dataset.itemName}]`);
+        });
+        list.querySelectorAll('[data-remove]').forEach(button => button.disabled = list.children.length === 1);
+    };
+
+    const addItem = (values = {}) => {
+        const row = template.content.firstElementChild.cloneNode(true);
+        const condition = conditionTemplate.content.firstElementChild.cloneNode(true);
+        list.append(row); conditions.append(condition);
+        row.querySelectorAll('[data-item-name]').forEach(input => input.value = values[input.dataset.itemName] ?? input.value);
+        condition.querySelectorAll('[data-item-name]').forEach(input => input.value = values[input.dataset.itemName] ?? '');
+        const category = row.querySelector('[data-item-name="product_category_id"]');
+        const product = row.querySelector('[data-item-name="product_id"]');
+        const productSearch = document.createElement('input'); productSearch.type='search'; productSearch.placeholder=@json(__('ui.documents.type_product_search')); productSearch.autocomplete='off'; product.before(productSearch);
+        const serial = row.querySelector('[data-item-name="serial_text"]');
+        const eligibility = row.querySelector('[data-item-name="eligibility"]');
+        const result = row.querySelector('[data-result]');
+        const filterProducts = () => {
+            const allowed = (descendants[category.value] || []).map(String);
+            const keyword=productSearch.value.trim().toLocaleLowerCase();
+            [...product.options].forEach((option, index) => option.hidden = index > 0 && ((category.value && !allowed.includes(String(option.dataset.category))) || (keyword && !option.textContent.toLocaleLowerCase().includes(keyword))));
+            if (product.selectedOptions[0]?.hidden) product.value = '';
+            reindex();
+        };
+        category.addEventListener('change', filterProducts);
+        productSearch.addEventListener('input', filterProducts);
+        product.addEventListener('change', reindex);
+        serial.addEventListener('input', reindex);
+        row.querySelector('[data-remove]').onclick = () => { condition.remove(); row.remove(); reindex(); };
+        row.querySelector('[data-lookup]').onclick = async () => {
+            if (!category.value) { result.textContent = i18n.select_category_before_lookup; return; }
+            const duplicate = [...list.querySelectorAll('[data-item-name="serial_text"]')].some(input => input !== serial && input.value.trim().toLocaleLowerCase() === serial.value.trim().toLocaleLowerCase());
+            if (duplicate) { result.textContent = 'Serial này đã có trong phiếu.'; result.classList.add('negative'); return; }
+            result.classList.remove('negative'); result.textContent = i18n.checking;
+            const params = new URLSearchParams({serial: serial.value, category_id: category.value}); if (product.value) params.set('product_id', product.value);
+            const response = await fetch(`${lookupUrl}?${params}`, {headers:{Accept:'application/json'}}); const data = await response.json();
+            if (data.ambiguous) { result.textContent = i18n.serial_ambiguous; return; }
+            if (data.exists) { result.textContent = i18n.serial_conflict; return; }
+            if (!data.found) { result.textContent = `${i18n.serial_not_found} ${i18n.serial_not_found_service_hint}`; eligibility.value='not_sold_here'; document.getElementById('warranty-service-type').value='repair_service'; return; }
+            product.value=String(data.product_id); eligibility.value=data.eligible?'eligible':'expired'; filterProducts();
+            result.textContent = `${data.product} · ${data.category || ''} · ${data.warranty} · ${i18n.expires_at} ${data.expires_at || '-'}`;
+            const customerName=document.getElementById('warranty-customer-name'); const customerPhone=document.getElementById('warranty-customer-phone');
+            if (!customerName.value) customerName.value=data.customer||''; if (!customerPhone.value) customerPhone.value=data.phone||'';
+        };
+        filterProducts(); reindex();
+    };
+    oldItems.forEach(addItem);
+    document.getElementById('add-warranty-item').onclick = () => addItem();
+    const bindQuick=(dialogId,buttonId,formId,url,onCreated)=>{const dialog=document.getElementById(dialogId),quickForm=document.getElementById(formId),button=document.getElementById(buttonId);if(!dialog||!quickForm||!button)return;button.onclick=()=>dialog.showModal();dialog.querySelectorAll('[data-close]').forEach(close=>close.onclick=()=>dialog.close());quickForm.onsubmit=async event=>{event.preventDefault();const response=await fetch(url,{method:'POST',headers:{'X-CSRF-TOKEN':@json(csrf_token()),Accept:'application/json'},body:new FormData(quickForm)});const data=await response.json();if(!response.ok){quickForm.querySelector('[data-errors]').textContent=Object.values(data.errors||{}).flat().join(' ');return;}onCreated(data);dialog.close();quickForm.reset();};};
+    bindQuick('quick-product-dialog','open-quick-product','quick-product-form',@json(route('warranty-cases.quick-product')),data=>{list.querySelectorAll('[data-item-name="product_id"]').forEach(select=>{const option=new Option(`${data.name} · ${data.sku}`,data.id);option.dataset.category=data.category_id;select.add(option);});const row=list.lastElementChild;row.querySelector('[data-item-name="product_category_id"]').value=String(data.category_id);row.querySelector('[data-item-name="product_id"]').value=String(data.id);reindex();});
+    bindQuick('quick-customer-dialog','open-quick-customer','quick-customer-form',@json(route('partners.quick')),data=>{const customer=document.getElementById('warranty-customer');const option=new Option(`${data.name} · ${data.phone}`,data.id,true,true);option.dataset.name=data.name;option.dataset.phone=data.phone;customer.add(option);document.getElementById('warranty-customer-name').value=data.name;document.getElementById('warranty-customer-phone').value=data.phone;});
+    document.getElementById('warranty-customer').onchange = event => { const option=event.target.selectedOptions[0]; if(option?.value){document.getElementById('warranty-customer-name').value=option.dataset.name||'';document.getElementById('warranty-customer-phone').value=option.dataset.phone||'';} };
+    const serviceType=document.getElementById('warranty-service-type'); const toggleCost=()=>document.querySelector('.service-cost').hidden=serviceType.value!=='repair_service'; serviceType.addEventListener('change',toggleCost);toggleCost();
+    const received=document.getElementById('received-date'), days=document.getElementById('expected-days'), expected=document.getElementById('expected-date'); const calculate=()=>{if(received.value&&days.value){const date=new Date(received.value+'T00:00:00');date.setDate(date.getDate()+Number(days.value));expected.value=date.toISOString().slice(0,10);}};received.addEventListener('change',calculate);days.addEventListener('change',calculate);
+    document.querySelectorAll('.money-input').forEach(input=>input.addEventListener('input',()=>{const value=input.value.replace(/\D/g,'');input.value=value?Number(value).toLocaleString('vi-VN'):'';}));
+    document.getElementById('warranty-intake').addEventListener('submit',()=>document.querySelectorAll('.money-input').forEach(input=>input.value=input.value.replace(/\D/g,'')));
 })();
 </script>
 @endpush

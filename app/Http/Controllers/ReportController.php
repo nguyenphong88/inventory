@@ -182,7 +182,7 @@ class ReportController extends Controller
     private function warrantyReport(array $filters): array
     {
         $cases = WarrantyCase::query()
-            ->with(['product.category.parent.parent', 'customer', 'assignee', 'serialNumber'])
+            ->with(['product.category.parent.parent', 'items.product.category.parent.parent', 'items.serialNumber', 'customer', 'assignee', 'serialNumber'])
             ->when($filters['from'], fn ($query) => $query->whereDate('received_date', '>=', $filters['from']))
             ->when($filters['to'], fn ($query) => $query->whereDate('received_date', '<=', $filters['to']))
             ->when($filters['status'], fn ($query) => $query->where('status', $filters['status']))

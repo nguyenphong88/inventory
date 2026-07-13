@@ -137,7 +137,10 @@ class InventoryController extends Controller
             ->get();
         $warrantyCases = WarrantyCase::query()
             ->with(['customer', 'assignee'])
-            ->where('serial_number_id', $serialNumber->id)
+            ->where(function ($query) use ($serialNumber): void {
+                $query->where('serial_number_id', $serialNumber->id)
+                    ->orWhereHas('items', fn ($items) => $items->where('serial_number_id', $serialNumber->id));
+            })
             ->latest('received_date')
             ->get();
 

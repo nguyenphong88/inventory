@@ -92,12 +92,6 @@
                 <td>{{ $case->customer_phone }}</td>
             </tr>
             <tr>
-                <th>{{ __('ui.warranty_print.product') }}</th>
-                <td>{{ $case->product->name }} · {{ $case->product->category?->display_name }}</td>
-                <th>{{ __('ui.warranty_print.serial') }}</th>
-                <td>{{ $case->serial_text }}</td>
-            </tr>
-            <tr>
                 <th>{{ __('ui.warranty_print.service_type') }}</th>
                 <td>{{ $serviceType }}</td>
                 <th>{{ __('ui.warranty_print.expected_return') }}</th>
@@ -117,28 +111,17 @@
                     </td>
                 </tr>
             @endif
-            <tr>
-                <th>{{ __('ui.warranty_print.symptoms') }}</th>
-                <td colspan="3">{{ $case->symptoms }}</td>
-            </tr>
-            <tr>
-                <th>{{ __('ui.warranty_print.physical_condition') }}</th>
-                <td colspan="3">{{ $case->physical_condition ?: '-' }}</td>
-            </tr>
-            <tr>
-                <th>{{ __('ui.warranty_print.accessories') }}</th>
-                <td colspan="3">{{ $case->accessories ?: '-' }}</td>
-            </tr>
-            @if($document !== 'intake')
-                <tr>
-                    <th>{{ __('ui.warranty_print.diagnosis') }}</th>
-                    <td colspan="3">{{ $case->diagnosis ?: '-' }}</td>
-                </tr>
-                <tr>
-                    <th>{{ __('ui.warranty_print.result_or_reason') }}</th>
-                    <td colspan="3">{{ $document === 'rejection' ? ($case->denial_reason ?: '-') : ($case->resolution_note ?: $case->resolution) }}</td>
-                </tr>
-            @endif
+            @foreach($case->items as $item)
+                <tr><th colspan="4">Sản phẩm {{ $loop->iteration }}</th></tr>
+                <tr><th>{{ __('ui.warranty_print.product') }}</th><td>{{ $item->product?->name }} · {{ $item->category?->display_name ?: $item->product?->category?->display_name }}</td><th>{{ __('ui.warranty_print.serial') }}</th><td>{{ $item->serial_text }}</td></tr>
+                <tr><th>{{ __('ui.warranty_print.symptoms') }}</th><td colspan="3">{{ $item->symptoms ?: '-' }}</td></tr>
+                <tr><th>{{ __('ui.warranty_print.physical_condition') }}</th><td colspan="3">{{ $item->physical_condition ?: '-' }}</td></tr>
+                <tr><th>{{ __('ui.warranty_print.accessories') }}</th><td colspan="3">{{ $item->accessories ?: '-' }}</td></tr>
+                @if($document !== 'intake')
+                    <tr><th>{{ __('ui.warranty_print.diagnosis') }}</th><td colspan="3">{{ $item->diagnosis ?: '-' }}</td></tr>
+                    <tr><th>{{ __('ui.warranty_print.result_or_reason') }}</th><td colspan="3">{{ $document === 'rejection' ? ($case->denial_reason ?: '-') : ($item->resolution_note ?: $item->resolution ?: '-') }}@if($item->replacementSerial) · Serial thay: {{ $item->replacementSerial->serial }}@endif</td></tr>
+                @endif
+            @endforeach
         </table>
 
         <div class="note"><strong>{{ __('ui.warranty_print.note') }}:</strong><br>{{ $notes[$document] }}</div>

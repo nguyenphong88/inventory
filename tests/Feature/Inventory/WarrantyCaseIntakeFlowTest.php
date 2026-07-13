@@ -499,4 +499,59 @@ class WarrantyCaseIntakeFlowTest extends TestCase
     {
         return app(WarrantyCaseService::class);
     }
+
+    public function test_one_case_accepts_multiple_items_with_independent_snapshots(): void
+    {
+        $first = $this->fixture();
+        $second = $this->fixture();
+        $payload = $this->payload($first, [
+            'items' => [
+                ['serial_text'=>$first['serial'],'product_category_id'=>$first['category_id'],'product_id'=>$first['product_id'],'eligibility'=>'eligible','symptoms'=>'Không lên nguồn','physical_condition'=>'Không móp','accessories'=>'Sạc'],
+                ['serial_text'=>$second['serial'],'product_category_id'=>$second['category_id'],'product_id'=>$second['product_id'],'eligibility'=>'eligible','symptoms'=>'Mất hình','physical_condition'=>'Trầy nhẹ','accessories'=>'Không'],
+            ],
+        ]);
+
+        $case = $this->service()->create($payload, $first['user_id']);
+
+        $this->assertCount(2, $case->items);
+        $this->assertSame(['Không lên nguồn', 'Mất hình'], $case->items->pluck('symptoms')->all());
+        $this->assertSame([$first['serial_id'], $second['serial_id']], $case->items->pluck('serial_number_id')->all());
+        $this->assertSame($first['serial_id'], $case->serial_number_id, 'Cột legacy phải mirror item đầu.');
+    }
+
+    public function test_legacy_single_item_payload_is_preserved_as_the_first_item(): void
+    {
+        $fixture = $this->fixture();
+        $case = $this->service()->create($this->payload($fixture), $fixture['user_id']);
+        $item = $case->items->sole();
+
+        $this->assertSame($case->serial_number_id, $item->serial_number_id);
+        $this->assertSame($case->product_id, $item->product_id);
+        $this->assertSame($case->serial_text, $item->serial_text);
+        $this->assertSame($case->eligibility, $item->eligibility);
+        $this->assertSame($case->symptoms, $item->symptoms);
+        $this->assertSame($case->physical_condition, $item->physical_condition);
+        $this->assertSame($case->accessories, $item->accessories);
+    }
+
+    public function test_repair_case_can_mix_system_and_external_items_and_reject_duplicate_serials(): void
+    {
+        $fixture = $this->fixture();
+        $external = 'EXT-'.uniqid();
+        $items = [
+            ['serial_text'=>$fixture['serial'],'product_category_id'=>$fixture['category_id'],'product_id'=>$fixture['product_id'],'eligibility'=>'eligible','symptoms'=>'Lỗi hệ thống'],
+            ['serial_text'=>$external,'product_category_id'=>$fixture['category_id'],'product_id'=>$fixture['product_id'],'eligibility'=>'not_sold_here','symptoms'=>'Lỗi ngoài hệ thống'],
+        ];
+        $case = $this->service()->create($this->payload($fixture, ['service_type'=>'repair_service','items'=>$items]), $fixture['user_id']);
+        $this->assertCount(2, $case->items);
+        $this->assertNull($case->items->last()->serial_number_id);
+
+        $duplicate = $this->payload($fixture, ['service_type'=>'repair_service','items'=>[$items[1], $items[1]]]);
+        try {
+            $this->service()->create($duplicate, $fixture['user_id']);
+            $this->fail('Không được tạo phiếu có serial trùng trong cùng phiếu.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+    }
 }

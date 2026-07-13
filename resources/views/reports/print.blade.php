@@ -163,7 +163,7 @@
                     <td>{{ $item->code }}</td>
                     <td>{{ optional($item->received_date)->format('d/m/Y') }}</td>
                     <td>{{ $item->customer?->name ?: $item->customer_name }}</td>
-                    <td>{{ $item->product?->name ?: '-' }}<br>{{ $item->serial_text ?: $item->serialNumber?->serial }}</td>
+                    <td>@foreach($item->items as $caseItem){{ $caseItem->product?->name ?: '-' }}<br>{{ $caseItem->serial_text }}@if(!$loop->last)<br>@endif @endforeach</td>
                     <td>{{ $serviceTypeLabels[$item->service_type] ?? $item->service_type }}</td>
                     <td>{{ $statusLabels[$item->status] ?? $item->status }}</td>
                     <td>{{ $item->assignee?->name ?: '-' }}</td>
