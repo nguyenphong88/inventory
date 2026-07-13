@@ -42,6 +42,17 @@ class ProductPriceController extends Controller
             'type' => ['required', 'in:purchase,sale'],
             'price' => ['required', 'integer', 'min:0', 'max:999999999999'],
             'effective_at' => ['required', 'date'],
+        ], [
+            'product_id.required' => __('ui.prices_page.product_required'),
+            'product_id.exists' => __('ui.prices_page.product_invalid'),
+            'type.required' => __('ui.prices_page.type_required'),
+            'type.in' => __('ui.prices_page.type_invalid'),
+            'price.required' => __('ui.prices_page.price_required'),
+            'price.integer' => __('ui.prices_page.price_invalid'),
+            'price.min' => __('ui.prices_page.price_invalid'),
+            'price.max' => __('ui.prices_page.price_invalid'),
+            'effective_at.required' => __('ui.prices_page.effective_at_required'),
+            'effective_at.date' => __('ui.prices_page.effective_at_invalid'),
         ]);
 
         $price = ProductPrice::query()->create($data);

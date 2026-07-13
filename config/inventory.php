@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.54',
+    'version' => '1.10.55',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.55' => [
+            $text('Kh&#7855;c ph&#7909;c c&#225;c PDF b&#225;o c&#225;o T&#7891;n kho, Thu chi v&#224; B&#7843;o h&#224;nh b&#7883; tr&#224;n sang ph&#7843;i: chu&#7849;n h&#243;a kh&#7893; A4, l&#7873; in, khung trang v&#224; quy t&#7855;c xu&#7889;ng d&#242;ng t&#432;&#417;ng th&#237;ch Dompdf tr&#234;n hosting.'),
+            $text('Vi&#7879;t h&#243;a &#273;&#7847;y &#273;&#7911; th&#244;ng b&#225;o ki&#7875;m tra d&#7919; li&#7879;u trong B&#7843;ng gi&#225; cho c&#7843; tr&#236;nh duy&#7879;t v&#224; m&#225;y ch&#7911;, &#273;&#7891;ng th&#7901;i gi&#7919; l&#7841;i d&#7919; li&#7879;u &#273;&#227; nh&#7853;p khi c&#243; l&#7895;i.'),
+        ],
         '1.10.54' => [
             $text('Sửa lỗi 500 tại trang Chuyển kho do mảng thông báo JavaScript lồng trực tiếp trong chỉ thị Blade @json gây lỗi phân tích cú pháp; tách dữ liệu thông báo sang biến PHP để biên dịch ổn định.'),
         ],

@@ -8,15 +8,16 @@
     <meta charset="utf-8">
     <title>{{ $title }}</title>
     <style>
-        @page { size: A4; margin: 8mm; }
+        @page { size: A4 portrait; margin: 10mm; }
         * { box-sizing: border-box; }
-        html, body { margin: 0; padding: 0; width: 100%; }
+        html, body { margin: 0; padding: 0; }
         body { font-family: DejaVu Sans, Arial, sans-serif; color: #111827; font-size: 11px; }
         img { max-width: 100%; }
-        .page { width: 100%; max-width: 100%; min-height: auto; margin: 0; padding: 5mm; border: 1px solid #222; overflow: visible; }
+        .page { margin: 0; padding: 0; }
         .header { display: table; width: 100%; table-layout: fixed; border-bottom: 1px solid #222; padding-bottom: 10px; margin-bottom: 18px; }
         .brand, .meta { display: table-cell; vertical-align: top; width: 50%; }
         .brand h1 { margin: 0 0 4px; font-size: 16px; }
+        .brand, .meta, .meta div, .meta strong { white-space: normal; word-wrap: break-word; }
         .meta { text-align: right; line-height: 1.6; }
         h2 { text-align: center; margin: 0 0 14px; font-size: 20px; text-transform: uppercase; }
         h3 { margin: 16px 0 8px; font-size: 14px; }
@@ -26,7 +27,7 @@
         .summary strong { font-size: 14px; }
         table { width: 100%; border-collapse: collapse; table-layout: fixed; page-break-inside: auto; }
         tr { page-break-inside: avoid; page-break-after: auto; }
-        th, td { border: 1px solid #333; padding: 4px; vertical-align: top; overflow-wrap: break-word; word-break: normal; }
+        th, td { border: 1px solid #333; padding: 4px; vertical-align: top; white-space: normal; word-wrap: break-word; overflow-wrap: break-word; word-break: normal; }
         th { background: #f3f4f6; text-align: center; font-size: 9px; text-transform: uppercase; }
         td.num, th.num { text-align: right; }
         .note { margin-top: 10px; color: #4b5563; }

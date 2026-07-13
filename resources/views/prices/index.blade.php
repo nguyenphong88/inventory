@@ -6,23 +6,36 @@
 <div class="topbar"><h1>{{ __('ui.prices_page.title') }}</h1></div>
 
 @if($currentUser?->canDo('prices', 'create'))
-<form class="panel form-grid" method="POST" action="{{ route('prices.store') }}">
+<form class="panel form-grid" method="POST" action="{{ route('prices.store') }}" id="price-create-form">
     @csrf
     <label>{{ __('ui.prices_page.product') }}
         <div class="combo-search price-product-combo">
             <input type="search" class="combo-filter" placeholder="{{ __('ui.documents.type_product_search') }}" autocomplete="off">
-            <select name="product_id" required>
+            <select name="product_id" required data-required-message="{{ __('ui.prices_page.product_required') }}" @error('product_id') aria-invalid="true" aria-describedby="price-product-error" @enderror>
                 <option value="">{{ __('ui.prices_page.choose_product') }}</option>
                 @foreach($products as $product)
-                    <option value="{{ $product->id }}">{{ $product->name }} - {{ $product->sku }}</option>
+                    <option value="{{ $product->id }}" @selected((string) old('product_id') === (string) $product->id)>{{ $product->name }} - {{ $product->sku }}</option>
                 @endforeach
             </select>
             <div class="combo-suggestions"></div>
         </div>
+        @error('product_id')<small class="field-error" id="price-product-error" role="alert">{{ $message }}</small>@enderror
     </label>
-    <label>{{ __('ui.prices_page.price_type') }}<select name="type" required><option value="purchase">{{ __('ui.prices_page.purchase_price') }}</option><option value="sale">{{ __('ui.prices_page.sale_price') }}</option></select></label>
-    <label>{{ __('ui.prices_page.price') }}<input type="number" name="price" min="0" step="1" required></label>
-    <label>{{ __('ui.prices_page.effective_at') }}<input type="datetime-local" name="effective_at" value="{{ now()->format('Y-m-d\TH:i') }}" required></label>
+    <label>{{ __('ui.prices_page.price_type') }}
+        <select name="type" required data-required-message="{{ __('ui.prices_page.type_required') }}" @error('type') aria-invalid="true" aria-describedby="price-type-error" @enderror>
+            <option value="purchase" @selected(old('type', 'purchase') === 'purchase')>{{ __('ui.prices_page.purchase_price') }}</option>
+            <option value="sale" @selected(old('type') === 'sale')>{{ __('ui.prices_page.sale_price') }}</option>
+        </select>
+        @error('type')<small class="field-error" id="price-type-error" role="alert">{{ $message }}</small>@enderror
+    </label>
+    <label>{{ __('ui.prices_page.price') }}
+        <input type="number" name="price" value="{{ old('price') }}" min="0" max="999999999999" step="1" required data-required-message="{{ __('ui.prices_page.price_required') }}" data-invalid-message="{{ __('ui.prices_page.price_invalid') }}" @error('price') aria-invalid="true" aria-describedby="price-value-error" @enderror>
+        @error('price')<small class="field-error" id="price-value-error" role="alert">{{ $message }}</small>@enderror
+    </label>
+    <label>{{ __('ui.prices_page.effective_at') }}
+        <input type="datetime-local" name="effective_at" value="{{ old('effective_at', now()->format('Y-m-d\TH:i')) }}" required data-required-message="{{ __('ui.prices_page.effective_at_required') }}" data-invalid-message="{{ __('ui.prices_page.effective_at_invalid') }}" @error('effective_at') aria-invalid="true" aria-describedby="price-effective-at-error" @enderror>
+        @error('effective_at')<small class="field-error" id="price-effective-at-error" role="alert">{{ $message }}</small>@enderror
+    </label>
     <div class="full"><button class="primary">{{ __('ui.prices_page.add_price') }}</button></div>
 </form>
 @endif
@@ -67,6 +80,28 @@
 (() => {
     const noSuggestionText = @js(__('ui.documents.no_suggestion'));
     const escapeHtml = value => String(value ?? '').replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
+    const createForm = document.getElementById('price-create-form');
+
+    if (createForm) {
+        const validationFields = createForm.querySelectorAll('[data-required-message]');
+        const localizeValidity = field => {
+            field.setCustomValidity('');
+            if (field.validity.valueMissing) {
+                field.setCustomValidity(field.dataset.requiredMessage || '');
+            } else if (!field.validity.valid) {
+                field.setCustomValidity(field.dataset.invalidMessage || field.dataset.requiredMessage || '');
+            }
+        };
+
+        createForm.addEventListener('invalid', event => {
+            if (event.target.matches('[data-required-message]')) localizeValidity(event.target);
+        }, true);
+        validationFields.forEach(field => {
+            field.addEventListener('input', () => field.setCustomValidity(''));
+            field.addEventListener('change', () => field.setCustomValidity(''));
+        });
+    }
+
     document.querySelectorAll('.price-product-combo').forEach(wrapper => {
         const input = wrapper.querySelector('.combo-filter');
         const select = wrapper.querySelector('select');
