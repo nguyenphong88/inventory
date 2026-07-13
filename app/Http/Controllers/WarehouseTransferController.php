@@ -9,6 +9,7 @@ use App\Models\Warehouse;
 use App\Models\WarehouseTransfer;
 use App\Services\ActivityLogger;
 use App\Support\Pagination;
+use App\Support\SerialUniqueness;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,7 +48,12 @@ class WarehouseTransferController extends Controller
             'note' => ['nullable', 'string'],
         ]);
 
-        $serials = array_values(array_unique(array_filter(array_map('trim', $data['serials']))));
+        $serials = array_values(array_filter(array_map('trim', $data['serials'])));
+        if (SerialUniqueness::hasDuplicates($serials)) {
+            throw ValidationException::withMessages([
+                'serials' => __('ui.warehouse.transfer_duplicate_serial'),
+            ]);
+        }
         $product = Product::with('unit')->findOrFail($data['product_id']);
         $factor = max(1, (int) $product->unit->serial_factor);
 

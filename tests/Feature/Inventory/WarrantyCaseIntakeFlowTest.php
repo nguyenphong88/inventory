@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\UserPermission;
 use App\Models\WarrantyCaseEvent;
 use App\Services\WarrantyCaseService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -125,7 +126,7 @@ class WarrantyCaseIntakeFlowTest extends TestCase
         $this->assertSame($fixture['serial_id'], $case->serial_number_id);
     }
 
-    public function test_duplicate_serial_is_rejected_even_when_a_product_is_selected(): void
+    public function test_duplicate_serial_cannot_be_created_for_another_selected_product(): void
     {
         $fixture = $this->fixture();
         $otherProductId = DB::table('products')->insertGetId([
@@ -137,15 +138,20 @@ class WarrantyCaseIntakeFlowTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        DB::table('serial_numbers')->insert([
-            'product_id' => $otherProductId,
-            'warehouse_id' => $fixture['warehouse_id'],
-            'serial' => $fixture['serial'],
-            'condition' => 'new',
-            'status' => 'available',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        try {
+            DB::table('serial_numbers')->insert([
+                'product_id' => $otherProductId,
+                'warehouse_id' => $fixture['warehouse_id'],
+                'serial' => $fixture['serial'],
+                'condition' => 'new',
+                'status' => 'available',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('MySQL must reject a duplicate serial for another product.');
+        } catch (QueryException $exception) {
+            $this->assertSame(1062, (int) ($exception->errorInfo[1] ?? 0));
+        }
 
         $info = $this->service()->serialInfo(
             $fixture['serial'],
@@ -153,16 +159,9 @@ class WarrantyCaseIntakeFlowTest extends TestCase
             $fixture['product_id'],
         );
 
-        $this->assertTrue($info['ambiguous']);
-
-        try {
-            $this->service()->create($this->payload($fixture), $fixture['user_id']);
-            $this->fail('Duplicate serial data must block warranty intake.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('serial_text', $exception->errors());
-        }
-
-        $this->assertDatabaseMissing('warranty_cases', ['serial_text' => $fixture['serial']]);
+        $this->assertTrue($info['found']);
+        $this->assertArrayNotHasKey('ambiguous', $info);
+        $this->assertSame(1, DB::table('serial_numbers')->where('serial', $fixture['serial'])->count());
     }
 
     public function test_known_serial_cannot_be_received_as_an_external_repair_for_another_product(): void

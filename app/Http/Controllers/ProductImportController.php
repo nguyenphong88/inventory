@@ -12,6 +12,8 @@ use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Services\ActivityLogger;
 use App\Services\FileSecurity;
+use App\Support\SerialUniqueness;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -93,13 +95,13 @@ class ProductImportController extends Controller
             'description_col' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        try {
-            $rows = IOFactory::load(public_path($path))->getActiveSheet()->toArray(null, true, true, false);
-            array_shift($rows);
-            $groups = $this->groupRows($rows, $map);
-            $created = 0;
-            $updated = 0;
+        $rows = IOFactory::load(public_path($path))->getActiveSheet()->toArray(null, true, true, false);
+        array_shift($rows);
+        $groups = $this->groupRows($rows, $map);
+        $created = 0;
+        $updated = 0;
 
+        try {
             DB::transaction(function () use ($groups, &$created, &$updated): void {
                 foreach ($groups as $group) {
                     $product = $this->findOrCreateProduct($group);
@@ -109,14 +111,22 @@ class ProductImportController extends Controller
                     ActivityLogger::record('product.imported', $product, null, $product->fresh()->toArray());
                 }
             });
+        } catch (QueryException $exception) {
+            if (SerialUniqueness::isConstraintViolation($exception)) {
+                throw ValidationException::withMessages([
+                    'import' => __('ui.imports.serial_conflict_retry'),
+                ]);
+            }
 
-            return redirect()->route('products.index')->with('success', __('ui.imports.success', [
-                'created' => $created,
-                'updated' => $updated,
-            ]));
-        } finally {
-            session()->forget(['import_path', 'import_headers', 'import_preview']);
+            throw $exception;
         }
+
+        session()->forget(['import_path', 'import_headers', 'import_preview']);
+
+        return redirect()->route('products.index')->with('success', __('ui.imports.success', [
+            'created' => $created,
+            'updated' => $updated,
+        ]));
     }
 
     public function template(): Response
@@ -193,7 +203,7 @@ class ProductImportController extends Controller
             if ($group['stock'] > self::MAX_OPENING_QUANTITY) {
                 throw ValidationException::withMessages(['import' => __('ui.imports.stock_limit_product', ['name' => $group['name']])]);
             }
-            if (count($group['serials']) !== count(array_unique($group['serials']))) {
+            if (SerialUniqueness::hasDuplicates($group['serials'])) {
                 throw ValidationException::withMessages(['import' => __('ui.imports.duplicate_serial_file', ['name' => $group['name']])]);
             }
         }

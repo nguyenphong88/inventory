@@ -100,6 +100,7 @@ class ProductImportFlowTest extends TestCase
         ]));
 
         $this->assertArrayHasKey('import', $exception->errors());
+        $this->assertNotNull(session('import_path'));
         $this->assertDatabaseMissing('products', ['sku' => $sku]);
         $this->assertDatabaseMissing('serial_numbers', ['serial' => $serial]);
     }

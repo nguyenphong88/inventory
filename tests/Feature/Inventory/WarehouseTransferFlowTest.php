@@ -118,6 +118,28 @@ class WarehouseTransferFlowTest extends TestCase
         $this->assertSnapshotUnchanged($fixture, $before);
     }
 
+    public function test_duplicate_serial_selection_is_rejected_without_changes(): void
+    {
+        $fixture = $this->fixture('TRANSFER-DUPLICATE', 'available');
+        $before = $this->snapshot($fixture);
+        $request = Request::create('/warehouse-transfers', 'POST', [
+            'product_id' => $fixture['product_id'],
+            'from_warehouse_id' => $fixture['from_warehouse_id'],
+            'to_warehouse_id' => $fixture['to_warehouse_id'],
+            'serials' => [$fixture['serial'], strtolower($fixture['serial'])],
+        ]);
+        $request->setUserResolver(fn (): User => $fixture['user']);
+
+        try {
+            app(WarehouseTransferController::class)->store($request);
+            $this->fail('Transfer should reject duplicate serial selections.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('serials', $exception->errors());
+        }
+
+        $this->assertSnapshotUnchanged($fixture, $before);
+    }
+
     private function store(array $fixture): void
     {
         $request = Request::create('/warehouse-transfers', 'POST', [
