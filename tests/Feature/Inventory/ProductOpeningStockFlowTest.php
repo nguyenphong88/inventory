@@ -3,6 +3,7 @@
 namespace Tests\Feature\Inventory;
 
 use App\Http\Controllers\ProductController;
+use App\Http\Middleware\EnsureCurrentSession;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -121,6 +122,35 @@ class ProductOpeningStockFlowTest extends TestCase
         $this->assertStringContainsString('opening-stock-form', $compiled);
         $this->assertStringContainsString('enhanceProductSearch', $compiled);
         $this->assertStringContainsString('product_search_placeholder', $compiled);
+    }
+
+    public function test_opening_stock_page_restores_rows_after_validation_error(): void
+    {
+        $this->withoutMiddleware(EnsureCurrentSession::class);
+        $fixture = $this->fixture();
+        $oldRows = [[
+            'product_id' => $fixture['product_id'],
+            'warehouse_id' => $fixture['warehouse_id'],
+            'quantity' => 0,
+            'unit_cost' => 250000,
+            'condition' => 'used',
+            'serials' => "RESTORED-SERIAL-A\nRESTORED-SERIAL-B",
+            'note' => 'Nội dung cần được giữ lại',
+        ]];
+
+        $this->actingAs($fixture['user'])
+            ->from('/products-opening-stock')
+            ->post('/products-opening-stock', ['rows' => $oldRows])
+            ->assertRedirect('/products-opening-stock')
+            ->assertSessionHasErrors('rows.0.quantity');
+
+        $response = $this
+            ->get('/products-opening-stock');
+
+        $response->assertOk();
+        $response->assertSee('const openingRows =', false);
+        $response->assertSee('RESTORED-SERIAL-A', false);
+        $response->assertSee(trim((string) json_encode('Nội dung cần được giữ lại'), '"'), false);
     }
 
     public function test_opening_stock_keeps_quantity_warehouse_condition_serials_and_movement_consistent(): void
