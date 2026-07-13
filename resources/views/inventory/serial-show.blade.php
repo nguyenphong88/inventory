@@ -19,6 +19,9 @@
         'usage_out' => __('ui.inventory_page.movement_usage_out'),
         'usage_return' => __('ui.inventory_page.movement_usage_return'),
     ];
+    $serialIn = 1;
+    $serialOut = $serialNumber->status === 'available' ? 0 : 1;
+    $serialBalance = $serialNumber->status === 'available' ? 1 : 0;
 @endphp
 
 <div class="topbar">
@@ -30,6 +33,9 @@
 </div>
 
 <div class="metrics">
+    <div><span>Nhập</span><strong>+{{ $serialIn }}</strong></div>
+    <div><span>Xuất</span><strong>{{ $serialOut ? '-'.$serialOut : '0' }}</strong></div>
+    <div><span>Tồn</span><strong>{{ $serialBalance }}</strong></div>
     <div><span>Serial</span><strong>{{ $serialNumber->serial }}</strong></div>
     <div><span>{{ __('ui.inventory_page.product') }}</span><strong>{{ $serialNumber->product?->name ?: '-' }}</strong></div>
     <div><span>SKU</span><strong>{{ $serialNumber->product?->sku ?: '-' }}</strong></div>
