@@ -95,6 +95,20 @@ class ModulePermissionFlowTest extends TestCase
         $this->assertDatabaseHas('partners', ['id' => $partner->getKey()]);
     }
 
+    public function test_only_super_admin_can_inspect_or_apply_system_patches(): void
+    {
+        $admin = $this->user('admin');
+
+        $this->actingAs($admin)->post('/system/updates/inspect')->assertForbidden();
+        $this->actingAs($admin)->post('/system/updates/apply')->assertForbidden();
+
+        $superAdmin = $this->user('super_admin');
+        $this->actingAs($superAdmin)->post('/system/updates/inspect')
+            ->assertSessionHasErrors('patch');
+        $this->actingAs($superAdmin)->post('/system/updates/apply')
+            ->assertSessionHasErrors(['patch_id', 'current_password', 'backup_confirmed', 'confirmation_text']);
+    }
+
     public function test_admin_cannot_edit_update_or_create_super_admin_accounts(): void
     {
         $admin = $this->user('admin', ['users.create', 'users.edit']);

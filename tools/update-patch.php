@@ -68,11 +68,15 @@ $validatePatch = static function (string $zipPath) use ($safePatchPath, $zipEntr
     $entries = [];
     for ($i = 0; $i < $zip->numFiles; $i++) {
         $stat = $zip->statIndex($i);
-        $name = $zipEntry((string) ($stat['name'] ?? ''));
-        if ($name === '' || str_contains($name, "\0") || str_starts_with($name, '/') || str_contains($name, '../')) {
+        $rawName = str_replace('\\', '/', trim((string) ($stat['name'] ?? '')));
+        $rawName = preg_replace('#/+#', '/', $rawName) ?: $rawName;
+        $segments = explode('/', trim($rawName, '/'));
+        if ($rawName === '' || str_contains($rawName, "\0") || str_starts_with($rawName, '/') || preg_match('#^[A-Za-z]:/#', $rawName) || in_array('.', $segments, true) || in_array('..', $segments, true)) {
             $zip->close();
-            throw new RuntimeException("Unsafe ZIP entry: {$name}");
+            throw new RuntimeException("Unsafe ZIP entry: {$rawName}");
         }
+
+        $name = $zipEntry($rawName);
 
         if (str_ends_with($name, '/')) {
             continue;

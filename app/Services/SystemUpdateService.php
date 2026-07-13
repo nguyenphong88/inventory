@@ -234,11 +234,18 @@ class SystemUpdateService
 
             return $log;
         } catch (Throwable $e) {
+            $rollbackErrors = [];
             foreach ($backedUp as $relative) {
                 $backup = $backupRoot . '/files/' . $relative;
                 $destination = base_path($relative);
                 File::ensureDirectoryExists(dirname($destination), 0775, true);
                 File::copy($backup, $destination);
+
+                try {
+                    $this->mirrorPublicAsset($relative, $destination);
+                } catch (Throwable $rollbackError) {
+                    $rollbackErrors[] = $rollbackError->getMessage();
+                }
             }
 
             foreach ($created as $relative) {
@@ -246,12 +253,17 @@ class SystemUpdateService
                 if (is_file($path)) {
                     File::delete($path);
                 }
+
+                $this->deleteMirroredPublicAsset($relative);
             }
 
             $log['status'] = 'failed';
             $log['failed_at'] = now()->toIso8601String();
             $log['error'] = $e->getMessage();
             $log['warning'] = __('ui.system_update_service.rollback_warning');
+            if ($rollbackErrors !== []) {
+                $log['rollback_errors'] = $rollbackErrors;
+            }
             $this->writeLog($log);
             throw $e;
         } finally {
