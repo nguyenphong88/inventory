@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.46',
+    'version' => '1.10.47',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.47' => [
+            $text('Kh&#244;i ph&#7909;c r&#224;ng bu&#7897;c serial duy nh&#7845;t tr&#234;n to&#224;n h&#7879; th&#7889;ng, ch&#7863;n tr&#249;ng kh&#244;ng ph&#226;n bi&#7879;t hoa th&#432;&#7901;ng v&#224; gi&#7919; d&#7919; li&#7879;u nh&#7853;p khi x&#7843;y ra xung &#273;&#7897;t.'),
+            $text('Gi&#7899;i h&#7841;n thao t&#225;c n&#7841;p v&#224; &#225;p d&#7909;ng g&#243;i c&#7853;p nh&#7853;t h&#7879; th&#7889;ng cho super admin.'),
+            $text('Ho&#224;n thi&#7879;n rollback asset tr&#234;n hosting c&#243; webroot t&#225;ch ri&#234;ng v&#224; ch&#7863;n &#273;&#432;&#7901;ng d&#7851;n traversal ngay trong c&#244;ng c&#7909; ki&#7875;m tra patch.'),
+        ],
         '1.10.46' => [
             $text('Kh&#7855;c ph&#7909;c l&#7895;i 500 khi m&#7903; chi ti&#7871;t phi&#7871;u b&#7843;o h&#224;nh sau khi t&#7841;o m&#7899;i do c&#225;c bi&#7871;n quy&#7873;n In/PDF ch&#432;a &#273;&#432;&#7907;c Blade kh&#7903;i t&#7841;o &#273;&#250;ng ph&#7841;m vi.'),
         ],
