@@ -131,6 +131,57 @@ class UpdateAndUploadSecurityTest extends TestCase
         }
     }
 
+    public function test_failed_update_restores_asset_in_separate_public_web_root(): void
+    {
+        $relative = 'public/css/app.css';
+        $sourcePath = base_path($relative);
+        $originalContents = (string) File::get($sourcePath);
+        $updatedContents = $originalContents."\n/* updater rollback security test */\n";
+        $publicRoot = storage_path('framework/testing/updater-public-'.bin2hex(random_bytes(5)));
+        $mirroredPath = $publicRoot.'/css/app.css';
+        $originalPublicPath = public_path();
+        File::ensureDirectoryExists(dirname($mirroredPath), 0775, true);
+        File::put($mirroredPath, $originalContents);
+
+        $manifest = [
+            'format' => 1,
+            'product' => 'inventory-management',
+            'from_version' => (string) config('inventory.version'),
+            'to_version' => '99.0.0',
+            'php_min' => '8.2.0',
+            'files' => [[
+                'path' => $relative,
+                'sha256' => hash('sha256', $updatedContents),
+            ]],
+            'delete' => [],
+            'run_migrations' => false,
+        ];
+        $upload = $this->patchUpload([
+            'manifest.json' => json_encode($manifest, JSON_THROW_ON_ERROR),
+            'payload/'.$relative => $updatedContents,
+        ]);
+        $staged = app(SystemUpdateService::class)->stage($upload);
+        $this->stagingIds[] = $staged['id'];
+
+        try {
+            app()->usePublicPath($publicRoot);
+
+            try {
+                app(SystemUpdateService::class)->apply($staged['id']);
+                $this->fail('Update without the target version file unexpectedly succeeded.');
+            } catch (RuntimeException $exception) {
+                $this->assertNotSame('', $exception->getMessage());
+            }
+
+            $this->assertSame($originalContents, (string) File::get($sourcePath));
+            $this->assertSame($originalContents, (string) File::get($mirroredPath));
+        } finally {
+            app()->usePublicPath($originalPublicPath);
+            File::put($sourcePath, $originalContents);
+            File::deleteDirectory($publicRoot);
+        }
+    }
+
     public function test_fake_image_pdf_and_injected_text_uploads_are_rejected(): void
     {
         $security = app(FileSecurity::class);

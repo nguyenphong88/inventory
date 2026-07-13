@@ -201,9 +201,11 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
         Route::get('system/license', [SystemController::class, 'license'])->name('system.license');
     });
     Route::post('system/reset-data', [SystemController::class, 'resetData'])->middleware('role:super_admin')->name('system.reset-data');
-    Route::middleware('permission:updates,manage')->group(function (): void {
+    Route::middleware(['permission:updates,manage', 'role:super_admin'])->group(function (): void {
         Route::post('system/updates/inspect', [SystemUpdateController::class, 'inspect'])->name('system.updates.inspect');
         Route::post('system/updates/apply', [SystemUpdateController::class, 'apply'])->name('system.updates.apply');
+    });
+    Route::middleware('permission:updates,manage')->group(function (): void {
         Route::post('system/updates/maintenance', [SystemUpdateController::class, 'maintenance'])->name('system.updates.maintenance');
     });
     Route::middleware('permission:templates,view')->group(function (): void {
