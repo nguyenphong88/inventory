@@ -1179,6 +1179,9 @@ return [
             'note_placeholder' => 'Ví dụ: kiểm kê ngày..., nhập bổ sung...',
             'remove_row' => 'Xóa dòng',
             'js' => [
+                'product_search_placeholder' => 'Nhập tên sản phẩm hoặc SKU...',
+                'product_search_required' => 'Vui lòng chọn sản phẩm từ danh sách gợi ý.',
+                'product_search_empty' => 'Không có sản phẩm phù hợp.',
                 'provider' => 'Hãng/NPP',
                 'empty_if_none' => 'Bỏ trống nếu không có',
                 'warranty_until' => 'Còn bảo hành tới',

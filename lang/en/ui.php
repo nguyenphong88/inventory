@@ -1186,6 +1186,9 @@ return [
             'note_placeholder' => 'Example: stock count date..., additional stock...',
             'remove_row' => 'Remove row',
             'js' => [
+                'product_search_placeholder' => 'Type product name or SKU...',
+                'product_search_required' => 'Please choose a product from the suggestion list.',
+                'product_search_empty' => 'No matching products.',
                 'provider' => 'Manufacturer/NPP',
                 'empty_if_none' => 'Leave blank if none',
                 'warranty_until' => 'Warranty valid until',

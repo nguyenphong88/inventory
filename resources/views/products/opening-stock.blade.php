@@ -120,9 +120,9 @@
 (()=>{
     const openingText = @json(__('ui.products.opening.js'));
     const productSearchText = {
-        placeholder: @json(__('ui.documents.type_product_search')),
-        required: @json(__('ui.documents.required_select')),
-        empty: @json(__('ui.documents.no_suggestion')),
+        placeholder: openingText.product_search_placeholder,
+        required: openingText.product_search_required,
+        empty: openingText.product_search_empty,
     };
     const list=document.getElementById('opening-stock-rows'),tpl=document.getElementById('opening-stock-template'),add=document.getElementById('add-opening-row'),form=document.getElementById('opening-stock-form');
     const moneyValue=value=>Number(String(value||'0').replace(/\D/g,''))||0;
@@ -131,12 +131,18 @@
     const beep=()=>window.inventoryDuplicateBeep?.();
     const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
     const enhanceProductSearch=select=>{
+        if(!select||select.dataset.searchReady==='1')return;
+        select.dataset.searchReady='1';
+        const isRequired=select.required;
+        select.dataset.comboRequired=isRequired?'1':'0';
+        if(isRequired){select.required=false;select.removeAttribute('required')}
         const wrapper=document.createElement('div');
         wrapper.className='combo-search';
-        select.required=false;
         select.classList.add('combo-native-select');
         select.tabIndex=-1;
         select.setAttribute('aria-hidden','true');
+        select.hidden=true;
+        select.style.display='none';
         select.parentNode.insertBefore(wrapper,select);
         wrapper.appendChild(select);
         const input=document.createElement('input');
@@ -144,7 +150,7 @@
         input.className='combo-filter';
         input.placeholder=productSearchText.placeholder;
         input.autocomplete='off';
-        input.setAttribute('aria-required','true');
+        if(isRequired)input.setAttribute('aria-required','true');
         wrapper.insertBefore(input,select);
         const suggestions=document.createElement('div');
         suggestions.className='combo-suggestions';
@@ -153,9 +159,10 @@
         error.className='combo-error field-error';
         error.hidden=true;
         wrapper.appendChild(error);
-        const close=()=>wrapper.dataset.open='0';
-        const clearError=()=>{wrapper.classList.remove('is-invalid');error.hidden=true;input.setCustomValidity('')};
         const optionText=option=>option?.textContent?.trim()||'';
+        const syncLabel=()=>{input.value=select.value?optionText(select.selectedOptions[0]):''};
+        const close=()=>{wrapper.dataset.open='0'};
+        const clearError=()=>{wrapper.classList.remove('is-invalid');error.hidden=true;error.textContent='';input.setCustomValidity('')};
         const render=()=>{
             const keyword=input.value.toLowerCase().trim();
             const options=[...select.options].filter(option=>option.value&&(!keyword||optionText(option).toLowerCase().includes(keyword))).slice(0,10);
@@ -165,27 +172,29 @@
             wrapper.dataset.open=options.length||keyword?'1':'0';
         };
         wrapper.validateRequired=()=>{
-            if(select.value){clearError();return true}
+            if(select.dataset.comboRequired!=='1'||select.value){clearError();return true}
             wrapper.classList.add('is-invalid');
             error.textContent=productSearchText.required;
             error.hidden=false;
             input.setCustomValidity(productSearchText.required);
-            input.focus();
-            input.reportValidity?.();
+            wrapper.scrollIntoView({behavior:'smooth',block:'center'});
+            setTimeout(()=>{input.focus({preventScroll:true});input.reportValidity?.()},250);
             return false;
         };
         suggestions.addEventListener('click',event=>{
             const button=event.target.closest('button[data-value]');
             if(!button)return;
             select.value=button.dataset.value;
-            input.value=optionText(select.selectedOptions[0]);
+            syncLabel();
             clearError();
             close();
             select.dispatchEvent(new Event('change',{bubbles:true}));
         });
         input.addEventListener('input',()=>{select.value='';clearError();render();select.dispatchEvent(new Event('change',{bubbles:true}))});
         input.addEventListener('focus',render);
+        select.addEventListener('change',()=>{syncLabel();if(select.value)clearError()});
         document.addEventListener('click',event=>{if(!wrapper.contains(event.target))close()});
+        syncLabel();
     };
     const warrantyMap=row=>{try{return JSON.parse(row.querySelector('.opening-warranties-value')?.value||'{}')||{}}catch(_){return{}}};
     const saveWarrantyRows=row=>{
