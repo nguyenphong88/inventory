@@ -537,14 +537,17 @@ window.sessionConflictConfig = {
     csrf: @json(csrf_token()),
     loginUrl: @json(route('login'))
 };
-window.inventoryNotificationI18n = @json([
+@php
+    $notificationI18n = [
     'soundOn' => __('ui.notifications.sound_on'),
     'soundOff' => __('ui.notifications.sound_off'),
     'enableSound' => __('ui.notifications.enable_sound'),
     'disableSound' => __('ui.notifications.disable_sound'),
     'chat' => __('ui.chat.title'),
     'newLogin' => __('ui.session_conflict.title'),
-], JSON_UNESCAPED_UNICODE);
+    ];
+@endphp
+window.inventoryNotificationI18n = @json($notificationI18n, JSON_UNESCAPED_UNICODE);
 </script>
 <script src="{{ asset('js/app.js') }}?v={{ $assetVersion('js/app.js') }}"></script>
 @stack('scripts')
