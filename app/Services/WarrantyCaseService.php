@@ -122,6 +122,14 @@ class WarrantyCaseService
     public function create(array $data, int $userId): WarrantyCase
     {
         return DB::transaction(function () use ($data, $userId): WarrantyCase {
+            // Serialize warranty intake against sale edits before deriving customer,
+            // sale document, warranty eligibility, or stock history from this serial.
+            SerialNumber::query()
+                ->where('serial', trim((string) $data['serial_text']))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
             $info = $this->serialInfo(
                 $data['serial_text'],
                 $data['product_category_id'] ?? null,
@@ -169,14 +177,11 @@ class WarrantyCaseService
                 ]);
             }
 
-            if (! empty($info['serial_id'])) {
-                SerialNumber::query()->lockForUpdate()->findOrFail($info['serial_id']);
-            }
-
             $openCase = ! empty($info['serial_id'])
                 ? WarrantyCase::query()
                     ->where('serial_number_id', $info['serial_id'])
                     ->whereIn('status', self::OPEN_STATUSES)
+                    ->lockForUpdate()
                     ->value('code')
                 : null;
 
@@ -236,7 +241,7 @@ class WarrantyCaseService
             ActivityLogger::record('warranty_case.created', $case, null, $case->toArray());
 
             return $case;
-        });
+        }, 3);
     }
 
     public function transition(WarrantyCase $case, array $data, int $userId): WarrantyCase
