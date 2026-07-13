@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'serial_reservations' => [
+        'in_use' => 'Serial :serial đang được thao tác ở một tab hoặc tài khoản khác. Vui lòng chọn serial khác hoặc thử lại sau ít phút.',
+        'unavailable' => 'Serial :serial không còn khả dụng. Danh sách đã được cập nhật, vui lòng kiểm tra lại.',
+        'lost' => 'Serial :serial vừa được chọn ở tab hoặc tài khoản khác và đã bị bỏ khỏi phiếu hiện tại.',
+    ],
     'actions' => [
         'cancel' => 'Hủy',
         'save' => 'Lưu',

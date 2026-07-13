@@ -75,6 +75,9 @@
         'serialBatchUrl' => route('serials.quick-purchase'),
         'serialBatchDiscardUrl' => route('serials.quick-purchase.discard'),
         'serialLookupUrl' => route('documents.serial-lookup', $type),
+        'serialReservationUrl' => route('serial-reservations.reserve'),
+        'serialReservationStatusUrl' => route('serial-reservations.status'),
+        'serialReservationReleaseUrl' => route('serial-reservations.release'),
         'csrf' => csrf_token(),
         'i18n' => __('ui.documents'),
         'serverErrors' => $errors->messages(),
@@ -87,6 +90,7 @@
     @csrf @if($editing) @method('PUT') @endif
     <input type="hidden" name="_items_expected_count" id="items-expected-count" value="{{ count($initialItems) }}">
     <input type="hidden" name="_shipments_expected_count" id="shipments-expected-count" value="{{ count($initialShipments) }}">
+    <input type="hidden" name="_serial_reservation_token" id="serial-reservation-token">
     <section class="form-section">
         <div class="section-heading"><h2>{{ __('ui.documents.document_info') }}</h2><button type="button" id="open-partner">+ {{ __('ui.documents.quick_partner') }}</button></div>
         <div class="form-grid">
@@ -228,6 +232,83 @@
     let serialLookupTimer = null;
     let lastDuplicateSignature = '';
     let formSubmitting = false;
+    const reservationInstance = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+    let reservationTabToken = sessionStorage.getItem('inventory-serial-tab-token') || (crypto.randomUUID?.().replaceAll('-', '') || `${Date.now()}${Math.random()}`.replace(/\D/g, ''));
+    sessionStorage.setItem('inventory-serial-tab-token', reservationTabToken);
+    document.getElementById('serial-reservation-token').value = reservationTabToken;
+    let reservationEstablished = false;
+    const reservationChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('inventory-serial-reservations') : null;
+    reservationChannel?.addEventListener('message', event => {
+        const message = event.data || {};
+        if (message.type === 'hello' && reservationEstablished && message.token === reservationTabToken && message.instance !== reservationInstance) {
+            reservationChannel.postMessage({type:'token-in-use', target:message.instance});
+        }
+        if (message.type === 'token-in-use' && message.target === reservationInstance) {
+            reservationTabToken = (crypto.randomUUID?.().replaceAll('-', '') || `${Date.now()}${Math.random()}`.replace(/\D/g, ''));
+            sessionStorage.setItem('inventory-serial-tab-token', reservationTabToken);
+            document.getElementById('serial-reservation-token').value = reservationTabToken;
+        }
+        if (message.type === 'claimed' && message.token !== reservationTabToken && config.type === 'sale') {
+            const selected = new Set(allSelectedSerials());
+            if ((message.serials || []).some(serial => selected.has(serial))) renewReservations();
+        }
+    });
+    reservationChannel?.postMessage({type:'hello', token:reservationTabToken, instance:reservationInstance});
+    setTimeout(() => { reservationEstablished = true; }, 200);
+    const reservationRequest = async (url, serials) => {
+        const response = await fetch(url, {
+            method:'POST', keepalive:true,
+            headers:{'X-CSRF-TOKEN':config.csrf, Accept:'application/json', 'Content-Type':'application/json'},
+            body:JSON.stringify({serials, context:'sale', tab_token:reservationTabToken, warehouse_id:document.getElementById('warehouse-select')?.value||null, document_id:config.documentId||null})
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(Object.values(data.errors || {}).flat()[0] || data.message || (t.serial_check_sale || 'Serial is unavailable.'));
+        return data;
+    };
+    const reserveSerials = async serials => {
+        if (config.type !== 'sale') return;
+        const selected=unique(serials);
+        if(!selected.length)return;
+        for(let offset=0;offset<selected.length;offset+=100)await reservationRequest(config.serialReservationUrl, selected.slice(offset,offset+100));
+        reservationChannel?.postMessage({type:'claimed', token:reservationTabToken, serials:selected});
+    };
+    const releaseSerials = serials => {
+        if (config.type !== 'sale' || !serials.length) return Promise.resolve();
+        return reservationRequest(config.serialReservationReleaseUrl, unique(serials)).catch(() => {});
+    };
+    const markReservedOptions = async options => {
+        if (config.type !== 'sale') return;
+        const buttons = [...options.querySelectorAll('[data-serial]')];
+        for (let offset=0; offset<buttons.length; offset+=100) {
+            const chunk=buttons.slice(offset,offset+100);
+            try {
+                const response=await reservationRequest(config.serialReservationStatusUrl,chunk.map(button=>button.dataset.serial));
+                chunk.forEach(button=>{const state=response.serials?.[button.dataset.serial];if(state?.reserved&&!state.mine){button.disabled=true;button.setAttribute('aria-disabled','true');button.classList.add('selected-elsewhere');button.title=t.serial_reserved_other||'Serial đang được thao tác ở nơi khác';}});
+            } catch (_) {}
+        }
+    };
+    const allSelectedSerials = () => [...list.querySelectorAll('.serial-value')].flatMap(field => valuesOf(field.value));
+    let reservationWarning = '';
+    const renewReservations = async () => {
+        if (config.type !== 'sale' || formSubmitting || document.hidden) return;
+        const selected=unique(allSelectedSerials());
+        if(!selected.length)return;
+        try { await reserveSerials(selected); return; } catch (_) {}
+        for (const serial of selected) {
+            try { await reserveSerials([serial]); }
+            catch (error) {
+                document.querySelectorAll('.serial-value').forEach(field => {
+                    const values = valuesOf(field.value);
+                    if (values.includes(serial)) field.value = values.filter(value => value !== serial).join('\n');
+                });
+                refreshRows(true);
+                if (reservationWarning !== `${serial}:${error.message}`) { reservationWarning = `${serial}:${error.message}`; alert(error.message); }
+            }
+        }
+    };
+    setInterval(renewReservations, 20000);
+    setInterval(async()=>{if(config.type==='sale'&&serialDialog.open&&activeRow){await loadProduct(activeRow,true);renderSerialDialog();}},10000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) renewReservations(); });
     const valuesOf = value => String(value || '').split(/[\n,]+/).map(v => v.trim()).filter(Boolean);
     const unique = values => [...new Set(values)];
     const moneyValue = value => Number(String(value||'0').replace(/\D/g,''))||0;
@@ -519,7 +600,7 @@
     };
     const loadProduct = async (row, preserveSerials = false) => {
         const product = row.querySelector('.product-select');
-        if (!preserveSerials) { const staleBatchIds=batchIdsOf(row); if(staleBatchIds.length) discardPendingBatches(staleBatchIds); setBatchIds(row, []); row.querySelector('.serial-value').value = ''; row.dataset.vatTouched = ''; }
+        if (!preserveSerials) { const staleSerials=valuesOf(row.querySelector('.serial-value').value);if(staleSerials.length)releaseSerials(staleSerials);const staleBatchIds=batchIdsOf(row); if(staleBatchIds.length) discardPendingBatches(staleBatchIds); setBatchIds(row, []); row.querySelector('.serial-value').value = ''; row.dataset.vatTouched = ''; }
         row._serialOptions = [];
         row.querySelector('.price-options').innerHTML = `<option value="">${escapeHtml(t.select_price || 'Select saved price')}</option>`;
         row.dataset.factor = 1;
@@ -552,7 +633,7 @@
         row.dataset.factor = 1;
         row.dataset.conditionTouched = values.condition ? '1' : '';
         list.appendChild(row);
-        row.querySelector('.remove-item').onclick = () => { if(list.children.length === 1) return; discardPendingBatches(batchIdsOf(row)); row.remove(); refreshNames(); refreshRows(); };
+        row.querySelector('.remove-item').onclick = () => { if(list.children.length === 1) return; releaseSerials(valuesOf(row.querySelector('.serial-value').value));discardPendingBatches(batchIdsOf(row)); row.remove(); refreshNames(); refreshRows(); };
         row.querySelector('.product-select').value = values.product_id || '';
         row.querySelector('[data-name="quantity"]').value = values.quantity || 1;
         row.querySelector('.serial-value').value = values.serials || '';
@@ -621,6 +702,7 @@
             return `<button type="button" class="serial-option ${values.includes(item.serial)?'selected':''} ${usedElsewhere?'selected-elsewhere':''}" data-serial="${escapeHtml(item.serial)}" ${usedElsewhere?'disabled aria-disabled="true"':''}>${escapeHtml(item.serial)} - ${escapeHtml(conditionLabel)}${warranty}${elsewhereLabel}</button>`;
         }).join('');
         options.querySelectorAll('button:not(:disabled)').forEach(button=>button.onclick=()=>{let selected=valuesOf(serialEditor.value);selected=selected.includes(button.dataset.serial)?selected.filter(value=>value!==button.dataset.serial):[...selected,button.dataset.serial];serialEditor.value=selected.join('\n');renderSerialDialog();});
+        markReservedOptions(options);
         renderPurchaseWarrantyRows();
     };
     const normalizeSerialEditor = () => {
@@ -756,7 +838,7 @@
         });
         refreshNames();
     };
-    serialApply.onclick=()=>{if(serialApply.disabled)return;const values=valuesOf(serialEditor.value);syncQuantityFromSerials(activeRow,values);savePurchaseWarrantyRows();activeRow.dataset.conditionTouched='1';activeRow.querySelector('.serial-value').value=serialEditor.value;serialDialog.close();mergeDuplicateProductRows();refreshRows(true);saveDraft();};
+    serialApply.onclick=async()=>{if(serialApply.disabled)return;const values=valuesOf(serialEditor.value);const previous=valuesOf(activeRow.querySelector('.serial-value').value);serialApply.disabled=true;try{await reserveSerials(values);await releaseSerials(previous.filter(value=>!values.includes(value)));syncQuantityFromSerials(activeRow,values);savePurchaseWarrantyRows();activeRow.dataset.conditionTouched='1';activeRow.querySelector('.serial-value').value=serialEditor.value;serialDialog.close();mergeDuplicateProductRows();refreshRows(true);saveDraft();}catch(error){beep();alert(error.message);await loadProduct(activeRow,true);renderSerialDialog();}finally{renderSerialDialog();}};
     document.getElementById('serial-cancel').onclick=document.getElementById('serial-close').onclick=()=>serialDialog.close();
     const addItemButton = document.getElementById('add-item');
     const handleAddItem = () => {
@@ -776,7 +858,7 @@
     document.getElementById('clear-document-draft')?.addEventListener('click', () => {
         if (!confirm(t.clear_draft_confirm || 'Clear all information entered on this document?')) return;
         localStorage.removeItem(draftKey);
-        discardPendingBatches().finally(() => window.location.reload());
+        releaseSerials(allSelectedSerials()).finally(()=>discardPendingBatches().finally(() => window.location.reload()));
     });
     const collectRows = () => [...list.children].map(row => ({
         product_id: row.querySelector('.product-select')?.value || '',
@@ -863,6 +945,7 @@
     document.getElementById('document-form').addEventListener('change', saveDraft);
     document.getElementById('document-form').addEventListener('submit',event=>{refreshRows();refreshShipmentNames();document.getElementById('items-expected-count').value=list.children.length;const shipmentExpected=document.getElementById('shipments-expected-count');if(shipmentExpected)shipmentExpected.value=document.querySelectorAll('#shipment-list .shipment-row').length;const invalidCombo=[...document.querySelectorAll('.combo-search')].find(wrapper=>typeof wrapper.validateRequired==='function'&&!wrapper.validateRequired());if(invalidCombo){event.preventDefault();revealInvalidField(invalidCombo);beep();return;}const nativeInvalid=document.getElementById('document-form').querySelector(':invalid');if(nativeInvalid){event.preventDefault();revealInvalidField(nativeInvalid);return;}const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();revealInvalidField(invalid[0]);beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
     document.querySelectorAll('.document-cancel-link').forEach(link=>link.addEventListener('click',event=>{const ids=pendingBatchIds();if(!ids.length)return;event.preventDefault();discardPendingBatches(ids).finally(()=>{window.location.href=link.href;});}));
+    window.addEventListener('pagehide',()=>{if(!formSubmitting)releaseSerials(allSelectedSerials());});
     window.addEventListener('beforeunload',()=>{if(!formSubmitting)discardPendingBatches();});
 })();
 </script>

@@ -49,6 +49,7 @@ class WarrantyCaseController extends Controller
             $request->merge(['items'=>[collect($request->only(['serial_text','product_category_id','product_id','eligibility','symptoms','physical_condition','accessories']))->all()]]);
         }
         $request->validate([
+            '_serial_reservation_token'=>['nullable','string','min:16','max:64','regex:/^[A-Za-z0-9_-]+$/'],
             'items'=>['required','array','min:1','max:50'],
             'items.*.serial_text'=>['required','string','max:255'],
             'items.*.product_category_id'=>['required','exists:product_categories,id'],
@@ -68,6 +69,7 @@ class WarrantyCaseController extends Controller
             'accessories'=>$request->input('items.0.accessories'),
         ]);
         $data=$request->validate($this->intakeRules());
+        $data['_serial_reservation_token']=$request->input('_serial_reservation_token');
         $data['items']=$request->input('items');
         $this->validateAttachments($request);
         if(!config('inventory.shipping_enabled')){

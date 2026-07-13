@@ -30,6 +30,7 @@ use App\Http\Controllers\AccountingController;
 use App\Http\Controllers\BusinessLookupController;
 use App\Http\Controllers\TaxReportController;
 use App\Http\Controllers\WarrantyCaseController;
+use App\Http\Controllers\SerialReservationController;
 use App\Http\Controllers\WarrantyCloudController;
 use App\Http\Controllers\UserGuideController;
 use App\Http\Controllers\WarrantyTemplateController;
@@ -103,6 +104,9 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::get('documents/sale', [DocumentController::class, 'saleIndex'])->middleware('permission:sale,view')->name('documents.sale.index');
     Route::get('documents/quotation', [DocumentController::class, 'quotationIndex'])->middleware('permission:quotation,view')->name('documents.quotation.index');
     Route::get('documents/{type}/serial-lookup', [DocumentController::class, 'serialLookup'])->whereIn('type', ['purchase', 'sale', 'quotation'])->name('documents.serial-lookup');
+    Route::post('serial-reservations', [SerialReservationController::class, 'reserve'])->middleware('throttle:120,1')->name('serial-reservations.reserve');
+    Route::post('serial-reservations/status', [SerialReservationController::class, 'status'])->middleware('throttle:120,1')->name('serial-reservations.status');
+    Route::post('serial-reservations/release', [SerialReservationController::class, 'release'])->middleware('throttle:120,1')->name('serial-reservations.release');
     Route::get('documents/{type}/create', [DocumentController::class, 'create'])->whereIn('type', ['purchase', 'sale', 'quotation'])->name('documents.create');
     Route::get('documents/{type}', [DocumentController::class, 'index'])->whereIn('type', ['purchase', 'sale', 'quotation'])->name('documents.index');
     Route::post('documents/{type}', [DocumentController::class, 'store'])->whereIn('type', ['purchase', 'sale', 'quotation'])->name('documents.store');

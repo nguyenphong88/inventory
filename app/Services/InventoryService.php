@@ -94,6 +94,15 @@ class InventoryService
     private function writeItems(InventoryDocument $document, array $data, int $userId): void
     {
         $subtotal = $taxTotal = $grandTotal = 0;
+        $reservationToken = null;
+        $reservedSerials = [];
+        if ($document->type === 'sale') {
+            $reservedSerials = collect($data['items'])
+                ->flatMap(fn ($item) => $this->normalizeSerials($item['serials'] ?? []))
+                ->unique()
+                ->values()
+                ->all();
+        }
 
         foreach ($data['items'] as $index => $payload) {
             $product = Product::query()
@@ -115,6 +124,12 @@ class InventoryService
 
             if ($document->type === 'sale') {
                 $metadata = $this->saleSerialMetadata($product, $serials, $index, (int) $document->warehouse_id);
+                $reservationToken = app(SerialReservationService::class)->claimForCommit(
+                    $serials,
+                    'sale',
+                    $userId,
+                    $reservationToken ?? ($data['_serial_reservation_token'] ?? null),
+                );
                 $condition = $metadata['condition'];
                 $payload['manufacturer_warranty_provider'] = $metadata['manufacturer_warranty_provider'];
                 $payload['manufacturer_warranty_until'] = $metadata['manufacturer_warranty_until'];
@@ -190,6 +205,10 @@ class InventoryService
             'tax_total' => $taxTotal,
             'grand_total' => $grandTotal,
         ]);
+
+        if ($reservationToken) {
+            app(SerialReservationService::class)->release($reservedSerials, $userId, $reservationToken);
+        }
     }
 
     private function writeQuotationItem(InventoryDocument $document, Product $product, array $payload): array

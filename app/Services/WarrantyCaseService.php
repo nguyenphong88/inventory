@@ -148,6 +148,7 @@ class WarrantyCaseService
                 ->unique()
                 ->sort()
                 ->values();
+            $reservationToken = null;
             SerialNumber::query()
                 ->whereIn('serial', $serialTexts)
                 ->orderBy('id')
@@ -179,6 +180,12 @@ class WarrantyCaseService
                 if (! ($info['found'] ?? false) && empty($item['product_id'])) throw ValidationException::withMessages([$field.'product_id' => __('ui.warranty_case_service.product_required_for_external_serial')]);
                 if ($data['service_type'] === 'warranty' && ! ($info['found'] ?? false)) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.warranty_serial_not_found')]);
                 if ($data['service_type'] === 'warranty' && ! ($info['eligible'] ?? false) && ($item['eligibility'] ?? '') === 'eligible') throw ValidationException::withMessages([$field.'eligibility' => __('ui.warranty_case_service.expired_not_eligible')]);
+                $reservationToken = app(SerialReservationService::class)->claimForCommit(
+                    [$item['serial_text']],
+                    'warranty',
+                    $userId,
+                    $reservationToken ?? ($data['_serial_reservation_token'] ?? null),
+                );
                 if (! empty($info['serial_id'])) {
                     WarrantyCaseItem::query()
                         ->where('serial_number_id', $info['serial_id'])
@@ -216,7 +223,7 @@ class WarrantyCaseService
                     ->toDateString();
             }
 
-            unset($data['items'], $data['product_category_id']);
+            unset($data['items'], $data['product_category_id'], $data['_serial_reservation_token']);
             [$firstItem, $firstInfo] = $resolvedItems[0];
 
             $case = WarrantyCase::query()->create([
@@ -273,6 +280,8 @@ class WarrantyCaseService
             ]);
 
             ActivityLogger::record('warranty_case.created', $case, null, $case->toArray());
+
+            app(SerialReservationService::class)->release($serialTexts->all(), $userId, $reservationToken);
 
             return $case->load('items');
         }, 3);
