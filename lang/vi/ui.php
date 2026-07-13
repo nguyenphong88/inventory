@@ -2262,6 +2262,10 @@ return [
     ],
     'notifications' => [
         'title' => 'Thông báo',
+        'sound_on' => 'Đang bật âm thanh thông báo',
+        'sound_off' => 'Đã tắt âm thanh thông báo',
+        'enable_sound' => 'Bật âm thanh thông báo',
+        'disable_sound' => 'Tắt âm thanh thông báo',
         'mark_all_read' => 'Đánh dấu tất cả đã đọc',
         'clear_old' => 'Xóa thông báo cũ',
         'clear_confirm' => 'Xóa các thông báo cũ?',

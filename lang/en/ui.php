@@ -2253,6 +2253,10 @@ return [
     ],
     'notifications' => [
         'title' => 'Notifications',
+        'sound_on' => 'Notification sound is on',
+        'sound_off' => 'Notification sound is off',
+        'enable_sound' => 'Enable notification sound',
+        'disable_sound' => 'Disable notification sound',
         'mark_all_read' => 'Mark all as read',
         'clear_old' => 'Clear old notifications',
         'clear_confirm' => 'Clear old notifications?',

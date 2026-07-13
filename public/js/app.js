@@ -17,6 +17,109 @@
             });
         } catch (_) {}
     };
+    const notificationI18n = window.inventoryNotificationI18n || {};
+    const soundPreferenceKey = 'inventory-notification-sound';
+    const notificationEventKey = 'inventory-notification-event';
+    const notificationTabId = (() => {
+        try {
+            const existing = sessionStorage.getItem('inventory-notification-tab-id');
+            if (existing) return existing;
+            const created = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            sessionStorage.setItem('inventory-notification-tab-id', created);
+            return created;
+        } catch (_) { return Math.random().toString(36).slice(2); }
+    })();
+    const baseDocumentTitle = document.title;
+    let notificationSoundEnabled = localStorage.getItem(soundPreferenceKey) !== '0';
+    let notificationAudioContext = null;
+    let notificationAudioReady = false;
+    let titleBlinkTimer = null;
+    const soundButton = document.getElementById('notification-sound-toggle');
+    const soundIcon = document.getElementById('notification-sound-icon');
+    const updateSoundButton = () => {
+        if (!soundButton) return;
+        soundButton.setAttribute('aria-pressed', notificationSoundEnabled ? 'true' : 'false');
+        soundButton.setAttribute('aria-label', notificationSoundEnabled ? (notificationI18n.disableSound || 'Tắt âm thanh thông báo') : (notificationI18n.enableSound || 'Bật âm thanh thông báo'));
+        soundButton.title = notificationSoundEnabled ? (notificationI18n.soundOn || 'Đang bật âm thanh thông báo') : (notificationI18n.soundOff || 'Đã tắt âm thanh thông báo');
+        if (soundIcon) soundIcon.innerHTML = notificationSoundEnabled ? '&#128266;' : '&#128263;';
+    };
+    const unlockNotificationAudio = async () => {
+        if (!notificationSoundEnabled) return;
+        try {
+            notificationAudioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+            if (notificationAudioContext.state === 'suspended') await notificationAudioContext.resume();
+            notificationAudioReady = notificationAudioContext.state === 'running';
+        } catch (_) { notificationAudioReady = false; }
+    };
+    ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, unlockNotificationAudio, {once:true, passive:true}));
+    const playNotificationTone = () => {
+        if (!notificationSoundEnabled || !notificationAudioReady || !notificationAudioContext) return;
+        try {
+            const now = notificationAudioContext.currentTime;
+            const gain = notificationAudioContext.createGain();
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.055, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+            gain.connect(notificationAudioContext.destination);
+            [660, 880].forEach((frequency, index) => {
+                const oscillator = notificationAudioContext.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.value = frequency;
+                oscillator.connect(gain);
+                oscillator.start(now + index * 0.1);
+                oscillator.stop(now + index * 0.1 + 0.14);
+            });
+        } catch (_) {}
+    };
+    const stopTitleBlink = () => {
+        clearInterval(titleBlinkTimer);
+        titleBlinkTimer = null;
+        document.title = baseDocumentTitle;
+    };
+    const startTitleBlink = label => {
+        stopTitleBlink();
+        if (!document.hidden) return;
+        let ticks = 0;
+        const alertTitle = `● ${label} — ${baseDocumentTitle}`;
+        document.title = alertTitle;
+        titleBlinkTimer = setInterval(() => {
+            ticks += 1;
+            document.title = ticks % 2 ? baseDocumentTitle : alertTitle;
+            if (ticks >= 12) stopTitleBlink();
+        }, 700);
+    };
+    const claimNotification = key => {
+        try {
+            const now = Date.now();
+            const previous = JSON.parse(localStorage.getItem(notificationEventKey) || 'null');
+            if (previous?.key === key && now - Number(previous.at || 0) < 15000) return false;
+            localStorage.setItem(notificationEventKey, JSON.stringify({key, at:now, tab:notificationTabId}));
+            const winner = JSON.parse(localStorage.getItem(notificationEventKey) || 'null');
+            return winner?.key === key && winner?.tab === notificationTabId;
+        } catch (_) { return true; }
+    };
+    window.inventoryNotify = (key, label) => {
+        if (!key || !claimNotification(String(key))) return;
+        playNotificationTone();
+        startTitleBlink(String(label || notificationI18n.chat || 'Thông báo mới'));
+    };
+    soundButton?.addEventListener('click', async () => {
+        notificationSoundEnabled = !notificationSoundEnabled;
+        localStorage.setItem(soundPreferenceKey, notificationSoundEnabled ? '1' : '0');
+        updateSoundButton();
+        if (notificationSoundEnabled) {
+            await unlockNotificationAudio();
+            playNotificationTone();
+        }
+    });
+    window.addEventListener('storage', event => {
+        if (event.key !== soundPreferenceKey) return;
+        notificationSoundEnabled = event.newValue !== '0';
+        updateSoundButton();
+    });
+    window.addEventListener('focus', stopTitleBlink);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) stopTitleBlink(); });
+    updateSoundButton();
     const root = document.documentElement;
     const themeButton = document.getElementById('theme-toggle');
     const updateThemeLabel = () => {
@@ -50,6 +153,10 @@
     let savedNavState = null;
     try { savedNavState = JSON.parse(localStorage.getItem(navStateKey)); } catch (_) {}
     const currentPath = location.pathname.replace(/\/$/, '') || '/';
+    document.querySelectorAll('.sidebar a[href]').forEach(link => {
+        const path = new URL(link.href, location.origin).pathname.replace(/\/$/, '') || '/';
+        if (path === currentPath) link.setAttribute('aria-current', 'page');
+    });
     navGroups.forEach(group => {
         const name = group.dataset.navGroup;
         if (savedNavState && Object.prototype.hasOwnProperty.call(savedNavState, name)) {
@@ -370,24 +477,6 @@
         };
         messagesBox.addEventListener('scroll', refreshJumpLatest, {passive: true});
         jumpLatest.addEventListener('click', scrollToLatest);
-        const playMessageSound = () => {
-            try {
-                const context = new (window.AudioContext || window.webkitAudioContext)();
-                const gain = context.createGain();
-                gain.gain.setValueAtTime(0.0001, context.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.08, context.currentTime + 0.025);
-                gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.42);
-                gain.connect(context.destination);
-                [660, 880].forEach((frequency, index) => {
-                    const oscillator = context.createOscillator();
-                    oscillator.type = 'sine';
-                    oscillator.frequency.value = frequency;
-                    oscillator.connect(gain);
-                    oscillator.start(context.currentTime + index * 0.11);
-                    oscillator.stop(context.currentTime + index * 0.11 + 0.16);
-                });
-            } catch (_) {}
-        };
         const setOpen = open => {
             chatRoot.dataset.open = open ? '1' : '0';
             if (openControl) openControl.checked = open;
@@ -395,9 +484,11 @@
             localStorage.setItem('inventory-chat-open', open ? '1' : '0');
             if (open && activeConversation) loadMessages(false, true);
         };
-        const setUnread = (count, notify = false) => {
+        const setUnread = (count, notify = false, eventSignature = '') => {
             const total = Number(count || 0);
-            if (notify && previousUnread !== null && total > previousUnread) playMessageSound();
+            if (notify && previousUnread !== null && total > previousUnread) {
+                window.inventoryNotify?.(`chat:${eventSignature || total}`, notificationI18n.chat || 'Chat nội bộ');
+            }
             previousUnread = total;
             unreadBadge.hidden = total <= 0;
             unreadBadge.textContent = total > 99 ? '99+' : String(total);
@@ -472,7 +563,8 @@
                 if (!onlyNew) lastMessageId = 0;
                 const messages = data.messages || [];
                 appendMessages(messages, forceScroll || (!onlyNew && !userReadingHistory));
-                if (onlyNew && messages.some(message => !message.mine)) playMessageSound();
+                const newestIncoming = onlyNew ? [...messages].reverse().find(message => !message.mine) : null;
+                if (newestIncoming) window.inventoryNotify?.(`chat-message:${newestIncoming.id}`, notificationI18n.chat || 'Chat nội bộ');
                 setUnread(data.unread, false);
                 conversations = conversations.map(item => item.id === activeConversation.id ? {...item, unread:0} : item);
                 renderList();
@@ -501,7 +593,8 @@
                 users = data.users || [];
                 conversations = data.conversations || [];
                 chatRoot.dataset.appClientReady = '1';
-                setUnread(data.unread, previousUnread !== null);
+                const newest = conversations.slice(0, 3).map(item => `${item.id}:${item.last_message_at || ''}:${item.unread || 0}`).join('|');
+                setUnread(data.unread, previousUnread !== null, newest);
                 renderList();
             } catch (_) {
                 showChatError('Không kết nối được Chat nội bộ. Vui lòng tải lại trang hoặc kiểm tra cập nhật hệ thống.');
@@ -580,6 +673,7 @@
         };
         const showConflict = data => {
             if (conflictDialog.open && conflictId === data.id) return;
+            window.inventoryNotify?.(`login:${data.id}`, notificationI18n.newLogin || 'Yêu cầu đăng nhập mới');
             resolving=false;conflictDialog.querySelectorAll('button').forEach(button => button.disabled = false);conflictId=data.id;remaining=Math.max(0,Math.ceil(Number(data.remaining??20)));document.getElementById('conflict-ip').textContent=data.ip;document.getElementById('conflict-countdown').textContent=remaining;conflictDialog.showModal();clearInterval(countdownTimer);countdownTimer=setInterval(()=>{remaining=Math.max(0,remaining-1);document.getElementById('conflict-countdown').textContent=remaining;if(remaining<=0)resolveConflict('approve')},1000);
         };
         document.getElementById('conflict-approve').onclick=()=>resolveConflict('approve');document.getElementById('conflict-reject').onclick=()=>resolveConflict('reject');

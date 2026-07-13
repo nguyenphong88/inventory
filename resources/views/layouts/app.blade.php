@@ -458,6 +458,12 @@
             <button type="button" class="theme-toggle" id="theme-toggle" aria-label="{{ __('ui.navigation.toggle_theme') }}" title="{{ __('ui.navigation.theme_title') }}">
                 <span class="theme-icon">&#9679;</span><span class="theme-label">{{ __('ui.navigation.dark') }}</span>
             </button>
+            <button type="button" class="icon-button notification-sound-toggle" id="notification-sound-toggle"
+                    aria-pressed="true"
+                    aria-label="{{ __('ui.notifications.disable_sound') }}"
+                    title="{{ __('ui.notifications.sound_on') }}">
+                <span aria-hidden="true" id="notification-sound-icon">&#128266;</span>
+            </button>
             <details class="notification">
                 <summary title="{{ __('ui.notifications.title') }}">{{ __('ui.notifications.title') }} <b>{{ $unreadNotificationCount }}</b></summary>
                 <div class="notification-menu">
@@ -531,6 +537,14 @@ window.sessionConflictConfig = {
     csrf: @json(csrf_token()),
     loginUrl: @json(route('login'))
 };
+window.inventoryNotificationI18n = @json([
+    'soundOn' => __('ui.notifications.sound_on'),
+    'soundOff' => __('ui.notifications.sound_off'),
+    'enableSound' => __('ui.notifications.enable_sound'),
+    'disableSound' => __('ui.notifications.disable_sound'),
+    'chat' => __('ui.chat.title'),
+    'newLogin' => __('ui.session_conflict.title'),
+], JSON_UNESCAPED_UNICODE);
 </script>
 <script src="{{ asset('js/app.js') }}?v={{ $assetVersion('js/app.js') }}"></script>
 @stack('scripts')
