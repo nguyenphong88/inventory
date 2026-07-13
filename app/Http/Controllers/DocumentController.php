@@ -85,7 +85,7 @@ class DocumentController extends Controller
         }
         $documents = $query
             ->orderByDesc('document_date')
-            ->orderByDesc('created_at')
+            ->orderByDesc('code')
             ->orderByDesc('id')
             ->paginate(Pagination::perPage($request))
             ->withQueryString();
