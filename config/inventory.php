@@ -3,10 +3,17 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.48',
+    'version' => '1.10.49',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.49' => [
+            $text('Cho phép một phiếu nhận bảo hành hoặc sửa dịch vụ tiếp nhận nhiều sản phẩm, theo dõi riêng serial, hiện trạng, phụ kiện, chẩn đoán, kết quả xử lý và serial thay thế của từng sản phẩm.'),
+            $text('Bảo toàn lịch sử bán hàng khi serial đã phát sinh bảo hành: chặn thay đổi dòng hàng hoặc xóa phiếu, đồng thời vẫn cho phép cập nhật thông tin chung không ảnh hưởng tồn kho.'),
+            $text('Khóa và kiểm tra đồng bộ toàn bộ serial trong phiếu bảo hành nhiều sản phẩm, bao gồm sản phẩm thứ hai trở đi, để tránh xung đột với thao tác sửa phiếu bán.'),
+            $text('Điều chỉnh vị trí chat nội bộ để không che nút Tiếp tục, nút kiểm tra serial hoặc nút Đăng xuất trên desktop và thiết bị di động.'),
+            $text('Bổ sung migration MySQL chuyển an toàn dữ liệu phiếu bảo hành cũ sang danh sách sản phẩm mà không xóa các trường tương thích hiện có.'),
+        ],
         '1.10.48' => [
             $text('Gi&#7919; nguy&#234;n to&#224;n b&#7897; c&#225;c d&#242;ng Nh&#7853;p t&#7891;n kho, s&#7843;n ph&#7849;m, kho, t&#236;nh tr&#7841;ng, gi&#225; v&#7889;n, serial v&#224; th&#244;ng tin b&#7843;o h&#224;nh khi bi&#7875;u m&#7851;u tr&#7843; v&#7873; l&#7895;i validation.'),
         ],

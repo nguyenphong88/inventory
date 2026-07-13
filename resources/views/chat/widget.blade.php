@@ -1,4 +1,6 @@
 <style>
+body.has-internal-chat .main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+body.menu-open #internal-chat{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 #internal-chat.internal-chat{position:fixed!important;right:18px!important;bottom:18px!important;z-index:2147483000!important;font:inherit!important;color:var(--text,#e8eef6)!important}
 #internal-chat .chat-open-control{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
 #internal-chat .chat-toggle{display:flex!important;align-items:center!important;gap:8px!important;width:max-content!important;background:var(--primary,#3490f3)!important;border:1px solid var(--primary,#3490f3)!important;border-radius:6px!important;padding:9px 13px!important;color:#fff!important;box-shadow:var(--shadow,0 14px 34px rgba(0,0,0,.34))!important;font-weight:700!important;cursor:pointer!important}

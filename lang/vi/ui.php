@@ -2295,7 +2295,9 @@ return [
         'document_total_too_large' => 'Tổng giá trị phiếu không được vượt 999.999.999.999. Vui lòng tách thành nhiều phiếu nhỏ hơn.',
         'action_delete' => 'xóa',
         'action_edit' => 'sửa',
+        'action_edit_items' => 'thay đổi dòng hàng hoặc thông tin nguồn bán trên',
         'purchase_document_locked' => 'Không thể :action phiếu mua vì serial ở dòng :line đã được bán, đưa vào sử dụng hoặc chuyển sang kho khác.',
+        'sale_document_warranty_locked' => 'Không thể :action phiếu bán vì serial trên phiếu đã gắn với hồ sơ bảo hành :cases. Vui lòng giữ nguyên phiếu để bảo toàn lịch sử khách mua và nguồn bán.',
         'serial_count_required' => 'Cần đúng :required serial, hiện có :current.',
         'duplicate_serial_in_line' => 'Serial bị trùng trong cùng một dòng.',
         'serials_not_available' => 'Không tìm thấy serial còn tồn kho: :serials.',
@@ -2338,6 +2340,7 @@ return [
         'invalid_package_id' => 'Mã gói cập nhật không hợp lệ.',
     ],
     'warranty_case_service' => [
+        'duplicate_serial_in_case' => 'Không được nhập trùng serial trong cùng một phiếu.',
         'no_store_warranty' => 'Không bảo hành',
         'product_not_in_category' => 'Sản phẩm không thuộc loại sản phẩm đã chọn.',
         'product_required_for_external_serial' => 'Cần chọn sản phẩm khi serial không có trong hệ thống.',

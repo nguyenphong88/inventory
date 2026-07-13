@@ -27,8 +27,8 @@ class WarrantyCaseController extends Controller
     public function index(Request $request): View
     {
         $this->ensureEnabled();
-        $query=WarrantyCase::query()->with(['product','customer','assignee']);
-        if($term=trim((string)$request->query('q')))$query->where(fn($q)=>$q->where('code','like',"%{$term}%")->orWhere('serial_text','like',"%{$term}%")->orWhere('customer_name','like',"%{$term}%")->orWhere('customer_phone','like',"%{$term}%"));
+        $query=WarrantyCase::query()->with(['product','items.product','customer','assignee']);
+        if($term=trim((string)$request->query('q')))$query->where(fn($q)=>$q->where('code','like',"%{$term}%")->orWhere('serial_text','like',"%{$term}%")->orWhereHas('items',fn($items)=>$items->where('serial_text','like',"%{$term}%")->orWhereHas('product',fn($products)=>$products->where('name','like',"%{$term}%")))->orWhere('customer_name','like',"%{$term}%")->orWhere('customer_phone','like',"%{$term}%"));
         if($request->filled('status'))$query->where('status',$request->query('status'));
         return view('warranty-cases.index',['cases'=>$query->latest('received_date')->paginate(Pagination::perPage($request))->withQueryString(),'statuses'=>$this->statuses()]);
     }
@@ -45,7 +45,30 @@ class WarrantyCaseController extends Controller
     public function store(Request $request,WarrantyCaseService $service,WarrantyAttachmentService $attachments): RedirectResponse
     {
         $this->ensureEnabled();
+        if (! is_array($request->input('items')) && $request->filled('serial_text')) {
+            $request->merge(['items'=>[collect($request->only(['serial_text','product_category_id','product_id','eligibility','symptoms','physical_condition','accessories']))->all()]]);
+        }
+        $request->validate([
+            'items'=>['required','array','min:1','max:50'],
+            'items.*.serial_text'=>['required','string','max:255'],
+            'items.*.product_category_id'=>['required','exists:product_categories,id'],
+            'items.*.product_id'=>['nullable','exists:products,id'],
+            'items.*.eligibility'=>['required','in:eligible,expired,not_sold_here,user_damage,pending_inspection'],
+            'items.*.symptoms'=>['required','string'],
+            'items.*.physical_condition'=>['nullable','string'],
+            'items.*.accessories'=>['nullable','string'],
+        ]);
+        $request->merge([
+            'serial_text'=>$request->input('items.0.serial_text'),
+            'product_category_id'=>$request->input('items.0.product_category_id'),
+            'product_id'=>$request->input('items.0.product_id'),
+            'eligibility'=>$request->input('items.0.eligibility'),
+            'symptoms'=>$request->input('items.0.symptoms'),
+            'physical_condition'=>$request->input('items.0.physical_condition'),
+            'accessories'=>$request->input('items.0.accessories'),
+        ]);
         $data=$request->validate($this->intakeRules());
+        $data['items']=$request->input('items');
         $this->validateAttachments($request);
         if(!config('inventory.shipping_enabled')){
             $data['shipping_method']=null;$data['shipping_cost']=0;$data['shipments']=[];
@@ -59,18 +82,20 @@ class WarrantyCaseController extends Controller
         $attachments->save($request,$case,'intake');
         return redirect()->route('warranty-cases.show',$case)->with('success', __('ui.warranty_cases.created', ['code' => $case->code]));
     }
-    public function show(WarrantyCase $warrantyCase,?WarrantyCaseService $service=null): View{$this->ensureEnabled();$service??=app(WarrantyCaseService::class);return view('warranty-cases.show',['case'=>$warrantyCase->load(['product.category.parent','customer','originalCustomer','saleDocument','creator','assignee','externalPartner','replacementSerial','shipments.method','shipments.staff','events.user','attachments.uploader']),'statuses'=>$this->statuses(),'nextStatuses'=>$service->transitionsFor($warrantyCase),'suppliers'=>Partner::query()->whereIn('role',['supplier','both'])->orderBy('name')->get(),'users'=>User::query()->orderBy('name')->get(),'replacementSerials'=>\App\Models\SerialNumber::query()->with('warehouse')->where('product_id',$warrantyCase->product_id)->where('status','available')->orderBy('serial')->get()]);}
+    public function show(WarrantyCase $warrantyCase,?WarrantyCaseService $service=null): View{$this->ensureEnabled();$service??=app(WarrantyCaseService::class);$warrantyCase->load(['product.category.parent','items.product.category.parent','items.category.parent','items.originalCustomer','items.saleDocument','items.replacementSerial','customer','originalCustomer','saleDocument','creator','assignee','externalPartner','replacementSerial','shipments.method','shipments.staff','events.user','attachments.uploader']);return view('warranty-cases.show',['case'=>$warrantyCase,'statuses'=>$this->statuses(),'nextStatuses'=>$service->transitionsFor($warrantyCase),'suppliers'=>Partner::query()->whereIn('role',['supplier','both'])->orderBy('name')->get(),'users'=>User::query()->orderBy('name')->get(),'replacementSerialsByProduct'=>\App\Models\SerialNumber::query()->with('warehouse')->whereIn('product_id',$warrantyCase->items->pluck('product_id')->push($warrantyCase->product_id)->unique())->where('status','available')->orderBy('serial')->get()->groupBy('product_id')]);}
     public function transition(Request $request,WarrantyCase $warrantyCase,WarrantyCaseService $service,WarrantyAttachmentService $attachments): RedirectResponse
     {
         $this->ensureEnabled();
+        $itemData=$request->validate(['item_updates'=>['nullable','array'],'item_updates.*.diagnosis'=>['nullable','string'],'item_updates.*.resolution'=>['nullable','in:repaired,replaced,returned_unchanged,refunded,service_completed'],'item_updates.*.resolution_note'=>['nullable','string'],'item_replacements'=>['nullable','array'],'item_replacements.*'=>['nullable','distinct','exists:serial_numbers,id']]);
         $data=$request->validate(['status'=>['required','string','max:40'],'action'=>['nullable','string','max:60'],'note'=>['nullable','string'],'assigned_to'=>['nullable','exists:users,id'],'external_partner_id'=>['nullable','exists:partners,id'],'provider_outcome'=>['nullable','in:repaired,replaced,refunded,rejected,returned_unchanged'],'provider_compensation_amount'=>['nullable','integer','min:0'],'provider_note'=>['nullable','string'],'diagnosis'=>['nullable','string'],'denial_reason'=>['nullable','string'],'resolution'=>['nullable','in:repaired,replaced,returned_unchanged,refunded,service_completed'],'resolution_note'=>['nullable','string'],'expected_return_date'=>['nullable','date'],'service_estimate'=>['nullable','integer','min:0'],'service_cost'=>['nullable','integer','min:0'],'refund_amount'=>['nullable','integer','min:0'],'replacement_serial_id'=>['nullable','exists:serial_numbers,id'],'external_provider'=>['nullable','in:dropbox,box,external'],'external_url'=>['nullable','url','max:1000'],'external_label'=>['nullable','string','max:255']]);
+        $data=array_merge($data,$itemData);
         $this->validateAttachments($request);$service->transition($warrantyCase,$data,(int)$request->user()->id);$attachments->save($request,$warrantyCase,$data['status']);
         return back()->with('success', __('ui.warranty_cases.updated'));
     }
     public function destroy(WarrantyCase $warrantyCase): RedirectResponse
     {
         $this->ensureEnabled();
-        if($warrantyCase->replacement_serial_id||$warrantyCase->completed_at)return back()->withErrors(['delete'=>__('ui.warranty_cases.cannot_delete_completed')]);
+        if($warrantyCase->replacement_serial_id||$warrantyCase->items()->whereNotNull('replacement_serial_id')->exists()||$warrantyCase->completed_at)return back()->withErrors(['delete'=>__('ui.warranty_cases.cannot_delete_completed')]);
         $warrantyCase->load('attachments');$before=$warrantyCase->toArray()+['event_count'=>$warrantyCase->events()->count(),'attachment_count'=>$warrantyCase->attachments->count()];
         foreach($warrantyCase->attachments->where('storage_provider','local') as $attachment)if($attachment->path)File::delete(public_path($attachment->path));
         $warrantyCase->delete();ActivityLogger::record('warranty_case.deleted','warranty_case',$before,null);
@@ -95,7 +120,7 @@ class WarrantyCaseController extends Controller
         $logoPath=public_path($settings['store_logo']??'images/store-logo.png');
         $extension=strtolower(pathinfo($logoPath,PATHINFO_EXTENSION));
         $logoDataUri=is_file($logoPath)?'data:image/'.($extension==='jpg'?'jpeg':$extension).';base64,'.base64_encode((string)file_get_contents($logoPath)):null;
-        return ['case'=>$warrantyCase->load(['product.category.parent','customer','originalCustomer','saleDocument','creator','shipments.method','shipments.staff','events.user']),'document'=>$document,'settings'=>$settings,'logoDataUri'=>$logoDataUri,'autoPrint'=>$autoPrint];
+        return ['case'=>$warrantyCase->load(['product.category.parent','items.product.category.parent','items.category.parent','items.originalCustomer','items.saleDocument','items.replacementSerial','customer','originalCustomer','saleDocument','creator','shipments.method','shipments.staff','events.user']),'document'=>$document,'settings'=>$settings,'logoDataUri'=>$logoDataUri,'autoPrint'=>$autoPrint];
     }
     private function intakeRules(): array{return ['serial_text'=>['required','string','max:255'],'product_category_id'=>['required','exists:product_categories,id'],'product_id'=>['nullable','exists:products,id'],'customer_id'=>['nullable','exists:partners,id'],'customer_name'=>['required','string','max:255'],'customer_phone'=>['required','regex:/^(0\d{9}|84\d{9})$/'],'service_type'=>['required','in:warranty,repair_service'],'eligibility'=>['required','in:eligible,expired,not_sold_here,user_damage,pending_inspection'],'received_date'=>['required','date'],'expected_return_days'=>['nullable','integer','min:1','max:365'],'expected_return_date'=>['nullable','date'],'symptoms'=>['required','string'],'physical_condition'=>['nullable','string'],'accessories'=>['nullable','string'],'shipments'=>['nullable','array'],'shipments.*.shipping_method_id'=>['nullable','exists:shipping_methods,id'],'shipments.*.staff_id'=>['nullable','exists:users,id'],'shipments.*.stage'=>['nullable','in:incoming,outgoing,provider_out,provider_in'],'shipments.*.direction'=>['nullable','in:incoming,outgoing'],'shipments.*.method_name'=>['nullable','string','max:120'],'shipments.*.carrier_name'=>['nullable','string','max:120'],'shipments.*.tracking_code'=>['nullable','string','max:120'],'shipments.*.contact_name'=>['nullable','string','max:120'],'shipments.*.contact_phone'=>['nullable','string','max:30'],'shipments.*.cost'=>['nullable','integer','min:0'],'shipments.*.charge_amount'=>['nullable','integer','min:0'],'shipments.*.payer'=>['nullable','in:store,partner,customer,supplier,provider'],'shipments.*.status'=>['nullable','in:pending,shipping,received,cancelled,lost'],'shipments.*.show_on_print'=>['nullable','boolean'],'shipments.*.note'=>['nullable','string'],'service_estimate'=>['nullable','integer','min:0'],'assigned_to'=>['nullable','exists:users,id'],'external_provider'=>['nullable','in:dropbox,box,external'],'external_url'=>['nullable','url','max:1000'],'external_label'=>['nullable','string','max:255']];}
     private function validateAttachments(Request $request): void
