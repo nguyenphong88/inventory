@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'serial_reservations' => [
+        'in_use' => 'Serial :serial is being handled in another tab or account. Choose another serial or try again shortly.',
+        'unavailable' => 'Serial :serial is no longer available. The list has been refreshed; please check again.',
+        'lost' => 'Serial :serial was just selected in another tab or account and was removed from this form.',
+    ],
     'actions' => [
         'cancel' => 'Cancel',
         'save' => 'Save',

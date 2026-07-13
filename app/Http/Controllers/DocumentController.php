@@ -233,6 +233,7 @@ class DocumentController extends Controller
         $data = $request->validate([
             '_items_expected_count' => ['nullable', 'integer', 'min:0', 'max:1000'],
             '_shipments_expected_count' => ['nullable', 'integer', 'min:0', 'max:1'],
+            '_serial_reservation_token' => ['nullable', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
             'partner_id' => ['required', 'exists:partners,id'],
             'salesperson_id' => [$type === 'sale' ? 'nullable' : 'exclude', 'exists:users,id'],
             'warehouse_id' => ['nullable', 'exists:warehouses,id'],

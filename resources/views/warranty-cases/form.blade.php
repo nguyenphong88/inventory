@@ -22,6 +22,7 @@
 
 <form class="document-shell" method="POST" enctype="multipart/form-data" action="{{ route('warranty-cases.store') }}" id="warranty-intake">
     @csrf
+    <input type="hidden" name="_serial_reservation_token" id="warranty-serial-reservation-token">
 
     <nav class="warranty-step-nav" aria-label="{{ __('ui.warranty_intake.steps_label') }}">
         @foreach($steps as $index => $step)
@@ -483,7 +484,53 @@
     const oldItems = @json($oldWarrantyItems);
     const descendants = @json($categoryDescendants);
     const lookupUrl = @json(route('warranty-cases.serial'));
+    const reservationUrl = @json(route('serial-reservations.reserve'));
+    const reservationReleaseUrl = @json(route('serial-reservations.release'));
+    const csrf = @json(csrf_token());
     const i18n = @json(__('ui.warranty_intake'));
+    const instanceId = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+    let tabToken = sessionStorage.getItem('inventory-warranty-serial-tab-token') || (crypto.randomUUID?.().replaceAll('-', '') || `${Date.now()}${Math.random()}`.replace(/\D/g, ''));
+    sessionStorage.setItem('inventory-warranty-serial-tab-token', tabToken);
+    document.getElementById('warranty-serial-reservation-token').value = tabToken;
+    let channelReady = false;
+    const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('inventory-serial-reservations') : null;
+    channel?.addEventListener('message', event => {
+        const message = event.data || {};
+        if (message.type === 'hello' && channelReady && message.token === tabToken && message.instance !== instanceId) channel.postMessage({type:'token-in-use', target:message.instance});
+        if (message.type === 'token-in-use' && message.target === instanceId) {
+            tabToken = (crypto.randomUUID?.().replaceAll('-', '') || `${Date.now()}${Math.random()}`.replace(/\D/g, ''));
+            sessionStorage.setItem('inventory-warranty-serial-tab-token', tabToken);
+            document.getElementById('warranty-serial-reservation-token').value = tabToken;
+        }
+        if (message.type === 'claimed' && message.token !== tabToken && (message.serials || []).some(serial => reservedSerials().includes(serial))) renew();
+    });
+    channel?.postMessage({type:'hello', token:tabToken, instance:instanceId});
+    setTimeout(() => { channelReady = true; }, 200);
+    const reservationRequest = async (url, serials) => {
+        const response = await fetch(url, {method:'POST', keepalive:true, headers:{'X-CSRF-TOKEN':csrf, Accept:'application/json', 'Content-Type':'application/json'}, body:JSON.stringify({serials, context:'warranty', tab_token:tabToken})});
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(Object.values(data.errors || {}).flat()[0] || data.message || 'Serial đang được thao tác ở nơi khác.');
+        return data;
+    };
+    const reserve = async serial => {
+        await reservationRequest(reservationUrl, [serial]);
+        channel?.postMessage({type:'claimed', token:tabToken, serials:[serial]});
+    };
+    const release = serials => serials.length ? reservationRequest(reservationReleaseUrl, serials).catch(() => {}) : Promise.resolve();
+    const reservedSerials = () => [...list.children].map(row => row.dataset.reservedSerial || '').filter(Boolean);
+    const renew = async () => {
+        if (document.hidden) return;
+        const rows=[...list.children].filter(row=>row.dataset.reservedSerial);
+        if(!rows.length)return;
+        try { await reservationRequest(reservationUrl,rows.map(row=>row.dataset.reservedSerial)); channel?.postMessage({type:'claimed',token:tabToken,serials:rows.map(row=>row.dataset.reservedSerial)}); return; } catch (_) {}
+        for (const row of rows) {
+            if (!row.dataset.reservedSerial) continue;
+            try { await reserve(row.dataset.reservedSerial); }
+            catch (error) { row.dataset.reservedSerial=''; row.querySelector('[data-result]').textContent=error.message; row.querySelector('[data-result]').classList.add('negative'); }
+        }
+    };
+    setInterval(renew, 20000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) renew(); });
 
     const reindex = () => {
         [...list.children].forEach((row, index) => {
@@ -525,13 +572,18 @@
         category.addEventListener('change', filterProducts);
         productSearch.addEventListener('input', filterProducts);
         product.addEventListener('change', reindex);
-        serial.addEventListener('input', reindex);
-        row.querySelector('[data-remove]').onclick = () => { condition.remove(); row.remove(); reindex(); };
+        serial.addEventListener('input',()=>{if(row.dataset.reservedSerial&&row.dataset.reservedSerial!==serial.value.trim()){release([row.dataset.reservedSerial]);row.dataset.reservedSerial='';result.textContent=i18n.serial_lookup_hint;}reindex();});
+        row.querySelector('[data-remove]').onclick = () => { if(row.dataset.reservedSerial)release([row.dataset.reservedSerial]);condition.remove(); row.remove(); reindex(); };
         row.querySelector('[data-lookup]').onclick = async () => {
             if (!category.value) { result.textContent = i18n.select_category_before_lookup; return; }
             const duplicate = [...list.querySelectorAll('[data-item-name="serial_text"]')].some(input => input !== serial && input.value.trim().toLocaleLowerCase() === serial.value.trim().toLocaleLowerCase());
             if (duplicate) { result.textContent = 'Serial này đã có trong phiếu.'; result.classList.add('negative'); return; }
             result.classList.remove('negative'); result.textContent = i18n.checking;
+            const nextSerial=serial.value.trim();
+            try { await reserve(nextSerial); }
+            catch(error) { result.textContent=error.message; result.classList.add('negative'); return; }
+            if(row.dataset.reservedSerial&&row.dataset.reservedSerial!==nextSerial)await release([row.dataset.reservedSerial]);
+            row.dataset.reservedSerial=nextSerial;
             const params = new URLSearchParams({serial: serial.value, category_id: category.value}); if (product.value) params.set('product_id', product.value);
             const response = await fetch(`${lookupUrl}?${params}`, {headers:{Accept:'application/json'}}); const data = await response.json();
             if (data.ambiguous) { result.textContent = i18n.serial_ambiguous; return; }
@@ -554,6 +606,7 @@
     const received=document.getElementById('received-date'), days=document.getElementById('expected-days'), expected=document.getElementById('expected-date'); const calculate=()=>{if(received.value&&days.value){const date=new Date(received.value+'T00:00:00');date.setDate(date.getDate()+Number(days.value));expected.value=date.toISOString().slice(0,10);}};received.addEventListener('change',calculate);days.addEventListener('change',calculate);
     document.querySelectorAll('.money-input').forEach(input=>input.addEventListener('input',()=>{const value=input.value.replace(/\D/g,'');input.value=value?Number(value).toLocaleString('vi-VN'):'';}));
     document.getElementById('warranty-intake').addEventListener('submit',()=>document.querySelectorAll('.money-input').forEach(input=>input.value=input.value.replace(/\D/g,'')));
+    window.addEventListener('pagehide',()=>release(reservedSerials()));
 })();
 </script>
 @endpush
