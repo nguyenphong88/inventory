@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.49',
+    'version' => '1.10.50',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.50' => [
+            $text('Khắc phục lỗi 500 ngẫu nhiên do APP_KEY tạm thời không được đọc khi Apache xử lý đồng thời nhiều yêu cầu từ nhiều tab, chat nội bộ và kiểm tra phiên đăng nhập.'),
+            $text('Chuyển việc nạp biến môi trường sang vùng dữ liệu riêng của từng yêu cầu, tương thích Apache, PHP-FPM và hosting dùng webroot tách riêng mà không thay đổi hoặc ghi đè tệp .env.'),
+        ],
         '1.10.49' => [
             $text('Cho phép một phiếu nhận bảo hành hoặc sửa dịch vụ tiếp nhận nhiều sản phẩm, theo dõi riêng serial, hiện trạng, phụ kiện, chẩn đoán, kết quả xử lý và serial thay thế của từng sản phẩm.'),
             $text('Bảo toàn lịch sử bán hàng khi serial đã phát sinh bảo hành: chặn thay đổi dòng hàng hoặc xóa phiếu, đồng thời vẫn cho phép cập nhật thông tin chung không ảnh hưởng tồn kho.'),
