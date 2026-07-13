@@ -51,18 +51,10 @@ class WarrantyCaseService
 
     public function serialInfo(string $serialText, ?int $categoryId = null, ?int $productId = null): array
     {
+        $serialText = trim($serialText);
         $query = SerialNumber::query()
             ->with(['product.category.parent', 'saleItem.warranty', 'saleItem.document.partner'])
-            ->where('serial', trim($serialText));
-
-        if ($categoryId) {
-            $categoryIds = ProductCategory::descendantIds($categoryId);
-            $query->whereHas('product', fn ($query) => $query->whereIn('product_category_id', $categoryIds));
-        }
-
-        if ($productId) {
-            $query->where('product_id', $productId);
-        }
+            ->where('serial', $serialText);
 
         $matches = $query->get();
         if ($matches->count() > 1) {
@@ -77,8 +69,22 @@ class WarrantyCaseService
         }
 
         $serial = $matches->first();
-        if (! $serial || ! $serial->saleItem?->document || $serial->status !== 'sold') {
+        if (! $serial) {
             return ['found' => false, 'serial' => $serialText];
+        }
+
+        $categoryMatches = ! $categoryId
+            || ProductCategory::descendantIds($categoryId)->contains((int) $serial->product->product_category_id);
+        $productMatches = ! $productId || (int) $serial->product_id === $productId;
+
+        if (! $categoryMatches || ! $productMatches || ! $serial->saleItem?->document || $serial->status !== 'sold') {
+            return [
+                'found' => false,
+                'exists' => true,
+                'serial' => $serialText,
+                'product_id' => $serial->product_id,
+                'product' => $serial->product->name,
+            ];
         }
 
         $months = (int) ($serial->saleItem->warranty?->months ?? 0);
@@ -122,6 +128,18 @@ class WarrantyCaseService
                 $data['product_id'] ?? null
             );
 
+            if ($info['ambiguous'] ?? false) {
+                throw ValidationException::withMessages([
+                    'serial_text' => __('ui.warranty_case_service.serial_not_unique'),
+                ]);
+            }
+
+            if (($info['exists'] ?? false) && ! ($info['found'] ?? false)) {
+                throw ValidationException::withMessages([
+                    'serial_text' => __('ui.warranty_case_service.known_serial_mismatch'),
+                ]);
+            }
+
             if (! empty($data['product_id'])
                 && ! empty($data['product_category_id'])
                 && Product::query()
@@ -151,10 +169,21 @@ class WarrantyCaseService
                 ]);
             }
 
-            if ($info['open_case'] ?? null) {
+            if (! empty($info['serial_id'])) {
+                SerialNumber::query()->lockForUpdate()->findOrFail($info['serial_id']);
+            }
+
+            $openCase = ! empty($info['serial_id'])
+                ? WarrantyCase::query()
+                    ->where('serial_number_id', $info['serial_id'])
+                    ->whereIn('status', self::OPEN_STATUSES)
+                    ->value('code')
+                : null;
+
+            if ($openCase) {
                 throw ValidationException::withMessages([
                     'serial_text' => __('ui.warranty_case_service.open_case_exists', [
-                        'code' => $info['open_case'],
+                        'code' => $openCase,
                     ]),
                 ]);
             }

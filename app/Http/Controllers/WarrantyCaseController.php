@@ -46,6 +46,7 @@ class WarrantyCaseController extends Controller
     {
         $this->ensureEnabled();
         $data=$request->validate($this->intakeRules());
+        $this->validateAttachments($request);
         if(!config('inventory.shipping_enabled')){
             $data['shipping_method']=null;$data['shipping_cost']=0;$data['shipments']=[];
         }else{
@@ -55,7 +56,7 @@ class WarrantyCaseController extends Controller
         }
         $case=$service->create($data,(int)$request->user()->id);
         app(ShipmentService::class)->replaceForWarranty($case,$data['shipments']??[]);
-        $this->validateAttachments($request);$attachments->save($request,$case,'intake');
+        $attachments->save($request,$case,'intake');
         return redirect()->route('warranty-cases.show',$case)->with('success', __('ui.warranty_cases.created', ['code' => $case->code]));
     }
     public function show(WarrantyCase $warrantyCase,?WarrantyCaseService $service=null): View{$this->ensureEnabled();$service??=app(WarrantyCaseService::class);return view('warranty-cases.show',['case'=>$warrantyCase->load(['product.category.parent','customer','originalCustomer','saleDocument','creator','assignee','externalPartner','replacementSerial','shipments.method','shipments.staff','events.user','attachments.uploader']),'statuses'=>$this->statuses(),'nextStatuses'=>$service->transitionsFor($warrantyCase),'suppliers'=>Partner::query()->whereIn('role',['supplier','both'])->orderBy('name')->get(),'users'=>User::query()->orderBy('name')->get(),'replacementSerials'=>\App\Models\SerialNumber::query()->with('warehouse')->where('product_id',$warrantyCase->product_id)->where('status','available')->orderBy('serial')->get()]);}

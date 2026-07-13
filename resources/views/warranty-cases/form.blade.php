@@ -11,6 +11,8 @@
         $steps[] = __('ui.warranty_intake.step_shipping');
     }
     $steps[] = __('ui.warranty_intake.step_documents');
+    $canCreateProducts = auth()->user()?->canDo('products', 'create') ?? false;
+    $canCreatePartners = auth()->user()?->canDo('partners', 'create') ?? false;
 @endphp
 <div class="topbar">
     <h1>{{ __('ui.warranty_intake.heading') }}</h1>
@@ -62,9 +64,11 @@
                 </select>
             </label>
 
-            <div class="actions align-end">
-                <button type="button" id="open-quick-product">+ {{ __('ui.warranty_intake.quick_product') }}</button>
-            </div>
+            @if($canCreateProducts)
+                <div class="actions align-end">
+                    <button type="button" id="open-quick-product">+ {{ __('ui.warranty_intake.quick_product') }}</button>
+                </div>
+            @endif
 
             <div class="full warranty-eligibility" id="warranty-serial-result">{{ __('ui.warranty_intake.serial_lookup_hint') }}</div>
 
@@ -91,9 +95,11 @@
                 </select>
             </label>
 
-            <div class="actions align-end">
-                <button type="button" id="open-quick-customer">+ {{ __('ui.warranty_intake.quick_customer') }}</button>
-            </div>
+            @if($canCreatePartners)
+                <div class="actions align-end">
+                    <button type="button" id="open-quick-customer">+ {{ __('ui.warranty_intake.quick_customer') }}</button>
+                </div>
+            @endif
 
             <label>{{ __('ui.warranty_intake.customer_name') }}<input name="customer_name" id="warranty-customer-name" value="{{ old('customer_name') }}" required></label>
             <label>
@@ -228,6 +234,7 @@
     </div>
 </form>
 
+@if($canCreateProducts)
 <dialog id="quick-product-dialog">
     <div class="dialog-header"><h2>{{ __('ui.warranty_intake.quick_product_title') }}</h2><button type="button" data-close>×</button></div>
     <form id="quick-product-form" class="dialog-body form-grid">
@@ -256,7 +263,9 @@
         </div>
     </form>
 </dialog>
+@endif
 
+@if($canCreatePartners)
 <dialog id="quick-customer-dialog">
     <div class="dialog-header"><h2>{{ __('ui.warranty_intake.quick_customer_title') }}</h2><button type="button" data-close>×</button></div>
     <form id="quick-customer-form" class="dialog-body form-grid">
@@ -272,6 +281,7 @@
         </div>
     </form>
 </dialog>
+@endif
 @endsection
 
 @push('scripts')
@@ -416,6 +426,11 @@
             return;
         }
 
+        if (data.exists) {
+            result.textContent = i18n.serial_conflict;
+            return;
+        }
+
         if (!data.found) {
             result.innerHTML = `<strong>${i18n.serial_not_found}</strong> ${i18n.serial_not_found_service_hint}`;
             serviceType.value = 'repair_service';
@@ -447,7 +462,11 @@
     const bindQuick = (dialogId, buttonId, formId, url, onCreated) => {
         const dialog = document.getElementById(dialogId);
         const quickForm = document.getElementById(formId);
-        document.getElementById(buttonId).onclick = () => dialog.showModal();
+        const button = document.getElementById(buttonId);
+        if (!dialog || !quickForm || !button) {
+            return;
+        }
+        button.onclick = () => dialog.showModal();
         dialog.querySelectorAll('[data-close]').forEach(button => button.onclick = () => dialog.close());
         quickForm.onsubmit = async event => {
             event.preventDefault();
@@ -506,6 +525,7 @@
     const list = document.getElementById('shipment-list');
     const template = document.getElementById('shipment-template');
     const add = document.getElementById('add-shipment');
+    const oldShipments = @json(old('shipments', []));
     const moneyValue = value => Number(String(value || '0').replace(/\D/g, '')) || 0;
     const formatMoney = value => moneyValue(value).toLocaleString('vi-VN');
 
@@ -552,7 +572,11 @@
     };
 
     add?.addEventListener('click', () => addRow({ stage: 'incoming', status: 'pending', show_on_print: true }));
-    addRow({ stage: 'incoming', status: 'pending', show_on_print: true });
+    if (oldShipments.length) {
+        oldShipments.forEach(addRow);
+    } else {
+        addRow({ stage: 'incoming', status: 'pending', show_on_print: true });
+    }
     document.getElementById('warranty-intake').addEventListener('submit', refreshNames);
 })();
 </script>
