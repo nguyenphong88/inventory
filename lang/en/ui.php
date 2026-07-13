@@ -2350,4 +2350,3 @@ return [
         'replacement_stock_reference' => ':code - warranty replacement',
     ],
 ];
-

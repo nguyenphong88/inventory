@@ -67,7 +67,6 @@
 }
 </style>
 @endpush
-
 @section('content')
 @php
     $baseFilters = [

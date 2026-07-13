@@ -120,4 +120,3 @@
 </section>
 @endsection
 @push('scripts')<script>document.querySelectorAll('form').forEach(form=>form.addEventListener('submit',()=>form.querySelectorAll('.money-input').forEach(input=>input.value=String(input.value||'').replace(/\D/g,''))));document.querySelectorAll('.money-input').forEach(input=>{const format=()=>{const value=String(input.value||'').replace(/\D/g,'');input.value=value?Number(value).toLocaleString('vi-VN'):'';};input.addEventListener('input',format);format();});</script>@endpush
-

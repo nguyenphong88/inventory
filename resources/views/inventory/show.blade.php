@@ -157,4 +157,3 @@
     {{ $serials->links() }}
 </section>
 @endsection
-
