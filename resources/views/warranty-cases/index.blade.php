@@ -52,8 +52,7 @@
                     </td>
                     <td data-label="{{ __('ui.warranty_index.received_date') }}">{{ $case->received_date->format('d/m/Y') }}</td>
                     <td data-label="{{ __('ui.warranty_index.product_serial') }}">
-                        {{ $case->product?->name }}
-                        <small>{{ $case->serial_text }}</small>
+                        @foreach($case->items as $item){{ $item->product?->name }}<small>{{ $item->serial_text }}</small>@if(!$loop->last)<br>@endif @endforeach
                     </td>
                     <td data-label="{{ __('ui.warranty_index.customer') }}">
                         {{ $case->customer_name }}

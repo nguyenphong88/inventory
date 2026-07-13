@@ -2329,6 +2329,7 @@ return [
         'invalid_package_id' => 'The update package ID is invalid.',
     ],
     'warranty_case_service' => [
+        'duplicate_serial_in_case' => 'A serial may only appear once in the same case.',
         'no_store_warranty' => 'No store warranty',
         'product_not_in_category' => 'The product does not belong to the selected product category.',
         'product_required_for_external_serial' => 'Please select a product when the serial number is not in the system.',

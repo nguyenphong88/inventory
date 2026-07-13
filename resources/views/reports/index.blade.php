@@ -220,7 +220,7 @@
                         <td>{{ $item->code }}</td>
                         <td>{{ optional($item->received_date)->format('d/m/Y') }}</td>
                         <td>{{ $item->customer?->name ?: $item->customer_name }}</td>
-                        <td>{{ $item->product?->name ?: '-' }}<br><small>{{ $item->serial_text ?: $item->serialNumber?->serial }}</small></td>
+                        <td>@foreach($item->items as $caseItem){{ $caseItem->product?->name ?: '-' }}<br><small>{{ $caseItem->serial_text }}</small>@if(!$loop->last)<br>@endif @endforeach</td>
                         <td>{{ $serviceTypeLabels[$item->service_type] ?? $item->service_type }}</td>
                         <td><span class="status-badge">{{ $statusLabels[$item->status] ?? $item->status }}</span></td>
                         <td>{{ $item->assignee?->name ?: '-' }}</td>

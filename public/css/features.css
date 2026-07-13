@@ -96,6 +96,9 @@
         max-width: calc(100vw - 32px) !important;
     }
 }
+
+.warranty-item-row,.warranty-condition-row{grid-template-columns:repeat(12,minmax(0,1fr));overflow:visible}.warranty-case-items{display:grid;gap:14px;margin-top:16px}.warranty-case-item,.warranty-item-result{min-width:0;border:1px solid var(--border);border-radius:8px;padding:12px;background:var(--surface-2)}.warranty-case-item h3{margin-top:0}.warranty-item-results{display:grid;gap:12px}.warranty-item-result{display:grid;gap:10px}.warranty-item-result label{display:grid;gap:5px}.warranty-item-row .input-action{min-width:0}.warranty-item-row input,.warranty-item-row select,.warranty-condition-row input,.warranty-condition-row textarea{min-width:0;max-width:100%}
+@media(max-width:900px){.warranty-item-row .third,.warranty-condition-row .half{grid-column:1/-1}.warranty-item-row .row-footer button{width:100%}.warranty-case-item .detail-grid{grid-template-columns:1fr}}
 .document-items-section {
     position: relative !important;
     overflow: visible !important;
