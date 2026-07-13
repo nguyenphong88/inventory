@@ -124,6 +124,7 @@
         required: openingText.product_search_required,
         empty: openingText.product_search_empty,
     };
+    const openingRows = @json(old('rows', []));
     const list=document.getElementById('opening-stock-rows'),tpl=document.getElementById('opening-stock-template'),add=document.getElementById('add-opening-row'),form=document.getElementById('opening-stock-form');
     const moneyValue=value=>Number(String(value||'0').replace(/\D/g,''))||0;
     const formatMoney=value=>moneyValue(value).toLocaleString('vi-VN');
@@ -251,9 +252,14 @@
         row.querySelectorAll('.manufacturer-only').forEach(el=>el.hidden=!used);
         renderWarrantyRows(row);
     };
-    const addRow=()=>{
+    const addRow=(initial={})=>{
         const row=tpl.content.firstElementChild.cloneNode(true);
         list.appendChild(row);
+        Object.entries(initial||{}).forEach(([name,value])=>{
+            const field=[...row.querySelectorAll('[data-name]')].find(candidate=>candidate.dataset.name===name);
+            if(field)field.value=value??'';
+        });
+        row.querySelectorAll('.opening-money').forEach(input=>input.value=formatMoney(input.value));
         enhanceProductSearch(row.querySelector('.opening-product'));
         row.querySelector('.opening-product').onchange=()=>refreshRow(row);
         row.querySelector('.opening-quantity').oninput=()=>refreshRow(row);
@@ -266,9 +272,9 @@
         refreshNames();
         refreshRow(row);
     };
-    add.onclick=addRow;
+    add.onclick=()=>addRow();
     form.addEventListener('submit',event=>{const invalid=[...form.querySelectorAll('.combo-search')].find(wrapper=>!wrapper.validateRequired());if(invalid){event.preventDefault();return}[...list.children].forEach(saveWarrantyRows);document.querySelectorAll('.money-input').forEach(input=>input.value=String(moneyValue(input.value)));refreshNames()});
-    addRow();
+    openingRows.length?openingRows.forEach(addRow):addRow();
 })();
 </script>
 @endpush
