@@ -22,4 +22,5 @@ class WarrantyCase extends Model
     public function events(): HasMany { return $this->hasMany(WarrantyCaseEvent::class); }
     public function attachments(): HasMany { return $this->hasMany(WarrantyAttachment::class); }
     public function shipments(): HasMany { return $this->hasMany(Shipment::class); }
+    public function items(): HasMany { return $this->hasMany(WarrantyCaseItem::class)->orderBy('position'); }
 }

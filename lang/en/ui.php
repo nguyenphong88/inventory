@@ -2286,7 +2286,9 @@ return [
         'document_total_too_large' => 'Document total must not exceed 999,999,999,999. Please split it into smaller documents.',
         'action_delete' => 'delete',
         'action_edit' => 'edit',
+        'action_edit_items' => 'change line items or sale-source information on',
         'purchase_document_locked' => 'Cannot :action this purchase document because serials on line :line have been sold, assigned for use, or moved to another warehouse.',
+        'sale_document_warranty_locked' => 'Cannot :action this sale document because its serials are linked to warranty case(s) :cases. Keep the document unchanged to preserve customer and sale-source history.',
         'serial_count_required' => 'Exactly :required serial number(s) are required; currently :current.',
         'duplicate_serial_in_line' => 'Duplicate serial numbers were found in the same line.',
         'serials_not_available' => 'The following serial numbers are not available in stock: :serials.',
@@ -2329,6 +2331,7 @@ return [
         'invalid_package_id' => 'The update package ID is invalid.',
     ],
     'warranty_case_service' => [
+        'duplicate_serial_in_case' => 'A serial may only appear once in the same case.',
         'no_store_warranty' => 'No store warranty',
         'product_not_in_category' => 'The product does not belong to the selected product category.',
         'product_required_for_external_serial' => 'Please select a product when the serial number is not in the system.',

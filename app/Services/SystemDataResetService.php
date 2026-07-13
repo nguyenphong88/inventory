@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 class SystemDataResetService
 {
     private const TABLES = [
-        'warranty_attachments', 'warranty_case_events', 'warranty_cases',
+        'warranty_attachments', 'warranty_case_events', 'warranty_case_items', 'warranty_cases',
         'accounting_transactions', 'accounting_accounts',
         'equipment_usages', 'warehouse_transfers',
         'stock_movements', 'serial_numbers', 'serial_batches',
