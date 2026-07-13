@@ -27,77 +27,72 @@ class InventoryController extends Controller
             : Warehouse::defaultId();
         $productPerPage = $this->perPage($request->integer('per_page'), [10, 20, 50, 100], 20);
         $categoryPerPage = $this->perPage($request->integer('category_per_page'), [4, 8, 12, 20], 8);
+        $searchTerm = trim((string) $request->q);
+        $shouldSearchSerials = mb_strlen($searchTerm) >= 2;
 
-        $serialProductIds = collect();
         $serialMatches = collect();
-        $serialMatchCount = 0;
         if ($request->filled('q')) {
-            $term = trim((string) $request->q);
-            $exactSerial = SerialNumber::query()->where('serial', $term)->first();
+            $exactSerial = SerialNumber::query()->where('serial', $searchTerm)->first();
             if ($exactSerial) {
                 return redirect()->route('inventory.serial.show', $exactSerial);
             }
-            $escapedTerm = str_replace(['%', '_'], ['\%', '\_'], $term);
-            $serialMatchQuery = SerialNumber::query()
-                ->with(['product.category.parent', 'warehouse'])
-                ->where('serial', 'like', '%' . $escapedTerm . '%');
-            $serialMatchCount = (clone $serialMatchQuery)->count();
-            $serialMatches = $serialMatchQuery->orderBy('serial')->limit(100)->get();
-            $serialProductIds = SerialNumber::query()
-                ->where('warehouse_id', $warehouseId)
-                ->where('status', 'available')
-                ->where('serial', 'like', '%' . $escapedTerm . '%')
-                ->pluck('product_id')
-                ->unique()
-                ->values();
+            if ($shouldSearchSerials) {
+                $escapedTerm = addcslashes($searchTerm, '\\%_');
+                $serialMatches = SerialNumber::query()
+                    ->with(['product.category.parent', 'warehouse'])
+                    ->where('serial', 'like', '%'.$escapedTerm.'%')
+                    ->orderBy('serial')
+                    ->paginate(20, ['*'], 'serial_page')
+                    ->withQueryString();
+            }
         }
 
-        $allProducts = Product::query()
-            ->with(['category', 'unit'])
-            ->orderBy('name')
-            ->get()
-            ->each(function (Product $product) use ($warehouseId): void {
-                $product->setAttribute('warehouse_stock_quantity', $product->stockInWarehouse($warehouseId));
-                $product->setAttribute(
-                    'warehouse_serial_count',
-                    $product->serialNumbers()
-                        ->where('warehouse_id', $warehouseId)
-                        ->where('status', 'available')
-                        ->count()
-                );
-            });
-
-        $products = $allProducts->filter(function (Product $product) use ($request, $warehouseId, $serialProductIds): bool {
-            if ($request->filled('q')) {
-                $term = mb_strtolower(trim((string) $request->q));
-                $matchedProduct = str_contains(mb_strtolower($product->name), $term)
-                    || str_contains(mb_strtolower($product->sku), $term);
-                if (! $matchedProduct && ! $serialProductIds->contains($product->id)) {
-                    return false;
-                }
-            }
-
-            if ($request->filled('category_id') && (int) $request->category_id !== (int) $product->product_category_id) {
-                return false;
-            }
-
-            $stock = (int) $product->warehouse_stock_quantity;
-
-            return match ($request->stock_status) {
-                'out' => $stock <= 0,
-                'low' => $stock > 0 && $stock <= config('inventory.low_stock_quantity'),
-                'in' => $stock > config('inventory.low_stock_quantity'),
-                'aged' => $stock > 0 && $product->serialNumbers()
+        $escapedSearchTerm = addcslashes($searchTerm, '\\%_');
+        $products = Product::query()
+            ->select('products.*')
+            ->selectSub(
+                StockMovement::query()
+                    ->selectRaw('COALESCE(SUM(quantity_delta), 0)')
+                    ->whereColumn('stock_movements.product_id', 'products.id')
+                    ->where('warehouse_id', $warehouseId),
+                'warehouse_stock_quantity'
+            )
+            ->withCount([
+                'serialNumbers as warehouse_serial_count' => fn ($query) => $query
                     ->where('warehouse_id', $warehouseId)
-                    ->where('status', 'available')
-                    ->where('received_at', '<=', now()->subDays(config('inventory.stock_age_warning_days')))
-                    ->exists(),
-                default => true,
-            };
-        })
-            ->sortBy(fn (Product $product) => mb_strtolower($product->name))
-            ->sortByDesc(fn (Product $product) => (int) $product->warehouse_stock_quantity)
-            ->values();
+                    ->where('status', 'available'),
+            ])
+            ->with(['category', 'unit'])
+            ->when($request->filled('q'), function ($query) use ($escapedSearchTerm, $warehouseId, $shouldSearchSerials): void {
+                $query->where(function ($query) use ($escapedSearchTerm, $warehouseId, $shouldSearchSerials): void {
+                    $query->where('products.name', 'like', '%'.$escapedSearchTerm.'%')
+                        ->orWhere('products.sku', 'like', '%'.$escapedSearchTerm.'%');
+                    if ($shouldSearchSerials) {
+                        $query->orWhereHas('serialNumbers', fn ($serialQuery) => $serialQuery
+                            ->where('warehouse_id', $warehouseId)
+                            ->where('status', 'available')
+                            ->where('serial', 'like', '%'.$escapedSearchTerm.'%'));
+                    }
+                });
+            })
+            ->when($request->filled('category_id'), fn ($query) => $query->where('product_category_id', $request->integer('category_id')))
+            ->when($request->stock_status === 'aged', fn ($query) => $query->whereHas('serialNumbers', fn ($serialQuery) => $serialQuery
+                ->where('warehouse_id', $warehouseId)
+                ->where('status', 'available')
+                ->where('received_at', '<=', now()->subDays(config('inventory.stock_age_warning_days')))))
+            ->when($request->stock_status === 'out', fn ($query) => $query->having('warehouse_stock_quantity', '<=', 0))
+            ->when($request->stock_status === 'low', fn ($query) => $query
+                ->having('warehouse_stock_quantity', '>', 0)
+                ->having('warehouse_stock_quantity', '<=', config('inventory.low_stock_quantity')))
+            ->when($request->stock_status === 'in', fn ($query) => $query->having('warehouse_stock_quantity', '>', config('inventory.low_stock_quantity')))
+            ->orderByDesc('warehouse_stock_quantity')
+            ->orderBy('name')
+            ->get();
+
+        $suggestions = Product::query()
+            ->select(['id', 'name', 'sku'])
+            ->orderBy('name')
+            ->get();
 
         $categoryTotals = $products->groupBy(fn (Product $product) => $product->category?->display_name ?: __('ui.inventory_page.uncategorized'))
             ->map(fn ($items, $name) => [
@@ -113,13 +108,12 @@ class InventoryController extends Controller
             'products' => $this->paginateCollection($products, $productPerPage, 'page', $request),
             'warehouses' => $warehouses,
             'warehouseId' => $warehouseId,
-            'suggestions' => $allProducts,
+            'suggestions' => $suggestions,
             'categories' => ProductCategory::treeOptions()->pluck('tree_label', 'id'),
             'categoryTotals' => $this->paginateCollection($categoryTotals, $categoryPerPage, 'category_page', $request),
             'productPerPage' => $productPerPage,
             'categoryPerPage' => $categoryPerPage,
             'serialMatches' => $serialMatches,
-            'serialMatchCount' => $serialMatchCount,
         ]);
     }
 

@@ -151,7 +151,7 @@
     <div class="inventory-section-head">
         <div>
             <h2>{{ __('ui.inventory_page.serial_search_results') }}</h2>
-            <small>{{ __('ui.inventory_page.serial_search_count', ['count' => number_format($serialMatchCount, 0, ',', '.')]) }}</small>
+            <small>{{ __('ui.inventory_page.serial_search_count', ['count' => number_format($serialMatches->total(), 0, ',', '.')]) }}</small>
         </div>
     </div>
     <table>
@@ -168,8 +168,10 @@
             @endforeach
         </tbody>
     </table>
-    @if($serialMatchCount > $serialMatches->count())
-        <p class="muted">{{ __('ui.inventory_page.serial_results_limited', ['shown' => $serialMatches->count(), 'total' => $serialMatchCount]) }}</p>
+    @if($serialMatches->hasPages())
+        <div class="inventory-pagination">
+            {{ $serialMatches->links() }}
+        </div>
     @endif
 </section>
 @endif

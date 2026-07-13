@@ -1,0 +1,155 @@
+<?php
+
+namespace Tests\Feature\Inventory;
+
+use App\Http\Controllers\InventoryController;
+use App\Models\SerialNumber;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\ViewErrorBag;
+use Tests\TestCase;
+
+if (! class_exists(InventoryController::class, false)) {
+    require_once dirname(__DIR__, 3).'/app/Http/Controllers/InventoryController.php';
+}
+
+class InventorySerialSearchFlowTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private User $user;
+
+    private int $warehouseId;
+
+    private int $unitId;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['inventory.warehouses_enabled' => true]);
+        view()->getFinder()->setPaths([dirname(__DIR__, 3).'/resources/views']);
+        $this->warehouseId = (int) DB::table('warehouses')->where('is_default', true)->value('id');
+        $this->unitId = DB::table('units')->insertGetId([
+            'name' => 'Đơn vị kiểm tra tồn kho '.uniqid(),
+            'serial_factor' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $this->user = User::query()->create([
+            'name' => 'Người kiểm tra tồn kho',
+            'email' => 'inventory-search-'.uniqid().'@example.test',
+            'password' => bcrypt('password'),
+            'role' => 'super_admin',
+            'active' => true,
+        ]);
+        $this->actingAs($this->user);
+        view()->share('errors', new ViewErrorBag);
+    }
+
+    public function test_product_name_and_sku_search_keep_working(): void
+    {
+        $nameProductId = $this->createProduct('Máy tính tìm theo tên', 'SKU-NAME-'.uniqid());
+        $skuProductId = $this->createProduct('Sản phẩm tìm theo SKU', 'SPECIAL-SKU-'.uniqid());
+
+        $nameResults = $this->inventoryIndex(['q' => 'Máy tính tìm theo tên'])->getData()['products'];
+        $this->assertTrue($nameResults->contains('id', $nameProductId));
+
+        $sku = (string) DB::table('products')->where('id', $skuProductId)->value('sku');
+        $skuResults = $this->inventoryIndex(['q' => $sku])->getData()['products'];
+        $this->assertTrue($skuResults->contains('id', $skuProductId));
+
+        $this->assertNotSame($nameProductId, $skuProductId);
+    }
+
+    public function test_partial_serial_search_is_paginated_and_escapes_highlighted_output(): void
+    {
+        $productId = $this->createProduct('Sản phẩm chứa serial', 'SERIAL-PRODUCT-'.uniqid());
+        $now = now();
+        $rows = [];
+        for ($index = 0; $index < 22; $index++) {
+            $rows[] = [
+                'product_id' => $productId,
+                'warehouse_id' => $this->warehouseId,
+                'serial' => $index === 0 ? 'AB!<script>alert(1)</script>' : sprintf('AB-MATCH-%02d-%s', $index, uniqid()),
+                'condition' => 'new',
+                'status' => 'available',
+                'received_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+        DB::table('serial_numbers')->insert($rows);
+
+        $response = $this->inventoryIndex(['q' => 'AB']);
+        $xssHtml = $this->inventoryIndex(['q' => 'script'])->render();
+
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $xssHtml);
+        $this->assertStringContainsString('&lt;<mark>script</mark>&gt;alert(1)&lt;/script&gt;', $xssHtml);
+        $this->assertSame(22, $response->getData()['serialMatches']->total());
+        $this->assertCount(20, $response->getData()['serialMatches']->items());
+    }
+
+    public function test_exact_serial_search_redirects_to_serial_detail(): void
+    {
+        $productId = $this->createProduct('Sản phẩm serial chính xác', 'EXACT-PRODUCT-'.uniqid());
+        $serialId = $this->createSerial($productId, 'EXACT-SERIAL-'.uniqid());
+        $serial = (string) DB::table('serial_numbers')->where('id', $serialId)->value('serial');
+
+        $response = $this->inventoryIndex(['q' => $serial]);
+
+        $this->assertSame(route('inventory.serial.show', $serialId), $response->getTargetUrl());
+    }
+
+    public function test_serial_detail_shows_product_warehouse_and_stock_flow(): void
+    {
+        $productId = $this->createProduct('Sản phẩm chi tiết serial', 'DETAIL-PRODUCT-'.uniqid());
+        $serialId = $this->createSerial($productId, 'DETAIL-SERIAL-'.uniqid());
+
+        $html = app(InventoryController::class)
+            ->serialShow(SerialNumber::query()->findOrFail($serialId))
+            ->render();
+
+        $this->assertStringContainsString('Sản phẩm chi tiết serial', $html);
+        $this->assertStringContainsString('Nhập', $html);
+        $this->assertStringContainsString('Xuất', $html);
+        $this->assertStringContainsString('Tồn', $html);
+    }
+
+    private function createProduct(string $name, string $sku): int
+    {
+        return DB::table('products')->insertGetId([
+            'unit_id' => $this->unitId,
+            'name' => $name,
+            'sku' => $sku,
+            'active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function createSerial(int $productId, string $serial): int
+    {
+        return DB::table('serial_numbers')->insertGetId([
+            'product_id' => $productId,
+            'warehouse_id' => $this->warehouseId,
+            'serial' => $serial,
+            'condition' => 'new',
+            'status' => 'available',
+            'received_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function inventoryIndex(array $query): mixed
+    {
+        $request = Request::create('/inventory', 'GET', $query + ['warehouse_id' => $this->warehouseId]);
+        $request->setUserResolver(fn (): User => $this->user);
+        app()->instance('request', $request);
+
+        return app(InventoryController::class)->index($request);
+    }
+}
