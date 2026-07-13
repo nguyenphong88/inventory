@@ -25,6 +25,39 @@ class EquipmentUsageFlowTest extends TestCase
         URL::forceRootUrl('http://localhost');
     }
 
+    public function test_equipment_usage_page_renders_create_form_for_super_admin(): void
+    {
+        $fixture = $this->fixture('available');
+
+        $this->actingAs($fixture['user'])
+            ->get('/equipment-usage')
+            ->assertOk()
+            ->assertSee(__('ui.equipment_page.title'))
+            ->assertSee('id="equipment-form"', false);
+    }
+
+    public function test_view_only_employee_can_open_equipment_usage_without_create_form(): void
+    {
+        $fixture = $this->fixture('available');
+        $employee = User::query()->create([
+            'name' => 'Equipment View Only Employee',
+            'email' => 'equipment-view-only-'.uniqid().'@example.test',
+            'password' => 'password',
+            'role' => 'employee',
+            'active' => true,
+        ]);
+        $employee->permissions()->create([
+            'module' => 'equipment',
+            'action' => 'view',
+        ]);
+
+        $this->actingAs($employee)
+            ->get('/equipment-usage')
+            ->assertOk()
+            ->assertSee(__('ui.equipment_page.view_only'))
+            ->assertDontSee('id="equipment-form"', false);
+    }
+
     public function test_available_serial_can_be_checked_out_for_equipment_usage(): void
     {
         $fixture = $this->fixture('available');
