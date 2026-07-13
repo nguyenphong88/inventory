@@ -200,7 +200,7 @@
     </style>
     @stack('styles')
 </head>
-<body>
+<body @class(['has-internal-chat' => ($internalChatEnabled ?? config('inventory.internal_chat_enabled'))])>
 <div class="mobile-backdrop" id="mobile-backdrop"></div>
 @php
     $currentUser = auth()->user();

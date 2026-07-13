@@ -255,6 +255,16 @@ class WarrantyCaseIntakeFlowTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_shared_chat_layout_reserves_action_space_and_yields_to_mobile_menu(): void
+    {
+        $layout = file_get_contents(__DIR__.'/../../../resources/views/layouts/app.blade.php');
+        $chat = file_get_contents(__DIR__.'/../../../resources/views/chat/widget.blade.php');
+
+        $this->assertStringContainsString("<body @class(['has-internal-chat'", $layout);
+        $this->assertStringContainsString('body.has-internal-chat .main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}', $chat);
+        $this->assertStringContainsString('body.menu-open #internal-chat{visibility:hidden!important;opacity:0!important;pointer-events:none!important}', $chat);
+    }
+
     public function test_an_open_case_for_the_same_serial_cannot_be_created_twice(): void
     {
         $fixture = $this->fixture();
