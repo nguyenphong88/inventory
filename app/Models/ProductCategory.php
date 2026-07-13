@@ -87,4 +87,32 @@ class ProductCategory extends Model
 
         return $result;
     }
+
+    public static function descendantIds(int $categoryId): Collection
+    {
+        return collect(static::descendantMap()->get($categoryId, [$categoryId]));
+    }
+
+    public static function descendantMap(?Collection $categories = null): Collection
+    {
+        $relations = $categories ?? static::query()->get(['id', 'parent_id']);
+
+        return $relations->mapWithKeys(function (ProductCategory $category) use ($relations): array {
+            $ids = collect([(int) $category->id]);
+            $cursor = $ids;
+
+            while ($cursor->isNotEmpty()) {
+                $next = $relations
+                    ->whereIn('parent_id', $cursor)
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id)
+                    ->diff($ids)
+                    ->values();
+                $ids = $ids->merge($next);
+                $cursor = $next;
+            }
+
+            return [$category->id => $ids->unique()->values()->all()];
+        });
+    }
 }

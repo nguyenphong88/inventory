@@ -313,6 +313,11 @@
 <script>
 (() => {
     const i18n = @json(__('ui.warranty_intake'));
+    const productSearchText = {
+        placeholder: @json(__('ui.documents.type_product_search')),
+        empty: @json(__('ui.documents.no_suggestion')),
+    };
+    const categoryDescendants = @json($categoryDescendants);
     const category = document.getElementById('warranty-category');
     const serial = document.getElementById('warranty-serial');
     const product = document.getElementById('warranty-product');
@@ -322,12 +327,65 @@
     const customerPhone = document.getElementById('warranty-customer-phone');
     const serviceType = document.getElementById('warranty-service-type');
 
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
+    const enhanceProductSearch = select => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'combo-search';
+        select.classList.add('combo-native-select');
+        select.tabIndex = -1;
+        select.setAttribute('aria-hidden', 'true');
+        select.parentNode.insertBefore(wrapper, select);
+        wrapper.appendChild(select);
+        const input = document.createElement('input');
+        input.type = 'search';
+        input.className = 'combo-filter';
+        input.placeholder = productSearchText.placeholder;
+        input.autocomplete = 'off';
+        wrapper.insertBefore(input, select);
+        const suggestions = document.createElement('div');
+        suggestions.className = 'combo-suggestions';
+        wrapper.appendChild(suggestions);
+        const optionText = option => option?.textContent?.trim() || '';
+        const close = () => wrapper.dataset.open = '0';
+        const render = () => {
+            const keyword = input.value.toLowerCase().trim();
+            const options = [...select.options]
+                .filter(option => option.value && !option.hidden && (!keyword || optionText(option).toLowerCase().includes(keyword)))
+                .slice(0, 10);
+            suggestions.innerHTML = options.length
+                ? options.map(option => `<button type="button" data-value="${escapeHtml(option.value)}">${escapeHtml(optionText(option))}</button>`).join('')
+                : `<span>${escapeHtml(productSearchText.empty)}</span>`;
+            wrapper.dataset.open = options.length || keyword ? '1' : '0';
+        };
+        suggestions.addEventListener('click', event => {
+            const button = event.target.closest('button[data-value]');
+            if (!button) return;
+            select.value = button.dataset.value;
+            input.value = optionText(select.selectedOptions[0]);
+            close();
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        input.addEventListener('input', () => {
+            select.value = '';
+            render();
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        input.addEventListener('focus', render);
+        document.addEventListener('click', event => { if (!wrapper.contains(event.target)) close(); });
+        select.syncCombo = () => input.value = select.value ? optionText(select.selectedOptions[0]) : '';
+        select.syncCombo();
+    };
+
+    enhanceProductSearch(product);
+
     const filterProducts = () => [...product.options].forEach((option, index) => {
-        option.hidden = index > 0 && category.value && option.dataset.category !== category.value;
+        const allowed = categoryDescendants[category.value] || [];
+        option.hidden = index > 0 && category.value && !allowed.map(String).includes(String(option.dataset.category));
     });
 
     category.onchange = () => {
         product.value = '';
+        product.syncCombo?.();
         filterProducts();
     };
 
@@ -366,6 +424,7 @@
         }
 
         product.value = data.product_id;
+        product.syncCombo?.();
         document.getElementById('warranty-eligibility').value = data.eligible ? 'eligible' : 'expired';
         document.getElementById('original-customer').textContent = `${data.customer || '-'} · ${data.phone || '-'} · ${i18n.document_prefix} ${data.sale_code}`;
         document.getElementById('original-customer-box').hidden = false;
@@ -414,6 +473,7 @@
         product.add(option);
         category.value = String(data.category_id);
         filterProducts();
+        product.syncCombo?.();
     });
     bindQuick('quick-customer-dialog', 'open-quick-customer', 'quick-customer-form', @json(route('partners.quick')), data => {
         const option = new Option(`${data.name} · ${data.phone}`, data.id, true, true);

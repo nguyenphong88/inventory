@@ -112,6 +112,7 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::get('documents/{type}/{document}/print', [DocumentController::class, 'print'])->whereIn('type',['purchase','sale','quotation'])->name('documents.print');
     Route::get('documents/{type}/{document}/pdf', [DocumentController::class, 'pdf'])->whereIn('type',['purchase','sale','quotation'])->name('documents.pdf');
     Route::get('inventory', [InventoryController::class, 'index'])->middleware('permission:inventory,view')->name('inventory.index');
+    Route::get('inventory/serials/{serialNumber}', [InventoryController::class, 'serialShow'])->middleware('permission:inventory,view')->name('inventory.serial.show');
     Route::get('inventory/{product}', [InventoryController::class, 'show'])->middleware('permission:inventory,view')->name('inventory.show');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports/{type}/print', [ReportController::class, 'print'])->whereIn('type', ['inventory', 'cashflow', 'warranty'])->name('reports.print');

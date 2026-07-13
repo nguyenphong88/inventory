@@ -135,7 +135,7 @@
         <tbody>
             @forelse($serials as $serial)
                 <tr>
-                    <td data-label="Serial">{{ $serial->serial }}</td>
+                    <td data-label="Serial"><a href="{{ route('inventory.serial.show', $serial) }}">{{ $serial->serial }}</a></td>
                     @if(config('inventory.used_goods_enabled'))
                         <td data-label="{{ __('ui.inventory_page.item_condition') }}">
                             {{ $serial->condition === 'used' ? __('ui.products.conditions.used') : __('ui.products.conditions.new') }}

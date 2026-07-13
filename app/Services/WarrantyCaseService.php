@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\SerialNumber;
 use App\Models\StockMovement;
 use App\Models\WarrantyCase;
@@ -55,7 +56,8 @@ class WarrantyCaseService
             ->where('serial', trim($serialText));
 
         if ($categoryId) {
-            $query->whereHas('product', fn ($query) => $query->where('product_category_id', $categoryId));
+            $categoryIds = ProductCategory::descendantIds($categoryId);
+            $query->whereHas('product', fn ($query) => $query->whereIn('product_category_id', $categoryIds));
         }
 
         if ($productId) {
@@ -124,7 +126,7 @@ class WarrantyCaseService
                 && ! empty($data['product_category_id'])
                 && Product::query()
                     ->whereKey($data['product_id'])
-                    ->where('product_category_id', $data['product_category_id'])
+                    ->whereIn('product_category_id', ProductCategory::descendantIds((int) $data['product_category_id']))
                     ->doesntExist()) {
                 throw ValidationException::withMessages([
                     'product_id' => __('ui.warranty_case_service.product_not_in_category'),

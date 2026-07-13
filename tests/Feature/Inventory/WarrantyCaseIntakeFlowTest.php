@@ -77,6 +77,38 @@ class WarrantyCaseIntakeFlowTest extends TestCase
         $this->assertNull($case->sale_document_id);
     }
 
+    public function test_parent_category_finds_and_accepts_serial_from_a_descendant_category(): void
+    {
+        $fixture = $this->fixture();
+        $rootCategoryId = DB::table('product_categories')->insertGetId([
+            'name' => 'Root Warranty Category '.uniqid(),
+            'vat_rate' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $parentCategoryId = DB::table('product_categories')->insertGetId([
+            'name' => 'Parent Warranty Category '.uniqid(),
+            'parent_id' => $rootCategoryId,
+            'vat_rate' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('product_categories')->where('id', $fixture['category_id'])->update([
+            'parent_id' => $parentCategoryId,
+        ]);
+
+        $info = $this->service()->serialInfo($fixture['serial'], $rootCategoryId);
+
+        $this->assertTrue($info['found']);
+        $this->assertSame($fixture['product_id'], $info['product_id']);
+
+        $case = $this->service()->create($this->payload($fixture, [
+            'product_category_id' => $rootCategoryId,
+        ]), $fixture['user_id']);
+
+        $this->assertSame($fixture['serial_id'], $case->serial_number_id);
+    }
+
     public function test_an_open_case_for_the_same_serial_cannot_be_created_twice(): void
     {
         $fixture = $this->fixture();

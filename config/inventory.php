@@ -3,10 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.44',
+    'version' => '1.10.45',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.45' => [
+            $text('B&#7893; sung &#244; t&#236;m ki&#7871;m s&#7843;n ph&#7849;m theo t&#234;n ho&#7863;c SKU trong m&#7909;c Nh&#7853;p t&#7891;n kho, thay cho danh s&#225;ch th&#7843; xu&#7889;ng kh&#243; tra c&#7913;u khi c&#243; nhi&#7873;u s&#7843;n ph&#7849;m.'),
+            $text('M&#7903; r&#7897;ng tra c&#7913;u serial khi ti&#7871;p nh&#7853;n b&#7843;o h&#224;nh theo to&#224;n b&#7897; c&#226;y lo&#7841;i s&#7843;n ph&#7849;m, &#273;&#7891;ng th&#7901;i b&#7893; sung autocomplete t&#234;n s&#7843;n ph&#7849;m cho d&#7883;ch v&#7909; s&#7917;a ch&#7919;a ngo&#224;i h&#7879; th&#7889;ng.'),
+            $text('Gi&#7919; danh s&#225;ch phi&#7871;u mua/b&#225;n theo ng&#224;y phi&#7871;u m&#7899;i nh&#7845;t, hi&#7875;n th&#7883; th&#7901;i gian c&#7853;p nh&#7853;t g&#7847;n nh&#7845;t v&#224; b&#7893; sung n&#250;t S&#7917;a ngay tr&#234;n trang xem phi&#7871;u.'),
+            $text('N&#226;ng c&#7845;p t&#236;m ki&#7871;m t&#7891;n kho theo serial: hi&#7875;n th&#7883; danh s&#225;ch kh&#7899;p m&#7897;t ph&#7847;n c&#243; b&#244;i m&#224;u, t&#7921; m&#7903; chi ti&#7871;t khi kh&#7899;p ch&#237;nh x&#225;c v&#224; li&#234;n k&#7871;t &#273;&#7871;n l&#7883;ch s&#7917; nh&#7853;p/xu&#7845;t, phi&#7871;u ngu&#7891;n, phi&#7871;u b&#225;n v&#224; h&#7891; s&#417; b&#7843;o h&#224;nh.'),
+        ],
         '1.10.44' => [
             $text('Nâng cấp hướng dẫn sử dụng song ngữ thành 17 nhóm nghiệp vụ, trình bày theo điều kiện chuẩn bị, từng bước thao tác, cảnh báo và mẹo kiểm tra.'),
             $text('Bổ sung hướng dẫn kết nối Dropbox và Box bằng OAuth theo domain đang chạy, gồm callback, quyền tối thiểu, thư mục lưu, kiểm tra kết nối và ngắt kết nối an toàn.'),

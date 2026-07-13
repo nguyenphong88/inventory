@@ -104,7 +104,13 @@ class WarrantyCaseController extends Controller
             app(FileSecurity::class)->warrantyAttachment($file, 'attachments');
         }
     }
-    private function formData(): array{return ['products'=>Product::query()->with('category.parent')->orderBy('name')->get(),'categories'=>ProductCategory::query()->with('parent')->orderBy('name')->get(),'units'=>Unit::query()->orderBy('name')->get(),'customers'=>Partner::query()->whereIn('role',['customer','both'])->orderBy('name')->get(),'users'=>User::query()->orderBy('name')->get(),'shippingMethods'=>config('inventory.shipping_enabled')?ShippingMethod::query()->where('active',true)->orderBy('name')->get():collect()];}
+    private function formData(): array
+    {
+        $categories = ProductCategory::treeOptions();
+        $categoryDescendants = ProductCategory::descendantMap($categories);
+
+        return ['products'=>Product::query()->with('category.parent')->orderBy('name')->get(),'categories'=>$categories,'categoryDescendants'=>$categoryDescendants,'units'=>Unit::query()->orderBy('name')->get(),'customers'=>Partner::query()->whereIn('role',['customer','both'])->orderBy('name')->get(),'users'=>User::query()->orderBy('name')->get(),'shippingMethods'=>config('inventory.shipping_enabled')?ShippingMethod::query()->where('active',true)->orderBy('name')->get():collect()];
+    }
     private function statuses(): array{return ['received'=>__('ui.warranty_cases.status_received'),'inspecting'=>__('ui.warranty_cases.status_inspecting'),'sent_provider'=>__('ui.warranty_cases.status_sent_provider'),'provider_rejected'=>__('ui.warranty_cases.status_provider_rejected'),'repairing'=>__('ui.warranty_cases.status_repairing'),'awaiting_replacement'=>__('ui.warranty_cases.status_awaiting_replacement'),'ready_return'=>__('ui.warranty_cases.status_ready_return'),'rejected'=>__('ui.warranty_cases.status_rejected'),'returned'=>__('ui.warranty_cases.status_returned'),'refunded'=>__('ui.warranty_cases.status_refunded')];}
     private function ensureEnabled(): void{abort_unless(config('inventory.warranty_management_enabled'),404);}
 }

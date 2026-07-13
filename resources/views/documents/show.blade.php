@@ -30,6 +30,9 @@
 <div class="topbar">
     <h1>{{ $title }} {{ $document->code }}</h1>
     <div class="row-actions">
+        @if($currentUser?->canDo($type, 'edit'))
+            <a class="button primary" href="{{ route('documents.edit', [$type, $document]) }}">{{ __('ui.actions.edit') }}</a>
+        @endif
         @if($currentUser?->canDo($type, 'print'))
             <a class="button" target="_blank" href="{{ route('documents.print', [$type, $document]) }}">{{ __('ui.documents.print') }}</a>
             <a class="button" target="_blank" href="{{ route('documents.pdf', [$type, $document]) }}">PDF</a>

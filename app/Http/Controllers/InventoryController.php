@@ -7,6 +7,7 @@ use App\Models\ProductCategory;
 use App\Models\SerialNumber;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
+use App\Models\WarrantyCase;
 use App\Support\Pagination;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -28,12 +29,24 @@ class InventoryController extends Controller
         $categoryPerPage = $this->perPage($request->integer('category_per_page'), [4, 8, 12, 20], 8);
 
         $serialProductIds = collect();
+        $serialMatches = collect();
+        $serialMatchCount = 0;
         if ($request->filled('q')) {
             $term = trim((string) $request->q);
+            $exactSerial = SerialNumber::query()->where('serial', $term)->first();
+            if ($exactSerial) {
+                return redirect()->route('inventory.serial.show', $exactSerial);
+            }
+            $escapedTerm = str_replace(['%', '_'], ['\%', '\_'], $term);
+            $serialMatchQuery = SerialNumber::query()
+                ->with(['product.category.parent', 'warehouse'])
+                ->where('serial', 'like', '%' . $escapedTerm . '%');
+            $serialMatchCount = (clone $serialMatchQuery)->count();
+            $serialMatches = $serialMatchQuery->orderBy('serial')->limit(100)->get();
             $serialProductIds = SerialNumber::query()
                 ->where('warehouse_id', $warehouseId)
                 ->where('status', 'available')
-                ->where('serial', 'like', '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%')
+                ->where('serial', 'like', '%' . $escapedTerm . '%')
                 ->pluck('product_id')
                 ->unique()
                 ->values();
@@ -105,7 +118,36 @@ class InventoryController extends Controller
             'categoryTotals' => $this->paginateCollection($categoryTotals, $categoryPerPage, 'category_page', $request),
             'productPerPage' => $productPerPage,
             'categoryPerPage' => $categoryPerPage,
+            'serialMatches' => $serialMatches,
+            'serialMatchCount' => $serialMatchCount,
         ]);
+    }
+
+    public function serialShow(SerialNumber $serialNumber)
+    {
+        $serialNumber->load([
+            'product.category.parent',
+            'product.unit',
+            'warehouse',
+            'sourceItem.document.partner',
+            'sourceItem.warranty',
+            'saleItem.document.partner',
+            'saleItem.warranty',
+        ]);
+        $movements = StockMovement::query()
+            ->with(['document', 'user', 'warehouse'])
+            ->where('product_id', $serialNumber->product_id)
+            ->where('warehouse_id', $serialNumber->warehouse_id)
+            ->latest()
+            ->limit(100)
+            ->get();
+        $warrantyCases = WarrantyCase::query()
+            ->with(['customer', 'assignee'])
+            ->where('serial_number_id', $serialNumber->id)
+            ->latest('received_date')
+            ->get();
+
+        return view('inventory.serial-show', compact('serialNumber', 'movements', 'warrantyCases'));
     }
 
     public function show(Request $request, Product $product)

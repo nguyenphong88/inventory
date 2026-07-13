@@ -34,6 +34,7 @@
 .sales-user-card{border:1px solid var(--border);border-radius:8px;background:var(--surface-2);padding:12px;display:grid;gap:5px}
 .sales-user-card span{color:var(--muted)}
 .sales-user-card strong{font-size:20px}
+.document-updated-at{display:block;margin-top:3px;color:var(--muted);font-size:11px;font-style:italic;line-height:1.35;white-space:normal}
 @media(max-width:700px){
     .compact-browser .compact-desktop-table{display:none!important}
     .compact-browser .compact-mobile-list{display:block!important;border-top:1px solid var(--border)}
@@ -139,7 +140,10 @@
                 @endphp
                 <tr>
                     <td>{{ $document->code }}</td>
-                    <td>{{ $document->document_date->format('d/m/Y') }}</td>
+                    <td>
+                        {{ $document->document_date->format('d/m/Y') }}
+                        <small class="document-updated-at">{{ __('ui.documents.latest_update', ['time' => $document->updated_at?->format('d/m/Y H:i:s')]) }}</small>
+                    </td>
                     <td>{{ $document->partner?->name }}</td>
                     @if($type !== 'quotation' && config('inventory.warehouses_enabled'))<td>{{ $document->warehouse?->name ?: '-' }}</td>@endif
                     <td><span class="status {{ $statusClass }}">{{ $statusText }}</span></td>
@@ -181,6 +185,7 @@
                     <div class="compact-mobile-main">
                         <a class="compact-mobile-title" href="{{ route('documents.show', [$type, $document]) }}">{{ $document->code }}</a>
                         <small>{{ $document->document_date->format('d/m/Y') }} - {{ $document->partner?->name ?: '-' }}</small>
+                        <small class="document-updated-at">{{ __('ui.documents.latest_update', ['time' => $document->updated_at?->format('d/m/Y H:i:s')]) }}</small>
                     </div>
                     <span class="status {{ $statusClass }}">{{ $statusText }}</span>
                 </div>

@@ -119,12 +119,74 @@
 <script>
 (()=>{
     const openingText = @json(__('ui.products.opening.js'));
+    const productSearchText = {
+        placeholder: @json(__('ui.documents.type_product_search')),
+        required: @json(__('ui.documents.required_select')),
+        empty: @json(__('ui.documents.no_suggestion')),
+    };
     const list=document.getElementById('opening-stock-rows'),tpl=document.getElementById('opening-stock-template'),add=document.getElementById('add-opening-row'),form=document.getElementById('opening-stock-form');
     const moneyValue=value=>Number(String(value||'0').replace(/\D/g,''))||0;
     const formatMoney=value=>moneyValue(value).toLocaleString('vi-VN');
     const serials=value=>String(value||'').split(/[\r\n]+/).map(line=>line.trim()).filter(Boolean);
     const beep=()=>window.inventoryDuplicateBeep?.();
     const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
+    const enhanceProductSearch=select=>{
+        const wrapper=document.createElement('div');
+        wrapper.className='combo-search';
+        select.required=false;
+        select.classList.add('combo-native-select');
+        select.tabIndex=-1;
+        select.setAttribute('aria-hidden','true');
+        select.parentNode.insertBefore(wrapper,select);
+        wrapper.appendChild(select);
+        const input=document.createElement('input');
+        input.type='search';
+        input.className='combo-filter';
+        input.placeholder=productSearchText.placeholder;
+        input.autocomplete='off';
+        input.setAttribute('aria-required','true');
+        wrapper.insertBefore(input,select);
+        const suggestions=document.createElement('div');
+        suggestions.className='combo-suggestions';
+        wrapper.appendChild(suggestions);
+        const error=document.createElement('small');
+        error.className='combo-error field-error';
+        error.hidden=true;
+        wrapper.appendChild(error);
+        const close=()=>wrapper.dataset.open='0';
+        const clearError=()=>{wrapper.classList.remove('is-invalid');error.hidden=true;input.setCustomValidity('')};
+        const optionText=option=>option?.textContent?.trim()||'';
+        const render=()=>{
+            const keyword=input.value.toLowerCase().trim();
+            const options=[...select.options].filter(option=>option.value&&(!keyword||optionText(option).toLowerCase().includes(keyword))).slice(0,10);
+            suggestions.innerHTML=options.length
+                ?options.map(option=>`<button type="button" data-value="${escapeHtml(option.value)}">${escapeHtml(optionText(option))}</button>`).join('')
+                :`<span>${escapeHtml(productSearchText.empty)}</span>`;
+            wrapper.dataset.open=options.length||keyword?'1':'0';
+        };
+        wrapper.validateRequired=()=>{
+            if(select.value){clearError();return true}
+            wrapper.classList.add('is-invalid');
+            error.textContent=productSearchText.required;
+            error.hidden=false;
+            input.setCustomValidity(productSearchText.required);
+            input.focus();
+            input.reportValidity?.();
+            return false;
+        };
+        suggestions.addEventListener('click',event=>{
+            const button=event.target.closest('button[data-value]');
+            if(!button)return;
+            select.value=button.dataset.value;
+            input.value=optionText(select.selectedOptions[0]);
+            clearError();
+            close();
+            select.dispatchEvent(new Event('change',{bubbles:true}));
+        });
+        input.addEventListener('input',()=>{select.value='';clearError();render();select.dispatchEvent(new Event('change',{bubbles:true}))});
+        input.addEventListener('focus',render);
+        document.addEventListener('click',event=>{if(!wrapper.contains(event.target))close()});
+    };
     const warrantyMap=row=>{try{return JSON.parse(row.querySelector('.opening-warranties-value')?.value||'{}')||{}}catch(_){return{}}};
     const saveWarrantyRows=row=>{
         const map={};
@@ -183,6 +245,7 @@
     const addRow=()=>{
         const row=tpl.content.firstElementChild.cloneNode(true);
         list.appendChild(row);
+        enhanceProductSearch(row.querySelector('.opening-product'));
         row.querySelector('.opening-product').onchange=()=>refreshRow(row);
         row.querySelector('.opening-quantity').oninput=()=>refreshRow(row);
         row.querySelector('.opening-serials').oninput=event=>{normalizeSerials(event.target);refreshRow(row)};
@@ -195,7 +258,7 @@
         refreshRow(row);
     };
     add.onclick=addRow;
-    form.addEventListener('submit',()=>{[...list.children].forEach(saveWarrantyRows);document.querySelectorAll('.money-input').forEach(input=>input.value=String(moneyValue(input.value)));refreshNames()});
+    form.addEventListener('submit',event=>{const invalid=[...form.querySelectorAll('.combo-search')].find(wrapper=>!wrapper.validateRequired());if(invalid){event.preventDefault();return}[...list.children].forEach(saveWarrantyRows);document.querySelectorAll('.money-input').forEach(input=>input.value=String(moneyValue(input.value)));refreshNames()});
     addRow();
 })();
 </script>

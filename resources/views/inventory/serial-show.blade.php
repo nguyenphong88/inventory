@@ -1,0 +1,104 @@
+@extends('layouts.app')
+
+@section('title', __('ui.inventory_page.serial_detail_title', ['serial' => $serialNumber->serial]))
+
+@section('content')
+@php
+    $serialStatuses = [
+        'available' => __('ui.inventory_page.serial_status_available'),
+        'sold' => __('ui.inventory_page.serial_status_sold'),
+        'in_use' => __('ui.inventory_page.serial_status_in_use'),
+    ];
+    $movementTypes = [
+        'opening' => __('ui.inventory_page.movement_opening'),
+        'purchase' => __('ui.inventory_page.movement_purchase'),
+        'sale' => __('ui.inventory_page.movement_sale'),
+        'adjustment' => __('ui.inventory_page.movement_adjustment'),
+        'transfer_out' => __('ui.inventory_page.movement_transfer_out'),
+        'transfer_in' => __('ui.inventory_page.movement_transfer_in'),
+        'usage_out' => __('ui.inventory_page.movement_usage_out'),
+        'usage_return' => __('ui.inventory_page.movement_usage_return'),
+    ];
+@endphp
+
+<div class="topbar">
+    <h1>{{ __('ui.inventory_page.serial_detail_heading') }} {{ $serialNumber->serial }}</h1>
+    <div class="actions">
+        <a class="button" href="{{ route('inventory.show', [$serialNumber->product, 'warehouse_id' => $serialNumber->warehouse_id]) }}">{{ __('ui.inventory_page.view_product_inventory') }}</a>
+        <a class="button" href="{{ route('inventory.index', ['warehouse_id' => $serialNumber->warehouse_id]) }}">{{ __('ui.common.back') }}</a>
+    </div>
+</div>
+
+<div class="metrics">
+    <div><span>Serial</span><strong>{{ $serialNumber->serial }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.product') }}</span><strong>{{ $serialNumber->product?->name ?: '-' }}</strong></div>
+    <div><span>SKU</span><strong>{{ $serialNumber->product?->sku ?: '-' }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.category') }}</span><strong>{{ $serialNumber->product?->category?->display_name ?: __('ui.inventory_page.uncategorized') }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.warehouse') }}</span><strong>{{ $serialNumber->warehouse?->name ?: '-' }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.status') }}</span><strong>{{ $serialStatuses[$serialNumber->status] ?? $serialNumber->status }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.item_condition') }}</span><strong>{{ $serialNumber->condition === 'used' ? __('ui.products.conditions.used') : __('ui.products.conditions.new') }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.received_date') }}</span><strong>{{ $serialNumber->received_at?->format('d/m/Y H:i') ?: '-' }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.sold_date') }}</span><strong>{{ $serialNumber->sold_at?->format('d/m/Y H:i') ?: '-' }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.manufacturer_warranty') }}</span><strong>{{ trim(($serialNumber->manufacturer_warranty_provider ?: '') . ' ' . ($serialNumber->manufacturer_warranty_until?->format('d/m/Y') ?: '')) ?: '-' }}</strong></div>
+</div>
+
+<section class="panel form-grid">
+    <div>
+        <strong>{{ __('ui.inventory_page.source_document') }}:</strong>
+        @if($serialNumber->sourceItem?->document)
+            <a href="{{ route('documents.show', [$serialNumber->sourceItem->document->type, $serialNumber->sourceItem->document]) }}">{{ $serialNumber->sourceItem->document->code }}</a>
+            · {{ $serialNumber->sourceItem->document->partner?->name ?: '-' }}
+        @else
+            {{ __('ui.inventory_page.opening_or_manual_source') }}
+        @endif
+    </div>
+    <div>
+        <strong>{{ __('ui.inventory_page.sale_document') }}:</strong>
+        @if($serialNumber->saleItem?->document)
+            <a href="{{ route('documents.show', [$serialNumber->saleItem->document->type, $serialNumber->saleItem->document]) }}">{{ $serialNumber->saleItem->document->code }}</a>
+            · {{ $serialNumber->saleItem->document->partner?->name ?: '-' }}
+        @else
+            -
+        @endif
+    </div>
+</section>
+
+<section class="panel mobile-table">
+    <h2>{{ __('ui.inventory_page.product_warehouse_movement_history') }}</h2>
+    <table>
+        <thead><tr><th>{{ __('ui.inventory_page.date') }}</th><th>{{ __('ui.inventory_page.type') }}</th><th>{{ __('ui.inventory_page.reference') }}</th><th>{{ __('ui.inventory_page.quantity_delta') }}</th><th>{{ __('ui.inventory_page.operator') }}</th></tr></thead>
+        <tbody>
+            @forelse($movements as $movement)
+                <tr>
+                    <td data-label="{{ __('ui.inventory_page.date') }}">{{ $movement->created_at?->format('d/m/Y H:i:s') }}</td>
+                    <td data-label="{{ __('ui.inventory_page.type') }}">{{ $movementTypes[$movement->type] ?? $movement->type }}</td>
+                    <td data-label="{{ __('ui.inventory_page.reference') }}">{{ $movement->reference ?: '-' }}</td>
+                    <td data-label="{{ __('ui.inventory_page.quantity_delta') }}" class="{{ $movement->quantity_delta < 0 ? 'negative' : 'positive' }}">{{ $movement->quantity_delta > 0 ? '+' : '' }}{{ $movement->quantity_delta }}</td>
+                    <td data-label="{{ __('ui.inventory_page.operator') }}">{{ $movement->user?->name ?: '-' }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="5">{{ __('ui.inventory_page.no_movements') }}</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+</section>
+
+@if($warrantyCases->isNotEmpty())
+<section class="panel mobile-table">
+    <h2>{{ __('ui.inventory_page.warranty_cases') }}</h2>
+    <table>
+        <thead><tr><th>{{ __('ui.documents.code') }}</th><th>{{ __('ui.inventory_page.received_date') }}</th><th>{{ __('ui.documents.customer') }}</th><th>{{ __('ui.inventory_page.status') }}</th></tr></thead>
+        <tbody>
+            @foreach($warrantyCases as $case)
+                <tr>
+                    <td data-label="{{ __('ui.documents.code') }}"><a href="{{ route('warranty-cases.show', $case) }}">{{ $case->code }}</a></td>
+                    <td data-label="{{ __('ui.inventory_page.received_date') }}">{{ $case->received_date?->format('d/m/Y') }}</td>
+                    <td data-label="{{ __('ui.documents.customer') }}">{{ $case->customer_name }}</td>
+                    <td data-label="{{ __('ui.inventory_page.status') }}">{{ $case->status }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+</section>
+@endif
+@endsection

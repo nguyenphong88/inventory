@@ -35,6 +35,8 @@
 .compact-mobile-detail>div:last-child{border-bottom:0}
 .compact-mobile-detail dt{font-weight:700;color:var(--muted);font-size:12px;text-transform:uppercase}
 .compact-mobile-detail dd{margin:0;min-width:0;overflow-wrap:break-word}
+.serial-search-results mark{border-radius:3px;background:#fde68a;color:#713f12;padding:0 2px;font-weight:800}
+.serial-result-link{font-weight:700}
 @media(max-width:700px){.inventory-section-head{display:grid}.per-page-form,.per-page-form label{width:100%;min-width:0}.inventory-total-grid{grid-template-columns:1fr}.inventory-summary-panel{padding:12px}.inventory-pagination nav{font-size:13px}}
 @media(max-width:700px){.product-name-cell{max-width:none}.text-clamp{-webkit-line-clamp:3}.category-chip{max-width:140px}.category-breadcrumb{gap:4px}}
 @media(max-width:700px){
@@ -74,6 +76,21 @@
         'category_id' => request('category_id'),
         'stock_status' => request('stock_status'),
     ];
+    $serialStatuses = [
+        'available' => __('ui.inventory_page.serial_status_available'),
+        'sold' => __('ui.inventory_page.serial_status_sold'),
+        'in_use' => __('ui.inventory_page.serial_status_in_use'),
+    ];
+    $highlightSerial = static function (string $serial, string $term): \Illuminate\Support\HtmlString {
+        $position = mb_stripos($serial, $term);
+        if ($term === '' || $position === false) {
+            return new \Illuminate\Support\HtmlString(e($serial));
+        }
+        $before = mb_substr($serial, 0, $position);
+        $match = mb_substr($serial, $position, mb_strlen($term));
+        $after = mb_substr($serial, $position + mb_strlen($term));
+        return new \Illuminate\Support\HtmlString(e($before) . '<mark>' . e($match) . '</mark>' . e($after));
+    };
 @endphp
 
 <div class="topbar">
@@ -128,6 +145,34 @@
     <button class="primary" type="submit">{{ __('ui.actions.filter') }}</button>
     <a class="button" href="{{ route('inventory.index') }}">{{ __('ui.actions.clear_filter') }}</a>
 </form>
+
+@if(request()->filled('q') && $serialMatches->isNotEmpty())
+<section class="panel mobile-table serial-search-results">
+    <div class="inventory-section-head">
+        <div>
+            <h2>{{ __('ui.inventory_page.serial_search_results') }}</h2>
+            <small>{{ __('ui.inventory_page.serial_search_count', ['count' => number_format($serialMatchCount, 0, ',', '.')]) }}</small>
+        </div>
+    </div>
+    <table>
+        <thead><tr><th>Serial</th><th>{{ __('ui.inventory_page.product') }}</th><th>SKU</th><th>{{ __('ui.inventory_page.status') }}</th><th>{{ __('ui.inventory_page.warehouse') }}</th></tr></thead>
+        <tbody>
+            @foreach($serialMatches as $serial)
+                <tr>
+                    <td data-label="Serial"><a class="serial-result-link" href="{{ route('inventory.serial.show', $serial) }}">{!! $highlightSerial($serial->serial, trim((string) request('q'))) !!}</a></td>
+                    <td data-label="{{ __('ui.inventory_page.product') }}">{{ $serial->product?->name ?: '-' }}</td>
+                    <td data-label="SKU">{{ $serial->product?->sku ?: '-' }}</td>
+                    <td data-label="{{ __('ui.inventory_page.status') }}">{{ $serialStatuses[$serial->status] ?? $serial->status }}</td>
+                    <td data-label="{{ __('ui.inventory_page.warehouse') }}">{{ $serial->warehouse?->name ?: '-' }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+    @if($serialMatchCount > $serialMatches->count())
+        <p class="muted">{{ __('ui.inventory_page.serial_results_limited', ['shown' => $serialMatches->count(), 'total' => $serialMatchCount]) }}</p>
+    @endif
+</section>
+@endif
 
 <section class="panel inventory-summary-panel">
     <div class="inventory-section-head">
