@@ -64,6 +64,42 @@ class InventorySerialSearchFlowTest extends TestCase
         $this->assertNotSame($nameProductId, $skuProductId);
     }
 
+    public function test_category_filter_uses_selected_subtree_for_products_and_totals(): void
+    {
+        $suffix = uniqid();
+        $rootId = $this->createCategory('CPU '.$suffix);
+        $levelOneId = $this->createCategory('CPU L1 '.$suffix, $rootId);
+        $levelTwoId = $this->createCategory('CPU L2 '.$suffix, $levelOneId);
+        $siblingId = $this->createCategory('Outside sibling '.$suffix);
+
+        $rootProduct = $this->createProduct('CPU root '.$suffix, 'CPU-ROOT-'.$suffix, $rootId);
+        $levelOneProduct = $this->createProduct('CPU L1 '.$suffix, 'CPU-L1-'.$suffix, $levelOneId);
+        $levelTwoProduct = $this->createProduct('CPU L2 '.$suffix, 'CPU-L2-'.$suffix, $levelTwoId);
+        $siblingProduct = $this->createProduct('Outside '.$suffix, 'OUTSIDE-'.$suffix, $siblingId);
+
+        $rootData = $this->inventoryIndex(['category_id' => $rootId])->getData();
+        $this->assertEqualsCanonicalizing(
+            [$rootProduct, $levelOneProduct, $levelTwoProduct],
+            $rootData['products']->getCollection()->pluck('id')->all(),
+        );
+        $this->assertFalse($rootData['products']->getCollection()->contains('id', $siblingProduct));
+        $this->assertSame(3, $rootData['products']->total());
+        $this->assertSame(3, $rootData['categoryTotals']->total());
+
+        $levelOneData = $this->inventoryIndex(['category_id' => $levelOneId])->getData();
+        $this->assertEqualsCanonicalizing(
+            [$levelOneProduct, $levelTwoProduct],
+            $levelOneData['products']->getCollection()->pluck('id')->all(),
+        );
+        $this->assertSame(2, $levelOneData['products']->total());
+        $this->assertSame(2, $levelOneData['categoryTotals']->total());
+
+        $levelTwoData = $this->inventoryIndex(['category_id' => $levelTwoId])->getData();
+        $this->assertSame([$levelTwoProduct], $levelTwoData['products']->getCollection()->pluck('id')->all());
+        $this->assertSame(1, $levelTwoData['products']->total());
+        $this->assertSame(1, $levelTwoData['categoryTotals']->total());
+    }
+
     public function test_partial_serial_search_is_paginated_and_escapes_highlighted_output(): void
     {
         $productId = $this->createProduct('Sản phẩm chứa serial', 'SERIAL-PRODUCT-'.uniqid());
@@ -118,9 +154,20 @@ class InventorySerialSearchFlowTest extends TestCase
         $this->assertStringContainsString('Tồn', $html);
     }
 
-    private function createProduct(string $name, string $sku): int
+    private function createCategory(string $name, ?int $parentId = null): int
+    {
+        return DB::table('product_categories')->insertGetId([
+            'parent_id' => $parentId,
+            'name' => $name,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function createProduct(string $name, string $sku, ?int $categoryId = null): int
     {
         return DB::table('products')->insertGetId([
+            'product_category_id' => $categoryId,
             'unit_id' => $this->unitId,
             'name' => $name,
             'sku' => $sku,

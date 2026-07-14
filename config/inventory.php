@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.57',
+    'version' => '1.10.58',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.58' => [
+            $text('Mở rộng bộ lọc danh mục tại trang Tồn kho theo toàn bộ cây con: khi chọn danh mục gốc hoặc danh mục cấp trung gian, danh sách sản phẩm và tổng hợp theo danh mục cùng hiển thị dữ liệu của danh mục được chọn và mọi danh mục con.'),
+            $text('Đồng bộ kết quả lọc giữa danh sách phân trang và tổng hợp tồn kho, đồng thời loại trừ các danh mục cùng cấp nằm ngoài nhánh được chọn mà không phát sinh truy vấn lặp theo từng sản phẩm.'),
+        ],
         '1.10.57' => [
             $text('Tối ưu giao diện Báo cáo tồn kho, Thu chi và Bảo hành trên thiết bị di động: chuyển bảng dữ liệu sang thẻ dễ đọc, giữ nhãn cột rõ ràng và loại bỏ hiện tượng tràn ngang.'),
             $text('Bổ sung bộ lọc cây danh mục cho Báo cáo tồn kho, cho phép xem đồng thời danh mục được chọn và toàn bộ danh mục con; giữ nguyên điều kiện lọc khi xem, in và xuất PDF.'),

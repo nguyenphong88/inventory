@@ -27,6 +27,9 @@ class InventoryController extends Controller
             : Warehouse::defaultId();
         $productPerPage = $this->perPage($request->integer('per_page'), [10, 20, 50, 100], 20);
         $categoryPerPage = $this->perPage($request->integer('category_per_page'), [4, 8, 12, 20], 8);
+        $categoryIds = $request->filled('category_id')
+            ? ProductCategory::descendantIds($request->integer('category_id'))
+            : collect();
         $searchTerm = trim((string) $request->q);
         $shouldSearchSerials = mb_strlen($searchTerm) >= 2;
 
@@ -75,7 +78,7 @@ class InventoryController extends Controller
                     }
                 });
             })
-            ->when($request->filled('category_id'), fn ($query) => $query->where('product_category_id', $request->integer('category_id')))
+            ->when($categoryIds->isNotEmpty(), fn ($query) => $query->whereIn('product_category_id', $categoryIds))
             ->when($request->stock_status === 'aged', fn ($query) => $query->whereHas('serialNumbers', fn ($serialQuery) => $serialQuery
                 ->where('warehouse_id', $warehouseId)
                 ->where('status', 'available')
