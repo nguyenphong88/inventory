@@ -3,6 +3,7 @@
 namespace Tests\Feature\Inventory;
 
 use App\Models\InventoryDocument;
+use App\Models\User;
 use App\Services\InventoryService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,7 @@ class QuotationDocumentFlowTest extends TestCase
             'inventory.used_goods_enabled' => true,
             'inventory.vat_enabled' => true,
         ]);
+        app()->setLocale('vi');
     }
 
     public function test_creating_quotation_does_not_require_stock_or_serials_and_has_no_inventory_side_effects(): void
@@ -40,6 +42,72 @@ class QuotationDocumentFlowTest extends TestCase
         $this->assertSame($before, $this->sideEffectCounts());
         $this->assertDatabaseMissing('stock_movements', ['document_id' => $document->getKey()]);
         $this->assertDatabaseMissing('accounting_transactions', ['document_id' => $document->getKey()]);
+    }
+
+    public function test_document_form_exposes_vietnamese_quantity_and_price_limits(): void
+    {
+        $fixture = $this->fixture();
+
+        $this->actingAs(User::query()->findOrFail($fixture['user_id']))
+            ->get(route('documents.create', 'quotation'))
+            ->assertOk()
+            ->assertSee('max="200" step="1"', false)
+            ->assertSee('data-max-money="999999999"', false)
+            ->assertSee('data-max-message="'.__('ui.documents.validation_item_quantity_max').'"', false)
+            ->assertSee('data-max-message="'.__('ui.documents.validation_item_price_max').'"', false);
+    }
+
+    public function test_document_value_limits_use_vietnamese_errors_and_preserve_input(): void
+    {
+        $fixture = $this->fixture();
+        $user = User::query()->findOrFail($fixture['user_id']);
+        $itemMessage = fn (string $message): string => __('ui.documents.item_error_context', [
+            'line' => 1,
+            'product' => DB::table('products')->where('id', $fixture['product_id'])->value('name'),
+        ]).': '.$message;
+
+        $this->actingAs($user)
+            ->from(route('documents.create', 'quotation'))
+            ->post(route('documents.store', 'quotation'), $this->quotationRequestPayload($fixture, 0, 125000))
+            ->assertSessionHasErrors(['items.0.quantity' => $itemMessage(__('ui.documents.validation_item_quantity_min'))])
+            ->assertSessionHas('_old_input.items.0.quantity', 0)
+            ->assertSessionHas('_old_input.items.0.unit_price', 125000);
+
+        $this->actingAs($user)
+            ->from(route('documents.create', 'quotation'))
+            ->post(route('documents.store', 'quotation'), $this->quotationRequestPayload($fixture, 201, 125000))
+            ->assertSessionHasErrors(['items.0.quantity' => $itemMessage(__('ui.documents.validation_item_quantity_max'))])
+            ->assertSessionHas('_old_input.items.0.quantity', 201)
+            ->assertSessionHas('_old_input.items.0.unit_price', 125000);
+
+        $this->actingAs($user)
+            ->from(route('documents.create', 'quotation'))
+            ->post(route('documents.store', 'quotation'), $this->quotationRequestPayload($fixture, 1, -1))
+            ->assertSessionHasErrors(['items.0.unit_price' => $itemMessage(__('ui.documents.validation_item_price_min'))])
+            ->assertSessionHas('_old_input.items.0.quantity', 1)
+            ->assertSessionHas('_old_input.items.0.unit_price', -1);
+
+        $this->actingAs($user)
+            ->from(route('documents.create', 'quotation'))
+            ->post(route('documents.store', 'quotation'), $this->quotationRequestPayload($fixture, 1, 1000000000))
+            ->assertSessionHasErrors(['items.0.unit_price' => $itemMessage(__('ui.documents.validation_item_price_max'))])
+            ->assertSessionHas('_old_input.items.0.quantity', 1)
+            ->assertSessionHas('_old_input.items.0.unit_price', 1000000000);
+    }
+
+    public function test_document_value_boundaries_are_accepted(): void
+    {
+        $fixture = $this->fixture();
+        $user = User::query()->findOrFail($fixture['user_id']);
+
+        foreach ([[1, 0], [200, 1], [1, 999999999]] as [$quantity, $unitPrice]) {
+            $this->actingAs($user)
+                ->post(route('documents.store', 'quotation'), $this->quotationRequestPayload($fixture, $quantity, $unitPrice))
+                ->assertSessionHasNoErrors();
+        }
+
+        $this->assertDatabaseHas('document_items', ['quantity' => 200, 'gross_unit_price' => 1]);
+        $this->assertDatabaseHas('document_items', ['quantity' => 1, 'gross_unit_price' => 999999999]);
     }
 
     public function test_quotation_calculates_vat_for_new_items_and_ignores_vat_for_used_items(): void
@@ -201,6 +269,25 @@ class QuotationDocumentFlowTest extends TestCase
                     'vat_tax_id' => $fixture['vat_tax_id'],
                 ],
             ],
+        ];
+    }
+
+    private function quotationRequestPayload(array $fixture, int $quantity, int $unitPrice): array
+    {
+        return [
+            '_items_expected_count' => 1,
+            '_shipments_expected_count' => 0,
+            'partner_id' => $fixture['partner_id'],
+            'warehouse_id' => $fixture['warehouse_id'],
+            'document_date' => now()->format('d/m/Y'),
+            'payment_method' => 'paid',
+            'validity_days' => 7,
+            'items' => [[
+                'product_id' => $fixture['product_id'],
+                'quantity' => $quantity,
+                'unit_price' => $unitPrice,
+                'condition' => 'used',
+            ]],
         ];
     }
 

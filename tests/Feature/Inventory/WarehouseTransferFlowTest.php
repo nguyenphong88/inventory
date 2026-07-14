@@ -150,6 +150,47 @@ class WarehouseTransferFlowTest extends TestCase
         $this->assertSnapshotUnchanged($fixture, $before);
     }
 
+    public function test_transfer_rejects_more_than_two_hundred_units_without_changes(): void
+    {
+        $fixture = $this->fixture('TRANSFER-LIMIT-000', 'available');
+        $now = now();
+        $serials = [$fixture['serial']];
+        $rows = [];
+        for ($index = 1; $index <= 200; $index++) {
+            $serial = 'TRANSFER-LIMIT-'.str_pad((string) $index, 3, '0', STR_PAD_LEFT);
+            $serials[] = $serial;
+            $rows[] = [
+                'product_id' => $fixture['product_id'],
+                'warehouse_id' => $fixture['from_warehouse_id'],
+                'serial' => $serial,
+                'condition' => 'new',
+                'status' => 'available',
+                'received_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+        DB::table('serial_numbers')->insert($rows);
+        $before = $this->snapshot($fixture);
+        $request = Request::create('/warehouse-transfers', 'POST', [
+            'product_id' => $fixture['product_id'],
+            'from_warehouse_id' => $fixture['from_warehouse_id'],
+            'to_warehouse_id' => $fixture['to_warehouse_id'],
+            'serials' => $serials,
+        ]);
+        $request->setUserResolver(fn (): User => $fixture['user']);
+
+        try {
+            app(WarehouseTransferController::class)->store($request);
+            $this->fail('Transfer should reject quantities above 200.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('serials', $exception->errors());
+            $this->assertStringContainsString('200', $exception->errors()['serials'][0]);
+        }
+
+        $this->assertSnapshotUnchanged($fixture, $before);
+    }
+
     private function store(array $fixture): void
     {
         $request = Request::create('/warehouse-transfers', 'POST', [

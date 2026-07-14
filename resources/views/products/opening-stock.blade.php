@@ -11,7 +11,7 @@
     <p class="muted">{{ __('ui.products.opening.serial_help') }}</p>
 </section>
 
-<form class="panel" method="POST" action="{{ route('products.opening-stock.store') }}" id="opening-stock-form">
+<form class="panel" method="POST" action="{{ route('products.opening-stock.store') }}" id="opening-stock-form" novalidate>
     @csrf
     <div id="opening-stock-rows"></div>
     <div class="actions opening-stock-form-actions">
@@ -32,7 +32,7 @@
                     <td data-label="{{ __('ui.products.index.category_column') }}">{{ $movement->product?->category?->display_name ?? '-' }}</td>
                     <td data-label="{{ __('ui.products.opening.warehouse') }}">{{ $movement->warehouse?->name ?? '-' }}</td>
                     <td data-label="{{ __('ui.products.opening.condition') }}">{{ $movement->condition === 'used' ? __('ui.products.conditions.used') : __('ui.products.conditions.new') }}</td>
-                    <td data-label="{{ __('ui.products.opening.quantity') }}">{{ number_format((int) $movement->quantity_delta, 0, ',', '.') }}</td>
+                    <td data-label="{{ __('ui.products.opening.quantity') }}" style="min-width:8ch;white-space:nowrap">{{ number_format((int) $movement->quantity_delta, 0, ',', '.') }}</td>
                     <td data-label="{{ __('ui.products.opening.created_by') }}">{{ $movement->user?->name ?? '-' }}</td>
                 </tr>
             @empty
@@ -62,7 +62,7 @@
             </label>
             <label>SKU<input class="opening-sku" readonly></label>
             <label>{{ __('ui.products.fields.category') }}<input class="opening-category" readonly></label>
-            <label>{{ __('ui.products.opening.quantity') }}<input data-name="quantity" class="opening-quantity" type="number" min="1" max="1000" value="1" required></label>
+            <label>{{ __('ui.products.opening.quantity') }}<input data-name="quantity" class="opening-quantity" type="number" min="1" max="200" value="1" required style="min-width:8ch"></label>
             @if(config('inventory.warehouses_enabled'))
                 <label>{{ __('ui.products.opening.receiving_warehouse') }}
                     <select data-name="warehouse_id" required>
@@ -84,7 +84,7 @@
             @else
                 <input type="hidden" data-name="condition" value="new">
             @endif
-            <label>{{ __('ui.products.opening.unit_cost') }}<input data-name="unit_cost" class="money-input opening-money" inputmode="numeric" value="0"></label>
+            <label>{{ __('ui.products.opening.unit_cost') }}<input data-name="unit_cost" class="money-input opening-money" inputmode="numeric" value="0" maxlength="11" style="min-width:16ch"></label>
         </div>
 
         <div class="opening-fast-entry full">
@@ -276,7 +276,15 @@
         refreshRow(row);
     };
     add.onclick=()=>addRow();
-    form.addEventListener('submit',event=>{const invalid=[...form.querySelectorAll('.combo-search')].find(wrapper=>!wrapper.validateRequired());if(invalid){event.preventDefault();return}[...list.children].forEach(saveWarrantyRows);document.querySelectorAll('.money-input').forEach(input=>input.value=String(moneyValue(input.value)));refreshNames()});
+    form.addEventListener('submit',event=>{
+        const invalid=[...form.querySelectorAll('.combo-search')].find(wrapper=>!wrapper.validateRequired());
+        if(invalid){event.preventDefault();return}
+        const invalidQuantity=[...form.querySelectorAll('.opening-quantity')].find(input=>!Number.isInteger(Number(input.value))||Number(input.value)<1||Number(input.value)>200);
+        if(invalidQuantity){event.preventDefault();alert('Số lượng mỗi dòng phải là số nguyên từ 1 đến 200.');invalidQuantity.focus();return}
+        const invalidMoney=[...form.querySelectorAll('.opening-money')].find(input=>moneyValue(input.value)>999999999);
+        if(invalidMoney){event.preventDefault();alert('Đơn giá mỗi dòng không được vượt quá 999.999.999.');invalidMoney.focus();return}
+        [...list.children].forEach(saveWarrantyRows);document.querySelectorAll('.money-input').forEach(input=>input.value=String(moneyValue(input.value)));refreshNames()
+    });
     openingRows.length?openingRows.forEach(addRow):addRow();
 })();
 </script>

@@ -30,8 +30,8 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
-    private const MAX_OPENING_QUANTITY = 1000;
-    private const MAX_MONEY = 999999999999;
+    private const MAX_OPENING_QUANTITY = 200;
+    private const MAX_MONEY = 999999999;
 
     public function index(Request $request): View
     {
@@ -366,6 +366,11 @@ class ProductController extends Controller
         if ($quantity <= 0) {
             return;
         }
+        if ($quantity > self::MAX_OPENING_QUANTITY) {
+            throw ValidationException::withMessages([
+                'opening_stock' => 'Số lượng nhập tồn không được vượt quá 200.',
+            ]);
+        }
 
         $product->loadMissing('unit');
         $condition = config('inventory.used_goods_enabled') ? (string) $request->input('opening_condition', 'new') : 'new';
@@ -464,10 +469,10 @@ class ProductController extends Controller
             'rows.*.quantity.required' => __('ui.products.validation_opening_quantity_required'),
             'rows.*.quantity.integer' => __('ui.products.validation_opening_quantity_integer'),
             'rows.*.quantity.min' => __('ui.products.validation_opening_quantity_min'),
-            'rows.*.quantity.max' => __('ui.products.validation_opening_quantity_max'),
+            'rows.*.quantity.max' => 'Số lượng mỗi dòng không được vượt quá 200.',
             'rows.*.unit_cost.integer' => __('ui.products.validation_opening_unit_cost_integer'),
             'rows.*.unit_cost.min' => __('ui.products.validation_opening_unit_cost_min'),
-            'rows.*.unit_cost.max' => __('ui.products.validation_opening_unit_cost_max'),
+            'rows.*.unit_cost.max' => 'Đơn giá mỗi dòng không được vượt quá 999.999.999.',
             'rows.*.condition.in' => __('ui.products.validation_opening_condition_invalid'),
             'rows.*.manufacturer_warranty_until.date_format' => __('ui.products.validation_opening_warranty_date_format'),
             'rows.*.manufacturer_warranty_provider.max' => __('ui.products.validation_opening_provider_max'),

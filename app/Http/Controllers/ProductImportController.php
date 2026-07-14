@@ -26,8 +26,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ProductImportController extends Controller
 {
-    private const MAX_OPENING_QUANTITY = 1000;
-    private const MAX_MONEY = 999999999999;
+    private const MAX_OPENING_QUANTITY = 200;
+    private const MAX_MONEY = 999999999;
 
     public function index(): View
     {
@@ -159,7 +159,7 @@ class ProductImportController extends Controller
                 throw ValidationException::withMessages(['import' => __('ui.imports.negative_stock', ['line' => $line + 2])]);
             }
             if ($stock > self::MAX_OPENING_QUANTITY) {
-                throw ValidationException::withMessages(['import' => __('ui.imports.stock_limit_line', ['line' => $line + 2])]);
+                throw ValidationException::withMessages(['import' => 'Số lượng tại dòng '.($line + 2).' không được vượt quá 200.']);
             }
 
             $serials = isset($map['serial_col'])
@@ -177,7 +177,7 @@ class ProductImportController extends Controller
             $salePrice = isset($map['sale_col']) ? $this->money($row[$map['sale_col']] ?? 0) : 0;
 
             if ($buyPrice > self::MAX_MONEY || $salePrice > self::MAX_MONEY) {
-                throw ValidationException::withMessages(['import' => __('ui.imports.money_limit_line', ['line' => $line + 2])]);
+                throw ValidationException::withMessages(['import' => 'Giá mua và giá bán tại dòng '.($line + 2).' không được vượt quá 999.999.999.']);
             }
 
             $groups[$key] ??= [
@@ -201,7 +201,7 @@ class ProductImportController extends Controller
 
         foreach ($groups as $group) {
             if ($group['stock'] > self::MAX_OPENING_QUANTITY) {
-                throw ValidationException::withMessages(['import' => __('ui.imports.stock_limit_product', ['name' => $group['name']])]);
+                throw ValidationException::withMessages(['import' => 'Tổng số lượng nhập cho sản phẩm "'.$group['name'].'" không được vượt quá 200.']);
             }
             if (SerialUniqueness::hasDuplicates($group['serials'])) {
                 throw ValidationException::withMessages(['import' => __('ui.imports.duplicate_serial_file', ['name' => $group['name']])]);

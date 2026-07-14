@@ -145,7 +145,7 @@
 
 <template id="item-template"><section class="document-row">
     <label class="product-field">{{ __('ui.documents.product') }}<div class="input-action"><select data-name="product_id" class="product-select" required><option value="">-- {{ __('ui.documents.select_product') }} --</option>@foreach($products as $product)@php $stockTotal = (int) ($product->stock_total ?? $product->stock_quantity ?? 0); $availableSerialCount = (int) ($product->available_serial_count ?? 0); $saleUnavailable = $type === 'sale' && $stockTotal <= 0 && $availableSerialCount <= 0; @endphp<option value="{{ $product->id }}" @disabled($saleUnavailable) data-disabled="{{ $saleUnavailable ? '1' : '0' }}">{{ $product->name }} - {{ $product->sku }}{{ $saleUnavailable ? ' (' . __('ui.documents.product_out_of_stock') . ')' : '' }}</option>@endforeach</select>@if($type !== 'sale')<button type="button" class="quick-product-button">+ {{ __('ui.documents.quick_new') }}</button>@endif</div><small class="product-info">{{ __('ui.documents.product_info_hint') }}</small></label>
-    <label class="quantity-field">{{ __('ui.documents.quantity') }}<input data-name="quantity" type="number" min="1" max="99999" value="1" required></label>
+    <label class="quantity-field">{{ __('ui.documents.quantity') }}<input data-name="quantity" class="document-value-input" type="number" min="1" max="200" step="1" value="1" required data-required-message="{{ __('ui.documents.validation_item_quantity_required') }}" data-integer-message="{{ __('ui.documents.validation_item_quantity_integer') }}" data-min-message="{{ __('ui.documents.validation_item_quantity_min') }}" data-max-message="{{ __('ui.documents.validation_item_quantity_max') }}"></label>
     @if($isQuotation)<input type="hidden" data-name="serials" class="serial-value" value="">@else<label class="serial-field">Serial number<input type="hidden" data-name="serials" class="serial-value"><input type="hidden" data-name="manufacturer_warranties" class="serial-warranty-value"><input type="hidden" data-name="quick_serial_batch_ids" class="quick-serial-batches"><button type="button" class="serial-launch"><span>{{ __('ui.documents.serial_dialog_title') }}</span><span class="serial-count">0/0</span></button><span class="serial-summary"></span></label>@endif
     <div class="item-details full-row">
         <label>{{ __('ui.documents.store_warranty') }}<select data-name="warranty_id"><option value="">{{ __('ui.documents.no_store_warranty') }}</option>@foreach($warranties as $warranty)<option value="{{ $warranty->id }}">{{ $warranty->name }}</option>@endforeach</select></label>
@@ -157,7 +157,7 @@
             @endif
         @else<input type="hidden" data-name="condition" class="condition" value="new">@endif
         <label>{{ __('ui.documents.select_price') }}<select class="price-options"><option value="">{{ __('ui.documents.select_price') }}</option></select></label>
-        <label>{{ __('ui.documents.payment_unit_price') }}<input data-name="unit_price" class="money-input" inputmode="numeric" value="0" data-max-money="999999999999" required>@if(config('inventory.vat_enabled'))<small>{{ __('ui.documents.vat_price_help') }}</small>@endif</label>
+        <label>{{ __('ui.documents.payment_unit_price') }}<input data-name="unit_price" class="money-input document-value-input" inputmode="numeric" value="0" data-max-money="999999999" required data-required-message="{{ __('ui.documents.validation_item_price_required') }}" data-integer-message="{{ __('ui.documents.validation_item_price_integer') }}" data-min-message="{{ __('ui.documents.validation_item_price_min') }}" data-max-message="{{ __('ui.documents.validation_item_price_max') }}">@if(config('inventory.vat_enabled'))<small>{{ __('ui.documents.vat_price_help') }}</small>@endif</label>
         @if(config('inventory.vat_enabled'))<label class="vat-field">{{ __('ui.documents.vat') }}<select data-name="vat_tax_id" class="vat-tax"><option value="">{{ __('ui.documents.vat_not_applicable') }}</option>@foreach($vatTaxes as $tax)<option value="{{ $tax->id }}" data-rate="{{ (float)$tax->rate }}">{{ $tax->display_name }}</option>@endforeach</select><input type="hidden" data-name="vat_rate" class="vat-rate" value="0"><small>{{ __('ui.documents.vat_new_only_help') }}</small></label>@else<input type="hidden" data-name="vat_tax_id" value=""><input type="hidden" data-name="vat_rate" value="0">@endif
     </div>
     @if(config('inventory.used_goods_enabled'))
@@ -313,6 +313,23 @@
     const unique = values => [...new Set(values)];
     const moneyValue = value => Number(String(value||'0').replace(/\D/g,''))||0;
     const formatMoney = value => moneyValue(value).toLocaleString('vi-VN');
+    const localizeDocumentValue = field => {
+        field.setCustomValidity('');
+        if (field.validity.valueMissing) {
+            field.setCustomValidity(field.dataset.requiredMessage || '');
+        } else if (field.type === 'number') {
+            if (field.validity.badInput || field.validity.stepMismatch) field.setCustomValidity(field.dataset.integerMessage || '');
+            else if (field.validity.rangeUnderflow) field.setCustomValidity(field.dataset.minMessage || '');
+            else if (field.validity.rangeOverflow) field.setCustomValidity(field.dataset.maxMessage || '');
+        } else {
+            const raw = String(field.value || '').trim();
+            if (raw === '') field.setCustomValidity(field.dataset.requiredMessage || '');
+            else if (raw.startsWith('-')) field.setCustomValidity(field.dataset.minMessage || '');
+            else if (!/^\d{1,3}(?:\.\d{3})*$|^\d+$/.test(raw)) field.setCustomValidity(field.dataset.integerMessage || '');
+            else if (moneyValue(raw) > Number(field.dataset.maxMoney || Number.MAX_SAFE_INTEGER)) field.setCustomValidity(field.dataset.maxMessage || '');
+        }
+        return field.validity.valid;
+    };
     const beep = () => window.inventoryDuplicateBeep?.();
     const escapeHtml = value => String(value).replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
     const syncItemHeadingPosition = () => {
@@ -943,7 +960,17 @@
     if (firstServerError) requestAnimationFrame(()=>revealInvalidField(firstServerError));
     document.getElementById('document-form').addEventListener('input', saveDraft);
     document.getElementById('document-form').addEventListener('change', saveDraft);
-    document.getElementById('document-form').addEventListener('submit',event=>{refreshRows();refreshShipmentNames();document.getElementById('items-expected-count').value=list.children.length;const shipmentExpected=document.getElementById('shipments-expected-count');if(shipmentExpected)shipmentExpected.value=document.querySelectorAll('#shipment-list .shipment-row').length;const invalidCombo=[...document.querySelectorAll('.combo-search')].find(wrapper=>typeof wrapper.validateRequired==='function'&&!wrapper.validateRequired());if(invalidCombo){event.preventDefault();revealInvalidField(invalidCombo);beep();return;}const nativeInvalid=document.getElementById('document-form').querySelector(':invalid');if(nativeInvalid){event.preventDefault();revealInvalidField(nativeInvalid);return;}const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();revealInvalidField(invalid[0]);beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
+    const documentForm = document.getElementById('document-form');
+    documentForm.addEventListener('invalid', event => {
+        if (event.target.matches('.document-value-input')) localizeDocumentValue(event.target);
+    }, true);
+    documentForm.addEventListener('input', event => {
+        if (event.target.matches('.document-value-input')) event.target.setCustomValidity('');
+    });
+    documentForm.addEventListener('change', event => {
+        if (event.target.matches('.document-value-input')) event.target.setCustomValidity('');
+    });
+    documentForm.addEventListener('submit',event=>{refreshRows();refreshShipmentNames();document.getElementById('items-expected-count').value=list.children.length;const shipmentExpected=document.getElementById('shipments-expected-count');if(shipmentExpected)shipmentExpected.value=document.querySelectorAll('#shipment-list .shipment-row').length;const invalidCombo=[...document.querySelectorAll('.combo-search')].find(wrapper=>typeof wrapper.validateRequired==='function'&&!wrapper.validateRequired());if(invalidCombo){event.preventDefault();revealInvalidField(invalidCombo);beep();return;}[...documentForm.querySelectorAll('.document-value-input')].forEach(localizeDocumentValue);const nativeInvalid=documentForm.querySelector(':invalid');if(nativeInvalid){event.preventDefault();revealInvalidField(nativeInvalid);return;}const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();revealInvalidField(invalid[0]);beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
     document.querySelectorAll('.document-cancel-link').forEach(link=>link.addEventListener('click',event=>{const ids=pendingBatchIds();if(!ids.length)return;event.preventDefault();discardPendingBatches(ids).finally(()=>{window.location.href=link.href;});}));
     window.addEventListener('pagehide',()=>{if(!formSubmitting)releaseSerials(allSelectedSerials());});
     window.addEventListener('beforeunload',()=>{if(!formSubmitting)discardPendingBatches();});

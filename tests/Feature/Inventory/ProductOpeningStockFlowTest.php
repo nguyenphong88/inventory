@@ -87,6 +87,24 @@ class ProductOpeningStockFlowTest extends TestCase
         $this->assertSame(1, DB::table('products')->where('sku', $secondSku)->count());
     }
 
+    public function test_legacy_product_opening_stock_rejects_quantity_above_two_hundred(): void
+    {
+        $fixture = $this->fixture();
+        $name = 'Legacy opening limit '.uniqid();
+
+        try {
+            $this->storeProduct($fixture['user'], $this->productPayload($fixture, $name, 'LEGACY-LIMIT-'.uniqid()) + [
+                'opening_stock' => 201,
+            ]);
+            $this->fail('Legacy opening stock should reject quantities above 200.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('opening_stock', $exception->errors());
+            $this->assertStringContainsString('200', $exception->errors()['opening_stock'][0]);
+        }
+
+        $this->assertDatabaseMissing('products', ['name' => $name]);
+    }
+
     public function test_opening_stock_can_be_recorded_without_serials(): void
     {
         $fixture = $this->fixture();
@@ -115,6 +133,31 @@ class ProductOpeningStockFlowTest extends TestCase
         $this->assertSame(0, DB::table('serial_numbers')->where('product_id', $fixture['product_id'])->count());
     }
 
+    public function test_opening_stock_rejects_quantity_and_unit_cost_above_input_limits(): void
+    {
+        $fixture = $this->fixture();
+
+        foreach ([
+            ['quantity' => 201, 'unit_cost' => 999999999],
+            ['quantity' => 1, 'unit_cost' => 1000000000],
+        ] as $limits) {
+            try {
+                $this->storeOpeningStock($fixture['user'], [[
+                    'product_id' => $fixture['product_id'],
+                    'warehouse_id' => $fixture['warehouse_id'],
+                    'condition' => 'new',
+                    'serials' => '',
+                    ...$limits,
+                ]]);
+                $this->fail('Opening stock should reject values above the input limits.');
+            } catch (ValidationException $exception) {
+                $field = $limits['quantity'] > 200 ? 'rows.0.quantity' : 'rows.0.unit_cost';
+                $this->assertArrayHasKey($field, $exception->errors());
+                $this->assertStringContainsString($field === 'rows.0.quantity' ? '200' : '999.999.999', $exception->errors()[$field][0]);
+            }
+        }
+    }
+
     public function test_opening_stock_page_compiles_product_autocomplete_without_blade_parse_error(): void
     {
         $source = file_get_contents(resource_path('views/products/opening-stock.blade.php'));
@@ -125,6 +168,8 @@ class ProductOpeningStockFlowTest extends TestCase
         $this->assertStringContainsString('product_search_placeholder', $compiled);
         $this->assertStringContainsString('opening-stock-row-header', $compiled);
         $this->assertStringContainsString('opening-stock-form-actions', $compiled);
+        $this->assertStringContainsString('max="200"', $compiled);
+        $this->assertStringContainsString('999999999', $compiled);
 
         $features = file_get_contents(public_path('css/features.css'));
         $app = file_get_contents(public_path('css/app.css'));

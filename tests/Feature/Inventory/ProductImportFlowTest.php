@@ -105,18 +105,31 @@ class ProductImportFlowTest extends TestCase
         $this->assertDatabaseMissing('serial_numbers', ['serial' => $serial]);
     }
 
-    public function test_aggregated_opening_quantity_cannot_exceed_one_thousand(): void
+    public function test_aggregated_opening_quantity_cannot_exceed_two_hundred(): void
     {
         $sku = 'IMPORT-LIMIT-'.uniqid();
 
         $exception = $this->captureValidationException(fn () => $this->import([
-            ['Limited product', $sku, 'Limit category', 'Piece', 600, ''],
-            ['Limited product', $sku, 'Limit category', 'Piece', 401, ''],
+            ['Limited product', $sku, 'Limit category', 'Piece', 120, ''],
+            ['Limited product', $sku, 'Limit category', 'Piece', 81, ''],
         ]));
 
         $this->assertArrayHasKey('import', $exception->errors());
         $this->assertDatabaseMissing('products', ['sku' => $sku]);
         $this->assertDatabaseMissing('stock_movements', ['reference' => 'IMPORT-LIMIT-'.$sku]);
+    }
+
+    public function test_import_rejects_price_above_nine_hundred_ninety_nine_million(): void
+    {
+        $sku = 'IMPORT-PRICE-LIMIT-'.uniqid();
+
+        $exception = $this->captureValidationException(fn () => $this->import([
+            ['Limited price product', $sku, 'Limit category', 'Piece', 1, '', 1000000000, 999999999],
+        ]));
+
+        $this->assertArrayHasKey('import', $exception->errors());
+        $this->assertStringContainsString('999.999.999', $exception->errors()['import'][0]);
+        $this->assertDatabaseMissing('products', ['sku' => $sku]);
     }
 
     public function test_failure_in_later_group_rolls_back_all_preceding_import_changes(): void
@@ -188,6 +201,8 @@ class ProductImportFlowTest extends TestCase
             'unit_col' => 3,
             'stock_col' => 4,
             'serial_col' => 5,
+            'buy_col' => 6,
+            'sale_col' => 7,
             'default_condition' => 'new',
         ]);
         $request->setLaravelSession(app('session.store'));
@@ -209,7 +224,7 @@ class ProductImportFlowTest extends TestCase
         $path = $directory.DIRECTORY_SEPARATOR.'product-import-test-'.uniqid().'.csv';
         $handle = fopen($path, 'wb');
         fwrite($handle, "\xEF\xBB\xBF");
-        fputcsv($handle, ['Name', 'SKU', 'Category', 'Unit', 'Stock', 'Serial']);
+        fputcsv($handle, ['Name', 'SKU', 'Category', 'Unit', 'Stock', 'Serial', 'Buy price', 'Sale price']);
         foreach ($rows as $row) {
             fputcsv($handle, $row);
         }

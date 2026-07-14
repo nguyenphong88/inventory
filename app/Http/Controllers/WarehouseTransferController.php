@@ -18,6 +18,8 @@ use Illuminate\View\View;
 
 class WarehouseTransferController extends Controller
 {
+    private const MAX_TRANSFER_QUANTITY = 200;
+
     public function index(Request $request): View
     {
         abort_unless(config('inventory.warehouses_enabled'), 404);
@@ -60,6 +62,12 @@ class WarehouseTransferController extends Controller
         if (count($serials) % $factor !== 0) {
             throw ValidationException::withMessages([
                 'serials' => __('ui.warehouse.transfer_serial_factor', ['factor' => $factor]),
+            ]);
+        }
+
+        if (intdiv(count($serials), $factor) > self::MAX_TRANSFER_QUANTITY) {
+            throw ValidationException::withMessages([
+                'serials' => 'Số lượng chuyển mỗi lần không được vượt quá 200.',
             ]);
         }
 
