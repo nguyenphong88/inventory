@@ -6,6 +6,7 @@
     $query = request()->query();
 @endphp
 
+<div class="report-page">
 <div class="topbar">
     <h1>{{ $title }}</h1>
     <div class="actions">
@@ -22,6 +23,14 @@
                 <option value="">{{ __('ui.reports.all_warehouses') }}</option>
                 @foreach($warehouses as $warehouse)
                     <option value="{{ $warehouse->id }}" @selected((string) $filters['warehouse_id'] === (string) $warehouse->id)>{{ $warehouse->name }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label>{{ __('ui.reports.category') }}
+            <select name="category_id">
+                <option value="">{{ __('ui.common.all') }}</option>
+                @foreach($categories as $id => $name)
+                    <option value="{{ $id }}" @selected((string) $filters['category_id'] === (string) $id)>{{ $name }}</option>
                 @endforeach
             </select>
         </label>
@@ -65,18 +74,18 @@
         <div class="metric-card"><span>{{ __('ui.reports.stock_value') }}</span><strong>{{ $money($data['summary']['stock_value']) }}</strong></div>
     </section>
 
-    <section class="panel">
+    <section class="panel report-table-panel">
         <h2>{{ __('ui.reports.stock_by_category') }}</h2>
-        <div class="table-wrap">
-            <table>
+        <div class="table-wrap report-table-wrap">
+            <table class="report-responsive-table">
                 <thead><tr><th>{{ __('ui.reports.category') }}</th><th>{{ __('ui.reports.quantity') }}</th><th>{{ __('ui.reports.serial_available') }}</th><th>{{ __('ui.reports.stock_value') }}</th></tr></thead>
                 <tbody>
                 @forelse($data['categoryTotals'] as $row)
                     <tr>
-                        <td><span class="category-chip">{{ $row['category'] }}</span></td>
-                        <td>{{ number_format($row['quantity'], 0, ',', '.') }}</td>
-                        <td>{{ number_format($row['serial_count'], 0, ',', '.') }}</td>
-                        <td>{{ $money($row['stock_value']) }}</td>
+                        <td data-label="{{ __('ui.reports.category') }}"><span class="category-chip">{{ $row['category'] }}</span></td>
+                        <td data-label="{{ __('ui.reports.quantity') }}">{{ number_format($row['quantity'], 0, ',', '.') }}</td>
+                        <td data-label="{{ __('ui.reports.serial_available') }}">{{ number_format($row['serial_count'], 0, ',', '.') }}</td>
+                        <td data-label="{{ __('ui.reports.stock_value') }}">{{ $money($row['stock_value']) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="4">{{ __('ui.reports.empty_inventory') }}</td></tr>
@@ -86,21 +95,21 @@
         </div>
     </section>
 
-    <section class="panel">
+    <section class="panel report-table-panel">
         <h2>{{ __('ui.reports.inventory_detail') }}</h2>
-        <div class="table-wrap">
-            <table>
+        <div class="table-wrap report-table-wrap">
+            <table class="report-responsive-table">
                 <thead><tr><th>{{ __('ui.reports.product') }}</th><th>{{ __('ui.reports.sku') }}</th><th>{{ __('ui.reports.category') }}</th><th>{{ __('ui.reports.unit') }}</th><th>{{ __('ui.reports.quantity') }}</th><th>{{ __('ui.reports.serial_available') }}</th><th>{{ __('ui.reports.stock_value') }}</th></tr></thead>
                 <tbody>
                 @forelse($data['items'] as $row)
                     <tr>
-                        <td class="text-strong">{{ $row['product']->name }}</td>
-                        <td>{{ $row['product']->sku }}</td>
-                        <td><span class="category-chip">{{ $row['category'] }}</span></td>
-                        <td>{{ $row['unit'] }}</td>
-                        <td>{{ number_format($row['quantity'], 0, ',', '.') }}</td>
-                        <td>{{ number_format($row['serial_count'], 0, ',', '.') }}</td>
-                        <td>{{ $money($row['stock_value']) }}</td>
+                        <td class="text-strong" data-label="{{ __('ui.reports.product') }}">{{ $row['product']->name }}</td>
+                        <td data-label="{{ __('ui.reports.sku') }}">{{ $row['product']->sku }}</td>
+                        <td data-label="{{ __('ui.reports.category') }}"><span class="category-chip">{{ $row['category'] }}</span></td>
+                        <td data-label="{{ __('ui.reports.unit') }}">{{ $row['unit'] }}</td>
+                        <td data-label="{{ __('ui.reports.quantity') }}">{{ number_format($row['quantity'], 0, ',', '.') }}</td>
+                        <td data-label="{{ __('ui.reports.serial_available') }}">{{ number_format($row['serial_count'], 0, ',', '.') }}</td>
+                        <td data-label="{{ __('ui.reports.stock_value') }}">{{ $money($row['stock_value']) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="7">{{ __('ui.reports.empty_inventory') }}</td></tr>
@@ -117,19 +126,19 @@
         <div class="metric-card"><span>{{ __('ui.reports.transaction_count') }}</span><strong>{{ $data['summary']['count'] }}</strong></div>
     </section>
 
-    <section class="panel">
+    <section class="panel report-table-panel">
         <h2>{{ __('ui.reports.cashflow_by_date') }}</h2>
-        <div class="table-wrap">
-            <table>
+        <div class="table-wrap report-table-wrap">
+            <table class="report-responsive-table">
                 <thead><tr><th>{{ __('ui.reports.date') }}</th><th>{{ __('ui.reports.receipt') }}</th><th>{{ __('ui.reports.payment') }}</th><th>{{ __('ui.reports.balance') }}</th><th>{{ __('ui.reports.transaction_count') }}</th></tr></thead>
                 <tbody>
                 @forelse($data['byDate'] as $row)
                     <tr>
-                        <td>{{ $row['date'] !== 'unknown' ? \Illuminate\Support\Carbon::parse($row['date'])->format('d/m/Y') : '-' }}</td>
-                        <td>{{ $money($row['income']) }}</td>
-                        <td>{{ $money($row['expense']) }}</td>
-                        <td>{{ $money($row['income'] - $row['expense']) }}</td>
-                        <td>{{ $row['count'] }}</td>
+                        <td data-label="{{ __('ui.reports.date') }}">{{ $row['date'] !== 'unknown' ? \Illuminate\Support\Carbon::parse($row['date'])->format('d/m/Y') : '-' }}</td>
+                        <td data-label="{{ __('ui.reports.receipt') }}">{{ $money($row['income']) }}</td>
+                        <td data-label="{{ __('ui.reports.payment') }}">{{ $money($row['expense']) }}</td>
+                        <td data-label="{{ __('ui.reports.balance') }}">{{ $money($row['income'] - $row['expense']) }}</td>
+                        <td data-label="{{ __('ui.reports.transaction_count') }}">{{ $row['count'] }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="5">{{ __('ui.reports.empty_transactions') }}</td></tr>
@@ -139,14 +148,14 @@
         </div>
     </section>
 
-    <section class="panel">
+    <section class="panel report-table-panel">
         <h2>{{ __('ui.reports.cashflow_by_category') }}</h2>
-        <div class="table-wrap">
-            <table>
+        <div class="table-wrap report-table-wrap">
+            <table class="report-responsive-table">
                 <thead><tr><th>{{ __('ui.reports.transaction_group') }}</th><th>{{ __('ui.reports.receipt') }}</th><th>{{ __('ui.reports.payment') }}</th><th>{{ __('ui.reports.balance') }}</th></tr></thead>
                 <tbody>
                 @forelse($data['byCategory'] as $row)
-                    <tr><td>{{ $row['category'] }}</td><td>{{ $money($row['income']) }}</td><td>{{ $money($row['expense']) }}</td><td>{{ $money($row['income'] - $row['expense']) }}</td></tr>
+                    <tr><td data-label="{{ __('ui.reports.transaction_group') }}">{{ $row['category'] }}</td><td data-label="{{ __('ui.reports.receipt') }}">{{ $money($row['income']) }}</td><td data-label="{{ __('ui.reports.payment') }}">{{ $money($row['expense']) }}</td><td data-label="{{ __('ui.reports.balance') }}">{{ $money($row['income'] - $row['expense']) }}</td></tr>
                 @empty
                     <tr><td colspan="4">{{ __('ui.reports.empty_transactions') }}</td></tr>
                 @endforelse
@@ -155,21 +164,21 @@
         </div>
     </section>
 
-    <section class="panel">
+    <section class="panel report-table-panel">
         <h2>{{ __('ui.reports.cashflow_detail') }}</h2>
-        <div class="table-wrap">
-            <table>
+        <div class="table-wrap report-table-wrap">
+            <table class="report-responsive-table">
                 <thead><tr><th>{{ __('ui.reports.date') }}</th><th>{{ __('ui.reports.direction') }}</th><th>{{ __('ui.reports.account') }}</th><th>{{ __('ui.reports.partner') }}</th><th>{{ __('ui.reports.transaction_group') }}</th><th>{{ __('ui.reports.amount') }}</th><th>{{ __('ui.reports.creator') }}</th></tr></thead>
                 <tbody>
                 @forelse($data['items'] as $item)
                     <tr>
-                        <td>{{ optional($item->transaction_date)->format('d/m/Y') }}</td>
-                        <td>{{ $item->direction === 'receipt' ? __('ui.reports.receipt') : __('ui.reports.payment') }}</td>
-                        <td>{{ $item->account?->name ?: '-' }}</td>
-                        <td>{{ $item->partner?->name ?: '-' }}</td>
-                        <td>{{ $item->category ?: __('ui.reports.other') }}</td>
-                        <td>{{ $money($item->amount) }}</td>
-                        <td>{{ $item->creator?->name ?: '-' }}</td>
+                        <td data-label="{{ __('ui.reports.date') }}">{{ optional($item->transaction_date)->format('d/m/Y') }}</td>
+                        <td data-label="{{ __('ui.reports.direction') }}">{{ $item->direction === 'receipt' ? __('ui.reports.receipt') : __('ui.reports.payment') }}</td>
+                        <td data-label="{{ __('ui.reports.account') }}">{{ $item->account?->name ?: '-' }}</td>
+                        <td data-label="{{ __('ui.reports.partner') }}">{{ $item->partner?->name ?: '-' }}</td>
+                        <td data-label="{{ __('ui.reports.transaction_group') }}">{{ $item->category ?: __('ui.reports.other') }}</td>
+                        <td data-label="{{ __('ui.reports.amount') }}">{{ $money($item->amount) }}</td>
+                        <td data-label="{{ __('ui.reports.creator') }}">{{ $item->creator?->name ?: '-' }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="7">{{ __('ui.reports.empty_transactions') }}</td></tr>
@@ -186,19 +195,19 @@
         <div class="metric-card danger"><span>{{ __('ui.reports.rejected_cases') }}</span><strong>{{ $data['summary']['rejected'] }}</strong></div>
     </section>
 
-    <section class="panel">
+    <section class="panel report-table-panel">
         <h2>{{ __('ui.reports.warranty_stats') }}</h2>
-        <div class="table-wrap">
-            <table>
+        <div class="table-wrap report-table-wrap">
+            <table class="report-responsive-table">
                 <thead><tr><th>{{ __('ui.reports.status') }}</th><th>{{ __('ui.reports.case_count') }}</th><th>{{ __('ui.reports.service_type') }}</th><th>{{ __('ui.reports.case_count') }}</th></tr></thead>
                 <tbody>
                     @php $maxRows = max($data['byStatus']->count(), $data['byType']->count()); @endphp
                     @for($i = 0; $i < $maxRows; $i++)
                         <tr>
-                            <td>{{ $data['byStatus'][$i]['label'] ?? '' }}</td>
-                            <td>{{ $data['byStatus'][$i]['count'] ?? '' }}</td>
-                            <td>{{ $data['byType'][$i]['label'] ?? '' }}</td>
-                            <td>{{ $data['byType'][$i]['count'] ?? '' }}</td>
+                            <td data-label="{{ __('ui.reports.status') }}">{{ $data['byStatus'][$i]['label'] ?? '' }}</td>
+                            <td data-label="{{ __('ui.reports.case_count') }}">{{ $data['byStatus'][$i]['count'] ?? '' }}</td>
+                            <td data-label="{{ __('ui.reports.service_type') }}">{{ $data['byType'][$i]['label'] ?? '' }}</td>
+                            <td data-label="{{ __('ui.reports.case_count') }}">{{ $data['byType'][$i]['count'] ?? '' }}</td>
                         </tr>
                     @endfor
                     @if($maxRows === 0)
@@ -209,21 +218,21 @@
         </div>
     </section>
 
-    <section class="panel">
+    <section class="panel report-table-panel">
         <h2>{{ __('ui.reports.case_detail') }}</h2>
-        <div class="table-wrap">
-            <table>
+        <div class="table-wrap report-table-wrap">
+            <table class="report-responsive-table">
                 <thead><tr><th>{{ __('ui.reports.case_code') }}</th><th>{{ __('ui.reports.received_date') }}</th><th>{{ __('ui.reports.customer') }}</th><th>{{ __('ui.reports.product_serial') }}</th><th>{{ __('ui.reports.service_type') }}</th><th>{{ __('ui.reports.status') }}</th><th>{{ __('ui.reports.assignee') }}</th></tr></thead>
                 <tbody>
                 @forelse($data['items'] as $item)
                     <tr>
-                        <td>{{ $item->code }}</td>
-                        <td>{{ optional($item->received_date)->format('d/m/Y') }}</td>
-                        <td>{{ $item->customer?->name ?: $item->customer_name }}</td>
-                        <td>@foreach($item->items as $caseItem){{ $caseItem->product?->name ?: '-' }}<br><small>{{ $caseItem->serial_text }}</small>@if(!$loop->last)<br>@endif @endforeach</td>
-                        <td>{{ $serviceTypeLabels[$item->service_type] ?? $item->service_type }}</td>
-                        <td><span class="status-badge">{{ $statusLabels[$item->status] ?? $item->status }}</span></td>
-                        <td>{{ $item->assignee?->name ?: '-' }}</td>
+                        <td data-label="{{ __('ui.reports.case_code') }}">{{ $item->code }}</td>
+                        <td data-label="{{ __('ui.reports.received_date') }}">{{ optional($item->received_date)->format('d/m/Y') }}</td>
+                        <td data-label="{{ __('ui.reports.customer') }}">{{ $item->customer?->name ?: $item->customer_name }}</td>
+                        <td data-label="{{ __('ui.reports.product_serial') }}">@foreach($item->items as $caseItem){{ $caseItem->product?->name ?: '-' }}<br><small>{{ $caseItem->serial_text }}</small>@if(!$loop->last)<br>@endif @endforeach</td>
+                        <td data-label="{{ __('ui.reports.service_type') }}">{{ $serviceTypeLabels[$item->service_type] ?? $item->service_type }}</td>
+                        <td data-label="{{ __('ui.reports.status') }}"><span class="status-badge">{{ $statusLabels[$item->status] ?? $item->status }}</span></td>
+                        <td data-label="{{ __('ui.reports.assignee') }}">{{ $item->assignee?->name ?: '-' }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="7">{{ __('ui.reports.empty_cases') }}</td></tr>
@@ -233,4 +242,5 @@
         </div>
     </section>
 @endif
+</div>
 @endsection

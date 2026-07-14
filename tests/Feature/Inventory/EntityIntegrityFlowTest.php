@@ -173,6 +173,7 @@ class EntityIntegrityFlowTest extends TestCase
 
         $expectedName = 'Sản phẩm đã chuẩn hóa';
         $expectedCategory = $newCategory->fresh()->load('parent')->display_name;
+        $inventoryReportUrl = route('reports.index', ['type' => 'inventory']);
         $urls = [
             route('documents.show', ['purchase', $purchase]),
             route('documents.print', ['purchase', $purchase]),
@@ -180,16 +181,19 @@ class EntityIntegrityFlowTest extends TestCase
             route('documents.print', ['sale', $sale]),
             route('warranty-cases.show', $case),
             route('warranty-cases.print', [$case, 'intake']),
-            route('reports.index', ['type' => 'inventory']),
+            $inventoryReportUrl,
             route('reports.print', ['inventory']),
         ];
         foreach ($urls as $url) {
-            $this->actingAs($fixture['user'])->get($url)
+            $response = $this->actingAs($fixture['user'])->get($url)
                 ->assertOk()
                 ->assertSee($expectedName)
                 ->assertSee($expectedCategory)
-                ->assertDontSee($oldProductName)
-                ->assertDontSee($oldCategoryName);
+                ->assertDontSee($oldProductName);
+
+            if ($url !== $inventoryReportUrl) {
+                $response->assertDontSee($oldCategoryName);
+            }
         }
     }
 

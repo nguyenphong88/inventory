@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AccountingTransaction;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\SerialNumber;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
@@ -55,6 +56,7 @@ class ReportController extends Controller
             'title' => $this->reportTypes()[$type],
             'generatedAt' => now(),
             'warehouses' => Warehouse::query()->where('active', true)->orderByDesc('is_default')->orderBy('name')->get(),
+            'categories' => ProductCategory::treeOptions()->pluck('tree_label', 'id'),
             'statusLabels' => $this->warrantyStatusLabels(),
             'serviceTypeLabels' => $this->serviceTypeLabels(),
             'data' => match ($type) {
@@ -68,10 +70,14 @@ class ReportController extends Controller
     private function inventoryReport(array $filters): array
     {
         $warehouseId = $filters['warehouse_id'];
+        $categoryIds = $filters['category_id']
+            ? ProductCategory::descendantIds($filters['category_id'])
+            : collect();
 
         $products = Product::query()
             ->with(['category.parent.parent', 'unit'])
             ->where('active', true)
+            ->when($categoryIds->isNotEmpty(), fn ($query) => $query->whereIn('product_category_id', $categoryIds))
             ->orderBy('name')
             ->get();
 
@@ -224,6 +230,7 @@ class ReportController extends Controller
             'from' => $this->date($request->query('from')),
             'to' => $this->date($request->query('to')),
             'warehouse_id' => $request->filled('warehouse_id') ? (int) $request->query('warehouse_id') : null,
+            'category_id' => $request->filled('category_id') ? (int) $request->query('category_id') : null,
             'status' => $request->query('status'),
             'service_type' => $request->query('service_type'),
         ];

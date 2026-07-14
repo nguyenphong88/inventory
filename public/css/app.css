@@ -348,3 +348,23 @@ form:has(.document-items-section) {
 .opening-warranty-row{grid-template-columns:minmax(140px,.5fr) repeat(2,minmax(220px,1fr))}
 @media(max-width:1100px){.opening-fast-entry{grid-template-columns:1fr}.opening-warranty-row{grid-template-columns:repeat(2,minmax(0,1fr))}.opening-warranty-row strong{grid-column:1/-1;padding-bottom:8px;border-bottom:1px solid var(--border)}}
 @media(max-width:700px){.opening-stock-row{padding:12px}.opening-stock-row-header{align-items:stretch;flex-direction:column}.opening-stock-row-header .remove-opening-row{width:100%}.opening-stock-form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.opening-stock-form-actions button{width:100%;min-width:0;white-space:normal}.opening-warranty-row{grid-template-columns:1fr}.opening-warranty-row strong{grid-column:auto}.opening-stock-note input{min-height:44px}}
+
+/* Shared reports: preserve desktop tables and render compact labelled cards on mobile. */
+.report-page .report-table-wrap{overflow:hidden}
+.report-page .report-responsive-table td{font-variant-numeric:tabular-nums}
+.report-page .report-responsive-table .text-strong{overflow-wrap:break-word;word-break:normal}
+@media(max-width:700px){
+    .report-page{padding-bottom:88px}
+    .report-page .report-table-panel{padding:12px}
+    .report-page .report-table-wrap{overflow:visible}
+    .report-page .report-responsive-table,.report-page .report-responsive-table tbody,.report-page .report-responsive-table tr,.report-page .report-responsive-table td{display:block;width:100%;table-layout:auto}
+    .report-page .report-responsive-table thead{display:none}
+    .report-page .report-responsive-table tr{margin-bottom:10px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+    .report-page .report-responsive-table td{display:grid;grid-template-columns:minmax(110px,38%) minmax(0,1fr);gap:8px;padding:7px;border:0;overflow-wrap:anywhere;word-break:normal}
+    .report-page .report-responsive-table td::before{content:attr(data-label);color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase}
+    .report-page .report-responsive-table td[colspan]{display:block;text-align:center}
+    .report-page .report-responsive-table td[colspan]::before{display:none}
+    .report-page .report-responsive-table .text-strong{overflow-wrap:break-word;word-break:normal}
+    .report-page .topbar .actions,.report-page .filters .actions{width:100%}
+    .report-page .topbar .actions .button,.report-page .filters .actions>*{flex:1 1 140px;text-align:center}
+}

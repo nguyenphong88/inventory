@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.56',
+    'version' => '1.10.57',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.57' => [
+            $text('Tối ưu giao diện Báo cáo tồn kho, Thu chi và Bảo hành trên thiết bị di động: chuyển bảng dữ liệu sang thẻ dễ đọc, giữ nhãn cột rõ ràng và loại bỏ hiện tượng tràn ngang.'),
+            $text('Bổ sung bộ lọc cây danh mục cho Báo cáo tồn kho, cho phép xem đồng thời danh mục được chọn và toàn bộ danh mục con; giữ nguyên điều kiện lọc khi xem, in và xuất PDF.'),
+        ],
         '1.10.56' => [
             $text('Giới hạn dữ liệu nhập theo quy mô vận hành an toàn: tối đa 200 sản phẩm mỗi dòng hoặc mỗi lần chuyển kho và tối đa 999.999.999 cho đơn giá tại chứng từ, nhập tồn, import sản phẩm và chuyển kho; đồng bộ kiểm tra phía trình duyệt, máy chủ, thông báo tiếng Việt và giữ lại dữ liệu khi có lỗi.'),
             $text('Cải thiện hiển thị số lượng đến 999.999 và tổng tiền đến 999.999.999.999 trên desktop, thiết bị di động; giữ nguyên kiểm soát serial duy nhất, tồn kho thực tế và hệ số quy đổi đơn vị khi chuyển kho.'),
