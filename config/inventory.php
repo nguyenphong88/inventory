@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.58',
+    'version' => '1.10.59',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.59' => [
+            $text('Đồng bộ tra cứu tiếp nhận bảo hành theo cây danh mục: khi chọn danh mục gốc hoặc cấp trung gian, hệ thống tìm serial và sản phẩm trong chính danh mục đó cùng toàn bộ danh mục con, không lấy nhầm nhánh cùng cấp hoặc danh mục cha.'),
+            $text('Sửa snapshot sản phẩm ngoài hệ thống để lưu đúng danh mục lá của sản phẩm được chọn thay vì danh mục dùng để lọc; giữ nguyên sản phẩm và danh mục chính xác lấy từ serial nội bộ.'),
+        ],
         '1.10.58' => [
             $text('Mở rộng bộ lọc danh mục tại trang Tồn kho theo toàn bộ cây con: khi chọn danh mục gốc hoặc danh mục cấp trung gian, danh sách sản phẩm và tổng hợp theo danh mục cùng hiển thị dữ liệu của danh mục được chọn và mọi danh mục con.'),
             $text('Đồng bộ kết quả lọc giữa danh sách phân trang và tổng hợp tồn kho, đồng thời loại trừ các danh mục cùng cấp nằm ngoài nhánh được chọn mà không phát sinh truy vấn lặp theo từng sản phẩm.'),

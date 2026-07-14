@@ -162,19 +162,21 @@ class WarrantyCaseService
                 ->unique()
                 ->sort()
                 ->values();
-            Product::query()
+            $selectedProducts = Product::query()
                 ->whereKey($productIds)
                 ->orderBy('id')
                 ->lockForUpdate()
-                ->get();
+                ->get()
+                ->keyBy('id');
 
             $resolvedItems = [];
             foreach (array_values($submittedItems) as $index => $item) {
                 $field = $legacyInput ? '' : "items.$index.";
                 $info = $this->serialInfo($item['serial_text'], (int) $item['product_category_id'], isset($item['product_id']) ? (int) $item['product_id'] : null);
+                $selectedProduct = ! empty($item['product_id']) ? $selectedProducts->get((int) $item['product_id']) : null;
                 if ($info['ambiguous'] ?? false) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.serial_not_unique')]);
                 if (($info['exists'] ?? false) && ! ($info['found'] ?? false)) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.known_serial_mismatch')]);
-                if (! empty($item['product_id']) && Product::query()->whereKey($item['product_id'])->whereIn('product_category_id', ProductCategory::descendantIds((int) $item['product_category_id']))->doesntExist()) {
+                if (! empty($item['product_id']) && (! $selectedProduct || ! ProductCategory::descendantIds((int) $item['product_category_id'])->contains((int) $selectedProduct->product_category_id))) {
                     throw ValidationException::withMessages([$field.'product_id' => __('ui.warranty_case_service.product_not_in_category')]);
                 }
                 if (! ($info['found'] ?? false) && empty($item['product_id'])) throw ValidationException::withMessages([$field.'product_id' => __('ui.warranty_case_service.product_required_for_external_serial')]);
@@ -208,6 +210,8 @@ class WarrantyCaseService
                     })->orderBy('id')->lockForUpdate()->value('code');
                     if ($openCase) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.open_case_exists', ['code' => $openCase])]);
                 }
+                $info['product_id'] ??= $selectedProduct?->id;
+                $info['category_id'] ??= $selectedProduct?->product_category_id;
                 $resolvedItems[] = [$item, $info];
             }
 

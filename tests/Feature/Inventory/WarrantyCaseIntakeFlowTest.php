@@ -72,11 +72,16 @@ class WarrantyCaseIntakeFlowTest extends TestCase
     public function test_repair_service_accepts_an_external_serial_when_a_product_is_selected(): void
     {
         $fixture = $this->fixture();
+        $rootCategoryId = DB::table('product_categories')->insertGetId(['name' => 'External Root '.uniqid(), 'vat_rate' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $parentCategoryId = DB::table('product_categories')->insertGetId(['name' => 'External Parent '.uniqid(), 'parent_id' => $rootCategoryId, 'vat_rate' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $siblingCategoryId = DB::table('product_categories')->insertGetId(['name' => 'External Sibling '.uniqid(), 'parent_id' => $rootCategoryId, 'vat_rate' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('product_categories')->where('id', $fixture['category_id'])->update(['parent_id' => $parentCategoryId]);
         $externalSerial = 'EXTERNAL-'.uniqid();
         $payload = $this->payload($fixture, [
             'service_type' => 'repair_service',
             'eligibility' => 'not_sold_here',
             'serial_text' => $externalSerial,
+            'product_category_id' => $rootCategoryId,
         ]);
 
         $case = $this->service()->create($payload, $fixture['user_id']);
@@ -84,8 +89,12 @@ class WarrantyCaseIntakeFlowTest extends TestCase
         $this->assertSame('repair_service', $case->service_type);
         $this->assertSame($externalSerial, $case->serial_text);
         $this->assertSame($fixture['product_id'], $case->product_id);
+        $this->assertSame($fixture['category_id'], $case->items()->first()->product_category_id);
         $this->assertNull($case->serial_number_id);
         $this->assertNull($case->sale_document_id);
+
+        $this->expectException(ValidationException::class);
+        $this->service()->create([...$payload, 'serial_text' => 'SIBLING-'.uniqid(), 'product_category_id' => $siblingCategoryId], $fixture['user_id']);
     }
 
     public function test_parent_category_finds_and_accepts_serial_from_a_descendant_category(): void
@@ -104,6 +113,7 @@ class WarrantyCaseIntakeFlowTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        $siblingCategoryId = DB::table('product_categories')->insertGetId(['name' => 'Sibling Warranty Category '.uniqid(), 'parent_id' => $rootCategoryId, 'vat_rate' => 0, 'created_at' => now(), 'updated_at' => now()]);
         DB::table('product_categories')->where('id', $fixture['category_id'])->update([
             'parent_id' => $parentCategoryId,
         ]);
@@ -114,8 +124,16 @@ class WarrantyCaseIntakeFlowTest extends TestCase
         $this->assertSame($fixture['product_id'], $info['product_id']);
         $this->assertTrue($this->service()->serialInfo($fixture['serial'], $parentCategoryId)['found']);
         $this->assertTrue($this->service()->serialInfo($fixture['serial'], $fixture['category_id'])['found']);
+        $this->assertFalse($this->service()->serialInfo($fixture['serial'], $siblingCategoryId)['found']);
+        $this->actingAs(User::query()->findOrFail($fixture['user_id']))
+            ->getJson(route('warranty-cases.serial', ['serial' => $fixture['serial'], 'category_id' => $parentCategoryId]))
+            ->assertOk()
+            ->assertJson(['found' => true, 'product_id' => $fixture['product_id']]);
+        $this->getJson(route('warranty-cases.serial', ['serial' => $fixture['serial'], 'category_id' => $siblingCategoryId]))
+            ->assertOk()
+            ->assertJson(['found' => false, 'exists' => true]);
         $this->assertEqualsCanonicalizing(
-            [$rootCategoryId, $parentCategoryId, $fixture['category_id']],
+            [$rootCategoryId, $parentCategoryId, $fixture['category_id'], $siblingCategoryId],
             \App\Models\ProductCategory::descendantIds($rootCategoryId)->all(),
         );
 
@@ -124,6 +142,7 @@ class WarrantyCaseIntakeFlowTest extends TestCase
         ]), $fixture['user_id']);
 
         $this->assertSame($fixture['serial_id'], $case->serial_number_id);
+        $this->assertSame($fixture['category_id'], $case->items()->first()->product_category_id);
     }
 
     public function test_duplicate_serial_cannot_be_created_for_another_selected_product(): void
