@@ -77,11 +77,22 @@
         'warehouse_id' => $warehouseId,
         'category_id' => request('category_id'),
         'stock_status' => request('stock_status'),
+        'selected_product_id' => request('selected_product_id'),
     ];
     $serialStatuses = [
         'available' => __('ui.inventory_page.serial_status_available'),
         'sold' => __('ui.inventory_page.serial_status_sold'),
         'in_use' => __('ui.inventory_page.serial_status_in_use'),
+    ];
+    $movementTypes = [
+        'opening' => __('ui.inventory_page.movement_opening'),
+        'purchase' => __('ui.inventory_page.movement_purchase'),
+        'sale' => __('ui.inventory_page.movement_sale'),
+        'adjustment' => __('ui.inventory_page.movement_adjustment'),
+        'transfer_out' => __('ui.inventory_page.movement_transfer_out'),
+        'transfer_in' => __('ui.inventory_page.movement_transfer_in'),
+        'usage_out' => __('ui.inventory_page.movement_usage_out'),
+        'usage_return' => __('ui.inventory_page.movement_usage_return'),
     ];
     $highlightSerial = static function (string $serial, string $term): \Illuminate\Support\HtmlString {
         $position = mb_stripos($serial, $term);
@@ -179,154 +190,142 @@
 </section>
 @endif
 
-<section class="panel inventory-summary-panel">
-    <div class="inventory-section-head">
-        <div>
-            <h2>{{ __('ui.inventory_page.category_total_title') }}</h2>
-            <small>{{ __('ui.inventory_page.category_total_help') }}</small>
-        </div>
+<section class="inventory-kpi-strip" aria-label="Tổng quan tồn kho đã lọc">
+    <div><span>Sản phẩm phù hợp</span><strong>{{ number_format($inventorySummary['product_count'], 0, ',', '.') }}</strong></div>
+    <div><span>Tổng tồn</span><strong>{{ number_format($inventorySummary['quantity'], 0, ',', '.') }}</strong></div>
+    <div><span>Serial còn tồn</span><strong>{{ number_format($inventorySummary['serial_count'], 0, ',', '.') }}</strong></div>
+    <div><span>Giá trị tồn</span><strong>{{ number_format($inventorySummary['stock_value'], 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</strong></div>
+</section>
+
+<section class="inventory-category-strip" aria-labelledby="inventory-category-title">
+    <div class="inventory-category-heading">
+        <div><h2 id="inventory-category-title">{{ __('ui.inventory_page.category_total_title') }}</h2><small>{{ __('ui.inventory_page.category_total_help') }}</small></div>
         <form class="per-page-form" method="GET">
-            @foreach($baseFilters as $name => $value)
-                @if($value !== null && $value !== '')
-                    <input type="hidden" name="{{ $name }}" value="{{ $value }}">
-                @endif
-            @endforeach
+            @foreach($baseFilters as $name => $value) @if($value !== null && $value !== '')<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endif @endforeach
             <input type="hidden" name="per_page" value="{{ $productPerPage }}">
-            <label>{{ __('ui.pagination.per_page_label') }}
+            <label><span class="sr-only">{{ __('ui.pagination.per_page_label') }}</span>
                 <select name="category_per_page" onchange="this.form.submit()">
-                    @foreach([4, 8, 12, 20] as $option)
-                        <option value="{{ $option }}" @selected($categoryPerPage === $option)>{{ __('ui.inventory_page.category_per_page', ['count' => $option]) }}</option>
-                    @endforeach
+                    @foreach([4, 8, 12, 20] as $option)<option value="{{ $option }}" @selected($categoryPerPage === $option)>{{ __('ui.inventory_page.category_per_page', ['count' => $option]) }}</option>@endforeach
                 </select>
             </label>
         </form>
     </div>
-
-    <div class="inventory-total-grid">
+    <div class="inventory-category-list">
         @forelse($categoryTotals as $total)
-            <article class="inventory-total-card">
-                <span>{{ $total['name'] }}</span>
-                <strong>{{ number_format($total['quantity'], 0, ',', '.') }}</strong>
-                <small>{{ __('ui.inventory_page.serial_available_count', ['count' => number_format($total['serial_count'], 0, ',', '.')]) }}</small>
-            </article>
+            <article><span>{{ $total['name'] }}</span><strong>{{ number_format($total['quantity'], 0, ',', '.') }}</strong><small>{{ number_format($total['serial_count'], 0, ',', '.') }} serial</small></article>
         @empty
             <p>{{ __('ui.inventory_page.no_stock') }}</p>
         @endforelse
     </div>
-
-    @if($categoryTotals->hasPages())
-        <div class="inventory-pagination">
-            {{ $categoryTotals->links() }}
-        </div>
-    @endif
+    @if($categoryTotals->hasPages())<div class="inventory-pagination">{{ $categoryTotals->links() }}</div>@endif
 </section>
 
-<section class="panel compact-browser">
-    <div class="inventory-section-head">
-        <div>
-            <h2>{{ __('ui.inventory_page.product_list_title') }}</h2>
-            <small>{{ __('ui.inventory_page.product_list_help', ['count' => number_format($products->total(), 0, ',', '.')]) }}</small>
+<section class="inventory-workspace">
+    <div class="inventory-master-panel">
+        <div class="inventory-workspace-head">
+            <div><h2>{{ __('ui.inventory_page.product_list_title') }}</h2><small>{{ __('ui.inventory_page.product_list_help', ['count' => number_format($products->total(), 0, ',', '.')]) }}</small></div>
+            <form class="per-page-form" method="GET">
+                @foreach($baseFilters as $name => $value) @if($value !== null && $value !== '')<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endif @endforeach
+                <input type="hidden" name="category_per_page" value="{{ $categoryPerPage }}">
+                <label><span class="sr-only">{{ __('ui.pagination.per_page_label') }}</span>
+                    <select name="per_page" onchange="this.form.submit()">
+                        @foreach([10, 20, 50, 100] as $option)<option value="{{ $option }}" @selected($productPerPage === $option)>{{ __('ui.inventory_page.product_per_page', ['count' => $option]) }}</option>@endforeach
+                    </select>
+                </label>
+            </form>
         </div>
-        <form class="per-page-form" method="GET">
-            @foreach($baseFilters as $name => $value)
-                @if($value !== null && $value !== '')
-                    <input type="hidden" name="{{ $name }}" value="{{ $value }}">
-                @endif
-            @endforeach
-            <input type="hidden" name="category_per_page" value="{{ $categoryPerPage }}">
-            <label>{{ __('ui.pagination.per_page_label') }}
-                <select name="per_page" onchange="this.form.submit()">
-                    @foreach([10, 20, 50, 100] as $option)
-                        <option value="{{ $option }}" @selected($productPerPage === $option)>{{ __('ui.inventory_page.product_per_page', ['count' => $option]) }}</option>
-                    @endforeach
-                </select>
-            </label>
-        </form>
-    </div>
 
-    <div class="compact-desktop-table">
-    <table>
-        <thead>
-            <tr>
-                <th>{{ __('ui.inventory_page.product') }}</th>
-                <th>SKU</th>
-                <th>{{ __('ui.inventory_page.category') }}</th>
-                <th>{{ __('ui.inventory_page.unit') }}</th>
-                @if(config('inventory.warehouses_enabled'))<th>{{ __('ui.inventory_page.warehouse') }}</th>@endif
-                <th class="inventory-number">{{ __('ui.inventory_page.stock_quantity') }}</th>
-                <th class="inventory-number">{{ __('ui.inventory_page.serial_available') }}</th>
-                <th class="inventory-number">{{ __('ui.inventory_page.stock_value') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-        @forelse($products as $product)
-            @php($unitCost = $product->stock_quantity > 0 ? intdiv($product->stock_value, $product->stock_quantity) : 0)
-            <tr>
-                <td data-label="{{ __('ui.inventory_page.product') }}" class="product-name-cell">
-                    <div class="graphite-product-cell">
-                        <x-product-thumbnail :product="$product" :size="44" />
-                        <a class="text-clamp product-name-link" href="{{ route('inventory.show', [$product, 'warehouse_id' => $warehouseId]) }}" title="{{ $product->name }}">{{ $product->name }}</a>
-                    </div>
-                </td>
-                <td data-label="SKU">{{ $product->sku }}</td>
-                <td data-label="{{ __('ui.inventory_page.category') }}">@include('partials.category-breadcrumb', ['category' => $product->category])</td>
-                <td data-label="{{ __('ui.inventory_page.unit') }}">{{ $product->unit?->name ?: __('ui.common.unassigned') }}</td>
-                @if(config('inventory.warehouses_enabled'))<td data-label="{{ __('ui.inventory_page.warehouse') }}">{{ $warehouses->firstWhere('id', $warehouseId)?->name }}</td>@endif
-                <td data-label="{{ __('ui.inventory_page.stock_quantity') }}" class="inventory-number inventory-stock-quantity">{{ number_format($product->warehouse_stock_quantity, 0, ',', '.') }}</td>
-                <td data-label="{{ __('ui.inventory_page.serial_available') }}" class="inventory-number">{{ number_format($product->warehouse_serial_count, 0, ',', '.') }}</td>
-                <td data-label="{{ __('ui.inventory_page.stock_value') }}" class="inventory-number">{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</td>
-            </tr>
-        @empty
-            <tr>
-                <td colspan="{{ config('inventory.warehouses_enabled') ? 8 : 7 }}">{{ __('ui.inventory_page.no_matching_products') }}</td>
-            </tr>
-        @endforelse
-        </tbody>
-    </table>
-    </div>
-
-    <div class="compact-mobile-list">
-        @forelse($products as $product)
-            @php($unitCost = $product->stock_quantity > 0 ? intdiv($product->stock_value, $product->stock_quantity) : 0)
-            <article class="compact-mobile-item">
-                <div class="compact-mobile-summary">
-                    <button type="button" class="compact-expand" aria-expanded="false" aria-controls="inventory-detail-{{ $product->id }}">&#9656;</button>
-                    <x-product-thumbnail :product="$product" :size="42" />
-                    <div class="compact-mobile-main">
-                        <a class="compact-mobile-title text-clamp" href="{{ route('inventory.show', [$product, 'warehouse_id' => $warehouseId]) }}" title="{{ $product->name }}">{{ $product->name }}</a>
+        <div class="inventory-master-list">
+            @forelse($products as $product)
+                @php
+                    $unitCost = $product->stock_quantity > 0 ? intdiv($product->stock_value, $product->stock_quantity) : 0;
+                    $selectionUrl = route('inventory.index', array_merge(request()->except(['page', 'selected_product_id']), ['selected_product_id' => $product->id]));
+                @endphp
+                <article class="inventory-master-item {{ $selectedProduct?->id === $product->id ? 'is-selected' : '' }}">
+                    <a class="inventory-master-select" href="{{ $selectionUrl }}" aria-label="Xem nhanh {{ $product->name }}"></a>
+                    <x-product-thumbnail :product="$product" :size="48" />
+                    <div class="inventory-master-identity">
+                        <strong title="{{ $product->name }}">{{ $product->name }}</strong>
                         <small>{{ $product->sku }} &middot; {{ $product->unit?->name ?: __('ui.common.unassigned') }}</small>
+                        <div>@include('partials.category-breadcrumb', ['category' => $product->category])</div>
                     </div>
-                    <strong class="compact-mobile-number">{{ number_format($product->warehouse_stock_quantity, 0, ',', '.') }}</strong>
-                </div>
-                <dl class="compact-mobile-detail" id="inventory-detail-{{ $product->id }}" hidden>
-                    <div><dt>{{ __('ui.inventory_page.category') }}</dt><dd>@include('partials.category-breadcrumb', ['category' => $product->category])</dd></div>
-                    @if(config('inventory.warehouses_enabled'))<div><dt>{{ __('ui.inventory_page.warehouse') }}</dt><dd>{{ $warehouses->firstWhere('id', $warehouseId)?->name }}</dd></div>@endif
-                    <div><dt>{{ __('ui.inventory_page.serial_available') }}</dt><dd>{{ number_format($product->warehouse_serial_count, 0, ',', '.') }}</dd></div>
-                    <div><dt>{{ __('ui.inventory_page.stock_value') }}</dt><dd>{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</dd></div>
-                </dl>
-            </article>
-        @empty
-            <p class="compact-empty">{{ __('ui.inventory_page.no_matching_products') }}</p>
-        @endforelse
+                    <div class="inventory-master-quantity"><span>{{ __('ui.inventory_page.stock_quantity') }}</span><strong>{{ number_format($product->warehouse_stock_quantity, 0, ',', '.') }}</strong><small>{{ number_format($product->warehouse_serial_count, 0, ',', '.') }} serial</small></div>
+                    <div class="inventory-master-value"><span>{{ __('ui.inventory_page.stock_value') }}</span><strong>{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</strong></div>
+                    <a class="inventory-mobile-detail-link" href="{{ route('inventory.show', [$product, 'warehouse_id' => $warehouseId]) }}" aria-label="Mở chi tiết {{ $product->name }}">›</a>
+                </article>
+            @empty
+                <p class="compact-empty">{{ __('ui.inventory_page.no_matching_products') }}</p>
+            @endforelse
+        </div>
+        @if($products->hasPages())<div class="inventory-pagination">{{ $products->links() }}</div>@endif
     </div>
 
-    @if($products->hasPages())
-        <div class="inventory-pagination">
-            {{ $products->links() }}
-        </div>
-    @endif
+    <aside class="inventory-context-panel" aria-live="polite">
+        @if($selectedProduct)
+            <div class="inventory-context-head">
+                <div class="graphite-title-product">
+                    <x-product-thumbnail :product="$selectedProduct" :size="58" loading="eager" />
+                    <div><h2>{{ $selectedProduct->name }}</h2><small>{{ $selectedProduct->sku }}</small></div>
+                </div>
+                <a class="button" href="{{ route('inventory.show', [$selectedProduct, 'warehouse_id' => $warehouseId]) }}">Mở chi tiết</a>
+            </div>
+            <div class="inventory-context-tabs" role="tablist" aria-label="Thông tin sản phẩm tồn kho">
+                <button type="button" class="is-active" role="tab" aria-selected="true" data-inventory-tab="overview">Tổng quan</button>
+                <button type="button" role="tab" aria-selected="false" data-inventory-tab="serials">Serial</button>
+                <button type="button" role="tab" aria-selected="false" data-inventory-tab="movements">Nhập – Xuất</button>
+            </div>
+            <div class="inventory-context-content is-active" data-inventory-panel="overview">
+                <dl class="inventory-overview-grid">
+                    <div><dt>{{ __('ui.inventory_page.stock_quantity') }}</dt><dd>{{ number_format($selectedProduct->warehouse_stock_quantity, 0, ',', '.') }}</dd></div>
+                    <div><dt>{{ __('ui.inventory_page.serial_available') }}</dt><dd>{{ number_format($selectedProduct->warehouse_serial_count, 0, ',', '.') }}</dd></div>
+                    <div><dt>{{ __('ui.inventory_page.category') }}</dt><dd>{{ $selectedProduct->category?->display_name ?: __('ui.inventory_page.uncategorized') }}</dd></div>
+                    <div><dt>{{ __('ui.inventory_page.unit') }}</dt><dd>{{ $selectedProduct->unit?->name ?: __('ui.common.unassigned') }}</dd></div>
+                    @if(config('inventory.warehouses_enabled'))<div class="wide"><dt>{{ __('ui.inventory_page.warehouse') }}</dt><dd>{{ $warehouses->firstWhere('id', $warehouseId)?->name ?: '-' }}</dd></div>@endif
+                </dl>
+                <p class="inventory-context-hint">Chọn tab Serial hoặc Nhập – Xuất để xem dữ liệu gần nhất mà không rời danh sách.</p>
+            </div>
+            <div class="inventory-context-content" data-inventory-panel="serials" hidden>
+                <div class="inventory-context-list">
+                    @forelse($selectedSerials as $serial)
+                        <a href="{{ route('inventory.serial.show', $serial) }}"><span>{{ $serial->serial }}</span><small>{{ $serialStatuses[$serial->status] ?? $serial->status }}</small></a>
+                    @empty
+                        <p>{{ __('ui.inventory_page.no_serials') }}</p>
+                    @endforelse
+                </div>
+                <a class="inventory-context-more" href="{{ route('inventory.show', [$selectedProduct, 'warehouse_id' => $warehouseId, 'serial_status' => 'available']) }}">Xem toàn bộ serial</a>
+            </div>
+            <div class="inventory-context-content" data-inventory-panel="movements" hidden>
+                <div class="inventory-context-list movement-list">
+                    @forelse($selectedMovements as $movement)
+                        <div><span><strong>{{ $movementTypes[$movement->type] ?? $movement->type }}</strong><small>{{ $movement->created_at?->format('d/m/Y H:i') }} &middot; {{ $movement->reference ?: '-' }}</small></span><b class="{{ $movement->quantity_delta < 0 ? 'negative' : 'positive' }}">{{ $movement->quantity_delta > 0 ? '+' : '' }}{{ $movement->quantity_delta }}</b></div>
+                    @empty
+                        <p>{{ __('ui.inventory_page.no_movements') }}</p>
+                    @endforelse
+                </div>
+                <a class="inventory-context-more" href="{{ route('inventory.show', [$selectedProduct, 'warehouse_id' => $warehouseId]) }}">Xem toàn bộ lịch sử</a>
+            </div>
+        @else
+            <div class="inventory-context-empty"><h2>{{ __('ui.inventory_page.no_matching_products') }}</h2><p>Thay đổi bộ lọc để chọn một sản phẩm.</p></div>
+        @endif
+    </aside>
 </section>
 </div>
 @endsection
 
 @push('scripts')
 <script>
-document.querySelectorAll('.compact-expand').forEach(button => button.addEventListener('click', () => {
-    const detail = document.getElementById(button.getAttribute('aria-controls'));
-    const open = button.getAttribute('aria-expanded') === 'true';
-    button.setAttribute('aria-expanded', String(!open));
-    button.textContent = open ? '\u25B6' : '\u25BE';
-    detail.hidden = open;
+document.querySelectorAll('[data-inventory-tab]').forEach(button => button.addEventListener('click', () => {
+    const target = button.dataset.inventoryTab;
+    document.querySelectorAll('[data-inventory-tab]').forEach(tab => {
+        const active = tab === button;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', String(active));
+    });
+    document.querySelectorAll('[data-inventory-panel]').forEach(panel => {
+        const active = panel.dataset.inventoryPanel === target;
+        panel.classList.toggle('is-active', active);
+        panel.hidden = !active;
+    });
 }));
 </script>
 @endpush

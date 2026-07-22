@@ -201,7 +201,7 @@
     </style>
     @stack('styles')
 </head>
-<body @class(['has-internal-chat' => ($internalChatEnabled ?? config('inventory.internal_chat_enabled')), 'app-shell-v2'])>
+<body @class(['has-internal-chat' => ($internalChatEnabled ?? config('inventory.internal_chat_enabled')), 'app-shell-v1200'])>
 <div class="mobile-backdrop" id="mobile-backdrop"></div>
 @php
     $currentUser = auth()->user();
@@ -225,24 +225,24 @@
 
     <div class="mobile-nav-grid">
         @if($currentUser?->canDo('dashboard', 'view'))
-            <button type="button" class="nav-tile" data-nav-panel="dashboard"><span>&#8962;</span>{{ __('ui.navigation.overview') }}</button>
+            <button type="button" class="nav-tile" data-nav-panel="dashboard"><span class="nav-tile-icon"><x-nav-icon name="home" /></span><span>{{ __('ui.navigation.overview') }}</span></button>
         @endif
-        <button type="button" class="nav-tile" data-nav-panel="products"><span>&#9638;</span>{{ __('ui.navigation.products') }}</button>
-        <button type="button" class="nav-tile" data-nav-panel="partners"><span>&#9678;</span>{{ __('ui.navigation.partners') }}</button>
-        <button type="button" class="nav-tile" data-nav-panel="trade"><span>&#8644;</span>{{ __('ui.navigation.trade') }}</button>
+        <button type="button" class="nav-tile" data-nav-panel="products"><span class="nav-tile-icon"><x-nav-icon name="products" /></span><span>{{ __('ui.navigation.products') }}</span></button>
+        <button type="button" class="nav-tile" data-nav-panel="partners"><span class="nav-tile-icon"><x-nav-icon name="partners" /></span><span>{{ __('ui.navigation.partners') }}</span></button>
+        <button type="button" class="nav-tile" data-nav-panel="trade"><span class="nav-tile-icon"><x-nav-icon name="trade" /></span><span>{{ __('ui.navigation.trade') }}</span></button>
         @if(config('inventory.shipping_enabled'))
-            <button type="button" class="nav-tile" data-nav-panel="shipping"><span>&#8610;</span>{{ __('ui.navigation.shipping') }}</button>
+            <button type="button" class="nav-tile" data-nav-panel="shipping"><span class="nav-tile-icon"><x-nav-icon name="shipping" /></span><span>{{ __('ui.navigation.shipping') }}</span></button>
         @endif
-        <button type="button" class="nav-tile" data-nav-panel="warehouse"><span>&#9633;</span>{{ __('ui.navigation.warehouse') }}</button>
+        <button type="button" class="nav-tile" data-nav-panel="warehouse"><span class="nav-tile-icon"><x-nav-icon name="warehouse" /></span><span>{{ __('ui.navigation.warehouse') }}</span></button>
         @if(config('inventory.warranty_management_enabled'))
-            <button type="button" class="nav-tile" data-nav-panel="warranty"><span>&#10003;</span>{{ __('ui.navigation.warranty') }}</button>
+            <button type="button" class="nav-tile" data-nav-panel="warranty"><span class="nav-tile-icon"><x-nav-icon name="warranty" /></span><span>{{ __('ui.navigation.warranty') }}</span></button>
         @endif
-        <button type="button" class="nav-tile" data-nav-panel="tools"><span>&#9671;</span>{{ __('ui.navigation.tools') }}</button>
+        <button type="button" class="nav-tile" data-nav-panel="tools"><span class="nav-tile-icon"><x-nav-icon name="tools" /></span><span>{{ __('ui.navigation.tools') }}</span></button>
         @if(config('inventory.accounting_enabled') && $currentUser?->canDo('accounting', 'view'))
-            <button type="button" class="nav-tile" data-nav-panel="accounting"><span>&#8363;</span>{{ __('ui.navigation.accounting') }}</button>
+            <button type="button" class="nav-tile" data-nav-panel="accounting"><span class="nav-tile-icon"><x-nav-icon name="accounting" /></span><span>{{ __('ui.navigation.accounting') }}</span></button>
         @endif
         @if($canOpenSystem)
-            <button type="button" class="nav-tile" data-nav-panel="system"><span>&#9881;</span>{{ __('ui.navigation.system') }}</button>
+            <button type="button" class="nav-tile" data-nav-panel="system"><span class="nav-tile-icon"><x-nav-icon name="system" /></span><span>{{ __('ui.navigation.system') }}</span></button>
         @endif
     </div>
 
@@ -330,10 +330,10 @@
     </div>
 
     <nav>
-        @if($currentUser?->canDo('dashboard', 'view'))<a class="nav-direct" data-nav-icon="⌂" href="{{ route('dashboard') }}">{{ __('ui.navigation.dashboard') }}</a>@endif
-        <a class="nav-direct" data-nav-icon="?" href="{{ route('guide.index') }}">{{ __('ui.navigation.user_guide') }}</a>
+        @if($currentUser?->canDo('dashboard', 'view'))<a class="nav-direct" href="{{ route('dashboard') }}"><x-nav-icon name="home" /><span>{{ __('ui.navigation.dashboard') }}</span></a>@endif
+        <a class="nav-direct" href="{{ route('guide.index') }}"><x-nav-icon name="help" /><span>{{ __('ui.navigation.user_guide') }}</span></a>
         <details class="nav-group" data-nav-group="products">
-            <summary>{{ __('ui.navigation.products') }}</summary>
+            <summary><x-nav-icon name="products" /><span>{{ __('ui.navigation.products') }}</span><span class="nav-chevron" aria-hidden="true"></span></summary>
             @if($currentUser?->canDo('products', 'view'))<a href="{{ route('products.index') }}">{{ __('ui.navigation.products') }}</a>@endif
             @if($currentUser?->canDo('product_categories', 'view'))<a href="{{ route('master.index','categories') }}">{{ __('ui.navigation.product_categories') }}</a>@endif
             @if(config('inventory.vat_enabled') && $currentUser?->canDo('product_categories', 'view'))<a href="{{ route('vat-taxes.index') }}">{{ __('ui.navigation.vat_taxes') }}</a>@endif
@@ -342,7 +342,7 @@
             @if($currentUser?->canDo('prices', 'view'))<a href="{{ route('prices.index') }}">{{ __('ui.navigation.prices') }}</a>@endif
         </details>
         <details class="nav-group" data-nav-group="partners">
-            <summary>{{ __('ui.navigation.partners') }}</summary>
+            <summary><x-nav-icon name="partners" /><span>{{ __('ui.navigation.partners') }}</span><span class="nav-chevron" aria-hidden="true"></span></summary>
             @if($currentUser?->canDo('partners', 'view'))
                 <a href="{{ route('partners.index') }}">{{ __('ui.navigation.all_partners') }}</a>
                 <a href="{{ route('partners.index',['role'=>'customer']) }}">{{ __('ui.navigation.customers') }}</a>
@@ -350,19 +350,19 @@
             @endif
         </details>
         <details class="nav-group" data-nav-group="trade">
-            <summary>{{ __('ui.navigation.trade') }}</summary>
+            <summary><x-nav-icon name="trade" /><span>{{ __('ui.navigation.trade') }}</span><span class="nav-chevron" aria-hidden="true"></span></summary>
             @if($currentUser?->canDo('purchase', 'view'))<a href="{{ route('documents.purchase.index') }}">{{ __('ui.navigation.purchase') }}</a>@endif
             @if($currentUser?->canDo('sale', 'view'))<a href="{{ route('documents.sale.index') }}">{{ __('ui.navigation.sale') }}</a>@endif
             @if($currentUser?->canDo('quotation', 'view'))<a href="{{ route('documents.quotation.index') }}">{{ __('ui.navigation.quotation') }}</a>@endif
         </details>
         @if(config('inventory.shipping_enabled') && $currentUser?->canDo('shipping', 'view'))
             <details class="nav-group" data-nav-group="shipping">
-                <summary>{{ __('ui.navigation.shipping') }}</summary>
+                <summary><x-nav-icon name="shipping" /><span>{{ __('ui.navigation.shipping') }}</span><span class="nav-chevron" aria-hidden="true"></span></summary>
                 <a href="{{ route('shipping.index') }}">{{ __('ui.navigation.shipping_methods') }}</a>
             </details>
         @endif
         <details class="nav-group" data-nav-group="warehouse">
-            <summary>{{ __('ui.navigation.warehouse') }}</summary>
+            <summary><x-nav-icon name="warehouse" /><span>{{ __('ui.navigation.warehouse') }}</span><span class="nav-chevron" aria-hidden="true"></span></summary>
             @if(config('inventory.warehouses_enabled') && $currentUser?->canDo('warehouse', 'view'))
                 <a href="{{ route('warehouses.index') }}">{{ __('ui.navigation.warehouse_management') }}</a>
             @endif
@@ -379,7 +379,7 @@
         </details>
         @if(config('inventory.warranty_management_enabled') && $currentUser?->canDo('warranty_cases', 'view'))
             <details class="nav-group" data-nav-group="warranty">
-                <summary>{{ __('ui.navigation.warranty') }}</summary>
+                <summary><x-nav-icon name="warranty" /><span>{{ __('ui.navigation.warranty') }}</span><span class="nav-chevron" aria-hidden="true"></span></summary>
                 @if($currentUser?->canDo('warranty_cases', 'view'))<a href="{{ route('warranty-cases.index') }}">{{ __('ui.navigation.warranty_management') }}</a>@endif
                 @if($currentUser?->canDo('warranty_cases', 'view'))<a href="{{ route('warranty.index') }}">{{ __('ui.navigation.warranty_lookup') }}</a>@endif
                 @if($currentUser?->canDo('reports', 'view') || $currentUser?->canDo('warranty_cases', 'view'))
@@ -388,14 +388,14 @@
             </details>
         @endif
         <details class="nav-group" data-nav-group="tools">
-            <summary>{{ __('ui.navigation.tools') }}</summary>
+            <summary><x-nav-icon name="tools" /><span>{{ __('ui.navigation.tools') }}</span><span class="nav-chevron" aria-hidden="true"></span></summary>
             @if($currentUser?->canDo('products', 'create'))<a href="{{ route('serials.index') }}">{{ __('ui.navigation.serial_tools') }}</a>@endif
             @if($currentUser?->canDo('products', 'import'))<a href="{{ route('products.import') }}">{{ __('ui.navigation.product_import') }}</a>@endif
             @if($currentUser?->canDo('files', 'view'))<a href="{{ route('files.index') }}">{{ __('ui.navigation.files') }}</a>@endif
         </details>
         @if(config('inventory.accounting_enabled') && $currentUser?->canDo('accounting', 'view'))
             <details class="nav-group" data-nav-group="accounting">
-                <summary>{{ __('ui.navigation.accounting') }}</summary>
+                <summary><x-nav-icon name="accounting" /><span>{{ __('ui.navigation.accounting') }}</span><span class="nav-chevron" aria-hidden="true"></span></summary>
                 <a href="{{ route('accounting.index') }}">{{ __('ui.navigation.accounting_overview') }}</a>
                 <a href="{{ route('accounting.index',['document'=>'debts']) }}">{{ __('ui.navigation.debt_payments') }}</a>
                 <a href="{{ route('reports.index', ['type' => 'cashflow']) }}">{{ __('ui.navigation.cashflow_report') }}</a>
@@ -404,7 +404,7 @@
         @endif
         @if($canOpenSystem)
             <details class="nav-group" data-nav-group="system">
-                <summary>{{ __('ui.navigation.system') }}</summary>
+                <summary><x-nav-icon name="system" /><span>{{ __('ui.navigation.system') }}</span><span class="nav-chevron" aria-hidden="true"></span></summary>
                 @if($currentUser?->canDo('settings', 'view'))<a href="{{ route('settings.edit') }}">{{ __('ui.navigation.settings') }}</a>@endif
                 @if($currentUser?->canDo('templates', 'view'))<a href="{{ route('templates.edit') }}">{{ __('ui.navigation.trade_templates') }}</a>@endif
                 @if($currentUser?->canDo('templates', 'view'))<a href="{{ route('warranty-templates.edit') }}">{{ __('ui.navigation.warranty_templates') }}</a>@endif
@@ -418,7 +418,7 @@
     </nav>
     <form method="POST" action="{{ route('logout') }}">
         @csrf
-        <button type="submit" class="link-button nav-logout">{{ __('ui.navigation.logout') }}</button>
+        <button type="submit" class="link-button nav-logout"><x-nav-icon name="logout" /><span>{{ __('ui.navigation.logout') }}</span></button>
     </form>
 </aside>
 
@@ -453,13 +453,13 @@
             }
         ?>
         <div class="header-title">
-            <button type="button" class="icon-button menu-toggle" id="menu-toggle" aria-label="{{ __('ui.navigation.open_menu') }}">&#9776;</button>
-            <a class="icon-button back-button" id="back-button" href="{{ $backUrl ?? $homeUrl }}" aria-label="{{ __('ui.navigation.previous_feature') }}">&lsaquo;</a>
+            <button type="button" class="icon-button menu-toggle" id="menu-toggle" aria-label="{{ __('ui.navigation.open_menu') }}"><x-nav-icon name="menu" /></button>
+            <a class="icon-button back-button" id="back-button" href="{{ $backUrl ?? $homeUrl }}" aria-label="{{ __('ui.navigation.previous_feature') }}"><x-nav-icon name="back" /></a>
             <strong>@yield('title')</strong>
         </div>
         @if($currentUser?->canDo('products', 'view'))
             <form class="shell-search" method="GET" action="{{ route('products.index') }}" role="search">
-                <span class="shell-search-icon" aria-hidden="true">⌕</span>
+                <span class="shell-search-icon" aria-hidden="true"><x-nav-icon name="search" /></span>
                 <input name="q" type="search" placeholder="{{ __('ui.products.index.search_placeholder') }}" aria-label="{{ __('ui.products.index.search_placeholder') }}" autocomplete="off">
             </form>
         @endif

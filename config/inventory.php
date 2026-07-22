@@ -3,10 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.11.03',
+    'version' => '1.12.00',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.00' => [
+            $text('X&#226;y d&#7921;ng l&#7841;i giao di&#7879;n V2 th&#224;nh m&#7897;t nh&#225;nh ph&#225;t h&#224;nh &#273;&#7897;c l&#7853;p: chu&#7849;n h&#243;a thanh &#273;i&#7873;u h&#432;&#7899;ng, icon n&#7897;i b&#7897;, ph&#226;n c&#7845;p kh&#7889;i n&#7897;i dung, kho&#7843;ng c&#225;ch v&#224; tr&#7841;ng th&#225;i s&#225;ng/t&#7889;i tr&#234;n desktop l&#7851;n mobile.'),
+            $text('T&#225;i c&#7845;u tr&#250;c bi&#7875;u m&#7851;u Mua v&#224;o, B&#225;n ra v&#224; B&#225;o gi&#225; theo b&#7889; c&#7909;c g&#7885;n: gi&#7919; n&#250;t Th&#234;m s&#7843;n ph&#7849;m d&#7877; truy c&#7853;p khi danh s&#225;ch d&#224;i nh&#432;ng kh&#244;ng che thanh thao t&#225;c; c&#259;n th&#7859;ng h&#224;ng serial, b&#7843;o h&#224;nh ngu&#7891;n mua, H&#227;ng/NPP v&#224; VAT.'),
+            $text('&#193;p d&#7909;ng &#273;&#250;ng quy t&#7855;c phi&#7871;u mua: th&#244;ng tin b&#7843;o h&#224;nh H&#227;ng/NPP ch&#7881; hi&#7875;n th&#7883; cho h&#224;ng c&#361;; khi chuy&#7875;n v&#7873; h&#224;ng m&#7899;i, c&#225;c tr&#432;&#7901;ng v&#224; d&#7919; li&#7879;u li&#234;n quan &#273;&#432;&#7907;c &#7849;n, v&#244; hi&#7879;u h&#243;a v&#224; x&#243;a an to&#224;n.'),
+            $text('T&#225;i thi&#7871;t k&#7871; trang T&#7891;n kho theo m&#244; h&#236;nh master-detail: b&#7897; l&#7885;c v&#224; KPI g&#7885;n, danh s&#225;ch s&#7843;n ph&#7849;m k&#232;m panel T&#7893;ng quan, Serial, Nh&#7853;p/Xu&#7845;t; mobile chuy&#7875;n sang th&#7867; g&#7885;n d&#7851;n th&#7859;ng t&#7899;i trang chi ti&#7871;t.'),
+        ],
         '1.11.03' => [
             $text('Loại bỏ nút thêm sản phẩm dạng nổi trên mobile để không chồng lấp nội dung; căn chỉnh đồng bộ nút “+ Mới”, các ô điều khiển và khu vực tổng tiền trong biểu mẫu Mua vào/Bán ra.'),
             $text('Đồng bộ phần xem trước VAT phía trình duyệt với quy tắc tính phía máy chủ, bảo đảm tiền hàng, VAT và tổng thanh toán hiển thị nhất quán trước và sau khi lưu phiếu.'),

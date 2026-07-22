@@ -108,9 +108,43 @@ class InventoryController extends Controller
             ->sortBy('name')
             ->sortByDesc('quantity')
             ->values();
+        $inventorySummary = [
+            'product_count' => $products->count(),
+            'quantity' => $products->sum(fn (Product $product) => (int) $product->warehouse_stock_quantity),
+            'serial_count' => $products->sum(fn (Product $product) => (int) $product->warehouse_serial_count),
+            'stock_value' => $products->sum(function (Product $product): int {
+                $unitCost = $product->stock_quantity > 0
+                    ? intdiv((int) $product->stock_value, (int) $product->stock_quantity)
+                    : 0;
+
+                return max(0, (int) $product->warehouse_stock_quantity) * $unitCost;
+            }),
+        ];
+
+        $paginatedProducts = $this->paginateCollection($products, $productPerPage, 'page', $request);
+        $selectedProduct = $products->firstWhere('id', $request->integer('selected_product_id'))
+            ?? $paginatedProducts->first();
+        $selectedSerials = collect();
+        $selectedMovements = collect();
+        if ($selectedProduct) {
+            $selectedSerials = SerialNumber::query()
+                ->where('product_id', $selectedProduct->id)
+                ->where('warehouse_id', $warehouseId)
+                ->orderByRaw("CASE WHEN status = 'available' THEN 0 ELSE 1 END")
+                ->orderBy('serial')
+                ->limit(8)
+                ->get();
+            $selectedMovements = StockMovement::query()
+                ->with(['document', 'user'])
+                ->where('product_id', $selectedProduct->id)
+                ->where('warehouse_id', $warehouseId)
+                ->latest()
+                ->limit(8)
+                ->get();
+        }
 
         return view('inventory.index', [
-            'products' => $this->paginateCollection($products, $productPerPage, 'page', $request),
+            'products' => $paginatedProducts,
             'warehouses' => $warehouses,
             'warehouseId' => $warehouseId,
             'suggestions' => $suggestions,
@@ -119,6 +153,10 @@ class InventoryController extends Controller
             'productPerPage' => $productPerPage,
             'categoryPerPage' => $categoryPerPage,
             'serialMatches' => $serialMatches,
+            'inventorySummary' => $inventorySummary,
+            'selectedProduct' => $selectedProduct,
+            'selectedSerials' => $selectedSerials,
+            'selectedMovements' => $selectedMovements,
         ]);
     }
 

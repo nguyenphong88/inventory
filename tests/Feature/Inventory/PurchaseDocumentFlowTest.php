@@ -22,9 +22,10 @@ class PurchaseDocumentFlowTest extends TestCase
         $this->actingAs(User::query()->findOrFail($fixture['user_id']))
             ->get(route('documents.create', 'purchase'))
             ->assertOk()
-            ->assertSee('<label>Supplier warranty for the store<select data-name="warranty_id">', false)
+            ->assertSee('<span class="document-field-label">Supplier warranty for the store</span><select data-name="warranty_id">', false)
             ->assertSee('class="document-advanced full-row"', false)
-            ->assertSee('class="manufacturer-managed-field"', false)
+            ->assertSee('class="manufacturer-managed-field" hidden', false)
+            ->assertSee('class="section-heading document-items-toolbar"', false)
             ->assertSee('class="product-row-thumbnail is-fallback"', false)
             ->assertSee('data-image-src="http://localhost/images/store-logo.png" data-image-fallback="1"', false)
             ->assertSee('type="file" name="image" accept="image/png,image/jpeg,image/webp"', false)
@@ -38,6 +39,9 @@ class PurchaseDocumentFlowTest extends TestCase
             ->assertSee('id="document-total-action"', false)
             ->assertSee('const calculateLineAmounts = (quantity, grossUnitPrice, vatRate)', false)
             ->assertSee('Math.round(safeGrossUnitPrice / (1 + safeVatRate / 100))', false)
+            ->assertSee("const purchaseUsesManufacturerWarranty = config.type === 'purchase' && condition === 'used';", false)
+            ->assertSee('field.disabled = !purchaseUsesManufacturerWarranty;', false)
+            ->assertSee("if (!purchaseUsesManufacturerWarranty) field.value = '';", false)
             ->assertDontSee('id="floating-add-item"', false)
             ->assertDontSee('id="document-total-box"', false);
     }

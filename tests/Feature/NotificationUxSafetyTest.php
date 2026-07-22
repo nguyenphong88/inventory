@@ -48,4 +48,21 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString('forgetClosedTab(anchor.dataset.workspaceTarget || anchor.href);', $javascript);
         $this->assertStringContainsString('if (reopenedUrl) forgetClosedTab(reopenedUrl);', $javascript);
     }
+
+    public function test_shell_1200_uses_shared_svg_navigation_without_legacy_text_icons(): void
+    {
+        $layout = file_get_contents(__DIR__.'/../../resources/views/layouts/app.blade.php');
+        $icon = file_get_contents(__DIR__.'/../../resources/views/components/nav-icon.blade.php');
+        $styles = file_get_contents(__DIR__.'/../../public/css/app.css');
+
+        $this->assertStringContainsString("'app-shell-v1200'", $layout);
+        $this->assertStringContainsString('<x-nav-icon name="warehouse" />', $layout);
+        $this->assertStringContainsString('<x-nav-icon name="products" />', $layout);
+        $this->assertStringContainsString('<span class="nav-chevron"', $layout);
+        $this->assertStringNotContainsString('data-nav-icon=', $layout);
+        $this->assertStringContainsString("@case('warehouse')", $icon);
+        $this->assertStringContainsString("'viewBox' => '0 0 24 24'", $icon);
+        $this->assertStringContainsString('.inventory-v111 .app-shell-v1200 .nav-group > a::before', $styles);
+        $this->assertStringContainsString('content: none;', $styles);
+    }
 }

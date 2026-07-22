@@ -1,9 +1,14 @@
+.main:has(.document-v2) {
+    overflow: visible;
+}
+
 .document-v2 {
-    --doc-gap: 14px;
-    --doc-radius: 14px;
+    --doc-gap: 16px;
+    --doc-radius: 16px;
+    --doc-control-height: 44px;
     display: grid;
     gap: var(--doc-gap);
-    max-width: 1560px;
+    max-width: 1680px;
     margin-inline: auto;
     padding-bottom: 92px;
 }
@@ -117,12 +122,14 @@
 
 .document-v2 .document-items-section {
     padding: 0;
-    overflow: clip;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, .14);
+    overflow: visible;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .16);
 }
 
-.document-v2 .document-items-section > .section-heading {
-    position: static !important;
+.document-v2 .document-items-section > .document-items-toolbar {
+    position: sticky !important;
+    top: 8px;
+    z-index: 18;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
@@ -131,8 +138,9 @@
     border: 0 !important;
     border-bottom: 1px solid var(--border) !important;
     border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
+    background: color-mix(in srgb, var(--surface) 94%, transparent) !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .14) !important;
+    backdrop-filter: blur(12px);
 }
 
 .document-v2 .document-items-section > .section-heading h2 {
@@ -147,6 +155,12 @@
     font-weight: 500;
 }
 
+.document-v2 .document-items-toolbar #add-item {
+    flex: 0 0 auto;
+    min-height: var(--doc-control-height);
+    white-space: nowrap;
+}
+
 .document-v2 .document-items-columns,
 .document-v2 .document-row {
     grid-template-columns: minmax(300px, 2.7fr) 86px minmax(116px, .82fr) minmax(132px, .95fr) minmax(132px, .95fr) minmax(128px, .82fr) 40px;
@@ -158,7 +172,7 @@
     align-items: center;
     padding: 10px 14px;
     border-bottom: 1px solid var(--border);
-    background: color-mix(in srgb, var(--surface-2) 72%, var(--surface));
+    background: color-mix(in srgb, var(--surface-2) 82%, var(--surface));
     color: var(--muted);
     font-size: 11px;
     font-weight: 800;
@@ -175,7 +189,7 @@
     align-items: start;
     row-gap: 10px;
     margin: 0;
-    padding: 13px 14px;
+    padding: 12px 14px;
     border: 0;
     border-bottom: 1px solid var(--border);
     border-radius: 0;
@@ -184,7 +198,7 @@
 }
 
 .document-v2 .document-row:nth-child(even) {
-    background: color-mix(in srgb, var(--surface-2) 46%, var(--surface));
+    background: color-mix(in srgb, var(--surface-2) 34%, var(--surface));
 }
 
 .document-v2 .document-row:focus-within {
@@ -375,8 +389,8 @@
 .document-v2 .document-row select,
 .document-v2 .document-row .combo-filter,
 .document-v2 .document-row .serial-launch {
-    min-height: 44px;
-    height: 44px;
+    min-height: var(--doc-control-height);
+    height: var(--doc-control-height);
 }
 
 .document-v2 .document-row .unit-price-field small {
@@ -387,20 +401,21 @@
     grid-column: 1 / -1;
     grid-row: 2;
     margin: 0;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--surface-2) 72%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--surface-2) 66%, var(--surface));
 }
 
 .document-v2 .document-advanced > summary {
-    min-height: 42px;
-    padding: 9px 12px;
+    min-height: 44px;
+    padding: 10px 13px;
 }
 
 .document-v2 .document-advanced-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    align-items: start;
-    gap: 12px;
-    padding: 12px;
+    align-items: stretch;
+    gap: 14px;
+    padding: 14px;
 }
 
 .document-v2 .document-advanced-grid > label,
@@ -408,6 +423,67 @@
 .document-v2 .document-advanced-grid > .manufacturer-managed-field {
     min-width: 0;
     align-self: stretch;
+    display: grid;
+    grid-template-rows: minmax(38px, auto) var(--doc-control-height) minmax(34px, auto);
+    align-content: start;
+    gap: 7px;
+    margin: 0;
+}
+
+.document-v2 .document-advanced-grid > label,
+.document-v2 .document-advanced-grid > fieldset {
+    display: grid;
+    grid-template-rows: minmax(38px, auto) var(--doc-control-height) minmax(34px, auto);
+    align-content: start;
+    gap: 7px;
+    margin: 0;
+}
+
+.document-v2 .document-advanced-grid .document-field-label {
+    display: flex;
+    align-items: flex-end;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.25;
+}
+
+.document-v2 .document-advanced-grid .document-field-help {
+    min-width: 0;
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.document-v2 .document-advanced-grid > label > select,
+.document-v2 .document-advanced-grid > label > button,
+.document-v2 .document-advanced-grid .document-readonly-control {
+    box-sizing: border-box;
+    height: var(--doc-control-height);
+    min-height: var(--doc-control-height);
+    margin: 0 !important;
+}
+
+.document-v2 .document-advanced-grid .serial-summary:empty {
+    display: none;
+}
+
+.document-v2 .document-readonly-control {
+    display: flex;
+    align-items: center;
+    min-height: var(--doc-control-height);
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--surface) 88%, var(--surface-2));
+    color: var(--text);
+    font-weight: 700;
+}
+
+.document-v2 .manufacturer-managed-field[hidden],
+.document-v2 .document-advanced-grid > label[hidden],
+.document-v2 .document-advanced-grid > fieldset[hidden] {
+    display: none !important;
 }
 
 .document-v2 .document-secondary-section {

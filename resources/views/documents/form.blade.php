@@ -116,7 +116,7 @@
     <div class="document-workspace">
         <main class="document-main-column">
             <section class="form-section document-items-section">
-                <div class="section-heading"><div><h2>{{ __('ui.documents.items_count', ['count' => '']) }}<span id="document-item-count">0</span></h2><small>{{ app()->getLocale() === 'vi' ? 'Nhập sản phẩm theo từng dòng; mở thông tin thêm khi cần serial, bảo hành hoặc VAT.' : 'Add products by line; expand additional information only for serial, warranty or VAT.' }}</small></div><button type="button" class="primary" id="add-item">+ {{ __('ui.documents.add_product') }}</button></div>
+                <div class="section-heading document-items-toolbar"><div><h2>{{ __('ui.documents.items_count', ['count' => '']) }}<span id="document-item-count">0</span></h2><small>{{ app()->getLocale() === 'vi' ? 'Nhập sản phẩm theo từng dòng; mở thông tin thêm khi cần serial, bảo hành hoặc VAT.' : 'Add products by line; expand additional information only for serial, warranty or VAT.' }}</small></div><button type="button" class="primary" id="add-item">+ {{ __('ui.documents.add_product') }}</button></div>
                 <div class="document-items-columns" aria-hidden="true">
                     <span>{{ __('ui.documents.product') }}</span>
                     <span>{{ __('ui.documents.quantity') }}</span>
@@ -196,19 +196,19 @@
             @if($isQuotation)
                 <input type="hidden" data-name="serials" class="serial-value" value="">
             @else
-                <label class="serial-field">Serial number<input type="hidden" data-name="serials" class="serial-value"><input type="hidden" data-name="manufacturer_warranties" class="serial-warranty-value"><input type="hidden" data-name="quick_serial_batch_ids" class="quick-serial-batches"><button type="button" class="serial-launch"><span>{{ __('ui.documents.serial_dialog_title') }}</span><span class="serial-count">0/0</span></button><span class="serial-summary"></span>@if($type === 'purchase')<small>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</small>@endif</label>
+                <label class="serial-field"><span class="document-field-label">Serial number</span><input type="hidden" data-name="serials" class="serial-value"><input type="hidden" data-name="manufacturer_warranties" class="serial-warranty-value"><input type="hidden" data-name="quick_serial_batch_ids" class="quick-serial-batches"><button type="button" class="serial-launch"><span>{{ __('ui.documents.serial_dialog_title') }}</span><span class="serial-count">0/0</span></button><span class="serial-summary document-field-help"></span>@if($type === 'purchase')<small class="document-field-help">{{ __('ui.documents.manufacturer_warranty_by_serial') }}</small>@endif</label>
             @endif
-            <label>{{ __(match ($type) { 'purchase' => 'ui.documents.purchase_warranty_label', 'sale' => 'ui.documents.sale_warranty_label', default => 'ui.documents.store_warranty' }) }}<select data-name="warranty_id"><option value="">{{ __('ui.documents.no_store_warranty') }}</option>@foreach($warranties as $warranty)<option value="{{ $warranty->id }}">{{ $warranty->name }}</option>@endforeach</select></label>
+            <label class="source-warranty-field"><span class="document-field-label">{{ __(match ($type) { 'purchase' => 'ui.documents.purchase_warranty_label', 'sale' => 'ui.documents.sale_warranty_label', default => 'ui.documents.store_warranty' }) }}</span><select data-name="warranty_id"><option value="">{{ __('ui.documents.no_store_warranty') }}</option>@foreach($warranties as $warranty)<option value="{{ $warranty->id }}">{{ $warranty->name }}</option>@endforeach</select><small class="document-field-help" aria-hidden="true">&nbsp;</small></label>
             @if(config('inventory.used_goods_enabled'))
             @unless($isQuotation)
                 @if($type === 'purchase')
                     <input type="hidden" data-name="manufacturer_warranty_provider">
                     <input type="hidden" data-name="manufacturer_warranty_until">
                     <input type="hidden" data-name="show_manufacturer_warranty" value="1">
-                    <div class="manufacturer-managed-field">
-                        <strong>{{ __('ui.documents.manufacturer_warranty_at_provider') }}</strong>
-                        <span>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</span>
-                        <small>{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</small>
+                    <div class="manufacturer-managed-field" hidden>
+                        <strong class="document-field-label">{{ __('ui.documents.manufacturer_warranty_at_provider') }}</strong>
+                        <span class="document-readonly-control">{{ __('ui.documents.manufacturer_warranty_by_serial') }}</span>
+                        <small class="document-field-help">{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</small>
                     </div>
                 @else
                     <fieldset class="manufacturer-field" hidden>
@@ -222,7 +222,7 @@
                 @endif
             @endunless
             @endif
-            @if(config('inventory.vat_enabled'))<label class="vat-field">{{ __('ui.documents.vat') }}<select data-name="vat_tax_id" class="vat-tax"><option value="">{{ __('ui.documents.vat_not_applicable') }}</option>@foreach($vatTaxes as $tax)<option value="{{ $tax->id }}" data-rate="{{ (float)$tax->rate }}">{{ $tax->display_name }}</option>@endforeach</select><input type="hidden" data-name="vat_rate" class="vat-rate" value="0"><small>{{ __('ui.documents.vat_new_only_help') }}</small></label>@else<input type="hidden" data-name="vat_tax_id" value=""><input type="hidden" data-name="vat_rate" value="0">@endif
+            @if(config('inventory.vat_enabled'))<label class="vat-field"><span class="document-field-label">{{ __('ui.documents.vat') }}</span><select data-name="vat_tax_id" class="vat-tax"><option value="">{{ __('ui.documents.vat_not_applicable') }}</option>@foreach($vatTaxes as $tax)<option value="{{ $tax->id }}" data-rate="{{ (float)$tax->rate }}">{{ $tax->display_name }}</option>@endforeach</select><small class="document-field-help">{{ __('ui.documents.vat_new_only_help') }}</small><input type="hidden" data-name="vat_rate" class="vat-rate" value="0"></label>@else<input type="hidden" data-name="vat_tax_id" value=""><input type="hidden" data-name="vat_rate" value="0">@endif
         </div>
     </details>
     <div class="row-footer document-row-action"><button type="button" class="remove-item danger-button" aria-label="{{ __('ui.documents.remove_line') }}" title="{{ __('ui.documents.remove_line') }}">&times;</button></div>
@@ -271,8 +271,6 @@
     const purchaseSerialLabelType = document.getElementById('purchase-serial-label-type');
     const purchaseSerialGenerate = document.getElementById('purchase-serial-generate');
     const purchaseSerialPrintLink = document.getElementById('purchase-serial-print-link');
-    const itemHeading = document.querySelector('.document-items-section > .section-heading');
-    const itemSection = document.querySelector('.document-items-section');
     let activeRow = null;
     let quickProductTarget = null;
     let serialLookupTimer = null;
@@ -387,14 +385,6 @@
         image.src = option?.dataset.imageSrc || config.productImageFallback;
         image.alt = option?.dataset.imageAlt || option?.textContent?.trim() || '';
         frame.classList.toggle('is-fallback', fallback);
-    };
-    const syncItemHeadingPosition = () => {
-        if (!itemHeading || !itemSection) return;
-        itemHeading.classList.remove('is-fixed');
-        itemSection.style.removeProperty('padding-top');
-        itemHeading.style.removeProperty('left');
-        itemHeading.style.removeProperty('right');
-        itemHeading.style.removeProperty('width');
     };
     const enhanceSelectSearch = (select, placeholder) => {
         if (!select || select.dataset.searchReady === '1') return;
@@ -566,7 +556,7 @@
         purchaseWarrantyBox.hidden = config.type !== 'purchase' || condition !== 'used' || values.length === 0 || usesGeneratedInternalSerials;
         if (purchaseWarrantyBox.hidden) {
             purchaseWarrantyList.innerHTML = '';
-            if (usesGeneratedInternalSerials) {
+            if (condition !== 'used' || usesGeneratedInternalSerials) {
                 const field = activeRow.querySelector('.serial-warranty-value');
                 if (field) field.value = '{}';
             }
@@ -669,6 +659,23 @@
         const saleHasWarrantyInfo = stateForWarranty ? stateForWarranty.records.some(item => (item.condition || 'new') === 'used' && (item.manufacturer_warranty_provider || item.manufacturer_warranty_until)) : false;
         const manufacturer = row.querySelector('.manufacturer-field');
         if (manufacturer) manufacturer.hidden = config.type === 'sale' ? !saleHasUsedSerial : condition !== 'used';
+        const purchaseManufacturer = row.querySelector('.manufacturer-managed-field');
+        const purchaseUsesManufacturerWarranty = config.type === 'purchase' && condition === 'used';
+        if (purchaseManufacturer) purchaseManufacturer.hidden = !purchaseUsesManufacturerWarranty;
+        if (config.type === 'purchase') {
+            const serialWarrantyValue = row.querySelector('.serial-warranty-value');
+            const providerField = row.querySelector('[data-name="manufacturer_warranty_provider"]');
+            const untilField = row.querySelector('[data-name="manufacturer_warranty_until"]');
+            [serialWarrantyValue, providerField, untilField].forEach(field => {
+                if (!field) return;
+                field.disabled = !purchaseUsesManufacturerWarranty;
+                if (!purchaseUsesManufacturerWarranty) field.value = '';
+            });
+            if (!purchaseUsesManufacturerWarranty && activeRow === row && purchaseWarrantyBox) {
+                purchaseWarrantyBox.hidden = true;
+                if (purchaseWarrantyList) purchaseWarrantyList.innerHTML = '';
+            }
+        }
         const show = row.querySelector('[data-name="show_manufacturer_warranty"]');
         const printToggle = row.querySelector('.manufacturer-print-toggle');
         if (printToggle) {
@@ -1006,7 +1013,7 @@
             if (field && draft[name] !== undefined) field.value = draft[name];
         });
     }
-    Promise.all((draft?.items?.length ? draft.items : config.initialItems).map(addRow)).then(()=>{refreshRows();refreshManufacturerChoice();syncItemHeadingPosition();});
+    Promise.all((draft?.items?.length ? draft.items : config.initialItems).map(addRow)).then(()=>{refreshRows();refreshManufacturerChoice();});
 
     const paymentFields=document.getElementById('payment-fields'),payment=document.getElementById('payment-method'),channelField=document.getElementById('payment-channel-field'),channel=document.getElementById('payment-channel'),debtDaysField=document.getElementById('debt-days-field'),debtDays=document.getElementById('debt-days'),due=document.getElementById('due-date-field'),dueDate=document.getElementById('due-date'),documentDate=document.getElementById('document-date'),paymentStatus=document.getElementById('payment-status');
     const parseVietnameseDate=value=>{const parts=String(value||'').split('/').map(Number);if(parts.length!==3||!parts[0]||!parts[1]||!parts[2])return null;const date=new Date(parts[2],parts[1]-1,parts[0]);return date.getFullYear()===parts[2]&&date.getMonth()===parts[1]-1&&date.getDate()===parts[0]?date:null;};

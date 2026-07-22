@@ -139,6 +139,24 @@ class InventorySerialSearchFlowTest extends TestCase
         $this->assertSame(route('inventory.serial.show', $serialId), $response->getTargetUrl());
     }
 
+    public function test_inventory_master_detail_uses_requested_product_and_scoped_preview_data(): void
+    {
+        $firstProductId = $this->createProduct('Sản phẩm danh sách '.uniqid(), 'MASTER-FIRST-'.uniqid());
+        $selectedProductId = $this->createProduct('Sản phẩm được chọn '.uniqid(), 'MASTER-SELECTED-'.uniqid());
+        $selectedSerialId = $this->createSerial($selectedProductId, 'MASTER-SERIAL-'.uniqid());
+
+        $response = $this->inventoryIndex(['selected_product_id' => $selectedProductId]);
+        $data = $response->getData();
+        $html = $response->render();
+
+        $this->assertSame($selectedProductId, $data['selectedProduct']->id);
+        $this->assertTrue($data['selectedSerials']->contains('id', $selectedSerialId));
+        $this->assertFalse($data['selectedSerials']->contains('product_id', $firstProductId));
+        $this->assertStringContainsString('inventory-workspace', $html);
+        $this->assertStringContainsString('data-inventory-panel="serials"', $html);
+        $this->assertStringContainsString(route('inventory.show', [$selectedProductId, 'warehouse_id' => $this->warehouseId]), $html);
+    }
+
     public function test_serial_detail_shows_product_warehouse_and_stock_flow(): void
     {
         $productId = $this->createProduct('Sản phẩm chi tiết serial', 'DETAIL-PRODUCT-'.uniqid());
