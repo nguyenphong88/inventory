@@ -10,6 +10,7 @@
         'both' => __('ui.partners_page.role_both'),
     ];
 @endphp
+@php($pagePartners = $partners->getCollection())
 <div class="graphite-module graphite-partners">
 <div class="topbar partner-topbar">
     <h1>{{ request('role') === 'customer' ? __('ui.partners_page.customers') : (request('role') === 'supplier' ? __('ui.partners_page.suppliers') : __('ui.partners_page.title')) }}</h1>
@@ -21,6 +22,11 @@
 </div>
 
 <section class="panel partner-browser">
+    <nav class="partner-role-tabs" aria-label="Lọc vai trò đối tác">
+        <a class="{{ !request('role') ? 'is-active' : '' }}" href="{{ route('partners.index') }}">{{ __('ui.common.all') }}</a>
+        <a class="{{ request('role') === 'customer' ? 'is-active' : '' }}" href="{{ route('partners.index', ['role' => 'customer']) }}">{{ __('ui.partners_page.customers') }}</a>
+        <a class="{{ request('role') === 'supplier' ? 'is-active' : '' }}" href="{{ route('partners.index', ['role' => 'supplier']) }}">{{ __('ui.partners_page.suppliers') }}</a>
+    </nav>
     <form class="partner-search" method="GET">
         @if(request('role'))<input type="hidden" name="role" value="{{ request('role') }}">@endif
         <label class="sr-only" for="partner-search-input">{{ __('ui.partners_page.search') }}</label>
@@ -39,6 +45,13 @@
         @endif
     </form>
 
+    <div class="partner-workspace-v2">
+    <aside class="partner-overview-v2">
+        <div><h2>Tổng quan đối tác</h2><small>Dữ liệu trên trang hiện tại</small></div>
+        <div class="partner-overview-grid"><div><span>Tổng kết quả</span><strong>{{ $partners->total() }}</strong></div><div><span>Đang hiển thị</span><strong>{{ $pagePartners->count() }}</strong></div><div><span>{{ __('ui.partners_page.customers') }}</span><strong>{{ $pagePartners->whereIn('role', ['customer', 'both'])->count() }}</strong></div><div><span>{{ __('ui.partners_page.suppliers') }}</span><strong>{{ $pagePartners->whereIn('role', ['supplier', 'both'])->count() }}</strong></div></div>
+        <div class="partner-role-bars"><span><i style="--partner-width:{{ max(8, round($pagePartners->whereIn('role', ['customer', 'both'])->count() / max(1, $pagePartners->count()) * 100)) }}%"></i>{{ __('ui.partners_page.customers') }}</span><span><i style="--partner-width:{{ max(8, round($pagePartners->whereIn('role', ['supplier', 'both'])->count() / max(1, $pagePartners->count()) * 100)) }}%"></i>{{ __('ui.partners_page.suppliers') }}</span></div>
+    </aside>
+    <div class="partner-results-v2">
     <div class="list-tools">@include('partials.per-page')</div>
 
     <div class="partner-desktop-table">
@@ -128,6 +141,8 @@
     </div>
 
     <div class="partner-pagination">{{ $partners->links() }}</div>
+    </div>
+    </div>
 </section>
 </div>
 @endsection

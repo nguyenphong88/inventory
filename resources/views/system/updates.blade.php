@@ -14,15 +14,18 @@
     ];
 @endphp
 <div class="graphite-module graphite-operations-v2 graphite-system graphite-updates">
-<div class="topbar">
-    <div>
-        <h1>{{ __('ui.system_pages.updates_title') }}</h1>
-        <p>{{ __('ui.system_pages.current_version') }}: <strong>{{ $currentVersion }}</strong></p>
-    </div>
+<div class="topbar operations-heading">
+    <div class="operations-heading-copy"><span class="operations-kicker">Trung t&#226;m v&#7853;n h&#224;nh</span><h1>{{ __('ui.system_pages.updates_title') }}</h1><p class="muted">{{ __('ui.system_pages.current_version') }}: <strong>{{ $currentVersion }}</strong> · Ki&#7875;m tra g&#243;i, x&#225;c nh&#7853;n v&#224; c&#7853;p nh&#7853;t theo t&#7915;ng b&#432;&#7899;c.</p></div>
     <a class="button" href="{{ route('system.info') }}">{{ __('ui.system_pages.info_title') }}</a>
 </div>
 
-<section class="panel">
+<ol class="update-stage-grid" aria-label="Quy tr&#236;nh c&#7853;p nh&#7853;t">
+    <li class="is-active"><span>1</span><div><strong>Ki&#7875;m tra g&#243;i</strong><small>ZIP, phi&#234;n b&#7843;n v&#224; checksum</small></div></li>
+    <li class="{{ $staged ? 'is-active' : '' }}"><span>2</span><div><strong>Xem tr&#432;&#7899;c thay &#273;&#7893;i</strong><small>T&#7879;p th&#234;m, s&#7917;a v&#224; x&#243;a</small></div></li>
+    <li><span>3</span><div><strong>Sao l&#432;u v&#224; &#225;p d&#7909;ng</strong><small>X&#225;c nh&#7853;n tr&#432;&#7899;c khi ch&#7841;y</small></div></li>
+</ol>
+
+<section class="panel update-inspect-card">
     <h2>{{ __('ui.system_pages.inspect_heading') }}</h2>
     <p>{{ __('ui.system_pages.inspect_description') }}</p>
     @unless($zipAvailable)
@@ -77,10 +80,10 @@
 </section>
 @endif
 
-<section class="panel">
+<section class="panel system-maintenance-center">
     <h2>{{ __('ui.system_pages.maintenance_heading') }}</h2>
     <p>{{ __('ui.system_pages.maintenance_description') }}</p>
-    <div class="row-actions">
+    <div class="row-actions maintenance-tiles">
         @foreach($maintenanceCommands as $command=>$label)
             <form method="POST" action="{{ route('system.updates.maintenance') }}">@csrf<input type="hidden" name="command" value="{{ $command }}"><button type="submit">{{ $label }}</button></form>
         @endforeach

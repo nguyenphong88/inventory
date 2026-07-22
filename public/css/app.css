@@ -1308,11 +1308,21 @@ form:has(.document-items-section) {
 
     .inventory-v111 .app-shell-v1200 .workspace-tabs {
         margin: 0 0 12px;
+        width: 100%;
     }
 
     .inventory-v111 .app-shell-v1200 .workspace-tabs-mobile-toggle {
+        width: 100%;
         min-height: 44px;
         border-radius: 11px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .workspace-tabs-row,
+    .inventory-v111 .app-shell-v1200 .workspace-tabs-list,
+    .inventory-v111 .app-shell-v1200 .workspace-tab {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
     }
 
     .inventory-v111 .app-shell-v1200 .panel,

@@ -40,19 +40,15 @@
     </div>
 </section>
 
-<div class="metrics dashboard-links">
-    <a href="{{ route('documents.sale.index') }}"><span>{{ __('ui.dashboard_page.sale_orders') }}</span><strong>{{ $saleCount }}</strong></a>
-    <a href="{{ route('documents.purchase.index') }}"><span>{{ __('ui.dashboard_page.purchase_orders') }}</span><strong>{{ $purchaseCount }}</strong></a>
-    <a href="{{ route('documents.index', ['type' => 'sale', 'status' => 'unpaid']) }}"><span>{{ __('ui.dashboard_page.receivable') }}</span><strong>{{ $money($receivable) }}</strong></a>
-    <a href="{{ route('documents.index', ['type' => 'purchase', 'status' => 'unpaid']) }}"><span>{{ __('ui.dashboard_page.payable') }}</span><strong>{{ $money($payable) }}</strong></a>
-    <a class="danger" href="{{ route('documents.index', ['type' => 'sale', 'status' => 'overdue']) }}"><span>{{ __('ui.dashboard_page.due_receivable') }}</span><strong>{{ $money($dueReceivable) }}</strong></a>
-    <a class="danger" href="{{ route('documents.index', ['type' => 'purchase', 'status' => 'overdue']) }}"><span>{{ __('ui.dashboard_page.due_payable') }}</span><strong>{{ $money($duePayable) }}</strong></a>
-    <a class="danger" href="{{ route('inventory.index', ['stock_status' => 'out']) }}"><span>{{ __('ui.dashboard_page.out_of_stock') }}</span><strong>{{ $outOfStock }}</strong></a>
-    <a class="warning" href="{{ route('inventory.index', ['stock_status' => 'low']) }}"><span>{{ __('ui.dashboard_page.low_stock') }}</span><strong>{{ $lowStock }}</strong></a>
-    <a class="warning" href="{{ route('inventory.index', ['stock_status' => 'aged']) }}"><span>{{ __('ui.dashboard_page.aged_stock', ['days' => config('inventory.stock_age_warning_days')]) }}</span><strong>{{ $agedStock }}</strong></a>
+<div class="dashboard-primary-kpis">
+    <a class="dashboard-kpi" href="{{ route('documents.sale.index') }}"><span class="dashboard-kpi-icon" aria-hidden="true">↗</span><span>{{ __('ui.dashboard_page.sale_orders') }}</span><strong>{{ $saleCount }}</strong><small>{{ __('ui.dashboard_page.revenue_by_time') }}: {{ $money($revenue) }}</small></a>
+    <a class="dashboard-kpi" href="{{ route('documents.purchase.index') }}"><span class="dashboard-kpi-icon" aria-hidden="true">↙</span><span>{{ __('ui.dashboard_page.purchase_orders') }}</span><strong>{{ $purchaseCount }}</strong><small>{{ __('ui.dashboard_page.payable') }}: {{ $money($payable) }}</small></a>
+    <a class="dashboard-kpi" href="{{ route('documents.index', ['type' => 'sale', 'status' => 'unpaid']) }}"><span class="dashboard-kpi-icon" aria-hidden="true">₫</span><span>{{ __('ui.dashboard_page.receivable') }}</span><strong>{{ $money($receivable) }}</strong><small>{{ __('ui.dashboard_page.due_receivable') }}: {{ $money($dueReceivable) }}</small></a>
+    <a class="dashboard-kpi" href="{{ route('inventory.index') }}"><span class="dashboard-kpi-icon" aria-hidden="true">□</span><span>{{ __('ui.dashboard_page.low_stock') }}</span><strong>{{ $lowStock }}</strong><small>{{ __('ui.dashboard_page.out_of_stock') }}: {{ $outOfStock }}</small></a>
 </div>
 
-<section class="panel">
+<div class="dashboard-insight-grid">
+<section class="panel dashboard-chart-panel">
     <div class="topbar">
         <h2>{{ __('ui.dashboard_page.revenue_by_time') }}</h2>
         <form class="filters">
@@ -117,6 +113,18 @@
         @endforelse
     </div>
 </section>
+
+<aside class="panel dashboard-risk-panel">
+    <div class="dashboard-section-heading"><div><h2>{{ __('ui.dashboard_page.low_stock') }}</h2><small>{{ __('ui.dashboard_page.out_of_stock') }} · {{ __('ui.dashboard_page.aged_stock', ['days' => config('inventory.stock_age_warning_days')]) }}</small></div><a href="{{ route('inventory.index') }}">{{ __('ui.common.detail') }} →</a></div>
+    <div class="dashboard-alert-list">
+        <a class="danger" href="{{ route('inventory.index', ['stock_status' => 'out']) }}"><span>{{ __('ui.dashboard_page.out_of_stock') }}</span><strong>{{ $outOfStock }}</strong></a>
+        <a class="warning" href="{{ route('inventory.index', ['stock_status' => 'low']) }}"><span>{{ __('ui.dashboard_page.low_stock') }}</span><strong>{{ $lowStock }}</strong></a>
+        <a class="warning" href="{{ route('inventory.index', ['stock_status' => 'aged']) }}"><span>{{ __('ui.dashboard_page.aged_stock', ['days' => config('inventory.stock_age_warning_days')]) }}</span><strong>{{ $agedStock }}</strong></a>
+        <a class="danger" href="{{ route('documents.index', ['type' => 'sale', 'status' => 'overdue']) }}"><span>{{ __('ui.dashboard_page.due_receivable') }}</span><strong>{{ $money($dueReceivable) }}</strong></a>
+        <a class="danger" href="{{ route('documents.index', ['type' => 'purchase', 'status' => 'overdue']) }}"><span>{{ __('ui.dashboard_page.due_payable') }}</span><strong>{{ $money($duePayable) }}</strong></a>
+    </div>
+</aside>
+</div>
 </div>
 @endsection
 

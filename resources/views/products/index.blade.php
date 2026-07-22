@@ -48,6 +48,7 @@
 </div>
 
 <section class="panel product-browser">
+    <div class="product-toolbar-v2">
     <form class="product-search" method="GET">
         <label class="sr-only" for="product-search-input">{{ __('ui.products.index.search_label') }}</label>
         <div class="product-search-input">
@@ -57,8 +58,28 @@
         <datalist id="product-suggestions">@foreach($suggestions as $item)<option value="{{ $item->name }}">{{ $item->sku }}</option><option value="{{ $item->sku }}">{{ $item->name }}</option>@endforeach</datalist>
         @if(request('q'))<a class="button product-reset" href="{{ route('products.index') }}">{{ __('ui.common.reload') }}</a>@endif
     </form>
+    <div class="product-toolbar-actions"><div class="list-tools">@include('partials.per-page')</div><div class="product-layout-switch" role="group" aria-label="Chế độ hiển thị"><button type="button" class="is-active" data-product-view="gallery" aria-pressed="true">▦</button><button type="button" data-product-view="table" aria-pressed="false">☷</button></div></div>
+    </div>
+    <div class="product-category-chips" aria-label="Danh mục sản phẩm">
+        <span class="is-active">{{ __('ui.common.all') }}</span>
+        @foreach($categories->take(6) as $categoryName)<span>{{ $categoryName }}</span>@endforeach
+    </div>
 
-    <div class="list-tools">@include('partials.per-page')</div>
+    <section class="product-showcase" aria-label="Sản phẩm nổi bật">
+        @forelse($products->getCollection()->take(5) as $product)
+            <article class="product-showcase-card">
+                <div class="product-showcase-image"><x-product-thumbnail :product="$product" :size="156" /></div>
+                <div class="product-showcase-body">
+                    <div class="product-showcase-heading"><strong title="{{ $product->name }}">{{ $product->name }}</strong><span>{{ $product->category?->display_name ?: __('ui.products.index.not_assigned') }}</span></div>
+                    <small>{{ $product->sku }}</small>
+                    <dl><div><dt>{{ __('ui.products.index.stock') }}</dt><dd>{{ $product->stock_quantity }}</dd></div><div><dt>{{ __('ui.products.index.available_serials') }}</dt><dd>{{ $product->available_serial_count }}</dd></div></dl>
+                    <div class="product-showcase-actions">@if($currentUser?->canDo('products', 'edit'))<a class="button" href="{{ route('products.edit', $product) }}">{{ __('ui.common.detail') }}</a>@endif<span class="status {{ $product->active ? 'paid' : 'unpaid' }}">{{ $product->active ? __('ui.products.index.active') : __('ui.products.index.inactive') }}</span></div>
+                </div>
+            </article>
+        @empty
+            <p class="product-empty">{{ __('ui.products.index.empty') }}</p>
+        @endforelse
+    </section>
 
     <div class="product-desktop-table">
         <table>
@@ -173,6 +194,17 @@ document.querySelectorAll('.product-expand').forEach(button => button.addEventLi
     button.setAttribute('aria-expanded', String(!open));
     button.textContent = open ? '▸' : '▾';
     detail.hidden = open;
+}));
+
+document.querySelectorAll('[data-product-view]').forEach(button => button.addEventListener('click', () => {
+    const browser = button.closest('.product-browser');
+    const view = button.dataset.productView;
+    browser.dataset.productView = view;
+    browser.querySelectorAll('[data-product-view]').forEach(item => {
+        const active = item === button;
+        item.classList.toggle('is-active', active);
+        item.setAttribute('aria-pressed', String(active));
+    });
 }));
 
 (() => {

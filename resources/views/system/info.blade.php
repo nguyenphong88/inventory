@@ -3,18 +3,24 @@
 @push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
 <div class="graphite-module graphite-operations-v2 graphite-system">
-<div class="topbar"><h1>{{ __('ui.system_pages.info_title') }}</h1></div>
-<section class="panel">
-    <dl class="system-info">
-        <dt>{{ __('ui.system_pages.application') }}</dt><dd>Inventory Management</dd>
-        <dt>{{ __('ui.system_pages.version') }}</dt><dd><button type="button" id="system-version-trigger" class="version-trigger" aria-controls="system-danger-zone" aria-expanded="{{ $errors->hasAny(['current_password','confirmation_text','confirmed'])?'true':'false' }}">{{ $version }}</button></dd>
-        <dt>{{ __('ui.system_pages.platform') }}</dt><dd>Laravel {{ app()->version() }} - PHP {{ PHP_VERSION }}</dd>
-        <dt>{{ __('ui.system_pages.license') }}</dt><dd><a href="{{ route('system.license') }}" target="_blank">MIT License</a></dd>
-    </dl>
+<div class="topbar operations-heading">
+    <div class="operations-heading-copy"><span class="operations-kicker">H&#7879; th&#7889;ng</span><h1>{{ __('ui.system_pages.info_title') }}</h1><p class="muted">T&#7893;ng quan n&#7873;n t&#7843;ng, phi&#234;n b&#7843;n v&#224; l&#7883;ch s&#7917; thay &#273;&#7893;i.</p></div>
+    <div class="actions"><a class="button primary" href="{{ route('system.updates') }}">{{ __('ui.system_pages.updates_title') }}</a></div>
+</div>
+<section class="system-overview-grid" aria-label="{{ __('ui.system_pages.info_title') }}">
+    <article class="system-tile"><span class="system-tile-icon" aria-hidden="true">▣</span><small>{{ __('ui.system_pages.application') }}</small><strong>Inventory Management</strong></article>
+    <article class="system-tile"><span class="system-tile-icon" aria-hidden="true">↻</span><small>{{ __('ui.system_pages.version') }}</small><button type="button" id="system-version-trigger" class="version-trigger" aria-controls="system-danger-zone" aria-expanded="{{ $errors->hasAny(['current_password','confirmation_text','confirmed'])?'true':'false' }}">{{ $version }}</button></article>
+    <article class="system-tile"><span class="system-tile-icon" aria-hidden="true">⌘</span><small>{{ __('ui.system_pages.platform') }}</small><strong>Laravel {{ app()->version() }}<br><span>PHP {{ PHP_VERSION }}</span></strong></article>
+    <article class="system-tile"><span class="system-tile-icon" aria-hidden="true">§</span><small>{{ __('ui.system_pages.license') }}</small><strong><a href="{{ route('system.license') }}" target="_blank">MIT License</a></strong></article>
 </section>
-@foreach($changelog as $release=>$changes)
-    <section class="panel"><h2>{{ __('ui.system_pages.release_heading', ['version' => $release]) }}</h2><ul>@foreach($changes as $change)<li>{{ $change }}</li>@endforeach</ul></section>
-@endforeach
+<section class="panel system-release-center">
+    <div class="operations-section-heading"><div><span class="operations-kicker">Nh&#7853;t k&#253;</span><h2>L&#7883;ch s&#7917; phi&#234;n b&#7843;n</h2></div><small>{{ count($changelog) }} phi&#234;n b&#7843;n</small></div>
+    <div class="system-release-grid">
+        @foreach($changelog as $release=>$changes)
+            <article class="system-release-card"><h3>{{ __('ui.system_pages.release_heading', ['version' => $release]) }}</h3><ul>@foreach($changes as $change)<li>{{ $change }}</li>@endforeach</ul></article>
+        @endforeach
+    </div>
+</section>
 
 @if(auth()->user()->isSuperAdmin())
 <section id="system-danger-zone" class="panel danger-zone" @if(!$errors->hasAny(['current_password','confirmation_text','confirmed'])) hidden @endif>

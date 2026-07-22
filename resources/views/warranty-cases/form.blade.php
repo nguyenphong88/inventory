@@ -28,9 +28,14 @@
 
     <nav class="warranty-step-nav" aria-label="{{ __('ui.warranty_intake.steps_label') }}">
         @foreach($steps as $index => $step)
-            <button type="button" data-step-target="{{ $index }}">{{ $index + 1 }}. {{ $step }}</button>
+            <button type="button" data-step-target="{{ $index }}"><span class="warranty-step-index">{{ $index + 1 }}</span><span class="warranty-step-label">{{ $step }}</span></button>
         @endforeach
     </nav>
+
+    <div class="warranty-wizard-summary" aria-live="polite">
+        <span class="operations-kicker">Quy tr&#236;nh ti&#7871;p nh&#7853;n</span>
+        <strong>Ho&#224;n thi&#7879;n t&#7915;ng b&#432;&#7899;c, d&#7919; li&#7879;u s&#7869; &#273;&#432;&#7907;c gi&#7919; nguy&#234;n khi chuy&#7875;n tab.</strong>
+    </div>
 
     <section class="form-section warranty-step-panel" data-warranty-step>
         <div class="section-heading"><h2>1. {{ __('ui.warranty_intake.product_section') }}</h2><button type="button" id="add-warranty-item">+ Thêm sản phẩm</button></div>

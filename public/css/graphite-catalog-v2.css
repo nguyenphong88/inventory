@@ -447,3 +447,742 @@
         width: 100%;
     }
 }
+
+/* MOCKUP BỘ 1 — structural hierarchy, not a color-only skin. */
+.graphite-dashboard .onboarding {
+    order: 20;
+}
+
+.graphite-dashboard .dashboard-guide-actions {
+    position: absolute;
+    inset: 0 0 auto auto;
+}
+
+.graphite-dashboard {
+    position: relative;
+}
+
+.graphite-dashboard .dashboard-primary-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.graphite-dashboard .dashboard-kpi,
+.graphite-shipping .shipping-kpi-grid > section {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 10px;
+    min-width: 0;
+    min-height: 112px;
+    padding: 15px;
+    overflow: hidden;
+    border: 1px solid var(--gm-border);
+    border-radius: 13px;
+    color: var(--text);
+    background: var(--gm-panel-raised);
+    box-shadow: var(--gm-shadow-soft);
+    text-decoration: none;
+}
+
+.graphite-dashboard .dashboard-kpi::before,
+.graphite-shipping .shipping-kpi-grid > section::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--gm-accent);
+}
+
+.graphite-dashboard .dashboard-kpi-icon,
+.graphite-accounting .accounting-metric-icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid color-mix(in srgb, var(--gm-accent) 48%, var(--gm-border));
+    border-radius: 9px;
+    color: var(--gm-accent);
+    background: color-mix(in srgb, var(--gm-accent) 12%, transparent);
+    font-weight: 800;
+}
+
+.graphite-dashboard .dashboard-kpi > span:not(.dashboard-kpi-icon),
+.graphite-shipping .shipping-kpi-grid span {
+    align-self: center;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.graphite-dashboard .dashboard-kpi strong,
+.graphite-shipping .shipping-kpi-grid strong {
+    grid-column: 1 / -1;
+    min-width: 0;
+    font-size: clamp(1.25rem, 2vw, 1.7rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.graphite-dashboard .dashboard-kpi small {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    line-height: 1.35;
+}
+
+.graphite-dashboard .dashboard-insight-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(310px, .75fr);
+    gap: 14px;
+    align-items: stretch;
+}
+
+.graphite-dashboard .dashboard-insight-grid > * {
+    min-width: 0;
+    margin: 0;
+}
+
+.graphite-dashboard .dashboard-chart-panel,
+.graphite-dashboard .dashboard-risk-panel {
+    padding: 17px;
+}
+
+.graphite-dashboard .dashboard-chart-panel .topbar {
+    align-items: flex-start;
+}
+
+.graphite-dashboard .dashboard-chart-panel .filters {
+    grid-template-columns: repeat(3, minmax(112px, 1fr));
+    width: min(100%, 520px);
+}
+
+.graphite-dashboard .dashboard-section-heading,
+.graphite-shipping .shipping-section-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 13px;
+}
+
+.graphite-dashboard .dashboard-section-heading h2,
+.graphite-shipping .shipping-section-heading h2 {
+    margin: 0 0 3px;
+}
+
+.graphite-dashboard .dashboard-section-heading small,
+.graphite-shipping .shipping-section-heading small {
+    color: var(--muted);
+}
+
+.graphite-dashboard .dashboard-section-heading a {
+    flex: 0 0 auto;
+    color: var(--gm-accent);
+    text-decoration: none;
+}
+
+.graphite-dashboard .dashboard-alert-list {
+    display: grid;
+    gap: 8px;
+}
+
+.graphite-dashboard .dashboard-alert-list a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    min-height: 50px;
+    padding: 10px 12px;
+    border: 1px solid var(--gm-border);
+    border-radius: 10px;
+    color: var(--text);
+    background: var(--gm-panel-raised);
+    text-decoration: none;
+}
+
+.graphite-dashboard .dashboard-alert-list strong {
+    color: var(--gm-accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.graphite-products .product-toolbar-v2 {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid var(--gm-border);
+}
+
+.graphite-products .product-search {
+    margin: 0;
+}
+
+.graphite-products .product-toolbar-actions,
+.graphite-products .product-layout-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.graphite-products .product-layout-switch button {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+}
+
+.graphite-products .product-layout-switch button.is-active {
+    border-color: var(--gm-accent);
+    color: #fff;
+    background: var(--gm-accent);
+}
+
+.graphite-products .product-category-chips {
+    display: flex;
+    gap: 7px;
+    margin: 0 0 14px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.graphite-products .product-category-chips span {
+    flex: 0 0 auto;
+    max-width: 190px;
+    padding: 6px 10px;
+    overflow: hidden;
+    border: 1px solid var(--gm-border);
+    border-radius: 8px;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.graphite-products .product-category-chips span.is-active {
+    border-color: var(--gm-accent);
+    color: #fff;
+    background: var(--gm-accent);
+}
+
+.graphite-products .product-showcase {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.graphite-products .product-showcase-card {
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--gm-border);
+    border-radius: 12px;
+    background: var(--gm-panel-raised);
+}
+
+.graphite-products .product-showcase-image {
+    display: grid;
+    place-items: center;
+    min-height: 132px;
+    padding: 10px;
+    background: color-mix(in srgb, var(--gm-panel) 88%, #fff 12%);
+}
+
+.graphite-products .product-showcase-image .product-thumbnail-frame {
+    width: min(100%, 156px) !important;
+    height: 126px !important;
+    border: 0;
+    background: transparent;
+}
+
+.graphite-products .product-showcase-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.graphite-products .product-showcase-body {
+    display: grid;
+    gap: 9px;
+    padding: 12px;
+}
+
+.graphite-products .product-showcase-heading {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.graphite-products .product-showcase-heading strong {
+    display: -webkit-box;
+    min-height: 2.7em;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.35;
+}
+
+.graphite-products .product-showcase-heading span {
+    justify-self: start;
+    padding: 3px 7px;
+    border-radius: 999px;
+    color: var(--gm-accent);
+    background: color-mix(in srgb, var(--gm-accent) 11%, transparent);
+    font-size: 10px;
+}
+
+.graphite-products .product-showcase-body > small {
+    color: var(--muted);
+}
+
+.graphite-products .product-showcase dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+}
+
+.graphite-products .product-showcase dl div {
+    display: grid;
+    gap: 3px;
+}
+
+.graphite-products .product-showcase dt {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.graphite-products .product-showcase dd {
+    margin: 0;
+    color: var(--gm-accent);
+    font-weight: 800;
+}
+
+.graphite-products .product-showcase-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+}
+
+.graphite-products .product-browser[data-product-view="table"] .product-showcase {
+    display: none;
+}
+
+.graphite-partners .partner-role-tabs {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 10px;
+    overflow-x: auto;
+}
+
+.graphite-partners .partner-role-tabs a {
+    flex: 0 0 auto;
+    padding: 8px 13px;
+    border: 1px solid var(--gm-border);
+    border-radius: 9px;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.graphite-partners .partner-role-tabs a.is-active {
+    border-color: var(--gm-accent);
+    color: #fff;
+    background: var(--gm-accent);
+}
+
+.graphite-partners .partner-workspace-v2 {
+    display: grid;
+    grid-template-columns: minmax(220px, .34fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+}
+
+.graphite-partners .partner-overview-v2 {
+    display: grid;
+    gap: 13px;
+    padding: 14px;
+    border: 1px solid var(--gm-border);
+    border-radius: 12px;
+    background: var(--gm-panel-raised);
+}
+
+.graphite-partners .partner-overview-v2 h2 {
+    margin: 0;
+}
+
+.graphite-partners .partner-overview-v2 > div:first-child small {
+    color: var(--muted);
+}
+
+.graphite-partners .partner-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.graphite-partners .partner-overview-grid > div {
+    display: grid;
+    gap: 4px;
+    min-height: 70px;
+    padding: 10px;
+    border: 1px solid var(--gm-border);
+    border-radius: 9px;
+}
+
+.graphite-partners .partner-overview-grid span,
+.graphite-partners .partner-role-bars span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.graphite-partners .partner-overview-grid strong {
+    font-size: 1.2rem;
+}
+
+.graphite-partners .partner-role-bars {
+    display: grid;
+    gap: 12px;
+}
+
+.graphite-partners .partner-role-bars span {
+    display: grid;
+    gap: 6px;
+}
+
+.graphite-partners .partner-role-bars i {
+    position: relative;
+    display: block;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--gm-border);
+}
+
+.graphite-partners .partner-role-bars i::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--partner-width);
+    border-radius: inherit;
+    background: var(--gm-accent);
+}
+
+.graphite-partners .partner-results-v2 {
+    min-width: 0;
+}
+
+.graphite-accounting .accounting-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.graphite-accounting .metric-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 5px 9px;
+}
+
+.graphite-accounting .metric-card strong {
+    grid-column: 1 / -1;
+}
+
+.graphite-accounting .accounting-workspace-v2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
+    gap: 14px;
+    align-items: start;
+}
+
+.graphite-accounting .accounting-entry-stack {
+    display: grid;
+    gap: 14px;
+}
+
+.graphite-accounting .accounting-workspace-v2 > .panel,
+.graphite-accounting .accounting-entry-stack > .panel {
+    margin: 0;
+}
+
+.graphite-accounting .accounting-mobile-ledger,
+.graphite-shipping .shipping-mobile-list,
+.graphite-shipping .shipping-method-mobile-list {
+    display: none;
+}
+
+.graphite-shipping .shipping-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.graphite-shipping .shipping-kpi-grid > section {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 92px;
+}
+
+.graphite-shipping .shipping-kpi-grid > section.danger::before {
+    background: var(--danger);
+}
+
+.graphite-shipping .shipping-create-panel {
+    padding: 0;
+    overflow: hidden;
+}
+
+.graphite-shipping .shipping-create-panel > summary {
+    padding: 15px 18px;
+    color: var(--gm-accent);
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.graphite-shipping .shipping-create-body {
+    padding: 0 18px 18px;
+    border-top: 1px solid var(--gm-border);
+}
+
+.graphite-shipping .shipping-pipeline {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin-bottom: 14px;
+}
+
+.graphite-shipping .shipping-pipeline span {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 11px;
+    text-align: center;
+}
+
+.graphite-shipping .shipping-pipeline span:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 15px;
+    left: calc(50% + 18px);
+    right: calc(-50% + 18px);
+    height: 2px;
+    background: var(--gm-border);
+}
+
+.graphite-shipping .shipping-pipeline i {
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 2px solid var(--gm-accent);
+    border-radius: 50%;
+    color: var(--gm-accent);
+    background: var(--gm-panel);
+    font-style: normal;
+    font-weight: 800;
+}
+
+@media (max-width: 1180px) {
+    .graphite-dashboard .dashboard-primary-kpis,
+    .graphite-accounting .accounting-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .graphite-products .product-showcase {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .graphite-shipping .shipping-kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .graphite-dashboard .dashboard-insight-grid,
+    .graphite-partners .partner-workspace-v2,
+    .graphite-accounting .accounting-workspace-v2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-partners .partner-overview-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .graphite-dashboard .dashboard-guide-actions {
+        position: static;
+    }
+
+    .graphite-dashboard .dashboard-primary-kpis,
+    .graphite-accounting .accounting-summary,
+    .graphite-shipping .shipping-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .graphite-dashboard .dashboard-kpi,
+    .graphite-shipping .shipping-kpi-grid > section {
+        min-height: 94px;
+        padding: 12px;
+    }
+
+    .graphite-dashboard .dashboard-kpi small {
+        display: none;
+    }
+
+    .graphite-dashboard .dashboard-chart-panel .filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .graphite-dashboard .dashboard-chart-panel .filters button {
+        grid-column: 1 / -1;
+    }
+
+    .graphite-products .product-toolbar-v2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-products .product-toolbar-actions {
+        justify-content: space-between;
+    }
+
+    .graphite-products .product-layout-switch,
+    .graphite-products .product-showcase {
+        display: none;
+    }
+
+    .graphite-partners .partner-overview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .graphite-partners .partner-overview-v2 {
+        padding: 12px;
+    }
+
+    .graphite-accounting .accounting-workspace-v2 {
+        gap: 10px;
+    }
+
+    .graphite-accounting .account-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-accounting .accounting-table .table-wrap,
+    .graphite-shipping .shipping-mobile-list + nav,
+    .graphite-shipping .mobile-table > table {
+        display: none;
+    }
+
+    .graphite-accounting .accounting-mobile-ledger,
+    .graphite-shipping .shipping-mobile-list,
+    .graphite-shipping .shipping-method-mobile-list {
+        display: grid;
+        gap: 10px;
+    }
+
+    .graphite-accounting .accounting-ledger-card,
+    .graphite-shipping .shipping-mobile-card,
+    .graphite-shipping .shipping-method-card {
+        min-width: 0;
+        padding: 13px;
+        border: 1px solid var(--gm-border);
+        border-radius: 12px;
+        background: var(--gm-panel-raised);
+        box-shadow: var(--gm-shadow-soft);
+    }
+
+    .graphite-accounting .accounting-ledger-head,
+    .graphite-shipping .shipping-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .graphite-accounting .accounting-ledger-head strong,
+    .graphite-shipping .shipping-card-head strong {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .graphite-accounting .accounting-ledger-amount {
+        margin-top: 9px;
+        color: var(--gm-accent);
+        font-size: 1.25rem;
+        font-weight: 800;
+    }
+
+    .graphite-accounting .accounting-ledger-card dl,
+    .graphite-shipping .shipping-mobile-card dl,
+    .graphite-shipping .shipping-method-card dl {
+        display: grid;
+        gap: 0;
+        margin: 10px 0 0;
+        border-top: 1px solid var(--gm-border);
+    }
+
+    .graphite-accounting .accounting-ledger-card dl > div,
+    .graphite-shipping .shipping-mobile-card dl > div,
+    .graphite-shipping .shipping-method-card dl > div {
+        display: grid;
+        grid-template-columns: minmax(108px, 38%) minmax(0, 1fr);
+        gap: 8px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--gm-border);
+    }
+
+    .graphite-accounting .accounting-ledger-card dt,
+    .graphite-shipping .shipping-mobile-card dt,
+    .graphite-shipping .shipping-method-card dt {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 750;
+        text-transform: uppercase;
+    }
+
+    .graphite-accounting .accounting-ledger-card dd,
+    .graphite-shipping .shipping-mobile-card dd,
+    .graphite-shipping .shipping-method-card dd {
+        min-width: 0;
+        margin: 0;
+        overflow-wrap: anywhere;
+        text-align: right;
+    }
+
+    .graphite-accounting .accounting-ledger-card form,
+    .graphite-accounting .accounting-ledger-card button,
+    .graphite-shipping .shipping-method-card form,
+    .graphite-shipping .shipping-method-card button {
+        width: 100%;
+    }
+
+    .graphite-shipping .shipping-method-card form {
+        display: grid;
+        gap: 10px;
+    }
+
+    .graphite-shipping .shipping-method-delete {
+        margin-top: 8px;
+    }
+
+    .graphite-shipping .shipping-method-checks {
+        display: grid;
+        gap: 7px;
+    }
+}
+
+@media (max-width: 430px) {
+    .graphite-dashboard .dashboard-primary-kpis,
+    .graphite-accounting .accounting-summary,
+    .graphite-shipping .shipping-kpi-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-dashboard .dashboard-kpi,
+    .graphite-shipping .shipping-kpi-grid > section {
+        min-height: 82px;
+    }
+}

@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.05',
+    'version' => '1.12.06',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.06' => [
+            $text('Tri&#7875;n khai &#273;&#7847;y &#273;&#7911; c&#7845;u tr&#250;c Mockup V2 cho B&#7843;ng &#273;i&#7873;u khi&#7875;n, S&#7843;n ph&#7849;m, &#272;&#7889;i t&#225;c, K&#7871; to&#225;n v&#224; V&#7853;n chuy&#7875;n: b&#7893; sung KPI, gallery, pipeline, workspace v&#224; danh s&#225;ch th&#7867; chuy&#234;n bi&#7879;t tr&#234;n mobile.'),
+            $text('Ho&#224;n thi&#7879;n Mockup V2 cho Kho, B&#7843;o h&#224;nh, B&#225;o c&#225;o, C&#244;ng c&#7909; v&#224; H&#7879; th&#7889;ng: master-detail, thanh ti&#7871;n &#273;&#7897;, danh m&#7909;c b&#225;o c&#225;o, bi&#7875;u &#273;&#7891;, workflow ba b&#432;&#7899;c v&#224; c&#225;c tile qu&#7843;n tr&#7883;.'),
+            $text('S&#7917;a kh&#7889;i Tab g&#7847;n &#273;&#226;y b&#7883; co ngang trong drawer mobile; panel, danh s&#225;ch v&#224; t&#7915;ng tab nay gi&#227;n &#273;&#7911; chi&#7873;u r&#7897;ng khung menu.'),
+        ],
         '1.12.05' => [
             $text('Ho&#224;n thi&#7879;n giao di&#7879;n V2 theo mockup &#273;&#227; duy&#7879;t cho B&#7843;ng &#273;i&#7873;u khi&#7875;n, S&#7843;n ph&#7849;m, &#272;&#7889;i t&#225;c, B&#7843;ng gi&#225;, V&#7853;n chuy&#7875;n, K&#7871; to&#225;n, B&#7843;o h&#224;nh, B&#225;o c&#225;o, C&#244;ng c&#7909; v&#224; H&#7879; th&#7889;ng; chu&#7849;n h&#243;a th&#7867;, b&#243;ng &#273;&#7893;, kho&#7843;ng c&#225;ch v&#224; ph&#226;n c&#7845;p th&#244;ng tin.'),
             $text('T&#225;i thi&#7871;t k&#7871; mobile th&#224;nh giao di&#7879;n ri&#234;ng v&#7899;i danh s&#225;ch d&#7841;ng th&#7867;, KPI v&#224; b&#7897; l&#7885;c co gi&#227;n an to&#224;n; b&#7893; sung thanh &#273;i&#7873;u h&#432;&#7899;ng d&#432;&#7899;i theo quy&#7873;n v&#224; gi&#7919; n&#250;t thao t&#225;c kh&#244;ng b&#7883; Chat n&#7897;i b&#7897; che.'),

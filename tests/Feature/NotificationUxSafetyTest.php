@@ -104,6 +104,9 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString('--shell-width: 72px;', $styles);
         $this->assertStringContainsString('.app-shell-v1200 .mobile-bottom-nav > a[aria-current="page"]', $styles);
         $this->assertStringContainsString('body.has-internal-chat.app-shell-v1200 #internal-chat.internal-chat', $styles);
+        $this->assertStringContainsString('.app-shell-v1200 .workspace-tabs-list,', $styles);
+        $this->assertStringContainsString('.app-shell-v1200 .workspace-tab {', $styles);
+        $this->assertStringContainsString('max-width: none;', $styles);
     }
 
     public function test_header_search_uses_global_json_results_without_submitting_to_products(): void

@@ -439,3 +439,542 @@
         grid-column: auto;
     }
 }
+
+/* Mockup board 2: visible workspace hierarchy, navigation and progress. */
+.graphite-operations-v2 .operations-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.graphite-operations-v2 .operations-heading-copy {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.graphite-operations-v2 .operations-heading-copy p {
+    max-width: 760px;
+    margin: 0;
+}
+
+.graphite-operations-v2 .operations-kicker {
+    color: var(--ops-accent);
+    font-size: 11px;
+    font-weight: 850;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+}
+
+.graphite-operations-v2 .operations-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.graphite-operations-v2 .operations-section-heading h2,
+.graphite-operations-v2 .operations-section-heading h3 {
+    margin: 3px 0 0;
+}
+
+.graphite-reports .reports-workspace {
+    display: grid;
+    grid-template-columns: minmax(210px, 250px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.graphite-reports .reports-catalog {
+    position: sticky;
+    top: 92px;
+    display: grid;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--ops-border);
+    border-radius: 14px;
+    background: var(--ops-panel);
+    box-shadow: var(--ops-shadow);
+}
+
+.graphite-reports .reports-catalog-head {
+    display: grid;
+    gap: 3px;
+    padding: 4px 6px 11px;
+    border-bottom: 1px solid var(--ops-border);
+}
+
+.graphite-reports .reports-catalog nav {
+    display: grid;
+    gap: 8px;
+}
+
+.graphite-reports .reports-catalog a {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 11px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.graphite-reports .reports-catalog a:hover,
+.graphite-reports .reports-catalog a.is-active {
+    border-color: color-mix(in srgb, var(--ops-accent) 54%, var(--ops-border));
+    background: color-mix(in srgb, var(--ops-accent) 12%, var(--ops-panel-raised));
+}
+
+.graphite-reports .reports-catalog-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--ops-panel-raised);
+    color: var(--ops-accent);
+    font-size: 18px;
+}
+
+.graphite-reports .reports-catalog a span:last-child {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.graphite-reports .reports-catalog small {
+    color: var(--muted);
+    line-height: 1.3;
+}
+
+.graphite-reports .reports-canvas {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.graphite-reports .report-chart-card {
+    min-width: 0;
+}
+
+.graphite-reports .report-bar-chart {
+    display: grid;
+    gap: 10px;
+}
+
+.graphite-reports .report-bar-row {
+    display: grid;
+    grid-template-columns: minmax(130px, .8fr) minmax(160px, 2fr) minmax(72px, auto);
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.graphite-reports .report-bar-row > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.graphite-reports .report-bar-row > div {
+    position: relative;
+    min-height: 10px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ops-border) 58%, transparent);
+}
+
+.graphite-reports .report-bar-row i {
+    display: block;
+    min-width: 3px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--ops-accent);
+}
+
+.graphite-reports .report-cashflow-chart .report-bar-row > div {
+    display: grid;
+    gap: 3px;
+    overflow: visible;
+    background: transparent;
+}
+
+.graphite-reports .report-cashflow-chart .report-bar-row i.income {
+    background: var(--success);
+}
+
+.graphite-reports .report-cashflow-chart .report-bar-row i.expense {
+    background: var(--danger);
+}
+
+.graphite-reports .report-bar-row strong {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.graphite-serial-tools .tool-progress {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.graphite-serial-tools .tool-progress li {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 2px 10px;
+    padding: 12px;
+    border: 1px solid var(--ops-border);
+    border-radius: 12px;
+    background: var(--ops-panel-raised);
+}
+
+.graphite-serial-tools .tool-progress li > span {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--ops-panel);
+    color: var(--muted);
+    font-weight: 850;
+}
+
+.graphite-serial-tools .tool-progress li.is-active {
+    border-color: color-mix(in srgb, var(--ops-accent) 60%, var(--ops-border));
+}
+
+.graphite-serial-tools .tool-progress li.is-active > span {
+    background: var(--ops-accent);
+    color: #fff;
+}
+
+.graphite-serial-tools .tool-progress small {
+    color: var(--muted);
+}
+
+.graphite-serial-tools .tool-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, .55fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.graphite-serial-tools .tool-main,
+.graphite-serial-tools .tool-main > form {
+    min-width: 0;
+}
+
+.graphite-serial-tools .tool-guidance-panel {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--ops-border);
+    border-radius: 14px;
+    background: var(--ops-panel);
+    box-shadow: var(--ops-shadow);
+}
+
+.graphite-serial-tools .tool-guidance-panel article {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px;
+    padding: 11px;
+    border-radius: 11px;
+    background: var(--ops-panel-raised);
+}
+
+.graphite-serial-tools .tool-guidance-panel article > span {
+    color: var(--ops-accent);
+    font-size: 20px;
+}
+
+.graphite-serial-tools .tool-guidance-panel p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    line-height: 1.45;
+}
+
+.graphite-system .system-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.graphite-system .system-tile {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 3px 11px;
+    min-height: 112px;
+    padding: 16px;
+    border: 1px solid var(--ops-border);
+    border-radius: 13px;
+    background: var(--ops-panel-raised);
+    box-shadow: var(--ops-shadow);
+}
+
+.graphite-system .system-tile-icon {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--ops-accent) 14%, var(--ops-panel));
+    color: var(--ops-accent);
+    font-size: 19px;
+}
+
+.graphite-system .system-tile small {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+}
+
+.graphite-system .system-tile strong,
+.graphite-system .system-tile .version-trigger {
+    min-width: 0;
+    align-self: start;
+    overflow-wrap: anywhere;
+    font-size: 1rem;
+}
+
+.graphite-system .system-release-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.graphite-system .system-release-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--ops-border);
+    border-radius: 12px;
+    background: var(--ops-panel-raised);
+}
+
+.graphite-system .system-release-card h3 {
+    margin: 0 0 10px;
+}
+
+.graphite-system .system-release-card ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.graphite-warranty-intake .warranty-step-nav button {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
+    text-align: left;
+}
+
+.graphite-warranty-intake .warranty-step-index {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--ops-panel-raised);
+    font-weight: 850;
+}
+
+.graphite-warranty-intake .warranty-step-nav button.active .warranty-step-index {
+    background: #fff;
+    color: var(--ops-accent);
+}
+
+.graphite-warranty-intake .warranty-step-label {
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.graphite-warranty-intake .warranty-wizard-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 14px;
+    border: 1px solid var(--ops-border);
+    border-radius: 12px;
+    background: var(--ops-panel-raised);
+}
+
+@media (max-width: 1050px) {
+    .graphite-reports .reports-workspace,
+    .graphite-serial-tools .tool-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-reports .reports-catalog {
+        position: static;
+    }
+
+    .graphite-reports .reports-catalog nav {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .graphite-system .system-overview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .graphite-operations-v2 .operations-heading,
+    .graphite-operations-v2 .operations-section-heading,
+    .graphite-warranty-intake .warranty-wizard-summary {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+    }
+
+    .graphite-reports .reports-catalog {
+        padding: 10px;
+        overflow: hidden;
+    }
+
+    .graphite-reports .reports-catalog-head {
+        padding-bottom: 8px;
+    }
+
+    .graphite-reports .reports-catalog nav {
+        display: grid;
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(190px, 78vw);
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        padding-bottom: 4px;
+    }
+
+    .graphite-reports .report-bar-row {
+        grid-template-columns: minmax(90px, .8fr) minmax(90px, 1.4fr) auto;
+        gap: 8px;
+    }
+
+    .graphite-reports .report-bar-row strong {
+        max-width: 84px;
+        overflow-wrap: anywhere;
+    }
+
+    .graphite-serial-tools .tool-progress {
+        display: grid;
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(210px, 78vw);
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        padding-bottom: 4px;
+    }
+
+    .graphite-serial-tools .tool-guidance-panel {
+        padding: 12px;
+    }
+
+    .graphite-system .system-overview-grid,
+    .graphite-system .system-release-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-system .system-tile {
+        min-height: 92px;
+        padding: 13px;
+    }
+
+    .graphite-warranty-intake .warranty-step-nav button {
+        grid-template-columns: 30px minmax(0, 1fr);
+    }
+}
+
+.graphite-updates .update-stage-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.graphite-updates .update-stage-grid li {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-items: center;
+    gap: 11px;
+    min-height: 82px;
+    padding: 13px;
+    border: 1px solid var(--ops-border);
+    border-radius: 12px;
+    background: var(--ops-panel-raised);
+}
+
+.graphite-updates .update-stage-grid li > span {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--ops-panel);
+    color: var(--muted);
+    font-weight: 850;
+}
+
+.graphite-updates .update-stage-grid li.is-active {
+    border-color: color-mix(in srgb, var(--ops-accent) 60%, var(--ops-border));
+}
+
+.graphite-updates .update-stage-grid li.is-active > span {
+    background: var(--ops-accent);
+    color: #fff;
+}
+
+.graphite-updates .update-stage-grid li div {
+    display: grid;
+    gap: 4px;
+}
+
+.graphite-updates .update-stage-grid small {
+    color: var(--muted);
+}
+
+.graphite-updates .maintenance-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 9px;
+}
+
+.graphite-updates .maintenance-tiles form,
+.graphite-updates .maintenance-tiles button,
+.graphite-updates .maintenance-tiles .button {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+}
+
+@media (max-width: 1050px) {
+    .graphite-updates .update-stage-grid {
+        grid-template-columns: repeat(3, minmax(190px, 1fr));
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        padding-bottom: 4px;
+    }
+}
+
+@media (max-width: 700px) {
+    .graphite-updates .update-stage-grid {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(215px, 78vw);
+    }
+}

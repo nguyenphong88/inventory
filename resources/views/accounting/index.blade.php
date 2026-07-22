@@ -1,12 +1,13 @@
 @extends('layouts.app')
 @section('title', __('ui.accounting_page.title'))
-@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}"><link rel="stylesheet" href="{{ asset('css/graphite-catalog-v2.css') }}?v={{ filemtime(public_path('css/graphite-catalog-v2.css')) }}">@endpush
 @section('content')
 @php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
 @php($currentUser = auth()->user())
 @php($canCreateAccounting = $currentUser?->canDo('accounting', 'create'))
 @php($canEditAccounting = $currentUser?->canDo('accounting', 'edit'))
 @php($canDeleteAccounting = $currentUser?->canDo('accounting', 'delete'))
+@php($openDebtTotal = $debts->sum(fn ($debt) => max(0, $debt->grand_total - $debt->paid_amount)))
 <div class="graphite-module graphite-operations-v2 graphite-accounting graphite-list-page">
 <div class="topbar">
     <div><h1>{{ __('ui.accounting_page.heading') }}</h1><span class="muted">{{ __('ui.accounting_page.subtitle') }}</span></div>
@@ -14,11 +15,14 @@
 </div>
 
 <div class="accounting-summary">
-    <section class="metric-card"><span>{{ __('ui.accounting_page.period_receipts') }}</span><strong>{{ $money($receiptTotal) }}</strong></section>
-    <section class="metric-card"><span>{{ __('ui.accounting_page.period_payments') }}</span><strong>{{ $money($paymentTotal) }}</strong></section>
-    <section class="metric-card"><span>{{ __('ui.accounting_page.balance_diff') }}</span><strong>{{ $money($receiptTotal - $paymentTotal) }}</strong></section>
+    <section class="metric-card"><span class="accounting-metric-icon" aria-hidden="true">↗</span><span>{{ __('ui.accounting_page.period_receipts') }}</span><strong>{{ $money($receiptTotal) }}</strong></section>
+    <section class="metric-card"><span class="accounting-metric-icon" aria-hidden="true">↙</span><span>{{ __('ui.accounting_page.period_payments') }}</span><strong>{{ $money($paymentTotal) }}</strong></section>
+    <section class="metric-card"><span class="accounting-metric-icon" aria-hidden="true">≈</span><span>{{ __('ui.accounting_page.balance_diff') }}</span><strong>{{ $money($receiptTotal - $paymentTotal) }}</strong></section>
+    <section class="metric-card"><span class="accounting-metric-icon" aria-hidden="true">!</span><span>{{ __('ui.accounting_page.debts_to_process') }}</span><strong>{{ $money($openDebtTotal) }}</strong></section>
 </div>
 
+<div class="accounting-workspace-v2">
+<div class="accounting-entry-stack">
 <section class="panel">
     <h2>{{ __('ui.accounting_page.accounts') }}</h2>
     <div class="account-grid">
@@ -70,6 +74,8 @@
     </section>
 @endif
 
+</div>
+
 <section class="panel">
     <div class="section-heading"><h2>{{ __('ui.accounting_page.debts_to_process') }}</h2><span>{{ __('ui.accounting_page.documents_count', ['count' => $debts->count()]) }}</span></div>
     <div class="debt-list">
@@ -94,6 +100,7 @@
         @endforelse
     </div>
 </section>
+</div>
 
 <section class="panel mobile-table accounting-table">
     <div class="section-heading"><h2>{{ __('ui.accounting_page.ledger') }}</h2><form method="GET" class="filter-inline"><input type="date" name="from" value="{{ $from }}"><input type="date" name="to" value="{{ $to }}"><button>{{ __('ui.actions.filter') }}</button></form></div>
@@ -117,6 +124,18 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
+    <div class="accounting-mobile-ledger">
+        @forelse($transactions as $transaction)
+            <article class="accounting-ledger-card">
+                <div class="accounting-ledger-head"><strong>{{ $transaction->category }}</strong><span class="status {{ $transaction->direction === 'receipt' ? 'paid' : 'overdue' }}">{{ $transaction->direction === 'receipt' ? __('ui.accounting_page.receipt_short') : __('ui.accounting_page.payment_short') }}</span></div>
+                <div class="accounting-ledger-amount">{{ $money($transaction->amount) }}</div>
+                <dl><div><dt>{{ __('ui.accounting_page.date') }}</dt><dd>{{ $transaction->transaction_date->format('d/m/Y') }}</dd></div><div><dt>{{ __('ui.accounting_page.account') }}</dt><dd>{{ $transaction->account?->name ?: '-' }}</dd></div><div><dt>{{ __('ui.accounting_page.partner_reference') }}</dt><dd>{{ $transaction->partner?->name ?: '-' }} · {{ $transaction->reference ?: '-' }}</dd></div></dl>
+                @if($transaction->source === 'manual' && $canDeleteAccounting)<form method="POST" action="{{ route('accounting.transactions.destroy', $transaction) }}" onsubmit="return confirm(@js(__('ui.accounting_page.delete_transaction_confirm')))">@csrf @method('DELETE')<button class="danger-button">{{ __('ui.actions.delete') }}</button></form>@endif
+            </article>
+        @empty
+            <p>{{ __('ui.accounting_page.no_transactions') }}</p>
+        @endforelse
     </div>
     {{ $transactions->links() }}
 </section>

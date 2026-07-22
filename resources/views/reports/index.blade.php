@@ -9,14 +9,34 @@
 
 <div class="report-page">
 <div class="graphite-module graphite-operations-v2 graphite-reports">
-<div class="topbar">
-    <h1>{{ $title }}</h1>
+<div class="topbar operations-heading">
+    <div class="operations-heading-copy">
+        <span class="operations-kicker">Trung t&#226;m b&#225;o c&#225;o</span>
+        <h1>{{ $title }}</h1>
+        <p class="muted">Theo d&#245;i ch&#7881; s&#7889; ch&#237;nh, l&#7885;c d&#7919; li&#7879;u v&#224; m&#7903; chi ti&#7871;t trong c&#249;ng m&#7897;t kh&#244;ng gian l&#224;m vi&#7879;c.</p>
+    </div>
     <div class="actions">
         <a class="button" target="_blank" href="{{ route('reports.print', array_merge(['type' => $type], $query)) }}">{{ __('ui.reports.print') }}</a>
         <a class="button primary" target="_blank" href="{{ route('reports.pdf', array_merge(['type' => $type], $query)) }}">{{ __('ui.reports.pdf') }}</a>
     </div>
 </div>
 
+<div class="reports-workspace">
+<aside class="reports-catalog" aria-label="{{ __('ui.navigation.reports') }}">
+    <div class="reports-catalog-head">
+        <span class="operations-kicker">Danh m&#7909;c</span>
+        <strong>{{ __('ui.navigation.reports') }}</strong>
+    </div>
+    <nav>
+        @foreach(['inventory', 'cashflow', 'warranty'] as $reportType)
+            <a href="{{ route('reports.index', ['type' => $reportType]) }}" class="{{ $type === $reportType ? 'is-active' : '' }}" @if($type === $reportType) aria-current="page" @endif>
+                <span class="reports-catalog-icon" aria-hidden="true">{{ $reportType === 'inventory' ? '▦' : ($reportType === 'cashflow' ? '↕' : '✓') }}</span>
+                <span><strong>{{ __('ui.reports.'.$reportType) }}</strong><small>{!! $reportType === 'inventory' ? 'SKU &middot; Serial &middot; Gi&#225; tr&#7883;' : ($reportType === 'cashflow' ? 'Thu &middot; Chi &middot; Ch&#234;nh l&#7879;ch' : 'Ti&#7871;p nh&#7853;n &middot; X&#7917; l&#253; &middot; Ho&#224;n t&#7845;t') !!}</small></span>
+            </a>
+        @endforeach
+    </nav>
+</aside>
+<main class="reports-canvas">
 <form class="panel filters form-grid" method="GET" action="{{ route('reports.index') }}">
     <input type="hidden" name="type" value="{{ $type }}">
     @if($type === 'inventory')
@@ -75,6 +95,15 @@
         <div class="metric-card"><span>{{ __('ui.reports.serial_available') }}</span><strong>{{ number_format($data['summary']['serial_count'], 0, ',', '.') }}</strong></div>
         <div class="metric-card"><span>{{ __('ui.reports.stock_value') }}</span><strong>{{ $money($data['summary']['stock_value']) }}</strong></div>
     </section>
+    @php($inventoryChartMax = max(1, (int) collect($data['categoryTotals'])->max('quantity')))
+    <section class="panel report-chart-card">
+        <div class="operations-section-heading"><div><span class="operations-kicker">Ph&#226;n b&#7889;</span><h2>{{ __('ui.reports.stock_by_category') }}</h2></div><small>Top {{ min(8, count($data['categoryTotals'])) }}</small></div>
+        <div class="report-bar-chart">
+            @forelse(collect($data['categoryTotals'])->take(8) as $row)
+                <div class="report-bar-row"><span>{{ $row['category'] }}</span><div><i style="width:{{ max(3, round(($row['quantity'] / $inventoryChartMax) * 100, 1)) }}%"></i></div><strong>{{ number_format($row['quantity'], 0, ',', '.') }}</strong></div>
+            @empty<p class="muted">{{ __('ui.reports.empty_inventory') }}</p>@endforelse
+        </div>
+    </section>
 
     <section class="panel report-table-panel">
         <h2>{{ __('ui.reports.stock_by_category') }}</h2>
@@ -126,6 +155,15 @@
         <div class="metric-card danger"><span>{{ __('ui.reports.expense') }}</span><strong>{{ $money($data['summary']['expense']) }}</strong></div>
         <div class="metric-card"><span>{{ __('ui.reports.balance') }}</span><strong>{{ $money($data['summary']['balance']) }}</strong></div>
         <div class="metric-card"><span>{{ __('ui.reports.transaction_count') }}</span><strong>{{ $data['summary']['count'] }}</strong></div>
+    </section>
+    @php($cashflowChartMax = max(1, (int) collect($data['byDate'])->map(fn ($row) => max($row['income'], $row['expense']))->max()))
+    <section class="panel report-chart-card">
+        <div class="operations-section-heading"><div><span class="operations-kicker">Xu h&#432;&#7899;ng</span><h2>{{ __('ui.reports.cashflow_by_date') }}</h2></div><small>{{ count($data['byDate']) }} ng&#224;y</small></div>
+        <div class="report-bar-chart report-cashflow-chart">
+            @forelse(collect($data['byDate'])->take(8) as $row)
+                <div class="report-bar-row"><span>{{ $row['date'] !== 'unknown' ? \Illuminate\Support\Carbon::parse($row['date'])->format('d/m') : '-' }}</span><div><i class="income" style="width:{{ max(2, round(($row['income'] / $cashflowChartMax) * 100, 1)) }}%"></i><i class="expense" style="width:{{ max(2, round(($row['expense'] / $cashflowChartMax) * 100, 1)) }}%"></i></div><strong>{{ $money($row['income'] - $row['expense']) }}</strong></div>
+            @empty<p class="muted">{{ __('ui.reports.empty_transactions') }}</p>@endforelse
+        </div>
     </section>
 
     <section class="panel report-table-panel">
@@ -196,6 +234,15 @@
         <div class="metric-card"><span>{{ __('ui.reports.completed_cases') }}</span><strong>{{ $data['summary']['completed'] }}</strong></div>
         <div class="metric-card danger"><span>{{ __('ui.reports.rejected_cases') }}</span><strong>{{ $data['summary']['rejected'] }}</strong></div>
     </section>
+    @php($warrantyChartMax = max(1, (int) collect($data['byStatus'])->max('count')))
+    <section class="panel report-chart-card">
+        <div class="operations-section-heading"><div><span class="operations-kicker">Ti&#7871;n &#273;&#7897;</span><h2>{{ __('ui.reports.warranty_stats') }}</h2></div><small>{{ $data['summary']['count'] }} h&#7891; s&#417;</small></div>
+        <div class="report-bar-chart">
+            @forelse($data['byStatus'] as $row)
+                <div class="report-bar-row"><span>{{ $row['label'] }}</span><div><i style="width:{{ max(3, round(($row['count'] / $warrantyChartMax) * 100, 1)) }}%"></i></div><strong>{{ $row['count'] }}</strong></div>
+            @empty<p class="muted">{{ __('ui.reports.empty_cases') }}</p>@endforelse
+        </div>
+    </section>
 
     <section class="panel report-table-panel">
         <h2>{{ __('ui.reports.warranty_stats') }}</h2>
@@ -203,7 +250,7 @@
             <table class="report-responsive-table">
                 <thead><tr><th>{{ __('ui.reports.status') }}</th><th>{{ __('ui.reports.case_count') }}</th><th>{{ __('ui.reports.service_type') }}</th><th>{{ __('ui.reports.case_count') }}</th></tr></thead>
                 <tbody>
-                    @php $maxRows = max($data['byStatus']->count(), $data['byType']->count()); @endphp
+                    @php($maxRows = max($data['byStatus']->count(), $data['byType']->count()))
                     @for($i = 0; $i < $maxRows; $i++)
                         <tr>
                             <td data-label="{{ __('ui.reports.status') }}">{{ $data['byStatus'][$i]['label'] ?? '' }}</td>
@@ -244,6 +291,8 @@
         </div>
     </section>
 @endif
+</main>
+</div>
 </div>
 </div>
 @endsection

@@ -9,6 +9,36 @@
     border-radius: var(--inventory-card-radius);
 }
 
+.graphite-inventory .inventory-kpi-strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.graphite-inventory .inventory-kpi-card {
+    position: relative;
+    align-content: start;
+    min-height: 104px;
+    padding-top: 18px;
+}
+
+.graphite-inventory .inventory-kpi-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--gm-accent);
+}
+
+.graphite-inventory .inventory-kpi-card small {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.graphite-inventory .inventory-kpi-context strong {
+    font-size: 1rem;
+    line-height: 1.35;
+}
+
 @media (max-width: 700px) {
     .graphite-inventory {
         gap: 12px;
@@ -59,6 +89,14 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         overflow: hidden;
         box-shadow: var(--gm-shadow-soft);
+    }
+
+    .graphite-inventory .inventory-kpi-context {
+        grid-column: 1 / -1;
+    }
+
+    .graphite-inventory .inventory-kpi-card {
+        min-height: 94px;
     }
 
     .graphite-inventory .inventory-kpi-strip > div {
@@ -155,6 +193,14 @@
     .graphite-inventory .filters > label:first-child,
     .graphite-inventory .filters > button,
     .graphite-inventory .filters > .button {
+        grid-column: auto;
+    }
+
+    .graphite-inventory .inventory-kpi-strip {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-inventory .inventory-kpi-context {
         grid-column: auto;
     }
 }

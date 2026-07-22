@@ -191,11 +191,12 @@
 </section>
 @endif
 
-<section class="inventory-kpi-strip" aria-label="Tổng quan tồn kho đã lọc">
-    <div><span>Sản phẩm phù hợp</span><strong>{{ number_format($inventorySummary['product_count'], 0, ',', '.') }}</strong></div>
-    <div><span>Tổng tồn</span><strong>{{ number_format($inventorySummary['quantity'], 0, ',', '.') }}</strong></div>
-    <div><span>Serial còn tồn</span><strong>{{ number_format($inventorySummary['serial_count'], 0, ',', '.') }}</strong></div>
-    <div><span>Giá trị tồn</span><strong>{{ number_format($inventorySummary['stock_value'], 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</strong></div>
+<section class="inventory-kpi-strip" aria-label="{{ __('ui.inventory_page.title') }}">
+    <div class="inventory-kpi-card"><span>S&#7843;n ph&#7849;m ph&#249; h&#7907;p</span><strong>{{ number_format($inventorySummary['product_count'], 0, ',', '.') }}</strong><small>SKU trong b&#7897; l&#7885;c</small></div>
+    <div class="inventory-kpi-card"><span>T&#7893;ng t&#7891;n</span><strong>{{ number_format($inventorySummary['quantity'], 0, ',', '.') }}</strong><small>S&#7889; l&#432;&#7907;ng kh&#7843; d&#7909;ng</small></div>
+    <div class="inventory-kpi-card"><span>Serial c&#242;n t&#7891;n</span><strong>{{ number_format($inventorySummary['serial_count'], 0, ',', '.') }}</strong><small>C&#243; th&#7875; xu&#7845;t kho</small></div>
+    <div class="inventory-kpi-card"><span>Gi&#225; tr&#7883; t&#7891;n</span><strong>{{ number_format($inventorySummary['stock_value'], 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</strong><small>Gi&#225; v&#7889;n &#432;&#7899;c t&#237;nh</small></div>
+    <div class="inventory-kpi-card inventory-kpi-context"><span>{{ __('ui.inventory_page.warehouse') }}</span><strong>{{ $warehouses->firstWhere('id', $warehouseId)?->name ?: __('ui.common.all') }}</strong><small>Ph&#7841;m vi &#273;ang xem</small></div>
 </section>
 
 <section class="inventory-category-strip" aria-labelledby="inventory-category-title">
