@@ -1,12 +1,14 @@
 <?php
 namespace App\Http\Controllers;
 use App\Models\SerialNumber;
+use App\Services\SerialWarrantyLookup;
 use Illuminate\Http\Request;
 class WarrantyController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, SerialWarrantyLookup $lookup)
     {
         $results = collect();
+        $warranties = collect();
         $searched = false;
 
         if ($request->filled('serial')) {
@@ -18,14 +20,16 @@ class WarrantyController extends Controller
             $results = SerialNumber::query()
                 ->with(['product.category.parent', 'saleItem.warranty', 'saleItem.document.partner'])
                 ->where('serial', trim($data['serial']))
-                ->whereNotNull('sale_document_item_id')
-                ->latest('sold_at')
+                ->whereNotNull('received_at')
+                ->latest('received_at')
                 ->get();
+            $warranties = $lookup->forMany($results);
         }
 
         return view('warranty.index', [
             'results' => $results,
             'searched' => $searched,
+            'warranties' => $warranties,
         ]);
     }
 }

@@ -46,6 +46,18 @@
     <div><span>{{ __('ui.inventory_page.received_date') }}</span><strong>{{ $serialNumber->received_at?->format('d/m/Y H:i') ?: '-' }}</strong></div>
     <div><span>{{ __('ui.inventory_page.sold_date') }}</span><strong>{{ $serialNumber->sold_at?->format('d/m/Y H:i') ?: '-' }}</strong></div>
     <div><span>{{ __('ui.inventory_page.manufacturer_warranty') }}</span><strong>{{ trim(($serialNumber->manufacturer_warranty_provider ?: '') . ' ' . ($serialNumber->manufacturer_warranty_until?->format('d/m/Y') ?: '')) ?: '-' }}</strong></div>
+    <div class="serial-purchase-warranty">
+        <span>{{ __('ui.inventory_page.purchase_warranty') }}</span>
+        <strong>
+            @if($serialWarranty->purchase->status === 'active')
+                {{ __('ui.inventory_page.purchase_warranty_active', ['start' => $serialWarranty->purchase->startedAt->format('d/m/Y'), 'end' => $serialWarranty->purchase->endsAt->format('d/m/Y'), 'days' => $serialWarranty->purchase->remainingDays]) }}
+            @elseif($serialWarranty->purchase->status === 'expired')
+                {{ __('ui.inventory_page.purchase_warranty_expired', ['start' => $serialWarranty->purchase->startedAt->format('d/m/Y'), 'end' => $serialWarranty->purchase->endsAt->format('d/m/Y')]) }}
+            @else
+                {{ __('ui.inventory_page.purchase_warranty_none') }}
+            @endif
+        </strong>
+    </div>
 </div>
 
 <section class="panel form-grid">

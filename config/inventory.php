@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.59',
+    'version' => '1.10.60',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.60' => [
+            $text('Bổ sung thông tin bảo hành mua vào trên trang chi tiết serial Tồn kho: lấy ngày bắt đầu từ phiếu mua hoặc ngày nhập dự phòng, số tháng từ dòng hàng mua vào và hiển thị rõ còn hạn, hết hạn, ngày kết thúc cùng số ngày còn lại.'),
+            $text('Mở rộng tra cứu Bảo hành nội bộ cho mọi serial đã nhập kho, bao gồm hàng còn tồn, đã bán, đang sử dụng hoặc đã chuyển kho; tách riêng bảo hành mua vào, bảo hành bán ra và bảo hành Hãng/NPP, đồng thời giữ yêu cầu đăng nhập và phân quyền xem bảo hành.'),
+        ],
         '1.10.59' => [
             $text('Đồng bộ tra cứu tiếp nhận bảo hành theo cây danh mục: khi chọn danh mục gốc hoặc cấp trung gian, hệ thống tìm serial và sản phẩm trong chính danh mục đó cùng toàn bộ danh mục con, không lấy nhầm nhánh cùng cấp hoặc danh mục cha.'),
             $text('Sửa snapshot sản phẩm ngoài hệ thống để lưu đúng danh mục lá của sản phẩm được chọn thay vì danh mục dùng để lọc; giữ nguyên sản phẩm và danh mục chính xác lấy từ serial nội bộ.'),

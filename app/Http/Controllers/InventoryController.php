@@ -8,6 +8,7 @@ use App\Models\SerialNumber;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
 use App\Models\WarrantyCase;
+use App\Services\SerialWarrantyLookup;
 use App\Support\Pagination;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -120,7 +121,7 @@ class InventoryController extends Controller
         ]);
     }
 
-    public function serialShow(SerialNumber $serialNumber)
+    public function serialShow(SerialNumber $serialNumber, ?SerialWarrantyLookup $warrantyLookup = null)
     {
         $serialNumber->load([
             'product.category.parent',
@@ -147,7 +148,9 @@ class InventoryController extends Controller
             ->latest('received_date')
             ->get();
 
-        return view('inventory.serial-show', compact('serialNumber', 'movements', 'warrantyCases'));
+        $serialWarranty = ($warrantyLookup ?? app(SerialWarrantyLookup::class))->forSerial($serialNumber);
+
+        return view('inventory.serial-show', compact('serialNumber', 'serialWarranty', 'movements', 'warrantyCases'));
     }
 
     public function show(Request $request, Product $product)
