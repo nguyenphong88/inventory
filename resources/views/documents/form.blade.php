@@ -62,6 +62,10 @@
         $initialDebtDays = $document->document_date->diffInDays($document->due_date);
     }
     $initialDebtDays = $initialDebtDays ?? 30;
+    $documentDateInputValue = old('document_date', $editing ? $document->document_date->toDateString() : now()->toDateString());
+    if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', (string) $documentDateInputValue, $documentDateParts)) {
+        $documentDateInputValue = "{$documentDateParts[3]}-{$documentDateParts[2]}-{$documentDateParts[1]}";
+    }
     $frontConfig = [
         'type' => $type,
         'isQuotation' => $isQuotation,
@@ -99,7 +103,7 @@
         <div class="section-heading"><h2>{{ __('ui.documents.document_info') }}</h2><button type="button" id="open-partner">+ {{ __('ui.documents.quick_partner') }}</button></div>
         <div class="form-grid document-header-grid">
             <label @class(['document-header-field', 'has-error' => $errors->has('partner_id')])><span>{{ $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer') }}</span><select name="partner_id" id="partner-select" required><option value="">-- {{ __('ui.documents.select_partner') }} --</option>@foreach($partners as $partner)<option value="{{ $partner->id }}" @selected(old('partner_id',$document->partner_id??null)==$partner->id)>{{ $partner->name }} - {{ $partner->phone }}</option>@endforeach</select>@error('partner_id')<small class="field-error">{{ $message }}</small>@else<small aria-hidden="true">&nbsp;</small>@enderror</label>
-            <label class="document-header-field"><span>{{ __('ui.documents.document_date') }}</span><div class="date-input-pair document-date-input-pair"><input name="document_date" id="document-date" value="{{ old('document_date',$editing?$document->document_date->format('d/m/Y'):now()->format('d/m/Y')) }}" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" required><input id="document-date-picker" type="date" aria-label="{{ __('ui.documents.document_date') }}"></div><small aria-hidden="true">&nbsp;</small></label>
+            <label @class(['document-header-field', 'has-error' => $errors->has('document_date')])><span>{{ __('ui.documents.document_date') }}</span><input type="date" name="document_date" id="document-date" value="{{ $documentDateInputValue }}" required>@error('document_date')<small class="field-error">{{ $message }}</small>@else<small aria-hidden="true">&nbsp;</small>@enderror</label>
             @if($type === 'sale')
                 <label class="document-header-field"><span>{{ __('ui.documents.salesperson') }}</span><select name="salesperson_id" id="salesperson-select">@foreach($users as $user)<option value="{{ $user->id }}" @selected((int) old('salesperson_id', $document->salesperson_id ?? auth()->id()) === (int) $user->id)>{{ $user->name }}</option>@endforeach</select><small>{{ __('ui.documents.salesperson_help') }}</small></label>
             @endif
@@ -1025,19 +1029,16 @@
     if (draft) {
         ['partner_id','salesperson_id','document_date','payment_method','payment_channel','debt_days','reference','note','validity_days'].forEach(name => {
             const field = document.querySelector(`[name="${name}"]`);
-            if (field && draft[name] !== undefined) field.value = draft[name];
+            if (field && draft[name] !== undefined) {
+                field.value = name === 'document_date' ? (dateToPickerValue(draft[name]) || field.value) : draft[name];
+            }
         });
     }
     Promise.all((draft?.items?.length ? draft.items : config.initialItems).map(addRow)).then(()=>{refreshRows();refreshManufacturerChoice();});
 
-    const paymentFields=document.getElementById('payment-fields'),payment=document.getElementById('payment-method'),channelField=document.getElementById('payment-channel-field'),channel=document.getElementById('payment-channel'),debtDaysField=document.getElementById('debt-days-field'),debtDays=document.getElementById('debt-days'),due=document.getElementById('due-date-field'),dueDate=document.getElementById('due-date'),documentDate=document.getElementById('document-date'),documentDatePicker=document.getElementById('document-date-picker'),paymentStatus=document.getElementById('payment-status');
-    const parseVietnameseDate=value=>{const parts=String(value||'').split('/').map(Number);if(parts.length!==3||!parts[0]||!parts[1]||!parts[2])return null;const date=new Date(parts[2],parts[1]-1,parts[0]);return date.getFullYear()===parts[2]&&date.getMonth()===parts[1]-1&&date.getDate()===parts[0]?date:null;};
+    const paymentFields=document.getElementById('payment-fields'),payment=document.getElementById('payment-method'),channelField=document.getElementById('payment-channel-field'),channel=document.getElementById('payment-channel'),debtDaysField=document.getElementById('debt-days-field'),debtDays=document.getElementById('debt-days'),due=document.getElementById('due-date-field'),dueDate=document.getElementById('due-date'),documentDate=document.getElementById('document-date'),paymentStatus=document.getElementById('payment-status');
+    const parseVietnameseDate=value=>{const raw=String(value||'');const iso=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);const parts=iso?[Number(iso[3]),Number(iso[2]),Number(iso[1])]:raw.split('/').map(Number);if(parts.length!==3||!parts[0]||!parts[1]||!parts[2])return null;const date=new Date(parts[2],parts[1]-1,parts[0]);return date.getFullYear()===parts[2]&&date.getMonth()===parts[1]-1&&date.getDate()===parts[0]?date:null;};
     const formatVietnameseDate=date=>`${String(date.getDate()).padStart(2,'0')}/${String(date.getMonth()+1).padStart(2,'0')}/${date.getFullYear()}`;
-    const syncDocumentDatePicker=()=>{documentDate.value=normalizeDate(documentDate.value);documentDatePicker.value=dateToPickerValue(documentDate.value);documentDate.setCustomValidity(documentDate.value&& !parseVietnameseDate(documentDate.value)?(t.validation_document_date_format||'Ngày lập phiếu phải theo định dạng ngày/tháng/năm.'): '');};
-    documentDate.addEventListener('blur',syncDocumentDatePicker);
-    documentDate.addEventListener('change',syncDocumentDatePicker);
-    documentDatePicker.addEventListener('change',()=>{documentDate.value=pickerToDate(documentDatePicker.value);documentDate.setCustomValidity('');documentDate.dispatchEvent(new Event('input',{bubbles:true}));});
-    syncDocumentDatePicker();
     const refreshPayment=()=>{const isDebt=payment.value==='debt';paymentFields.classList.toggle('debt-active',isDebt);debtDaysField.hidden=due.hidden=!isDebt;if(channelField)channelField.hidden=isDebt;if(channel)channel.required=!isDebt;debtDays.required=isDebt;paymentStatus.value=isDebt?'unpaid':'paid';if(!isDebt){dueDate.value='';return;}const start=parseVietnameseDate(documentDate.value),days=parseInt(debtDays.value||0);dueDate.value=start&&days>0?formatVietnameseDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+days)):'';};
     if(payment){payment.onchange=refreshPayment;debtDays.oninput=refreshPayment;documentDate.oninput=refreshPayment;documentDate.onchange=refreshPayment;refreshPayment();}
     if(config.isQuotation){const days=document.getElementById('validity-days'),preview=document.getElementById('valid-until-preview');const refreshValidity=()=>{const start=parseVietnameseDate(documentDate.value),count=parseInt(days.value||0);preview.value=start&&count>0?formatVietnameseDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+count)):'';};days.oninput=refreshValidity;documentDate.oninput=refreshValidity;documentDate.onchange=refreshValidity;refreshValidity();}

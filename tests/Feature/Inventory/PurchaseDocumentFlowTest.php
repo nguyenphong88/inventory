@@ -30,8 +30,8 @@ class PurchaseDocumentFlowTest extends TestCase
             ->assertSee('data-image-src="http://localhost/images/store-logo.png" data-image-fallback="1"', false)
             ->assertSee('type="file" name="image" accept="image/png,image/jpeg,image/webp"', false)
             ->assertSee('class="document-shell document-v2"', false)
-            ->assertSee('class="date-input-pair document-date-input-pair"', false)
-            ->assertSee('id="document-date-picker" type="date"', false)
+            ->assertSee('type="date" name="document_date" id="document-date" value="'.now()->toDateString().'" required', false)
+            ->assertDontSee('id="document-date-picker"', false)
             ->assertSee('/css/documents-v2.css?v=', false)
             ->assertSee('class="document-workspace"', false)
             ->assertSee('id="document-subtotal"', false)
@@ -100,6 +100,36 @@ class PurchaseDocumentFlowTest extends TestCase
             'type' => 'purchase',
             'quantity_delta' => 1,
             'unit_cost' => 125000,
+        ]);
+    }
+
+    public function test_purchase_accepts_native_date_value_before_today(): void
+    {
+        $fixture = $this->fixture();
+        $documentDate = now()->subDays(10)->toDateString();
+
+        $this->actingAs(User::query()->findOrFail($fixture['user_id']))
+            ->post(route('documents.store', 'purchase'), [
+                '_items_expected_count' => 1,
+                '_shipments_expected_count' => 0,
+                'partner_id' => $fixture['partner_id'],
+                'warehouse_id' => $fixture['warehouse_id'],
+                'document_date' => $documentDate,
+                'payment_method' => 'paid',
+                'items' => [[
+                    'product_id' => $fixture['product_id'],
+                    'quantity' => 1,
+                    'serials' => 'PURCHASE-NATIVE-DATE-001',
+                    'unit_price' => 125000,
+                    'condition' => 'new',
+                ]],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('documents', [
+            'type' => 'purchase',
+            'partner_id' => $fixture['partner_id'],
+            'document_date' => $documentDate,
         ]);
     }
 

@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.06',
+    'version' => '1.12.07',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.07' => [
+            $text('Thay tr&#432;&#7901;ng Ng&#224;y l&#7853;p phi&#7871;u tr&#234;n Mua v&#224;o, B&#225;n ra v&#224; B&#225;o gi&#225; b&#7857;ng b&#7897; ch&#7885;n ng&#224;y native c&#243; bi&#7875;u t&#432;&#7907;ng l&#7883;ch, m&#7863;c &#273;&#7883;nh ng&#224;y hi&#7879;n t&#7841;i v&#224; cho ph&#233;p ch&#7885;n ng&#224;y tr&#432;&#7899;c ho&#7863;c sau.'),
+            $text('Gi&#7919; t&#432;&#417;ng th&#237;ch v&#7899;i phi&#7871;u, d&#7919; li&#7879;u nh&#7853;p l&#7841;i v&#224; b&#7843;n nh&#225;p c&#361; theo &#273;&#7883;nh d&#7841;ng ng&#224;y/th&#225;ng/n&#259;m; chu&#7849;n h&#243;a gi&#225; tr&#7883; ISO t&#7915; tr&#236;nh duy&#7879;t tr&#432;&#7899;c khi ki&#7875;m tra v&#224; l&#432;u.'),
+        ],
         '1.12.06' => [
             $text('Tri&#7875;n khai &#273;&#7847;y &#273;&#7911; c&#7845;u tr&#250;c Mockup V2 cho B&#7843;ng &#273;i&#7873;u khi&#7875;n, S&#7843;n ph&#7849;m, &#272;&#7889;i t&#225;c, K&#7871; to&#225;n v&#224; V&#7853;n chuy&#7875;n: b&#7893; sung KPI, gallery, pipeline, workspace v&#224; danh s&#225;ch th&#7867; chuy&#234;n bi&#7879;t tr&#234;n mobile.'),
             $text('Ho&#224;n thi&#7879;n Mockup V2 cho Kho, B&#7843;o h&#224;nh, B&#225;o c&#225;o, C&#244;ng c&#7909; v&#224; H&#7879; th&#7889;ng: master-detail, thanh ti&#7871;n &#273;&#7897;, danh m&#7909;c b&#225;o c&#225;o, bi&#7875;u &#273;&#7891;, workflow ba b&#432;&#7899;c v&#224; c&#225;c tile qu&#7843;n tr&#7883;.'),

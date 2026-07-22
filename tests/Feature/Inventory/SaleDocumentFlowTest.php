@@ -27,8 +27,8 @@ class SaleDocumentFlowTest extends TestCase
             ->assertSee('class="document-advanced full-row"', false)
             ->assertSee('class="manufacturer-field" hidden', false)
             ->assertSee('class="condition-display" role="status" aria-live="polite" title="Choose serial to determine"', false)
-            ->assertSee('class="date-input-pair document-date-input-pair"', false)
-            ->assertSee('id="document-date-picker" type="date"', false)
+            ->assertSee('type="date" name="document_date" id="document-date" value="'.now()->toDateString().'" required', false)
+            ->assertDontSee('id="document-date-picker"', false)
             ->assertSee('<label class="check manufacturer-print-choice"><input type="checkbox" class="manufacturer-print-toggle"><span>Show remaining manufacturer/NPP warranty for each used-item serial on print/PDF</span></label>', false)
             ->assertSee('class="product-row-thumbnail is-fallback"', false)
             ->assertSee('data-image-fallback="1"', false)
@@ -144,6 +144,37 @@ class SaleDocumentFlowTest extends TestCase
             'sale_document_item_id' => null,
             'status' => 'available',
             'sold_at' => null,
+        ]);
+    }
+
+    public function test_sale_accepts_native_date_value_after_today(): void
+    {
+        $fixture = $this->saleFixture('SALE-NATIVE-DATE-001');
+        $documentDate = now()->addDays(10)->toDateString();
+
+        $this->actingAs(User::query()->findOrFail($fixture['user_id']))
+            ->post(route('documents.store', 'sale'), [
+                '_items_expected_count' => 1,
+                '_shipments_expected_count' => 0,
+                'partner_id' => $fixture['partner_id'],
+                'salesperson_id' => $fixture['user_id'],
+                'warehouse_id' => $fixture['warehouse_id'],
+                'document_date' => $documentDate,
+                'payment_method' => 'paid',
+                'items' => [[
+                    'product_id' => $fixture['product_id'],
+                    'quantity' => 1,
+                    'serials' => 'SALE-NATIVE-DATE-001',
+                    'unit_price' => 125000,
+                    'condition' => 'new',
+                ]],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('documents', [
+            'type' => 'sale',
+            'partner_id' => $fixture['partner_id'],
+            'document_date' => $documentDate,
         ]);
     }
 

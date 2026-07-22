@@ -514,6 +514,9 @@ class DocumentController extends Controller
         if ($value === '') {
             return '';
         }
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $isoDate)) {
+            return $isoDate[3] . '/' . $isoDate[2] . '/' . $isoDate[1];
+        }
         $digits = preg_replace('/\D+/', '', $value);
         if (! preg_match('/[\/\-.]/', $value) && in_array(strlen((string) $digits), [6, 8], true)) {
             $day = substr((string) $digits, 0, 2);
