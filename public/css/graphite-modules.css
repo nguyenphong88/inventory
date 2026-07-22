@@ -751,7 +751,92 @@
     grid-column: 2;
 }
 
+/* Serial and QR tools */
+.graphite-serial-tools .serial-tool-form {
+    display: grid;
+    gap: 10px;
+    padding: clamp(16px, 2vw, 22px);
+}
+
+.graphite-serial-tools .serial-tool-target,
+.graphite-serial-tools .serial-tool-settings label {
+    display: grid;
+    grid-template-rows: 24px 44px;
+    align-content: start;
+    gap: 7px;
+    min-width: 0;
+    margin: 0;
+}
+
+.graphite-serial-tools .serial-tool-target > span,
+.graphite-serial-tools .serial-tool-settings label > span {
+    display: flex;
+    align-items: flex-end;
+    min-height: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.graphite-serial-tools .serial-tool-target select,
+.graphite-serial-tools .serial-tool-settings input,
+.graphite-serial-tools .serial-tool-settings select {
+    width: 100%;
+    min-height: 44px;
+    height: 44px;
+}
+
+.graphite-serial-tools .serial-tool-guidance {
+    margin: 0;
+    min-height: 18px;
+    line-height: 1.45;
+}
+
+.graphite-serial-tools .serial-tool-settings {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(220px, 1fr));
+    align-items: start;
+    gap: 14px;
+    min-width: 0;
+}
+
+.graphite-serial-tools .serial-tool-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 4px;
+}
+
+.graphite-serial-tools .serial-tool-actions button {
+    min-width: min(100%, 230px);
+}
+
+.graphite-serial-tools .responsive-card-table {
+    margin: 0;
+}
+
 /* Warranty workspace */
+.graphite-warranty-intake .warranty-quick-customer-action {
+    display: grid;
+    grid-template-rows: 24px 44px;
+    align-self: start;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+}
+
+.graphite-warranty-intake .warranty-quick-customer-action > span {
+    min-height: 24px;
+}
+
+.graphite-warranty-intake .warranty-quick-customer-action #open-quick-customer {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    border-color: var(--gm-accent);
+    background: var(--gm-accent);
+    color: #fff;
+    box-shadow: 0 7px 18px color-mix(in srgb, var(--gm-accent) 28%, transparent);
+}
+
 .graphite-warranty .warranty-step-nav {
     position: sticky;
     top: 10px;
@@ -1066,6 +1151,16 @@
     .graphite-module .filters,
     .graphite-module .search-bar {
         grid-template-columns: 1fr;
+    }
+
+    .graphite-serial-tools .serial-tool-settings {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .graphite-serial-tools .serial-tool-actions,
+    .graphite-serial-tools .serial-tool-actions button {
+        width: 100%;
     }
 
     .graphite-module .panel.mobile-table {

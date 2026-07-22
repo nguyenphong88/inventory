@@ -26,6 +26,8 @@ class SaleDocumentFlowTest extends TestCase
             ->assertSee('<span class="document-field-label">Store warranty for the customer</span><select data-name="warranty_id">', false)
             ->assertSee('class="document-advanced full-row"', false)
             ->assertSee('class="manufacturer-field" hidden', false)
+            ->assertSee('class="condition-display" role="status" aria-live="polite" title="Choose serial to determine"', false)
+            ->assertSee('<label class="check manufacturer-print-choice"><input type="checkbox" class="manufacturer-print-toggle"><span>Show remaining manufacturer/NPP warranty for each used-item serial on print/PDF</span></label>', false)
             ->assertSee('class="product-row-thumbnail is-fallback"', false)
             ->assertSee('data-image-fallback="1"', false)
             ->assertSee('class="document-items-columns"', false)

@@ -98,18 +98,18 @@
     <section class="form-section document-header-band">
         <div class="section-heading"><h2>{{ __('ui.documents.document_info') }}</h2><button type="button" id="open-partner">+ {{ __('ui.documents.quick_partner') }}</button></div>
         <div class="form-grid document-header-grid">
-            <label @class(['has-error' => $errors->has('partner_id')])>{{ $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer') }}<select name="partner_id" id="partner-select" required><option value="">-- {{ __('ui.documents.select_partner') }} --</option>@foreach($partners as $partner)<option value="{{ $partner->id }}" @selected(old('partner_id',$document->partner_id??null)==$partner->id)>{{ $partner->name }} - {{ $partner->phone }}</option>@endforeach</select>@error('partner_id')<small class="field-error">{{ $message }}</small>@enderror</label>
-            <label>{{ __('ui.documents.document_date') }}<input name="document_date" id="document-date" value="{{ old('document_date',$editing?$document->document_date->format('d/m/Y'):now()->format('d/m/Y')) }}" placeholder="dd/mm/yyyy" required></label>
+            <label @class(['document-header-field', 'has-error' => $errors->has('partner_id')])><span>{{ $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer') }}</span><select name="partner_id" id="partner-select" required><option value="">-- {{ __('ui.documents.select_partner') }} --</option>@foreach($partners as $partner)<option value="{{ $partner->id }}" @selected(old('partner_id',$document->partner_id??null)==$partner->id)>{{ $partner->name }} - {{ $partner->phone }}</option>@endforeach</select>@error('partner_id')<small class="field-error">{{ $message }}</small>@else<small aria-hidden="true">&nbsp;</small>@enderror</label>
+            <label class="document-header-field"><span>{{ __('ui.documents.document_date') }}</span><input name="document_date" id="document-date" value="{{ old('document_date',$editing?$document->document_date->format('d/m/Y'):now()->format('d/m/Y')) }}" placeholder="dd/mm/yyyy" required><small aria-hidden="true">&nbsp;</small></label>
             @if($type === 'sale')
-                <label>{{ __('ui.documents.salesperson') }}<select name="salesperson_id" id="salesperson-select">@foreach($users as $user)<option value="{{ $user->id }}" @selected((int) old('salesperson_id', $document->salesperson_id ?? auth()->id()) === (int) $user->id)>{{ $user->name }}</option>@endforeach</select><small>{{ __('ui.documents.salesperson_help') }}</small></label>
+                <label class="document-header-field"><span>{{ __('ui.documents.salesperson') }}</span><select name="salesperson_id" id="salesperson-select">@foreach($users as $user)<option value="{{ $user->id }}" @selected((int) old('salesperson_id', $document->salesperson_id ?? auth()->id()) === (int) $user->id)>{{ $user->name }}</option>@endforeach</select><small>{{ __('ui.documents.salesperson_help') }}</small></label>
             @endif
             @if($isQuotation)
                 <input type="hidden" name="payment_method" value="paid"><input type="hidden" name="payment_status" value="paid">
-                <label>{{ __('ui.documents.quotation_validity_days') }}<input type="number" name="validity_days" id="validity-days" min="1" max="3650" value="{{ old('validity_days',$editing&&$document->valid_until?$document->document_date->diffInDays($document->valid_until):7) }}" required><small>{{ __('ui.documents.quotation_validity_help') }}</small></label>
-                <label>{{ __('ui.documents.validity') }}<input id="valid-until-preview" readonly></label>
+                <label class="document-header-field"><span>{{ __('ui.documents.quotation_validity_days') }}</span><input type="number" name="validity_days" id="validity-days" min="1" max="3650" value="{{ old('validity_days',$editing&&$document->valid_until?$document->document_date->diffInDays($document->valid_until):7) }}" required><small>{{ __('ui.documents.quotation_validity_help') }}</small></label>
+                <label class="document-header-field"><span>{{ __('ui.documents.validity') }}</span><input id="valid-until-preview" readonly><small aria-hidden="true">&nbsp;</small></label>
             @endif
-            <label>{{ __('ui.documents.reference') }}<input name="reference" value="{{ old('reference',$document->reference??'') }}"></label>
-            @if(!$isQuotation && config('inventory.warehouses_enabled'))<label>{{ $type==='purchase' ? __('ui.documents.warehouse_in') : __('ui.documents.warehouse_out') }}<select name="warehouse_id" id="warehouse-select" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected(old('warehouse_id',$document->warehouse_id??$warehouses->first()?->id)===$warehouse->id)>{{ $warehouse->name }}{{ $warehouse->is_default ? ' - ' . __('ui.documents.default_warehouse_suffix') : '' }}</option>@endforeach</select></label>@else<input type="hidden" name="warehouse_id" id="warehouse-select" value="{{ $warehouses->firstWhere('is_default',true)?->id??$warehouses->first()?->id }}">@endif
+            <label class="document-header-field"><span>{{ __('ui.documents.reference') }}</span><input name="reference" value="{{ old('reference',$document->reference??'') }}"><small aria-hidden="true">&nbsp;</small></label>
+            @if(!$isQuotation && config('inventory.warehouses_enabled'))<label class="document-header-field"><span>{{ $type==='purchase' ? __('ui.documents.warehouse_in') : __('ui.documents.warehouse_out') }}</span><select name="warehouse_id" id="warehouse-select" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected(old('warehouse_id',$document->warehouse_id??$warehouses->first()?->id)===$warehouse->id)>{{ $warehouse->name }}{{ $warehouse->is_default ? ' - ' . __('ui.documents.default_warehouse_suffix') : '' }}</option>@endforeach</select><small aria-hidden="true">&nbsp;</small></label>@else<input type="hidden" name="warehouse_id" id="warehouse-select" value="{{ $warehouses->firstWhere('is_default',true)?->id??$warehouses->first()?->id }}">@endif
         </div>
     </section>
 
@@ -183,7 +183,7 @@
             @if($type === 'purchase' || $isQuotation)
                 <label class="condition-field">{{ __('ui.documents.condition') }}<select data-name="condition" class="condition"><option value="new">{{ __('ui.documents.condition_new') }}</option><option value="used">{{ __('ui.documents.condition_used') }}</option></select></label>
             @else
-                <label class="condition-field">{{ __('ui.documents.condition') }}<input class="condition-display" value="{{ __('ui.documents.condition_by_serial') }}" readonly><input type="hidden" data-name="condition" class="condition" value="new"></label>
+                <label class="condition-field">{{ __('ui.documents.condition') }}<span class="condition-display" role="status" aria-live="polite" title="{{ __('ui.documents.condition_by_serial') }}">{{ __('ui.documents.condition_by_serial') }}</span><input type="hidden" data-name="condition" class="condition" value="new"></label>
             @endif
         @else<input type="hidden" data-name="condition" class="condition" value="new">@endif
         <label class="price-field">{{ __('ui.documents.select_price') }}<select class="price-options"><option value="">{{ __('ui.documents.select_price') }}</option></select></label>
@@ -213,7 +213,7 @@
                 @else
                     <fieldset class="manufacturer-field" hidden>
                         <legend>{{ __('ui.documents.manufacturer_warranty_at_provider') }}</legend>
-                        <label class="check manufacturer-print-choice"><input type="checkbox" class="manufacturer-print-toggle"> {{ __('ui.documents.show_manufacturer_warranty') }}</label>
+                        <label class="check manufacturer-print-choice"><input type="checkbox" class="manufacturer-print-toggle"><span>{{ __('ui.documents.show_manufacturer_warranty') }}</span></label>
                         <small>{{ __('ui.documents.manufacturer_warranty_source_help') }}</small>
                         <input type="hidden" data-name="manufacturer_warranty_provider">
                         <input type="hidden" data-name="manufacturer_warranty_until">
@@ -646,9 +646,14 @@
             until = record?.manufacturer_warranty_until || '';
             if (conditionField) conditionField.value = condition || 'new';
             const display = row.querySelector('.condition-display');
-        if (display) display.value = condition === 'used'
-            ? (t.used_by_serial || 'Used item (by serial)')
-            : (condition === 'new' ? (t.new_by_serial || 'New item (by serial)') : (t.condition_by_serial || 'Choose serial to determine'));
+            if (display) {
+                const conditionText = condition === 'used'
+                    ? (t.used_by_serial || 'Used item (by serial)')
+                    : (condition === 'new' ? (t.new_by_serial || 'New item (by serial)') : (t.condition_by_serial || 'Choose serial to determine'));
+                display.textContent = conditionText;
+                display.title = conditionText;
+                display.setAttribute('aria-label', conditionText);
+            }
             const providerField = row.querySelector('[data-name="manufacturer_warranty_provider"]');
             const untilField = row.querySelector('[data-name="manufacturer_warranty_until"]');
             if (providerField) providerField.value = provider;

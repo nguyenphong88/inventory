@@ -65,4 +65,32 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString('.inventory-v111 .app-shell-v1200 .nav-group > a::before', $styles);
         $this->assertStringContainsString('content: none;', $styles);
     }
+
+    public function test_shell_sidebar_can_collapse_without_hiding_mobile_navigation(): void
+    {
+        $layout = file_get_contents(__DIR__.'/../../resources/views/layouts/app.blade.php');
+        $javascript = file_get_contents(__DIR__.'/../../public/js/app.js');
+        $styles = file_get_contents(__DIR__.'/../../public/css/app.css');
+
+        $this->assertStringContainsString('id="sidebar-collapse"', $layout);
+        $this->assertStringContainsString("const sidebarCollapseKey = 'inventory-sidebar-collapsed-v1'", $javascript);
+        $this->assertStringContainsString("document.body.classList.toggle('sidebar-collapsed'", $javascript);
+        $this->assertStringContainsString('@media (min-width: 901px)', $styles);
+        $this->assertStringContainsString('.app-shell-v1200.sidebar-collapsed', $styles);
+        $this->assertStringContainsString('.sidebar-collapse { display: none; }', $styles);
+    }
+
+    public function test_header_search_uses_global_json_results_without_submitting_to_products(): void
+    {
+        $layout = file_get_contents(__DIR__.'/../../resources/views/layouts/app.blade.php');
+        $javascript = file_get_contents(__DIR__.'/../../public/js/app.js');
+
+        $this->assertStringContainsString('id="global-search"', $layout);
+        $this->assertStringContainsString("data-search-url=\"{{ route('global-search') }}\"", $layout);
+        $this->assertStringContainsString('id="global-search-results"', $layout);
+        $this->assertStringNotContainsString('class="shell-search" method="GET" action="{{ route(\'products.index\') }}"', $layout);
+        $this->assertStringContainsString("globalSearch.addEventListener('submit', event =>", $javascript);
+        $this->assertStringContainsString("event.preventDefault();", $javascript);
+        $this->assertStringContainsString("endpoint.searchParams.set('q', term)", $javascript);
+    }
 }

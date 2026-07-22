@@ -143,6 +143,29 @@
     document.getElementById('menu-toggle')?.addEventListener('click', () => setMenu(true));
     document.getElementById('sidebar-close')?.addEventListener('click', () => setMenu(false));
     backdrop?.addEventListener('click', () => setMenu(false));
+    const sidebarCollapseButton = document.getElementById('sidebar-collapse');
+    const sidebarCollapseKey = 'inventory-sidebar-collapsed-v1';
+    const desktopSidebar = () => window.matchMedia('(min-width: 901px)').matches;
+    const setSidebarCollapsed = collapsed => {
+        const active = Boolean(collapsed && desktopSidebar());
+        document.body.classList.toggle('sidebar-collapsed', active);
+        sidebarCollapseButton?.setAttribute('aria-expanded', active ? 'false' : 'true');
+        sidebarCollapseButton?.setAttribute('aria-label', active ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng');
+        sidebarCollapseButton?.setAttribute('title', active ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng');
+        document.querySelectorAll('.sidebar nav > a, .sidebar nav > details > summary').forEach(item => {
+            const label = item.querySelector('span:not(.nav-chevron)')?.textContent?.trim();
+            if (label) item.title = active ? label : '';
+        });
+    };
+    let sidebarCollapsed = false;
+    try { sidebarCollapsed = localStorage.getItem(sidebarCollapseKey) === '1'; } catch (_) {}
+    setSidebarCollapsed(sidebarCollapsed);
+    sidebarCollapseButton?.addEventListener('click', () => {
+        sidebarCollapsed = !document.body.classList.contains('sidebar-collapsed');
+        try { localStorage.setItem(sidebarCollapseKey, sidebarCollapsed ? '1' : '0'); } catch (_) {}
+        setSidebarCollapsed(sidebarCollapsed);
+    });
+    window.addEventListener('resize', () => setSidebarCollapsed(sidebarCollapsed));
     document.querySelectorAll('input[name="phone"],input[name="customer_phone"]').forEach(input => {
         input.setAttribute('inputmode','numeric'); input.setAttribute('minlength','10'); input.setAttribute('maxlength','11'); input.setAttribute('pattern','(0[0-9]{9}|84[0-9]{9})');
         input.addEventListener('invalid',()=>input.setCustomValidity(input.validity.patternMismatch||input.validity.tooShort?'Số điện thoại phải gồm 10 số bắt đầu bằng 0 hoặc 11 số bắt đầu bằng 84.':''));
@@ -176,7 +199,97 @@
             const state = Object.fromEntries(navGroups.map(item => [item.dataset.navGroup, item.open]));
             localStorage.setItem(navStateKey, JSON.stringify(state));
         });
+        group.querySelector(':scope > summary')?.addEventListener('click', event => {
+            if (!document.body.classList.contains('sidebar-collapsed')) return;
+            event.preventDefault();
+            sidebarCollapsed = false;
+            try { localStorage.setItem(sidebarCollapseKey, '0'); } catch (_) {}
+            setSidebarCollapsed(false);
+            group.open = true;
+        });
     });
+    const globalSearch = document.getElementById('global-search');
+    const globalSearchInput = document.getElementById('global-search-input');
+    const globalSearchResults = document.getElementById('global-search-results');
+    if (globalSearch && globalSearchInput && globalSearchResults) {
+        let searchTimer = null;
+        let searchRequest = null;
+        let activeSearchIndex = -1;
+        const resultLinks = () => [...globalSearchResults.querySelectorAll('a')];
+        const closeSearch = () => {
+            globalSearchResults.hidden = true;
+            globalSearchResults.replaceChildren();
+            globalSearchInput.setAttribute('aria-expanded', 'false');
+            activeSearchIndex = -1;
+        };
+        const activateSearchResult = index => {
+            const links = resultLinks();
+            if (!links.length) return;
+            activeSearchIndex = (index + links.length) % links.length;
+            links.forEach((link, itemIndex) => link.classList.toggle('is-active', itemIndex === activeSearchIndex));
+            links[activeSearchIndex].scrollIntoView({block: 'nearest'});
+        };
+        const renderSearchResults = results => {
+            globalSearchResults.replaceChildren();
+            const values = Array.isArray(results) ? results : [];
+            if (!values.length) {
+                const empty = document.createElement('p');
+                empty.className = 'shell-search-empty';
+                empty.textContent = 'Không tìm thấy chức năng, sản phẩm hoặc serial phù hợp.';
+                globalSearchResults.append(empty);
+            } else {
+                values.forEach(result => {
+                    const link = document.createElement('a');
+                    link.href = String(result.url || '#');
+                    link.setAttribute('role', 'option');
+                    link.dataset.kind = String(result.kind || 'menu');
+                    const label = document.createElement('strong');
+                    label.textContent = String(result.label || '');
+                    const meta = document.createElement('span');
+                    meta.textContent = String(result.meta || '');
+                    link.append(label, meta);
+                    globalSearchResults.append(link);
+                });
+            }
+            globalSearchResults.hidden = false;
+            globalSearchInput.setAttribute('aria-expanded', 'true');
+            activeSearchIndex = -1;
+        };
+        const runGlobalSearch = async () => {
+            const term = globalSearchInput.value.trim();
+            if (term.length < 2) return closeSearch();
+            searchRequest?.abort();
+            searchRequest = new AbortController();
+            try {
+                const endpoint = new URL(globalSearch.dataset.searchUrl, location.origin);
+                endpoint.searchParams.set('q', term);
+                const response = await fetch(endpoint, {headers: {'Accept': 'application/json'}, signal: searchRequest.signal});
+                if (!response.ok) throw new Error('search_failed');
+                const payload = await response.json();
+                renderSearchResults(payload.results);
+            } catch (error) {
+                if (error.name !== 'AbortError') closeSearch();
+            }
+        };
+        globalSearch.addEventListener('submit', event => {
+            event.preventDefault();
+            const first = resultLinks()[Math.max(activeSearchIndex, 0)];
+            if (first) location.assign(first.href);
+            else runGlobalSearch();
+        });
+        globalSearchInput.addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(runGlobalSearch, 180);
+        });
+        globalSearchInput.addEventListener('keydown', event => {
+            if (event.key === 'ArrowDown') { event.preventDefault(); activateSearchResult(activeSearchIndex + 1); }
+            if (event.key === 'ArrowUp') { event.preventDefault(); activateSearchResult(activeSearchIndex - 1); }
+            if (event.key === 'Escape') closeSearch();
+        });
+        document.addEventListener('pointerdown', event => {
+            if (!globalSearch.contains(event.target)) closeSearch();
+        });
+    }
     const workspaceTabs = document.getElementById('workspace-tabs');
     if (workspaceTabs) {
         const scope = String(workspaceTabs.dataset.scope || location.origin).replace(/\/+$/, '');

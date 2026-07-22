@@ -1,11 +1,12 @@
 @extends('layouts.app')
 @section('title', __('ui.serial_tools.page_title'))
 @section('content')
-<h1>{{ __('ui.serial_tools.heading') }}</h1>
+<div class="graphite-module graphite-serial-tools">
+<div class="topbar"><h1>{{ __('ui.serial_tools.heading') }}</h1></div>
 
-<form class="panel form-grid" method="POST">
+<form class="panel serial-tool-form" method="POST">
     @csrf
-    <label class="full">{{ __('ui.serial_tools.target') }}
+    <label class="serial-tool-target"><span>{{ __('ui.serial_tools.target') }}</span>
         <select id="serial-target" required>
             @forelse($targets as $target)
                 <option value="{{ $target['product']->id }}:{{ $target['warehouse']->id }}"
@@ -22,36 +23,41 @@
                 <option value="">{{ __('ui.serial_tools.no_missing') }}</option>
             @endforelse
         </select>
-        <small>{{ __('ui.serial_tools.target_hint') }}</small>
     </label>
+    <p class="muted serial-tool-guidance">{{ __('ui.serial_tools.target_hint') }}</p>
 
     <input type="hidden" name="product_id" id="serial-product">
     <input type="hidden" name="warehouse_id" id="serial-warehouse">
 
-    <label>{{ __('ui.serial_tools.quantity') }}
+    <div class="serial-tool-settings">
+    <label class="serial-tool-setting"><span>{{ __('ui.serial_tools.quantity') }}</span>
         <input name="quantity" id="serial-quantity" type="number" min="1" max="1000" required>
     </label>
 
     @if(config('inventory.used_goods_enabled'))
-        <label>{{ __('ui.serial_tools.condition') }}
+        <label class="serial-tool-setting"><span>{{ __('ui.serial_tools.condition') }}</span>
             <select name="condition" id="serial-condition">
                 <option value="new" @selected(old('condition','new')==='new')>{{ __('ui.serial_tools.condition_new') }}</option>
                 <option value="used" @selected(old('condition')==='used')>{{ __('ui.serial_tools.condition_used_no_vendor_warranty') }}</option>
             </select>
-            <small>{{ __('ui.serial_tools.used_hint') }}</small>
         </label>
     @else
         <input type="hidden" name="condition" value="new">
     @endif
 
-    <label>{{ __('ui.serial_tools.label_type') }}
+    <label class="serial-tool-setting"><span>{{ __('ui.serial_tools.label_type') }}</span>
         <select name="label_type">
             <option value="qr">{{ __('ui.serial_tools.label_qr') }}</option>
             <option value="barcode">{{ __('ui.serial_tools.label_barcode') }}</option>
         </select>
     </label>
+    </div>
 
-    <div class="full">
+    @if(config('inventory.used_goods_enabled'))
+        <p class="muted serial-tool-guidance">{{ __('ui.serial_tools.used_hint') }}</p>
+    @endif
+
+    <div class="serial-tool-actions">
         <button class="primary" @disabled(empty($targets))>{{ __('ui.serial_tools.create_and_assign') }}</button>
     </div>
 </form>
@@ -89,6 +95,7 @@
     </table>
     {{ $batches->links() }}
 </section>
+</div>
 @endsection
 
 @push('scripts')

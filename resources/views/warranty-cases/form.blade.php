@@ -68,8 +68,9 @@
             </label>
 
             @if($canCreatePartners)
-                <div class="actions align-end">
-                    <button type="button" id="open-quick-customer">+ {{ __('ui.warranty_intake.quick_customer') }}</button>
+                <div class="warranty-quick-customer-action">
+                    <span aria-hidden="true">&nbsp;</span>
+                    <button type="button" class="primary" id="open-quick-customer">+ {{ __('ui.warranty_intake.quick_customer') }}</button>
                 </div>
             @endif
 

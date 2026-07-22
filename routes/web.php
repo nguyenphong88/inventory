@@ -38,6 +38,7 @@ use App\Http\Controllers\WarrantyTemplateController;
 use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\InternalChatController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\GlobalSearchController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -50,6 +51,7 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware(['auth','current.session','protect.employee.deletes'])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/', DashboardController::class)->name('dashboard');
+    Route::get('global-search', GlobalSearchController::class)->middleware('throttle:90,1')->name('global-search');
     Route::get('huong-dan-su-dung', UserGuideController::class)->name('guide.index');
     Route::prefix('internal-chat')->name('chat.')->group(function (): void {
         Route::get('bootstrap', [InternalChatController::class, 'bootstrap'])->name('bootstrap');

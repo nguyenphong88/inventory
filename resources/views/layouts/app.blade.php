@@ -220,6 +220,7 @@
     <div class="brand">
         <img src="{{ asset(config('inventory.store_logo','images/store-logo.png')) }}" alt="Logo">
         <span>{{ config('inventory.store_name','Inventory') }}</span>
+        <button type="button" class="icon-button sidebar-collapse" id="sidebar-collapse" aria-controls="sidebar" aria-expanded="true" aria-label="Thu gọn thanh điều hướng" title="Thu gọn thanh điều hướng"><x-nav-icon name="menu" /></button>
         <button type="button" class="icon-button sidebar-close" id="sidebar-close" aria-label="{{ __('ui.navigation.close_menu') }}">&times;</button>
     </div>
 
@@ -457,12 +458,12 @@
             <a class="icon-button back-button" id="back-button" href="{{ $backUrl ?? $homeUrl }}" aria-label="{{ __('ui.navigation.previous_feature') }}"><x-nav-icon name="back" /></a>
             <strong>@yield('title')</strong>
         </div>
-        @if($currentUser?->canDo('products', 'view'))
-            <form class="shell-search" method="GET" action="{{ route('products.index') }}" role="search">
+        <form class="shell-search" id="global-search" role="search" data-search-url="{{ route('global-search') }}">
+            <label class="sr-only" for="global-search-input">Tìm kiếm toàn hệ thống</label>
                 <span class="shell-search-icon" aria-hidden="true"><x-nav-icon name="search" /></span>
-                <input name="q" type="search" placeholder="{{ __('ui.products.index.search_placeholder') }}" aria-label="{{ __('ui.products.index.search_placeholder') }}" autocomplete="off">
-            </form>
-        @endif
+            <input id="global-search-input" name="q" type="search" placeholder="Tìm chức năng, sản phẩm, SKU hoặc serial..." aria-label="Tìm kiếm toàn hệ thống" aria-controls="global-search-results" aria-expanded="false" autocomplete="off">
+            <div class="shell-search-results" id="global-search-results" role="listbox" aria-label="Kết quả tìm kiếm" hidden></div>
+        </form>
         <div class="header-tools">
             <button type="button" class="theme-toggle" id="theme-toggle" aria-label="{{ __('ui.navigation.toggle_theme') }}" title="{{ __('ui.navigation.theme_title') }}">
                 <span class="theme-icon">&#9679;</span><span class="theme-label">{{ __('ui.navigation.dark') }}</span>

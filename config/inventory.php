@@ -3,10 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.00',
+    'version' => '1.12.01',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.01' => [
+            $text('Ho&#224;n thi&#7879;n thanh &#273;i&#7873;u h&#432;&#7899;ng V2: gi&#7843;m kho&#7843;ng th&#7909;t submenu, cho ph&#233;p nh&#227;n d&#224;i xu&#7889;ng d&#242;ng an to&#224;n v&#224; b&#7893; sung ch&#7871; &#273;&#7897; thu g&#7885;n sidebar ch&#7881; c&#242;n icon tr&#234;n desktop.'),
+            $text('N&#226;ng c&#7845;p &#244; t&#236;m ki&#7871;m ph&#237;a tr&#234;n th&#224;nh t&#236;m ki&#7871;m to&#224;n h&#7879; th&#7889;ng theo ch&#7913;c n&#259;ng, s&#7843;n ph&#7849;m, SKU v&#224; serial; hi&#7875;n th&#7883; k&#7871;t qu&#7843; t&#7841;i ch&#7895; v&#224; kh&#244;ng t&#7921; &#273;&#243;ng tab hi&#7879;n t&#7841;i.'),
+            $text('C&#259;n th&#7859;ng h&#224;ng c&#225;c tr&#432;&#7901;ng th&#244;ng tin phi&#7871;u, b&#7843;o v&#7879; n&#7897;i dung T&#236;nh tr&#7841;ng s&#7843;n ph&#7849;m d&#224;i v&#224; t&#259;ng v&#249;ng b&#7845;m ch&#7885;n hi&#7875;n th&#7883; b&#7843;o h&#224;nh H&#227;ng/NPP tr&#234;n b&#7843;n in/PDF.'),
+            $text('Chu&#7849;n h&#243;a n&#250;t Th&#234;m nhanh kh&#225;ch h&#224;ng trong ti&#7871;p nh&#7853;n b&#7843;o h&#224;nh v&#224; c&#259;n &#273;&#7891;ng b&#7897; nh&#227;n, &#244; S&#7889; l&#432;&#7907;ng, T&#236;nh tr&#7841;ng, Lo&#7841;i tem trong c&#244;ng c&#7909; t&#7841;o QR/Serial/Barcode.'),
+        ],
         '1.12.00' => [
             $text('X&#226;y d&#7921;ng l&#7841;i giao di&#7879;n V2 th&#224;nh m&#7897;t nh&#225;nh ph&#225;t h&#224;nh &#273;&#7897;c l&#7853;p: chu&#7849;n h&#243;a thanh &#273;i&#7873;u h&#432;&#7899;ng, icon n&#7897;i b&#7897;, ph&#226;n c&#7845;p kh&#7889;i n&#7897;i dung, kho&#7843;ng c&#225;ch v&#224; tr&#7841;ng th&#225;i s&#225;ng/t&#7889;i tr&#234;n desktop l&#7851;n mobile.'),
             $text('T&#225;i c&#7845;u tr&#250;c bi&#7875;u m&#7851;u Mua v&#224;o, B&#225;n ra v&#224; B&#225;o gi&#225; theo b&#7889; c&#7909;c g&#7885;n: gi&#7919; n&#250;t Th&#234;m s&#7843;n ph&#7849;m d&#7877; truy c&#7853;p khi danh s&#225;ch d&#224;i nh&#432;ng kh&#244;ng che thanh thao t&#225;c; c&#259;n th&#7859;ng h&#224;ng serial, b&#7843;o h&#224;nh ngu&#7891;n mua, H&#227;ng/NPP v&#224; VAT.'),
