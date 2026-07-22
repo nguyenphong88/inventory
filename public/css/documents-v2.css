@@ -74,6 +74,18 @@
     line-height: 1.35;
 }
 
+.document-v2 .document-date-input-pair {
+    width: 100%;
+    height: var(--doc-control-height);
+}
+
+.document-v2 .document-date-input-pair > input {
+    box-sizing: border-box;
+    height: var(--doc-control-height);
+    min-height: var(--doc-control-height);
+    margin: 0 !important;
+}
+
 .document-v2 .document-workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(290px, 330px);
@@ -441,9 +453,10 @@
     color: var(--text);
     font-size: 13px;
     font-weight: 700;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-    white-space: normal;
+    margin-top: 7px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .document-v2 .document-row .unit-price-field small {

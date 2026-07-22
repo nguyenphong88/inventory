@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.01',
+    'version' => '1.12.02',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.02' => [
+            $text('Chuẩn hóa Ngày lập phiếu trên Mua vào, Bán ra và Báo giá theo định dạng ngày/tháng/năm; bổ sung nút lịch và đồng bộ hai chiều với giá trị nhập tay.'),
+            $text('Căn thẳng hàng ô Tình trạng theo serial trên phiếu bán; giữ chiều cao điều khiển đồng nhất và rút gọn nội dung dài an toàn thay vì làm vỡ hàng sản phẩm.'),
+        ],
         '1.12.01' => [
             $text('Ho&#224;n thi&#7879;n thanh &#273;i&#7873;u h&#432;&#7899;ng V2: gi&#7843;m kho&#7843;ng th&#7909;t submenu, cho ph&#233;p nh&#227;n d&#224;i xu&#7889;ng d&#242;ng an to&#224;n v&#224; b&#7893; sung ch&#7871; &#273;&#7897; thu g&#7885;n sidebar ch&#7881; c&#242;n icon tr&#234;n desktop.'),
             $text('N&#226;ng c&#7845;p &#244; t&#236;m ki&#7871;m ph&#237;a tr&#234;n th&#224;nh t&#236;m ki&#7871;m to&#224;n h&#7879; th&#7889;ng theo ch&#7913;c n&#259;ng, s&#7843;n ph&#7849;m, SKU v&#224; serial; hi&#7875;n th&#7883; k&#7871;t qu&#7843; t&#7841;i ch&#7895; v&#224; kh&#244;ng t&#7921; &#273;&#243;ng tab hi&#7879;n t&#7841;i.'),

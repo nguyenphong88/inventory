@@ -30,6 +30,8 @@ class PurchaseDocumentFlowTest extends TestCase
             ->assertSee('data-image-src="http://localhost/images/store-logo.png" data-image-fallback="1"', false)
             ->assertSee('type="file" name="image" accept="image/png,image/jpeg,image/webp"', false)
             ->assertSee('class="document-shell document-v2"', false)
+            ->assertSee('class="date-input-pair document-date-input-pair"', false)
+            ->assertSee('id="document-date-picker" type="date"', false)
             ->assertSee('/css/documents-v2.css?v=', false)
             ->assertSee('class="document-workspace"', false)
             ->assertSee('id="document-subtotal"', false)

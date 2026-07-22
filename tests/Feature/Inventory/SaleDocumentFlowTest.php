@@ -27,6 +27,8 @@ class SaleDocumentFlowTest extends TestCase
             ->assertSee('class="document-advanced full-row"', false)
             ->assertSee('class="manufacturer-field" hidden', false)
             ->assertSee('class="condition-display" role="status" aria-live="polite" title="Choose serial to determine"', false)
+            ->assertSee('class="date-input-pair document-date-input-pair"', false)
+            ->assertSee('id="document-date-picker" type="date"', false)
             ->assertSee('<label class="check manufacturer-print-choice"><input type="checkbox" class="manufacturer-print-toggle"><span>Show remaining manufacturer/NPP warranty for each used-item serial on print/PDF</span></label>', false)
             ->assertSee('class="product-row-thumbnail is-fallback"', false)
             ->assertSee('data-image-fallback="1"', false)
@@ -37,6 +39,10 @@ class SaleDocumentFlowTest extends TestCase
             ->assertSee('class="line-total-value"', false)
             ->assertDontSee('id="floating-add-item"', false)
             ->assertDontSee("document.getElementById('document-total-box')", false);
+
+        $css = file_get_contents(public_path('css/documents-v2.css'));
+        $this->assertStringContainsString('margin-top: 7px;', $css);
+        $this->assertStringContainsString('text-overflow: ellipsis;', $css);
     }
 
     protected function setUp(): void
