@@ -164,7 +164,6 @@
             </section>
         </aside>
     </div>
-    <button type="button" class="floating-add-item primary" id="floating-add-item" hidden>+ {{ __('ui.documents.add_product') }}</button>
     <footer class="document-action-bar">
         <div class="document-action-total"><small>{{ __('ui.documents.estimated_total_after_vat') }}</small><strong id="document-total-action">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</strong></div>
         <div class="actions document-submit-actions"><a class="button document-cancel-link" href="{{ route('documents.index',$type) }}">{{ __('ui.documents.cancel') }}</a><button type="submit" name="action" value="print">{{ $editing ? __('ui.documents.update_print') : __('ui.documents.save_print') }}</button><button type="submit" class="primary" name="action" value="save">{{ $editing ? __('ui.documents.update_document') : __('ui.documents.save_document') }}</button></div>
@@ -274,7 +273,6 @@
     const purchaseSerialPrintLink = document.getElementById('purchase-serial-print-link');
     const itemHeading = document.querySelector('.document-items-section > .section-heading');
     const itemSection = document.querySelector('.document-items-section');
-    const floatingAddItem = document.getElementById('floating-add-item');
     let activeRow = null;
     let quickProductTarget = null;
     let serialLookupTimer = null;
@@ -397,12 +395,6 @@
         itemHeading.style.removeProperty('left');
         itemHeading.style.removeProperty('right');
         itemHeading.style.removeProperty('width');
-    };
-    const updateFloatingAddItem = () => {
-        if (!floatingAddItem || !itemHeading || !itemSection) return;
-        const sectionRect = itemSection.getBoundingClientRect();
-        const insideItemSection = sectionRect.top < 16 && sectionRect.bottom > window.innerHeight * 0.45;
-        floatingAddItem.hidden = !insideItemSection;
     };
     const enhanceSelectSearch = (select, placeholder) => {
         if (!select || select.dataset.searchReady === '1') return;
@@ -590,6 +582,18 @@
         document.getElementById('document-item-count').textContent = list.children.length;
     };
     const shipmentChargeTotal = () => shipmentList ? [...shipmentList.querySelectorAll('.shipment-charge')].reduce((sum,input)=>sum+moneyValue(input.value),0) : 0;
+    const calculateLineAmounts = (quantity, grossUnitPrice, vatRate) => {
+        const safeQuantity = Math.max(0, Math.trunc(Number(quantity) || 0));
+        const safeGrossUnitPrice = Math.max(0, moneyValue(grossUnitPrice));
+        const safeVatRate = Math.max(0, Number(vatRate) || 0);
+        const grossLine = safeGrossUnitPrice * safeQuantity;
+        const netUnitPrice = safeVatRate > 0
+            ? Math.round(safeGrossUnitPrice / (1 + safeVatRate / 100))
+            : safeGrossUnitPrice;
+        const netLine = netUnitPrice * safeQuantity;
+
+        return {grossLine, netLine, taxLine: grossLine - netLine};
+    };
     const refreshShipmentNames = () => {
         if (!shipmentList) return;
         [...shipmentList.children].forEach((row,index)=>row.querySelectorAll('[data-ship-name]').forEach(field=>{field.name=`shipments[${index}][${field.dataset.shipName}]`}));
@@ -598,20 +602,25 @@
     };
     const refreshTotal = () => {
         const rows = [...list.children];
-        let goodsTotal = 0;
+        let subtotal = 0;
         let includedTaxTotal = 0;
+        let grossTotal = 0;
         rows.forEach(row => {
-            const lineTotal = (Number(row.querySelector('[data-name="quantity"]').value) || 0) * moneyValue(row.querySelector('[data-name="unit_price"]').value);
-            const vatRate = Number(row.querySelector('.vat-rate')?.value || 0);
-            goodsTotal += lineTotal;
-            if (vatRate > 0) includedTaxTotal += lineTotal * vatRate / (100 + vatRate);
+            const amounts = calculateLineAmounts(
+                row.querySelector('[data-name="quantity"]').value,
+                row.querySelector('[data-name="unit_price"]').value,
+                row.querySelector('.vat-rate')?.value || 0,
+            );
+            subtotal += amounts.netLine;
+            includedTaxTotal += amounts.taxLine;
+            grossTotal += amounts.grossLine;
             const lineTotalNode = row.querySelector('.line-total-value');
-            if (lineTotalNode) lineTotalNode.textContent = Math.round(lineTotal).toLocaleString('vi-VN') + currencySuffix;
+            if (lineTotalNode) lineTotalNode.textContent = Math.round(amounts.grossLine).toLocaleString('vi-VN') + currencySuffix;
         });
         const shippingTotal = shipmentChargeTotal();
-        const grandTotal = goodsTotal + shippingTotal;
+        const grandTotal = grossTotal + shippingTotal;
         const totals = {
-            'document-subtotal': goodsTotal,
+            'document-subtotal': subtotal,
             'document-tax-total': includedTaxTotal,
             'document-shipping-total': shippingTotal,
             'document-total': grandTotal,
@@ -948,14 +957,10 @@
         addRow({}).then(() => {
             refreshRows();
             refreshManufacturerChoice();
-            updateFloatingAddItem();
             saveDraft();
         });
     };
     addItemButton.onclick = handleAddItem;
-    floatingAddItem?.addEventListener('click', handleAddItem);
-    window.addEventListener('scroll', updateFloatingAddItem, {passive:true});
-    window.addEventListener('resize', updateFloatingAddItem);
     const manufacturerNoteChoice=document.getElementById('manufacturer-note-choice'),manufacturerNoteToggle=document.getElementById('show-manufacturer-warranty-note');const refreshManufacturerChoice=()=>{if(!manufacturerNoteChoice)return;manufacturerNoteChoice.hidden=![...list.children].some(row=>!row.querySelector('.manufacturer-field')?.hidden)};manufacturerNoteToggle?.addEventListener('change',()=>{[...list.children].forEach(syncRowMetadata);refreshManufacturerChoice()});
     const draftKey = `inventory-document-draft-${config.type}-${config.documentId || 'new'}`;
     document.getElementById('clear-document-draft')?.addEventListener('click', () => {
@@ -1001,7 +1006,7 @@
             if (field && draft[name] !== undefined) field.value = draft[name];
         });
     }
-    Promise.all((draft?.items?.length ? draft.items : config.initialItems).map(addRow)).then(()=>{refreshRows();refreshManufacturerChoice();syncItemHeadingPosition();updateFloatingAddItem();});
+    Promise.all((draft?.items?.length ? draft.items : config.initialItems).map(addRow)).then(()=>{refreshRows();refreshManufacturerChoice();syncItemHeadingPosition();});
 
     const paymentFields=document.getElementById('payment-fields'),payment=document.getElementById('payment-method'),channelField=document.getElementById('payment-channel-field'),channel=document.getElementById('payment-channel'),debtDaysField=document.getElementById('debt-days-field'),debtDays=document.getElementById('debt-days'),due=document.getElementById('due-date-field'),dueDate=document.getElementById('due-date'),documentDate=document.getElementById('document-date'),paymentStatus=document.getElementById('payment-status');
     const parseVietnameseDate=value=>{const parts=String(value||'').split('/').map(Number);if(parts.length!==3||!parts[0]||!parts[1]||!parts[2])return null;const date=new Date(parts[2],parts[1]-1,parts[0]);return date.getFullYear()===parts[2]&&date.getMonth()===parts[1]-1&&date.getDate()===parts[0]?date:null;};

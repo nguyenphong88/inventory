@@ -36,23 +36,33 @@
     </div>
 </div>
 
-<div class="metrics">
-    <div><span>Nhập</span><strong>+{{ $serialIn }}</strong></div>
-    <div><span>Xuất</span><strong>{{ $serialOut ? '-'.$serialOut : '0' }}</strong></div>
+<div class="metrics serial-ledger-summary" aria-label="Tổng hợp nhập xuất tồn serial">
+    <div><span>Nhập</span><strong class="positive">+{{ $serialIn }}</strong></div>
+    <div><span>Xuất</span><strong class="{{ $serialOut ? 'negative' : '' }}">{{ $serialOut ? '-'.$serialOut : '0' }}</strong></div>
     <div><span>Tồn</span><strong>{{ $serialBalance }}</strong></div>
-    <div><span>Serial</span><strong>{{ $serialNumber->serial }}</strong></div>
-    <div><span>{{ __('ui.inventory_page.product') }}</span><strong>{{ $serialNumber->product?->name ?: '-' }}</strong></div>
-    <div><span>SKU</span><strong>{{ $serialNumber->product?->sku ?: '-' }}</strong></div>
-    <div><span>{{ __('ui.inventory_page.category') }}</span><strong>{{ $serialNumber->product?->category?->display_name ?: __('ui.inventory_page.uncategorized') }}</strong></div>
-    <div><span>{{ __('ui.inventory_page.warehouse') }}</span><strong>{{ $serialNumber->warehouse?->name ?: '-' }}</strong></div>
-    <div><span>{{ __('ui.inventory_page.status') }}</span><strong>{{ $serialStatuses[$serialNumber->status] ?? $serialNumber->status }}</strong></div>
-    <div><span>{{ __('ui.inventory_page.item_condition') }}</span><strong>{{ $serialNumber->condition === 'used' ? __('ui.products.conditions.used') : __('ui.products.conditions.new') }}</strong></div>
-    <div><span>{{ __('ui.inventory_page.received_date') }}</span><strong>{{ $serialNumber->received_at?->format('d/m/Y H:i') ?: '-' }}</strong></div>
-    <div><span>{{ __('ui.inventory_page.sold_date') }}</span><strong>{{ $serialNumber->sold_at?->format('d/m/Y H:i') ?: '-' }}</strong></div>
-    <div><span>{{ __('ui.inventory_page.manufacturer_warranty') }}</span><strong>{{ trim(($serialNumber->manufacturer_warranty_provider ?: '') . ' ' . ($serialNumber->manufacturer_warranty_until?->format('d/m/Y') ?: '')) ?: '-' }}</strong></div>
-    <div class="serial-purchase-warranty">
-        <span>{{ __('ui.inventory_page.purchase_warranty') }}</span>
-        <strong>
+</div>
+
+<section class="panel serial-context-panel">
+    <div class="inventory-section-head">
+        <div>
+            <h2>{{ __('ui.inventory_page.serial_detail_heading') }}</h2>
+            <small>{{ $serialNumber->product?->name ?: '-' }}</small>
+        </div>
+        <strong class="serial-context-code">{{ $serialNumber->serial }}</strong>
+    </div>
+    <dl class="serial-context-grid">
+        <div><dt>{{ __('ui.inventory_page.product') }}</dt><dd>{{ $serialNumber->product?->name ?: '-' }}</dd></div>
+        <div><dt>SKU</dt><dd>{{ $serialNumber->product?->sku ?: '-' }}</dd></div>
+        <div><dt>{{ __('ui.inventory_page.category') }}</dt><dd>{{ $serialNumber->product?->category?->display_name ?: __('ui.inventory_page.uncategorized') }}</dd></div>
+        <div><dt>{{ __('ui.inventory_page.warehouse') }}</dt><dd>{{ $serialNumber->warehouse?->name ?: '-' }}</dd></div>
+        <div><dt>{{ __('ui.inventory_page.status') }}</dt><dd>{{ $serialStatuses[$serialNumber->status] ?? $serialNumber->status }}</dd></div>
+        <div><dt>{{ __('ui.inventory_page.item_condition') }}</dt><dd>{{ $serialNumber->condition === 'used' ? __('ui.products.conditions.used') : __('ui.products.conditions.new') }}</dd></div>
+        <div><dt>{{ __('ui.inventory_page.received_date') }}</dt><dd>{{ $serialNumber->received_at?->format('d/m/Y H:i') ?: '-' }}</dd></div>
+        <div><dt>{{ __('ui.inventory_page.sold_date') }}</dt><dd>{{ $serialNumber->sold_at?->format('d/m/Y H:i') ?: '-' }}</dd></div>
+        <div class="serial-context-wide"><dt>{{ __('ui.inventory_page.manufacturer_warranty') }}</dt><dd>{{ trim(($serialNumber->manufacturer_warranty_provider ?: '') . ' ' . ($serialNumber->manufacturer_warranty_until?->format('d/m/Y') ?: '')) ?: '-' }}</dd></div>
+        <div class="serial-context-wide">
+        <dt>{{ __('ui.inventory_page.purchase_warranty') }}</dt>
+        <dd>
             @if($serialWarranty->purchase->status === 'active')
                 {{ __('ui.inventory_page.purchase_warranty_active', ['start' => $serialWarranty->purchase->startedAt->format('d/m/Y'), 'end' => $serialWarranty->purchase->endsAt->format('d/m/Y'), 'days' => $serialWarranty->purchase->remainingDays]) }}
             @elseif($serialWarranty->purchase->status === 'expired')
@@ -60,9 +70,10 @@
             @else
                 {{ __('ui.inventory_page.purchase_warranty_none') }}
             @endif
-        </strong>
-    </div>
-</div>
+        </dd>
+        </div>
+    </dl>
+</section>
 
 <section class="panel">
     <h2>{{ __('serial_metadata.history') }}</h2>

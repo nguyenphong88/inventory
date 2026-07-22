@@ -192,9 +192,32 @@
 }
 
 /* Inventory and serial context */
+.graphite-inventory {
+    --inventory-soft-surface: color-mix(in srgb, var(--gm-panel) 94%, var(--gm-accent) 6%);
+}
+
+:root:not([data-theme="dark"]) .graphite-inventory {
+    --gm-panel: color-mix(in srgb, var(--surface) 96%, #e8dfd1 4%);
+    --gm-panel-raised: color-mix(in srgb, var(--surface-2) 92%, #e8dfd1 8%);
+    --gm-border: color-mix(in srgb, var(--border) 82%, #b5a48e 18%);
+}
+
+.graphite-inventory .inventory-section-head {
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.graphite-inventory .inventory-section-head small {
+    color: var(--muted);
+}
+
+.graphite-inventory .panel {
+    background: var(--gm-panel);
+}
+
 .graphite-inventory .inventory-total-grid,
 .graphite-inventory .metrics {
-    gap: 14px;
+    gap: 10px;
 }
 
 .graphite-inventory .inventory-total-card,
@@ -205,6 +228,21 @@
     border-radius: 12px;
     background: var(--gm-panel-raised);
     box-shadow: var(--gm-shadow-soft);
+}
+
+.graphite-inventory .inventory-total-card {
+    min-height: 92px;
+    padding: 13px 15px;
+}
+
+.graphite-inventory .inventory-total-card span {
+    color: var(--text);
+    font-weight: 650;
+}
+
+.graphite-inventory .inventory-total-card small,
+.graphite-inventory .metrics span {
+    color: var(--muted);
 }
 
 .graphite-inventory .inventory-total-card::before,
@@ -221,9 +259,114 @@
     font-variant-numeric: tabular-nums;
 }
 
+.graphite-inventory table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.graphite-inventory th {
+    color: var(--muted);
+    font-weight: 800;
+}
+
+.graphite-inventory td {
+    border-color: var(--gm-border);
+}
+
+.graphite-inventory .inventory-number {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.graphite-inventory .product-name-link {
+    color: var(--text);
+    font-weight: 720;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.graphite-inventory .category-chip {
+    background: var(--inventory-soft-surface);
+}
+
 .graphite-detail-page .metrics,
 .graphite-serial-page .metrics {
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.graphite-detail-page .metrics > div,
+.graphite-serial-page .metrics > div {
+    min-height: 98px;
+    padding: 16px;
+}
+
+.graphite-detail-page .metrics strong,
+.graphite-serial-page .metrics strong {
+    overflow-wrap: anywhere;
+}
+
+.graphite-serial-page .serial-ledger-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.graphite-serial-page .serial-context-panel {
+    padding: clamp(16px, 2vw, 22px);
+}
+
+.graphite-serial-page .serial-context-code {
+    max-width: min(100%, 520px);
+    padding: 8px 12px;
+    border: 1px solid var(--gm-border);
+    border-radius: 9px;
+    background: var(--gm-panel-raised);
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.graphite-serial-page .serial-context-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    margin: 0;
+    border: 1px solid var(--gm-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.graphite-serial-page .serial-context-grid > div {
+    min-width: 0;
+    padding: 14px 16px;
+    border-right: 1px solid var(--gm-border);
+    border-bottom: 1px solid var(--gm-border);
+    background: var(--gm-panel-raised);
+}
+
+.graphite-serial-page .serial-context-grid > div:nth-child(4n),
+.graphite-serial-page .serial-context-grid > div:last-child {
+    border-right: 0;
+}
+
+.graphite-serial-page .serial-context-grid dt {
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+}
+
+.graphite-serial-page .serial-context-grid dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 650;
+    line-height: 1.45;
+}
+
+.graphite-serial-page .serial-context-grid .serial-context-wide {
+    grid-column: span 2;
+    border-bottom: 0;
 }
 
 .graphite-serial-page .serial-purchase-warranty {
@@ -581,8 +724,64 @@
         padding: 10px 4px;
     }
 
+    .graphite-inventory .compact-mobile-item {
+        border-bottom-color: var(--gm-border);
+    }
+
+    .graphite-inventory .compact-mobile-title {
+        color: var(--text);
+        font-weight: 720;
+    }
+
     .graphite-inventory .compact-mobile-detail {
         padding-left: 72px;
+    }
+
+    .graphite-inventory .compact-mobile-detail dd {
+        text-align: right;
+    }
+
+    .graphite-inventory .inventory-number {
+        text-align: right;
+    }
+
+    .graphite-detail-page .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .graphite-detail-page .metrics > div {
+        min-height: 90px;
+        padding: 13px;
+    }
+
+    .graphite-serial-page .serial-ledger-summary {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .graphite-serial-page .serial-context-panel .inventory-section-head {
+        display: grid;
+        align-items: start;
+    }
+
+    .graphite-serial-page .serial-context-code {
+        max-width: 100%;
+    }
+
+    .graphite-serial-page .serial-context-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .graphite-serial-page .serial-context-grid > div,
+    .graphite-serial-page .serial-context-grid > .serial-context-wide,
+    .graphite-serial-page .serial-context-grid > div:nth-child(4n),
+    .graphite-serial-page .serial-context-grid > div:last-child {
+        grid-column: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--gm-border);
+    }
+
+    .graphite-serial-page .serial-context-grid > div:last-child {
+        border-bottom: 0;
     }
 
     .graphite-serial-page .serial-purchase-warranty {

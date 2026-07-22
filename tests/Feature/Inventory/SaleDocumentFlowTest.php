@@ -32,6 +32,7 @@ class SaleDocumentFlowTest extends TestCase
             ->assertSee('class="document-summary-rail"', false)
             ->assertSee('class="document-action-bar"', false)
             ->assertSee('class="line-total-value"', false)
+            ->assertDontSee('id="floating-add-item"', false)
             ->assertDontSee("document.getElementById('document-total-box')", false);
     }
 

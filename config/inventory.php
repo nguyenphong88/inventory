@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.11.02',
+    'version' => '1.11.03',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.11.03' => [
+            $text('Loại bỏ nút thêm sản phẩm dạng nổi trên mobile để không chồng lấp nội dung; căn chỉnh đồng bộ nút “+ Mới”, các ô điều khiển và khu vực tổng tiền trong biểu mẫu Mua vào/Bán ra.'),
+            $text('Đồng bộ phần xem trước VAT phía trình duyệt với quy tắc tính phía máy chủ, bảo đảm tiền hàng, VAT và tổng thanh toán hiển thị nhất quán trước và sau khi lưu phiếu.'),
+            $text('Hoàn thiện giao diện Tồn kho V2 cho danh sách, chi tiết sản phẩm và chi tiết serial: tăng khả năng quét thông tin, hỗ trợ sáng/tối và bố cục responsive không làm vỡ nội dung trên mobile.'),
+        ],
         '1.11.02' => [
             $text('Tái cấu trúc shell ứng dụng và biểu mẫu Mua vào/Bán ra theo Documents V2: tiêu đề gọn, dòng sản phẩm rõ ràng, cột tổng hợp riêng và thanh thao tác cố định theo đúng bố cục mockup đã duyệt.'),
             $text('Hoàn thiện ma trận responsive cho Documents V2 trên desktop, tablet và mobile; bảo đảm thông tin quan trọng dễ đọc, khối tùy chọn mở theo nhu cầu và thao tác lưu không bị che khuất.'),

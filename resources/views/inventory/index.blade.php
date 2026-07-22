@@ -5,10 +5,10 @@
 <style>
 .inventory-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
 .inventory-section-head h2{margin:0 0 4px}
-.inventory-total-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.inventory-total-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 .inventory-total-card{display:grid;gap:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);padding:14px;min-width:0}
 .inventory-total-card span{overflow-wrap:anywhere}
-.inventory-total-card strong{font-size:24px}
+.inventory-total-card strong{font-size:21px}
 .per-page-form{display:flex;align-items:end;gap:8px;margin:0}
 .per-page-form label{min-width:160px}
 .inventory-pagination{margin-top:14px}
@@ -21,10 +21,10 @@
 .category-chip{display:inline-flex;align-items:center;max-width:180px;padding:3px 7px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .category-chip.root{border-color:color-mix(in srgb,var(--primary) 45%,var(--border));background:color-mix(in srgb,var(--primary) 10%,var(--surface))}
 .category-separator{color:var(--muted);font-size:12px}
-.compact-browser{padding:14px}
+.compact-browser{padding:clamp(12px,1.5vw,18px)}
 .compact-mobile-list{display:none}
 .compact-mobile-item{border-bottom:1px solid var(--border)}
-.compact-mobile-summary{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:9px;min-height:58px;padding:9px 4px}
+.compact-mobile-summary{display:grid;grid-template-columns:22px 42px minmax(0,1fr) auto;align-items:center;gap:9px;min-height:58px;padding:9px 4px}
 .compact-expand{border:0;background:transparent;color:var(--muted);padding:4px 0;font-size:15px}
 .compact-mobile-main{min-width:0;display:grid;gap:3px}
 .compact-mobile-title{min-width:0;color:var(--primary);text-decoration:none;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -37,14 +37,17 @@
 .compact-mobile-detail dd{margin:0;min-width:0;overflow-wrap:break-word}
 .serial-search-results mark{border-radius:3px;background:#fde68a;color:#713f12;padding:0 2px;font-weight:800}
 .serial-result-link{font-weight:700}
+.inventory-number{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.inventory-stock-quantity{font-size:1.05rem;font-weight:750}
 @media(max-width:700px){.inventory-section-head{display:grid}.per-page-form,.per-page-form label{width:100%;min-width:0}.inventory-total-grid{grid-template-columns:1fr}.inventory-summary-panel{padding:12px}.inventory-pagination nav{font-size:13px}}
 @media(max-width:700px){.product-name-cell{max-width:none}.text-clamp{-webkit-line-clamp:3}.category-chip{max-width:140px}.category-breadcrumb{gap:4px}}
 @media(max-width:700px){
+    .compact-browser{padding-bottom:72px}
     .compact-browser .compact-desktop-table{display:none!important}
     .compact-browser .compact-mobile-list{display:block!important;border-top:1px solid var(--border)}
     .compact-browser .compact-mobile-summary{
         display:grid!important;
-        grid-template-columns:22px minmax(0,1fr) auto;
+        grid-template-columns:22px 42px minmax(0,1fr) auto;
         align-items:center;
         gap:9px;
         min-height:58px;
@@ -250,9 +253,9 @@
                 <th>{{ __('ui.inventory_page.category') }}</th>
                 <th>{{ __('ui.inventory_page.unit') }}</th>
                 @if(config('inventory.warehouses_enabled'))<th>{{ __('ui.inventory_page.warehouse') }}</th>@endif
-                <th>{{ __('ui.inventory_page.stock_quantity') }}</th>
-                <th>{{ __('ui.inventory_page.serial_available') }}</th>
-                <th>{{ __('ui.inventory_page.stock_value') }}</th>
+                <th class="inventory-number">{{ __('ui.inventory_page.stock_quantity') }}</th>
+                <th class="inventory-number">{{ __('ui.inventory_page.serial_available') }}</th>
+                <th class="inventory-number">{{ __('ui.inventory_page.stock_value') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -269,9 +272,9 @@
                 <td data-label="{{ __('ui.inventory_page.category') }}">@include('partials.category-breadcrumb', ['category' => $product->category])</td>
                 <td data-label="{{ __('ui.inventory_page.unit') }}">{{ $product->unit?->name ?: __('ui.common.unassigned') }}</td>
                 @if(config('inventory.warehouses_enabled'))<td data-label="{{ __('ui.inventory_page.warehouse') }}">{{ $warehouses->firstWhere('id', $warehouseId)?->name }}</td>@endif
-                <td data-label="{{ __('ui.inventory_page.stock_quantity') }}">{{ number_format($product->warehouse_stock_quantity, 0, ',', '.') }}</td>
-                <td data-label="{{ __('ui.inventory_page.serial_available') }}">{{ number_format($product->warehouse_serial_count, 0, ',', '.') }}</td>
-                <td data-label="{{ __('ui.inventory_page.stock_value') }}">{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</td>
+                <td data-label="{{ __('ui.inventory_page.stock_quantity') }}" class="inventory-number inventory-stock-quantity">{{ number_format($product->warehouse_stock_quantity, 0, ',', '.') }}</td>
+                <td data-label="{{ __('ui.inventory_page.serial_available') }}" class="inventory-number">{{ number_format($product->warehouse_serial_count, 0, ',', '.') }}</td>
+                <td data-label="{{ __('ui.inventory_page.stock_value') }}" class="inventory-number">{{ number_format(max(0, $product->warehouse_stock_quantity) * $unitCost, 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</td>
             </tr>
         @empty
             <tr>
