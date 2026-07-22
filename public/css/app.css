@@ -1089,3 +1089,228 @@ form:has(.document-items-section) {
         border-radius: 9px;
     }
 }
+
+/* 1.12 mobile shell: compact header, full navigation drawer and card rhythm. */
+.inventory-v111 .app-shell-v1200 .mobile-search-toggle {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .inventory-v111 .app-shell-v1200 {
+        --mobile-page-gap: 12px;
+        --mobile-card-radius: 14px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .sidebar {
+        inset: 0 auto 0 0;
+        width: min(304px, calc(100vw - 42px));
+        padding: max(10px, env(safe-area-inset-top)) 9px max(14px, env(safe-area-inset-bottom));
+        border-right: 1px solid var(--shell-line);
+        border-radius: 0 18px 18px 0;
+        box-shadow: 22px 0 54px rgba(0, 0, 0, .42);
+        transform: translateX(calc(-100% - 16px));
+        visibility: hidden;
+        transition: transform .2s ease, visibility .2s ease;
+    }
+
+    .inventory-v111 .app-shell-v1200 .sidebar.open {
+        transform: translateX(0);
+        visibility: visible;
+    }
+
+    .inventory-v111 .app-shell-v1200 .sidebar .brand {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        min-height: 54px;
+        margin-bottom: 7px;
+        padding: 5px 7px 10px;
+        background: var(--shell-bg);
+    }
+
+    .inventory-v111 .app-shell-v1200 .sidebar-close {
+        width: 40px;
+        min-width: 40px;
+        min-height: 40px;
+        margin-left: auto;
+        padding: 5px;
+        border-color: var(--shell-line);
+        background: rgba(255, 255, 255, .045);
+        font-size: 24px;
+        line-height: 1;
+    }
+
+    .inventory-v111 .app-shell-v1200 .sidebar > nav {
+        display: grid;
+        gap: 3px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .mobile-nav-grid,
+    .inventory-v111 .app-shell-v1200 .mobile-nav-panels {
+        display: none;
+    }
+
+    .inventory-v111 .app-shell-v1200 .sidebar nav > .nav-direct,
+    .inventory-v111 .app-shell-v1200 .nav-group > summary {
+        min-height: 46px;
+        padding: 5px 8px;
+        font-size: 13.25px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .nav-group > a {
+        min-height: 42px;
+        margin: 1px 3px 1px 14px;
+        padding: 10px 9px 10px 14px;
+        font-size: 13px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .nav-logout {
+        min-height: 44px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .mobile-backdrop {
+        backdrop-filter: blur(3px);
+        background: rgba(12, 12, 11, .68);
+    }
+
+    .inventory-v111 .app-shell-v1200 .main {
+        padding: max(8px, env(safe-area-inset-top)) var(--mobile-page-gap) calc(108px + env(safe-area-inset-bottom));
+    }
+
+    body.has-internal-chat.app-shell-v1200 .main {
+        padding-bottom: calc(116px + env(safe-area-inset-bottom)) !important;
+    }
+
+    .inventory-v111 .app-shell-v1200 .app-header {
+        position: sticky;
+        top: max(6px, env(safe-area-inset-top));
+        z-index: 45;
+        flex-wrap: wrap;
+        min-height: 54px;
+        margin-bottom: 10px;
+        padding: 6px;
+        border-radius: 13px;
+        background: color-mix(in srgb, var(--surface) 96%, transparent);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
+        backdrop-filter: blur(14px);
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-title {
+        flex: 1 1 150px;
+        gap: 5px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-tools {
+        flex: 0 0 auto;
+        gap: 4px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .icon-button,
+    .inventory-v111 .app-shell-v1200 .theme-toggle,
+    .inventory-v111 .app-shell-v1200 .notification > summary {
+        min-width: 42px;
+        min-height: 42px;
+        border-radius: 10px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .mobile-search-toggle {
+        display: inline-flex;
+    }
+
+    .inventory-v111 .app-shell-v1200 .mobile-search-toggle[aria-expanded="true"] {
+        border-color: color-mix(in srgb, var(--primary) 64%, var(--border));
+        background: color-mix(in srgb, var(--primary) 15%, var(--surface-2));
+        color: var(--primary);
+    }
+
+    .inventory-v111 .app-shell-v1200 .shell-search.mobile-open {
+        display: flex;
+        flex: 1 0 100%;
+        order: 3;
+        width: 100%;
+        max-width: none;
+        margin: 2px 0 0;
+    }
+
+    .inventory-v111 .app-shell-v1200 .shell-search.mobile-open input {
+        height: 44px;
+        min-height: 44px;
+        border-radius: 10px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .shell-search-results {
+        max-height: min(440px, calc(100vh - 150px));
+    }
+
+    .inventory-v111 .app-shell-v1200 .workspace-tabs {
+        margin: 0 0 12px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .workspace-tabs-mobile-toggle {
+        min-height: 44px;
+        border-radius: 11px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .panel,
+    .inventory-v111 .app-shell-v1200 .form-section {
+        margin-bottom: var(--mobile-page-gap);
+        padding: 14px;
+        border-radius: var(--mobile-card-radius);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, .12);
+    }
+
+    .inventory-v111 .app-shell-v1200 .metrics {
+        gap: 10px;
+        margin-bottom: var(--mobile-page-gap);
+    }
+
+    .inventory-v111 .app-shell-v1200 .metrics > div {
+        min-height: 96px;
+        padding: 14px;
+        border-radius: 12px;
+    }
+
+    .inventory-v111 .app-shell-v1200 button,
+    .inventory-v111 .app-shell-v1200 .button,
+    .inventory-v111 .app-shell-v1200 input,
+    .inventory-v111 .app-shell-v1200 select {
+        min-height: 44px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .mobile-table tr {
+        margin-bottom: 10px;
+        padding: 11px;
+        border-radius: 13px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, .1);
+    }
+
+    .inventory-v111 .app-shell-v1200 .internal-chat {
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+    }
+}
+
+@media (max-width: 560px) {
+    .inventory-v111 .app-shell-v1200 .header-title strong {
+        max-width: min(22vw, 82px);
+        font-size: 12px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .theme-label {
+        display: none;
+    }
+
+    .inventory-v111 .app-shell-v1200 .theme-toggle,
+    .inventory-v111 .app-shell-v1200 .notification-sound-toggle,
+    .inventory-v111 .app-shell-v1200 .mobile-search-toggle,
+    .inventory-v111 .app-shell-v1200 .notification > summary {
+        min-width: 38px;
+        width: 38px;
+        padding-inline: 5px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .panel,
+    .inventory-v111 .app-shell-v1200 .form-section {
+        padding: 12px;
+    }
+}

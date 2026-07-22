@@ -80,6 +80,23 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString('.sidebar-collapse { display: none; }', $styles);
     }
 
+    public function test_mobile_shell_uses_compact_header_drawer_and_search_instead_of_legacy_tiles(): void
+    {
+        $layout = file_get_contents(__DIR__.'/../../resources/views/layouts/app.blade.php');
+        $javascript = file_get_contents(__DIR__.'/../../public/js/app.js');
+        $styles = file_get_contents(__DIR__.'/../../public/css/app.css');
+
+        $this->assertStringContainsString('id="menu-toggle"', $layout);
+        $this->assertStringContainsString('aria-controls="sidebar" aria-expanded="false"', $layout);
+        $this->assertStringContainsString('id="mobile-search-toggle"', $layout);
+        $this->assertStringContainsString("globalSearch.classList.toggle('mobile-open', active)", $javascript);
+        $this->assertStringContainsString("sidebar?.setAttribute('aria-hidden'", $javascript);
+        $this->assertStringContainsString('.app-shell-v1200 .mobile-nav-grid,', $styles);
+        $this->assertStringContainsString('.app-shell-v1200 .sidebar > nav {', $styles);
+        $this->assertStringContainsString('.app-shell-v1200 .shell-search.mobile-open {', $styles);
+        $this->assertStringContainsString('body.has-internal-chat.app-shell-v1200 .main', $styles);
+    }
+
     public function test_header_search_uses_global_json_results_without_submitting_to_products(): void
     {
         $layout = file_get_contents(__DIR__.'/../../resources/views/layouts/app.blade.php');

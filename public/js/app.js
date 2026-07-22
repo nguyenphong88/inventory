@@ -135,17 +135,21 @@
 
     const sidebar = document.getElementById('sidebar');
     const backdrop = document.getElementById('mobile-backdrop');
+    const menuToggle = document.getElementById('menu-toggle');
+    const desktopSidebar = () => window.matchMedia('(min-width: 901px)').matches;
     const setMenu = open => {
-        sidebar?.classList.toggle('open', open);
-        backdrop?.classList.toggle('open', open);
-        document.body.classList.toggle('menu-open', open);
+        const active = Boolean(open && !desktopSidebar());
+        sidebar?.classList.toggle('open', active);
+        backdrop?.classList.toggle('open', active);
+        document.body.classList.toggle('menu-open', active);
+        menuToggle?.setAttribute('aria-expanded', active ? 'true' : 'false');
+        sidebar?.setAttribute('aria-hidden', active || desktopSidebar() ? 'false' : 'true');
     };
-    document.getElementById('menu-toggle')?.addEventListener('click', () => setMenu(true));
+    menuToggle?.addEventListener('click', () => setMenu(true));
     document.getElementById('sidebar-close')?.addEventListener('click', () => setMenu(false));
     backdrop?.addEventListener('click', () => setMenu(false));
     const sidebarCollapseButton = document.getElementById('sidebar-collapse');
     const sidebarCollapseKey = 'inventory-sidebar-collapsed-v1';
-    const desktopSidebar = () => window.matchMedia('(min-width: 901px)').matches;
     const setSidebarCollapsed = collapsed => {
         const active = Boolean(collapsed && desktopSidebar());
         document.body.classList.toggle('sidebar-collapsed', active);
@@ -165,7 +169,20 @@
         try { localStorage.setItem(sidebarCollapseKey, sidebarCollapsed ? '1' : '0'); } catch (_) {}
         setSidebarCollapsed(sidebarCollapsed);
     });
-    window.addEventListener('resize', () => setSidebarCollapsed(sidebarCollapsed));
+    setMenu(false);
+    window.addEventListener('resize', () => {
+        setSidebarCollapsed(sidebarCollapsed);
+        if (desktopSidebar()) setMenu(false);
+    });
+    sidebar?.querySelectorAll('a[href]').forEach(link => link.addEventListener('click', () => {
+        if (!desktopSidebar()) setMenu(false);
+    }));
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && document.body.classList.contains('menu-open')) {
+            setMenu(false);
+            menuToggle?.focus();
+        }
+    });
     document.querySelectorAll('input[name="phone"],input[name="customer_phone"]').forEach(input => {
         input.setAttribute('inputmode','numeric'); input.setAttribute('minlength','10'); input.setAttribute('maxlength','11'); input.setAttribute('pattern','(0[0-9]{9}|84[0-9]{9})');
         input.addEventListener('invalid',()=>input.setCustomValidity(input.validity.patternMismatch||input.validity.tooShort?'Số điện thoại phải gồm 10 số bắt đầu bằng 0 hoặc 11 số bắt đầu bằng 84.':''));
@@ -211,6 +228,16 @@
     const globalSearch = document.getElementById('global-search');
     const globalSearchInput = document.getElementById('global-search-input');
     const globalSearchResults = document.getElementById('global-search-results');
+    const mobileSearchToggle = document.getElementById('mobile-search-toggle');
+    const setMobileSearch = open => {
+        if (!globalSearch || !mobileSearchToggle) return;
+        const active = Boolean(open && !desktopSidebar());
+        globalSearch.classList.toggle('mobile-open', active);
+        mobileSearchToggle.setAttribute('aria-expanded', active ? 'true' : 'false');
+        mobileSearchToggle.setAttribute('aria-label', active ? 'Đóng tìm kiếm toàn hệ thống' : 'Mở tìm kiếm toàn hệ thống');
+        if (active) window.requestAnimationFrame(() => globalSearchInput?.focus());
+    };
+    mobileSearchToggle?.addEventListener('click', () => setMobileSearch(!globalSearch?.classList.contains('mobile-open')));
     if (globalSearch && globalSearchInput && globalSearchResults) {
         let searchTimer = null;
         let searchRequest = null;

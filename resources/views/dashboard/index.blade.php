@@ -2,6 +2,7 @@
 @section('title', __('ui.dashboard_page.title'))
 @section('content')
 @php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
+<div class="graphite-module graphite-dashboard">
 <div class="dashboard-guide-actions">
     <a class="button primary" href="{{ route('guide.index') }}">{{ __('ui.dashboard_page.detailed_guide') }}</a>
     <button type="button" id="show-onboarding" hidden>{{ __('ui.dashboard_page.show_onboarding') }}</button>
@@ -98,6 +99,7 @@
         </tbody>
     </table>
 </section>
+</div>
 @endsection
 
 @push('scripts')

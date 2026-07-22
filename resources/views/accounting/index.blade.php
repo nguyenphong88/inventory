@@ -6,6 +6,7 @@
 @php($canCreateAccounting = $currentUser?->canDo('accounting', 'create'))
 @php($canEditAccounting = $currentUser?->canDo('accounting', 'edit'))
 @php($canDeleteAccounting = $currentUser?->canDo('accounting', 'delete'))
+<div class="graphite-module graphite-accounting graphite-list-page">
 <div class="topbar">
     <div><h1>{{ __('ui.accounting_page.heading') }}</h1><span class="muted">{{ __('ui.accounting_page.subtitle') }}</span></div>
     <div class="actions"><a class="button" href="{{ route('reports.index', ['type' => 'cashflow', 'from' => $from, 'to' => $to]) }}">{{ __('ui.accounting_page.cashflow_report') }}</a></div>
@@ -102,13 +103,13 @@
             <tbody>
                 @forelse($transactions as $transaction)
                     <tr>
-                        <td>{{ $transaction->transaction_date->format('d/m/Y') }}</td>
-                        <td><span class="status {{ $transaction->direction === 'receipt' ? 'paid' : 'overdue' }}">{{ $transaction->direction === 'receipt' ? __('ui.accounting_page.receipt_short') : __('ui.accounting_page.payment_short') }}</span></td>
-                        <td>{{ $transaction->account?->name }}</td>
-                        <td>{{ $transaction->category }}<small>{{ $transaction->note }}</small></td>
-                        <td>{{ $transaction->partner?->name }}<small>{{ $transaction->reference }}</small></td>
-                        <td><strong>{{ $money($transaction->amount) }}</strong></td>
-                        <td>@if($transaction->source === 'manual' && $canDeleteAccounting)<form method="POST" action="{{ route('accounting.transactions.destroy', $transaction) }}" onsubmit="return confirm(@js(__('ui.accounting_page.delete_transaction_confirm')))">@csrf @method('DELETE')<button class="danger-button">{{ __('ui.actions.delete') }}</button></form>@endif</td>
+                        <td data-label="{{ __('ui.accounting_page.date') }}">{{ $transaction->transaction_date->format('d/m/Y') }}</td>
+                        <td data-label="{{ __('ui.accounting_page.type') }}"><span class="status {{ $transaction->direction === 'receipt' ? 'paid' : 'overdue' }}">{{ $transaction->direction === 'receipt' ? __('ui.accounting_page.receipt_short') : __('ui.accounting_page.payment_short') }}</span></td>
+                        <td data-label="{{ __('ui.accounting_page.account') }}">{{ $transaction->account?->name }}</td>
+                        <td data-label="{{ __('ui.accounting_page.content') }}">{{ $transaction->category }}<small>{{ $transaction->note }}</small></td>
+                        <td data-label="{{ __('ui.accounting_page.partner_reference') }}">{{ $transaction->partner?->name }}<small>{{ $transaction->reference }}</small></td>
+                        <td data-label="{{ __('ui.accounting_page.amount') }}"><strong>{{ $money($transaction->amount) }}</strong></td>
+                        <td data-label="{{ __('ui.actions.actions') }}">@if($transaction->source === 'manual' && $canDeleteAccounting)<form method="POST" action="{{ route('accounting.transactions.destroy', $transaction) }}" onsubmit="return confirm(@js(__('ui.accounting_page.delete_transaction_confirm')))">@csrf @method('DELETE')<button class="danger-button">{{ __('ui.actions.delete') }}</button></form>@endif</td>
                     </tr>
                 @empty
                     <tr><td colspan="7">{{ __('ui.accounting_page.no_transactions') }}</td></tr>
@@ -118,5 +119,6 @@
     </div>
     {{ $transactions->links() }}
 </section>
+</div>
 @endsection
 @push('scripts')<script>document.querySelectorAll('form').forEach(form=>form.addEventListener('submit',()=>form.querySelectorAll('.money-input').forEach(input=>input.value=String(input.value||'').replace(/\D/g,''))));document.querySelectorAll('.money-input').forEach(input=>{const format=()=>{const value=String(input.value||'').replace(/\D/g,'');input.value=value?Number(value).toLocaleString('vi-VN'):'';};input.addEventListener('input',format);format();});</script>@endpush

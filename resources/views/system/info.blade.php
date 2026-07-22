@@ -1,7 +1,8 @@
 @extends('layouts.app')
 @section('title', __('ui.system_pages.info_title'))
 @section('content')
-<h1>{{ __('ui.system_pages.info_title') }}</h1>
+<div class="graphite-module graphite-system">
+<div class="topbar"><h1>{{ __('ui.system_pages.info_title') }}</h1></div>
 <section class="panel">
     <dl class="system-info">
         <dt>{{ __('ui.system_pages.application') }}</dt><dd>Inventory Management</dd>
@@ -30,6 +31,7 @@
     </form>
 </section>
 @endif
+</div>
 @endsection
 @push('scripts')
 @if(auth()->user()->isSuperAdmin())

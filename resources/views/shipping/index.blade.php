@@ -32,6 +32,7 @@
         'lost' => __('ui.shipping_page.lost'),
     ];
 @endphp
+<div class="graphite-module graphite-shipping graphite-list-page">
 <div class="topbar"><h1>{{ __('ui.shipping_page.title') }}</h1><span class="muted">{{ __('ui.shipping_page.subtitle') }}</span></div>
 
 @if(!empty($schemaWarning))
@@ -92,4 +93,5 @@
     @empty<tr><td colspan="7">{{ __('ui.shipping_page.none') }}</td></tr>@endforelse
     </tbody></table>{{ $shipments->links() }}
 </section>
+</div>
 @endsection

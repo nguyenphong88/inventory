@@ -14,6 +14,473 @@
     font-family: Inter, "Be Vietnam Pro", "Segoe UI", sans-serif;
 }
 
+/* Dashboard, catalog and partner workspaces - approved 1.12 visual language. */
+.graphite-dashboard .dashboard-guide-actions {
+    margin: 0;
+}
+
+.graphite-dashboard > h1,
+.graphite-warranty-lookup > h1 {
+    margin: 0;
+    font-size: clamp(1.55rem, 2.4vw, 2.15rem);
+    letter-spacing: -.03em;
+}
+
+.graphite-dashboard .onboarding {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(17px, 2.2vw, 25px);
+}
+
+.graphite-dashboard .onboarding::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--gm-accent);
+}
+
+.graphite-dashboard .onboarding-steps a {
+    min-height: 88px;
+    padding: 14px;
+    border-color: var(--gm-border);
+    border-radius: 11px;
+    background: var(--gm-panel-raised);
+    box-shadow: none;
+}
+
+.graphite-dashboard .onboarding-steps a:hover {
+    border-color: color-mix(in srgb, var(--gm-accent) 55%, var(--gm-border));
+    transform: translateY(-1px);
+}
+
+.graphite-dashboard .dashboard-links {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.graphite-dashboard .dashboard-links > a {
+    position: relative;
+    min-width: 0;
+    min-height: 104px;
+    padding: 16px 17px;
+    overflow: hidden;
+    border: 1px solid var(--gm-border);
+    border-radius: 13px;
+    background: var(--gm-panel-raised);
+    box-shadow: var(--gm-shadow-soft);
+}
+
+.graphite-dashboard .dashboard-links > a::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--gm-accent);
+}
+
+.graphite-dashboard .dashboard-links > a.danger::before { background: var(--danger); }
+.graphite-dashboard .dashboard-links > a.warning::before { background: var(--warning); }
+
+.graphite-dashboard .dashboard-links strong {
+    font-size: clamp(1.25rem, 2vw, 1.65rem);
+    font-variant-numeric: tabular-nums;
+}
+
+.graphite-dashboard .revenue-total {
+    margin: 8px 0 18px;
+    color: var(--gm-accent);
+    font-size: clamp(1.55rem, 3vw, 2.35rem);
+    font-weight: 800;
+}
+
+.graphite-catalog .product-browser,
+.graphite-partners .partner-browser {
+    padding: clamp(15px, 2vw, 22px);
+}
+
+.graphite-catalog .product-search,
+.graphite-partners .partner-search {
+    padding: 11px;
+    border: 1px solid var(--gm-border);
+    border-radius: 12px;
+    background: var(--gm-panel-raised);
+}
+
+.graphite-catalog .product-search-input input,
+.graphite-partners .partner-search-input input {
+    background: var(--gm-panel);
+}
+
+.graphite-catalog .product-desktop-table,
+.graphite-partners .partner-desktop-table,
+.graphite-master-data .master-desktop-table,
+.graphite-prices .responsive-card-table {
+    overflow: hidden;
+    border: 1px solid var(--gm-border);
+    border-radius: 12px;
+}
+
+.graphite-catalog .product-desktop-table table,
+.graphite-partners .partner-desktop-table table,
+.graphite-master-data .master-desktop-table table,
+.graphite-prices .responsive-card-table table {
+    margin: 0;
+}
+
+.graphite-catalog .product-name-with-image,
+.graphite-partners .partner-mobile-summary {
+    min-width: 0;
+}
+
+.graphite-master-data .master-browser {
+    padding: clamp(15px, 2vw, 22px);
+}
+
+.graphite-prices > .form-grid,
+.graphite-prices > .filters,
+.graphite-warranty-lookup > .filters {
+    padding: clamp(16px, 2vw, 22px);
+}
+
+.graphite-prices > .form-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+}
+
+.graphite-prices .responsive-card-table,
+.graphite-warranty-lookup > section {
+    padding: clamp(15px, 2vw, 22px);
+}
+
+.graphite-warranty-lookup .lookup-card {
+    margin: 0 0 12px;
+    padding: 18px;
+    border: 1px solid var(--gm-border);
+    border-radius: 12px;
+    background: var(--gm-panel-raised);
+}
+
+.graphite-warranty-lookup .lookup-card:last-child { margin-bottom: 0; }
+.graphite-warranty-lookup .lookup-card h2 { margin-bottom: 15px; }
+.graphite-warranty-lookup .lookup-card p {
+    margin: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gm-border);
+}
+
+@media (max-width: 900px) {
+    .graphite-dashboard .dashboard-links {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .graphite-prices > .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .graphite-dashboard,
+    .graphite-catalog,
+    .graphite-partners,
+    .graphite-warranty-lookup {
+        gap: 12px;
+        padding: 0 0 86px;
+    }
+
+    .graphite-dashboard > h1,
+    .graphite-warranty-lookup > h1,
+    .graphite-catalog .topbar h1,
+    .graphite-partners .topbar h1 {
+        display: block;
+        font-size: 1.45rem;
+    }
+
+    .graphite-dashboard .dashboard-guide-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+
+    .graphite-dashboard .onboarding {
+        padding: 16px;
+    }
+
+    .graphite-dashboard .onboarding-hide {
+        position: static;
+        width: 100%;
+        margin-top: 8px;
+    }
+
+    .graphite-dashboard .onboarding-steps {
+        grid-template-columns: 1fr;
+    }
+
+    .graphite-dashboard .onboarding-steps a {
+        min-height: 0;
+        padding: 13px 14px;
+    }
+
+    .graphite-dashboard .dashboard-links {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .graphite-dashboard .dashboard-links > a {
+        min-height: 92px;
+        padding: 13px;
+    }
+
+    .graphite-dashboard .panel {
+        padding: 15px;
+    }
+
+    .graphite-dashboard .topbar {
+        align-items: stretch;
+    }
+
+    .graphite-dashboard .topbar .filters {
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+    }
+
+    .graphite-dashboard .topbar .filters button {
+        grid-column: 1 / -1;
+    }
+
+    .graphite-dashboard .mobile-table table,
+    .graphite-dashboard .mobile-table tbody,
+    .graphite-dashboard .mobile-table tr,
+    .graphite-dashboard .mobile-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .graphite-dashboard .mobile-table thead { display: none; }
+    .graphite-dashboard .mobile-table tbody { display: grid; gap: 10px; }
+    .graphite-dashboard .mobile-table tr {
+        padding: 12px 14px;
+        border: 1px solid var(--gm-border);
+        border-radius: 11px;
+        background: var(--gm-panel-raised);
+    }
+
+    .graphite-dashboard .mobile-table td {
+        display: grid;
+        grid-template-columns: minmax(98px, 38%) minmax(0, 1fr);
+        gap: 10px;
+        padding: 7px 0;
+        border: 0;
+        border-bottom: 1px solid var(--gm-border);
+    }
+
+    .graphite-dashboard .mobile-table td:last-child { border-bottom: 0; }
+    .graphite-dashboard .mobile-table td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: .025em;
+        text-transform: uppercase;
+    }
+
+    .graphite-catalog .product-topbar,
+    .graphite-partners .partner-topbar,
+    .graphite-master-data .topbar {
+        align-items: stretch;
+    }
+
+    .graphite-catalog .product-header-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .graphite-catalog .product-header-actions > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    .graphite-catalog .product-browser,
+    .graphite-partners .partner-browser,
+    .graphite-master-data .master-browser {
+        padding: 12px;
+        border-radius: 13px;
+    }
+
+    .graphite-catalog .product-search,
+    .graphite-partners .partner-search {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 12px;
+        padding: 9px;
+    }
+
+    .graphite-catalog .product-reset,
+    .graphite-partners .partner-reset {
+        width: 100%;
+        margin: 0;
+    }
+
+    .graphite-catalog .product-mobile-list,
+    .graphite-partners .partner-mobile-list,
+    .graphite-master-data .master-mobile-list {
+        display: grid;
+        gap: 11px;
+        border: 0;
+    }
+
+    .graphite-catalog .product-mobile-item,
+    .graphite-partners .partner-mobile-item,
+    .graphite-master-data .master-mobile-item {
+        padding: 13px;
+        border: 1px solid var(--gm-border);
+        border-radius: 12px;
+        background: var(--gm-panel-raised);
+        box-shadow: 0 5px 14px rgba(0, 0, 0, .08);
+    }
+
+    .graphite-catalog .product-mobile-summary,
+    .graphite-partners .partner-mobile-summary,
+    .graphite-master-data .master-mobile-summary {
+        grid-template-columns: 42px minmax(0, 1fr) auto;
+        min-height: 48px;
+        padding: 0;
+    }
+
+    .graphite-catalog .product-expand,
+    .graphite-partners .partner-expand,
+    .graphite-master-data .master-expand,
+    .graphite-partners .partner-mobile-id,
+    .graphite-master-data .master-mobile-id {
+        display: none;
+    }
+
+    .graphite-catalog .product-mobile-detail,
+    .graphite-partners .partner-mobile-detail,
+    .graphite-master-data .master-mobile-detail,
+    .graphite-catalog .product-mobile-detail[hidden],
+    .graphite-partners .partner-mobile-detail[hidden],
+    .graphite-master-data .master-mobile-detail[hidden] {
+        display: grid;
+        gap: 0;
+        margin: 12px 0 0;
+        padding: 0;
+        border-top: 1px solid var(--gm-border);
+    }
+
+    .graphite-catalog .product-mobile-detail div,
+    .graphite-partners .partner-mobile-detail div,
+    .graphite-master-data .master-mobile-detail div {
+        display: grid;
+        grid-template-columns: minmax(105px, 38%) minmax(0, 1fr);
+        gap: 9px;
+        padding: 9px 0;
+        border-top: 0;
+        border-bottom: 1px solid var(--gm-border);
+    }
+
+    .graphite-catalog .product-mobile-detail div:last-child,
+    .graphite-partners .partner-mobile-detail div:last-child,
+    .graphite-master-data .master-mobile-detail div:last-child {
+        border-bottom: 0;
+    }
+
+    .graphite-catalog .product-mobile-detail dt,
+    .graphite-partners .partner-mobile-detail dt,
+    .graphite-master-data .master-mobile-detail dt {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+    }
+
+    .graphite-catalog .product-mobile-actions,
+    .graphite-partners .partner-mobile-actions,
+    .graphite-master-data .master-mobile-actions {
+        align-self: start;
+    }
+
+    .graphite-partners .partner-mobile-summary,
+    .graphite-master-data .master-mobile-summary {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .graphite-prices > .form-grid,
+    .graphite-prices > .filters,
+    .graphite-warranty-lookup > .filters {
+        grid-template-columns: 1fr;
+        padding: 14px;
+    }
+
+    .graphite-prices > .filters > *,
+    .graphite-warranty-lookup > .filters > * {
+        width: 100%;
+    }
+
+    .graphite-prices .responsive-card-table {
+        padding: 12px;
+    }
+
+    .graphite-prices .responsive-card-table table,
+    .graphite-prices .responsive-card-table tbody,
+    .graphite-prices .responsive-card-table tr,
+    .graphite-prices .responsive-card-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .graphite-prices .responsive-card-table thead { display: none; }
+    .graphite-prices .responsive-card-table tbody { display: grid; gap: 10px; }
+    .graphite-prices .responsive-card-table tr {
+        padding: 12px 14px;
+        border: 1px solid var(--gm-border);
+        border-radius: 11px;
+        background: var(--gm-panel-raised);
+    }
+
+    .graphite-prices .responsive-card-table td {
+        display: grid;
+        grid-template-columns: minmax(105px, 38%) minmax(0, 1fr);
+        gap: 9px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--gm-border);
+    }
+
+    .graphite-prices .responsive-card-table td:last-child { border-bottom: 0; }
+    .graphite-prices .responsive-card-table td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 750;
+        text-transform: uppercase;
+    }
+
+    .graphite-prices .responsive-card-table td form,
+    .graphite-prices .responsive-card-table td button {
+        width: 100%;
+    }
+
+    .graphite-warranty-lookup > section { padding: 12px; }
+    .graphite-warranty-lookup .lookup-card { padding: 14px; }
+    .graphite-warranty-lookup .lookup-card .form-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 430px) {
+    .graphite-dashboard .dashboard-links { grid-template-columns: 1fr; }
+    .graphite-dashboard .dashboard-links > a { min-height: 82px; }
+    .graphite-catalog .product-header-actions { grid-template-columns: 1fr; }
+    .graphite-catalog .product-header-actions > * { grid-column: 1 !important; }
+    .graphite-catalog .product-mobile-summary { grid-template-columns: 38px minmax(0, 1fr); }
+    .graphite-catalog .product-mobile-actions {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+    .graphite-catalog .product-mobile-actions > *,
+    .graphite-catalog .product-icon-button { width: 100%; }
+}
+
 :root[data-theme="dark"] .graphite-module {
     --gm-panel: #242424;
     --gm-panel-raised: #2d2d2d;
@@ -1104,6 +1571,105 @@
     white-space: normal;
 }
 
+/* Operational modules: shared V2 hierarchy and compact mobile cards. */
+.graphite-shipping .panel,
+.graphite-accounting .panel,
+.graphite-settings > form,
+.graphite-system .panel {
+    padding: clamp(16px, 2vw, 24px);
+}
+
+.graphite-shipping .form-grid,
+.graphite-accounting .form-grid,
+.graphite-settings .form-grid,
+.graphite-system .form-grid {
+    align-items: start;
+}
+
+.graphite-accounting .accounting-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+}
+
+.graphite-accounting .metric-card,
+.graphite-accounting .account-card,
+.graphite-accounting .debt-card {
+    border-radius: 13px;
+    background: var(--gm-panel-raised);
+    box-shadow: var(--gm-shadow-soft);
+}
+
+.graphite-accounting .metric-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 108px;
+    border-left: 0;
+}
+
+.graphite-accounting .metric-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--gm-accent);
+}
+
+.graphite-accounting .metric-card strong {
+    font-size: clamp(1.2rem, 2vw, 1.65rem);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.graphite-accounting .account-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+
+.graphite-accounting .debt-card summary,
+.graphite-system details summary {
+    min-height: 44px;
+    align-items: center;
+}
+
+.graphite-shipping .mobile-table td input,
+.graphite-shipping .mobile-table td select,
+.graphite-shipping .mobile-table td button,
+.graphite-shipping .mobile-table td .button {
+    max-width: 100%;
+}
+
+.graphite-settings > form {
+    gap: 18px;
+}
+
+.graphite-settings fieldset {
+    min-width: 0;
+    padding: clamp(14px, 2vw, 20px);
+    border: 1px solid var(--gm-border);
+    border-radius: 13px;
+    background: var(--gm-panel-raised);
+}
+
+.graphite-settings .setting-check {
+    border-radius: 11px !important;
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--gm-border) 70%, transparent);
+}
+
+.graphite-system .system-info {
+    margin: 0;
+}
+
+.graphite-system code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.graphite-updates .update-preview,
+.graphite-system .danger-zone {
+    border-left: 4px solid var(--gm-accent);
+}
+
 @media (max-width: 1050px) {
     .graphite-warranty-show .warranty-layout {
         grid-template-columns: 1fr;
@@ -1443,6 +2009,90 @@
 }
 
 @media (max-width: 700px) {
+    .graphite-shipping .panel,
+    .graphite-accounting .panel,
+    .graphite-settings > form,
+    .graphite-system .panel {
+        padding: 14px;
+    }
+
+    .graphite-accounting .accounting-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .graphite-accounting .metric-card {
+        min-height: 94px;
+        padding: 13px;
+    }
+
+    .graphite-accounting .metric-card:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .graphite-accounting .section-heading,
+    .graphite-accounting .filter-inline,
+    .graphite-accounting .debt-card summary {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        width: 100%;
+    }
+
+    .graphite-accounting .filter-inline > *,
+    .graphite-shipping .form-grid .actions > *,
+    .graphite-settings > form > .full > .primary,
+    .graphite-system .form-grid .actions > * {
+        width: 100%;
+    }
+
+    .graphite-shipping .mobile-table td,
+    .graphite-accounting .mobile-table td,
+    .graphite-system .mobile-table td {
+        grid-template-columns: minmax(96px, 34%) minmax(0, 1fr) !important;
+    }
+
+    .graphite-shipping .mobile-table td .row-actions,
+    .graphite-shipping .mobile-table td .row-actions > *,
+    .graphite-accounting .mobile-table td form,
+    .graphite-accounting .mobile-table td button {
+        width: 100%;
+    }
+
+    .graphite-settings .form-grid,
+    .graphite-settings fieldset .form-grid,
+    .graphite-system .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-settings .full,
+    .graphite-system .full {
+        grid-column: auto;
+    }
+
+    .graphite-settings fieldset {
+        padding: 12px;
+    }
+
+    .graphite-system .system-info {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 5px;
+    }
+
+    .graphite-system .system-info dt {
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .graphite-system .system-info dd {
+        min-width: 0;
+        margin: 0 0 8px;
+        overflow-wrap: anywhere;
+    }
+
     .graphite-warranty-intake .warranty-wizard-frame {
         min-height: calc(100dvh - 118px);
         gap: 12px;

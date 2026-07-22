@@ -39,12 +39,13 @@ class PurchaseDocumentFlowTest extends TestCase
             ->assertSee('id="document-shipping-total"', false)
             ->assertSee('id="document-total"', false)
             ->assertSee('id="document-total-action"', false)
+            ->assertSee('id="add-item-mobile"', false)
             ->assertSee('const calculateLineAmounts = (quantity, grossUnitPrice, vatRate)', false)
             ->assertSee('Math.round(safeGrossUnitPrice / (1 + safeVatRate / 100))', false)
             ->assertSee("const purchaseUsesManufacturerWarranty = config.type === 'purchase' && condition === 'used';", false)
             ->assertSee('field.disabled = !purchaseUsesManufacturerWarranty;', false)
             ->assertSee("if (!purchaseUsesManufacturerWarranty) field.value = '';", false)
-            ->assertDontSee('id="floating-add-item"', false)
+            ->assertSee('id="floating-add-item"', false)
             ->assertDontSee('id="document-total-box"', false);
     }
 

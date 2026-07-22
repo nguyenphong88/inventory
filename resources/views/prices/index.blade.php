@@ -3,6 +3,7 @@
 @section('content')
 @php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
 @php($currentUser = auth()->user())
+<div class="graphite-module graphite-catalog graphite-prices">
 <div class="topbar"><h1>{{ __('ui.prices_page.title') }}</h1></div>
 
 @if($currentUser?->canDo('prices', 'create'))
@@ -135,4 +136,5 @@
     });
 })();
 </script>
+</div>
 @endsection

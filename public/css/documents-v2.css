@@ -652,6 +652,14 @@
     backdrop-filter: blur(12px);
 }
 
+.document-v2 .document-mobile-add-item {
+    display: none;
+}
+
+.document-v2 .document-floating-add-item {
+    display: none;
+}
+
 .document-v2 .document-action-total {
     display: grid;
     gap: 2px;
@@ -733,7 +741,7 @@
 @media (max-width: 700px) {
     .document-v2 {
         gap: 10px;
-        padding-bottom: 190px;
+        padding-bottom: 88px;
     }
 
     .document-v2 .document-header-band,
@@ -831,19 +839,15 @@
     }
 
     .document-v2 .document-action-bar {
-        position: fixed;
-        right: 10px;
-        bottom: 10px;
-        left: 10px;
-        z-index: 45;
+        position: static;
         display: grid;
         grid-template-columns: 1fr;
         gap: 8px;
+        margin-top: 2px;
         padding: 10px;
     }
 
     .has-internal-chat .document-v2 .document-action-bar {
-        bottom: 92px;
         padding-right: 10px;
     }
 
@@ -852,6 +856,37 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
+    }
+
+    .document-v2 .document-mobile-add-item {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .document-v2 .document-floating-add-item {
+        position: fixed;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        left: 12px;
+        z-index: 54;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: auto;
+        min-height: 46px;
+        padding-inline: 17px;
+        border-radius: 999px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .24);
+        transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
+    }
+
+    .document-v2 .document-floating-add-item.is-footer-visible {
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(10px);
     }
 
     .document-v2 .document-submit-actions {

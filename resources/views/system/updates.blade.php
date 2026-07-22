@@ -12,6 +12,7 @@
         'optimize' => __('ui.system_pages.maintenance_optimize'),
     ];
 @endphp
+<div class="graphite-module graphite-system graphite-updates">
 <div class="topbar">
     <div>
         <h1>{{ __('ui.system_pages.updates_title') }}</h1>
@@ -87,7 +88,7 @@
     <p><small>{{ __('ui.system_pages.storage_writable') }}: <strong>{{ $pdfWritable ? __('ui.system_pages.ok') : __('ui.system_pages.not_ok') }}</strong>. {{ __('ui.system_pages.storage_writable_hint') }}</small></p>
 </section>
 
-<section class="panel">
+<section class="panel mobile-table system-update-history">
     <h2>{{ __('ui.system_pages.update_history') }}</h2>
     <div class="table-wrap">
         <table>
@@ -95,10 +96,10 @@
             <tbody>
             @forelse($history as $item)
                 <tr>
-                    <td>{{ $item['completed_at'] ?? $item['failed_at'] ?? $item['started_at'] }}</td>
-                    <td>{{ $item['from_version'] }} -> {{ $item['to_version'] }}</td>
-                    <td><span class="status {{ $item['status'] === 'completed' ? 'paid' : 'overdue' }}">{{ $item['status'] === 'completed' ? __('ui.system_pages.completed') : __('ui.system_pages.failed') }}</span>@if(!empty($item['error']))<small>{{ $item['error'] }}</small>@endif</td>
-                    <td><code>{{ $item['backup'] ?? '-' }}</code></td>
+                    <td data-label="{{ __('ui.system_pages.time') }}">{{ $item['completed_at'] ?? $item['failed_at'] ?? $item['started_at'] }}</td>
+                    <td data-label="{{ __('ui.system_pages.version') }}">{{ $item['from_version'] }} -> {{ $item['to_version'] }}</td>
+                    <td data-label="{{ __('ui.system_pages.status') }}"><span class="status {{ $item['status'] === 'completed' ? 'paid' : 'overdue' }}">{{ $item['status'] === 'completed' ? __('ui.system_pages.completed') : __('ui.system_pages.failed') }}</span>@if(!empty($item['error']))<small>{{ $item['error'] }}</small>@endif</td>
+                    <td data-label="Bản sao lưu"><code>{{ $item['backup'] ?? '-' }}</code></td>
                 </tr>
             @empty
                 <tr><td colspan="4">{{ __('ui.system_pages.no_updates') }}</td></tr>
@@ -107,4 +108,5 @@
         </table>
     </div>
 </section>
+</div>
 @endsection

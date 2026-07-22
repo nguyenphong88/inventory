@@ -53,6 +53,7 @@
     $module = ['categories' => 'product_categories', 'units' => 'units', 'warranties' => 'warranties'][$entity] ?? null;
     $currentUser = auth()->user();
 @endphp
+<div class="graphite-module graphite-catalog graphite-master-data">
 <div class="topbar">
     <h1>{{ $meta['title'] }}</h1>
     @if($module && $currentUser?->canDo($module, 'create'))<a class="button primary" href="{{ route('master.create', $entity) }}">{{ __('ui.actions.create') }}</a>@endif
@@ -181,6 +182,7 @@
 
     @if(method_exists($items, 'links')){{ $items->links() }}@endif
 </section>
+</div>
 @endsection
 
 @push('scripts')

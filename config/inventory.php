@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.02',
+    'version' => '1.12.03',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.03' => [
+            $text('Đồng bộ giao diện V2 theo mockup đã duyệt cho Bảng điều khiển, Sản phẩm, dữ liệu nền, Đối tác, Bảng giá, Tra cứu bảo hành, Vận chuyển, Kế toán, Cài đặt và khu vực Hệ thống.'),
+            $text('Tái thiết kế mobile thành header gọn, menu drawer, bộ lọc một cột, KPI và danh sách dạng thẻ; loại bỏ cách hiển thị bảng desktop bị co nhỏ hoặc tràn ngang trên màn hình hẹp.'),
+            $text('Hoàn thiện thao tác Mua vào/Bán ra trên mobile: giữ nút Thêm sản phẩm luôn dễ truy cập, tự ẩn khi footer xuất hiện và không che nút lưu hoặc nút Chat nội bộ.'),
+        ],
         '1.12.02' => [
             $text('Chuẩn hóa Ngày lập phiếu trên Mua vào, Bán ra và Báo giá theo định dạng ngày/tháng/năm; bổ sung nút lịch và đồng bộ hai chiều với giá trị nhập tay.'),
             $text('Căn thẳng hàng ô Tình trạng theo serial trên phiếu bán; giữ chiều cao điều khiển đồng nhất và rút gọn nội dung dài an toàn thay vì làm vỡ hàng sản phẩm.'),

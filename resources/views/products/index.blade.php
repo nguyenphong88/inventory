@@ -36,6 +36,7 @@
 @section('title', __('ui.products.index.title'))
 @section('content')
 @php($currentUser = auth()->user())
+<div class="graphite-module graphite-catalog graphite-products">
 <div class="topbar product-topbar">
     <h1>{{ __('ui.products.index.title') }}</h1>
     <div class="product-header-actions">
@@ -160,6 +161,7 @@
     </form>
 </dialog>
 @endif
+</div>
 @endsection
 
 @push('scripts')

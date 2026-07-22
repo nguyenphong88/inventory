@@ -57,7 +57,7 @@ class QuotationDocumentFlowTest extends TestCase
             ->assertSee('data-max-message="'.__('ui.documents.validation_item_price_max').'"', false);
     }
 
-    public function test_quotation_form_uses_the_v2_item_toolbar_without_a_floating_add_button(): void
+    public function test_quotation_form_uses_the_v2_item_toolbar_and_safe_mobile_add_button(): void
     {
         $fixture = $this->fixture();
         $user = User::query()->findOrFail($fixture['user_id']);
@@ -66,7 +66,8 @@ class QuotationDocumentFlowTest extends TestCase
             ->get(route('documents.create', 'quotation'))
             ->assertOk()
             ->assertSee('class="section-heading document-items-toolbar"', false)
-            ->assertDontSee('id="floating-add-item"', false);
+            ->assertSee('id="add-item-mobile"', false)
+            ->assertSee('id="floating-add-item"', false);
     }
 
     public function test_document_value_limits_use_vietnamese_errors_and_preserve_input(): void

@@ -9,7 +9,8 @@
 .setting-check small{display:block!important;margin-top:4px!important;color:var(--muted)!important;font-weight:500!important;line-height:1.35!important}
 </style>
 
-<h1>{{ __('ui.settings.title') }}</h1>
+<div class="graphite-module graphite-settings">
+<div class="topbar"><h1>{{ __('ui.settings.title') }}</h1></div>
 <form class="panel form-grid" method="POST" enctype="multipart/form-data" action="{{ route('settings.update') }}">
     @csrf
     @method('PUT')
@@ -163,4 +164,5 @@
         <button class="primary" type="submit">{{ __('ui.settings.save_settings') }}</button>
     </div>
 </form>
+</div>
 @endsection

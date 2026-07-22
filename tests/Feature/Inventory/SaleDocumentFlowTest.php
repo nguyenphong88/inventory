@@ -36,8 +36,9 @@ class SaleDocumentFlowTest extends TestCase
             ->assertSee('class="section-heading document-items-toolbar"', false)
             ->assertSee('class="document-summary-rail"', false)
             ->assertSee('class="document-action-bar"', false)
+            ->assertSee('id="add-item-mobile"', false)
             ->assertSee('class="line-total-value"', false)
-            ->assertDontSee('id="floating-add-item"', false)
+            ->assertSee('id="floating-add-item"', false)
             ->assertDontSee("document.getElementById('document-total-box')", false);
 
         $css = file_get_contents(public_path('css/documents-v2.css'));

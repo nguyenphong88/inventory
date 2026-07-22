@@ -9,6 +9,7 @@
         'both' => __('ui.partners_page.role_both'),
     ];
 @endphp
+<div class="graphite-module graphite-partners">
 <div class="topbar partner-topbar">
     <h1>{{ request('role') === 'customer' ? __('ui.partners_page.customers') : (request('role') === 'supplier' ? __('ui.partners_page.suppliers') : __('ui.partners_page.title')) }}</h1>
     @if($currentUser?->canDo('partners', 'create'))
@@ -127,6 +128,7 @@
 
     <div class="partner-pagination">{{ $partners->links() }}</div>
 </section>
+</div>
 @endsection
 
 @push('scripts')

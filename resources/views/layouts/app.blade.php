@@ -216,7 +216,7 @@
         || $currentUser->canDo('logs', 'view')
     );
 @endphp
-<aside class="sidebar" id="sidebar">
+<aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
     <div class="brand">
         <img src="{{ asset(config('inventory.store_logo','images/store-logo.png')) }}" alt="Logo">
         <span>{{ config('inventory.store_name','Inventory') }}</span>
@@ -454,7 +454,7 @@
             }
         ?>
         <div class="header-title">
-            <button type="button" class="icon-button menu-toggle" id="menu-toggle" aria-label="{{ __('ui.navigation.open_menu') }}"><x-nav-icon name="menu" /></button>
+            <button type="button" class="icon-button menu-toggle" id="menu-toggle" aria-label="{{ __('ui.navigation.open_menu') }}" aria-controls="sidebar" aria-expanded="false"><x-nav-icon name="menu" /></button>
             <a class="icon-button back-button" id="back-button" href="{{ $backUrl ?? $homeUrl }}" aria-label="{{ __('ui.navigation.previous_feature') }}"><x-nav-icon name="back" /></a>
             <strong>@yield('title')</strong>
         </div>
@@ -465,6 +465,7 @@
             <div class="shell-search-results" id="global-search-results" role="listbox" aria-label="Kết quả tìm kiếm" hidden></div>
         </form>
         <div class="header-tools">
+            <button type="button" class="icon-button mobile-search-toggle" id="mobile-search-toggle" aria-label="Mở tìm kiếm toàn hệ thống" aria-controls="global-search" aria-expanded="false"><x-nav-icon name="search" /></button>
             <button type="button" class="theme-toggle" id="theme-toggle" aria-label="{{ __('ui.navigation.toggle_theme') }}" title="{{ __('ui.navigation.theme_title') }}">
                 <span class="theme-icon">&#9679;</span><span class="theme-label">{{ __('ui.navigation.dark') }}</span>
             </button>

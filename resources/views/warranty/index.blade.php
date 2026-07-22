@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', __('ui.warranty_lookup.title'))
 @section('content')
+<div class="graphite-module graphite-warranty-lookup">
 <h1>{{ __('ui.warranty_lookup.title') }}</h1>
 
 <form class="panel filters" method="GET">
@@ -54,4 +55,5 @@
         @endforelse
     </section>
 @endif
+</div>
 @endsection
