@@ -20,6 +20,7 @@
                 $expires = $serial->sold_at && $months > 0 ? $serial->sold_at->copy()->addMonths($months) : null;
                 $active = $expires?->isFuture() ?? false;
                 $contract = $warranties->get($serial->id);
+                $sold = $contract?->saleStatus === \App\Services\SerialWarrantyLookup::SOLD;
                 $periodText = function ($period, bool $showStart = false) {
                     if (!$period || $period->status === \App\Services\SerialWarrantyLookup::NONE) return __('ui.warranty_lookup.warranty_none');
                     if ($period->status === \App\Services\SerialWarrantyLookup::EXPIRED) return __('ui.warranty_lookup.warranty_expired_on', ['end' => $period->endsAt?->format('d/m/Y')]);
@@ -33,13 +34,17 @@
                     <p>{{ __('ui.warranty_lookup.serial') }}: <strong>{{ $serial->serial }}</strong></p>
                     <p>{{ __('ui.warranty_lookup.category') }}: <strong>{{ $serial->product?->category?->display_name ?: '-' }}</strong></p>
                     <p>{{ __('ui.warranty_lookup.condition') }}: <strong>{{ $serial->condition === 'used' ? __('ui.conditions.used') : __('ui.conditions.new') }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.sale_status') }}: <strong class="{{ $sold ? 'positive' : '' }}">{{ $sold ? __('ui.warranty_lookup.sold') : __('ui.warranty_lookup.unsold') }}</strong></p>
+                    @if($sold)
                     <p>{{ __('ui.warranty_lookup.sale_document') }}: <strong>{{ $sale?->code ?: '-' }}</strong></p>
                     <p>{{ __('ui.warranty_lookup.original_buyer') }}: <strong>{{ $sale?->partner?->name ?: '-' }}</strong></p>
                     <p>{{ __('ui.warranty_lookup.phone') }}: <strong>{{ $sale?->partner?->phone ?: '-' }}</strong></p>
                     <p>{{ __('ui.warranty_lookup.purchase_date') }}: <strong>{{ $serial->sold_at?->format('d/m/Y') ?: '-' }}</strong></p>
-                    <p>{{ __('ui.warranty_lookup.store_warranty') }}: <strong>{{ $sale ? ($serial->saleItem?->warranty?->name ?: __('ui.warranty_lookup.no_warranty')) : __('ui.warranty_lookup.not_sold') }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.store_warranty') }}: <strong>{{ $serial->saleItem?->warranty?->name ?: __('ui.warranty_lookup.no_warranty') }}</strong></p>
                     <p>{{ __('ui.warranty_lookup.expires_at') }}: <strong>{{ $expires?->format('d/m/Y') ?: '-' }}</strong></p>
-                    <p>{{ __('ui.warranty_lookup.status') }}: <strong class="{{ $expires ? ($active ? 'positive' : 'negative') : '' }}">{{ !$sale || !$expires ? __('ui.warranty_lookup.warranty_none') : ($active ? __('ui.warranty_lookup.active') : __('ui.warranty_lookup.expired')) }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.status') }}: <strong class="{{ $expires ? ($active ? 'positive' : 'negative') : '' }}">{{ !$expires ? __('ui.warranty_lookup.warranty_none') : ($active ? __('ui.warranty_lookup.active') : __('ui.warranty_lookup.expired')) }}</strong></p>
+                    @endif
+                    <p class="full">{{ __('ui.warranty_lookup.supplier') }}: <strong>{{ $contract?->supplierName ?: __('ui.warranty_lookup.supplier_none') }}</strong></p>
                     <p class="full">{{ __('ui.warranty_lookup.purchase_warranty') }}: <strong>{{ $periodText($contract?->purchase, true) }}</strong></p>
                     <p class="full">{{ __('ui.warranty_lookup.provider_warranty') }}: <strong>{{ $periodText($contract?->manufacturer) }}@if($contract?->manufacturer?->provider) · {{ __('ui.warranty_lookup.provider', ['provider' => $contract->manufacturer->provider]) }}@endif</strong></p>
                 </div>

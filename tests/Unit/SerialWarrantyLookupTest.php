@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Models\DocumentItem;
 use App\Models\InventoryDocument;
+use App\Models\Partner;
 use App\Models\SerialNumber;
 use App\Models\Warranty;
 use App\Services\SerialWarrantyLookup;
@@ -54,6 +55,22 @@ class SerialWarrantyLookupTest extends TestCase
 
         $serial->sourceItem->document->type = 'sale';
         $this->assertSame('none', (new SerialWarrantyLookup())->forSerial($serial)->purchase->status);
+    }
+
+    public function test_contract_exposes_purchase_supplier_and_sale_status(): void
+    {
+        $serial = $this->serial('2026-01-20', '2026-01-15', 6);
+        $serial->sourceItem->document->setRelation('partner', new Partner(['name' => 'Nhà cung cấp A']));
+        $saleItem = new DocumentItem();
+        $saleItem->setRelation('document', new InventoryDocument(['type' => 'sale']));
+        $serial->setRelation('saleItem', $saleItem);
+
+        $sold = (new SerialWarrantyLookup())->forSerial($serial);
+        $this->assertSame('Nhà cung cấp A', $sold->supplierName);
+        $this->assertSame(SerialWarrantyLookup::SOLD, $sold->saleStatus);
+
+        $serial->setRelation('saleItem', null);
+        $this->assertSame(SerialWarrantyLookup::UNSOLD, (new SerialWarrantyLookup())->forSerial($serial)->saleStatus);
     }
 
     public function test_batch_maps_multiple_preloaded_serials_without_per_serial_loading(): void

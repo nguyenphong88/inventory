@@ -22,7 +22,7 @@ return [
         'purchase' => ['label' => 'ui.permissions.purchase', 'actions' => ['view', 'create', 'edit', 'delete', 'print']],
         'sale' => ['label' => 'ui.permissions.sale', 'actions' => ['view', 'create', 'edit', 'delete', 'print']],
         'quotation' => ['label' => 'ui.permissions.quotation', 'actions' => ['view', 'create', 'edit', 'delete', 'print']],
-        'inventory' => ['label' => 'ui.permissions.inventory', 'actions' => ['view', 'export']],
+        'inventory' => ['label' => 'ui.permissions.inventory', 'actions' => ['view', 'edit', 'export']],
         'warehouse' => ['label' => 'ui.permissions.warehouse', 'actions' => ['view', 'create', 'edit', 'delete', 'manage']],
         'shipping' => ['label' => 'ui.permissions.shipping', 'actions' => ['view', 'create', 'edit', 'delete']],
         'equipment' => ['label' => 'ui.permissions.equipment', 'actions' => ['view', 'create', 'edit', 'delete']],

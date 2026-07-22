@@ -60,6 +60,49 @@
     </div>
 </div>
 
+@if($serialNumber->status === 'sold' && $serialNumber->received_at && auth()->user()?->canDo('inventory', 'edit'))
+<form class="panel form-grid" method="POST" action="{{ route('inventory.serial.metadata.update', $serialNumber) }}">
+    @csrf
+    @method('PATCH')
+    <h2>{{ __('serial_metadata.single_heading') }}</h2>
+    <label>{{ __('serial_metadata.purchase_warranty_months') }}<input type="number" name="purchase_warranty_months" min="1" max="1200" value="{{ old('purchase_warranty_months', $serialNumber->purchase_warranty_months) }}"></label>
+    <label>{{ __('serial_metadata.purchase_warranty_started_at') }}<input type="date" name="purchase_warranty_started_at" value="{{ old('purchase_warranty_started_at', $serialNumber->purchase_warranty_started_at?->format('Y-m-d')) }}"></label>
+    <label>{{ __('serial_metadata.manufacturer_warranty_provider') }}<input name="manufacturer_warranty_provider" maxlength="255" value="{{ old('manufacturer_warranty_provider', $serialNumber->manufacturer_warranty_provider) }}"></label>
+    <label>{{ __('serial_metadata.manufacturer_warranty_until') }}<input type="date" name="manufacturer_warranty_until" value="{{ old('manufacturer_warranty_until', $serialNumber->manufacturer_warranty_until?->format('Y-m-d')) }}"></label>
+    <label class="full">{{ __('serial_metadata.notes') }}<textarea name="notes" maxlength="5000">{{ old('notes', $serialNumber->notes) }}</textarea></label>
+    <label class="full">{{ __('serial_metadata.reason') }}<textarea name="reason" maxlength="1000" required>{{ old('reason') }}</textarea></label>
+    <button type="submit">{{ __('serial_metadata.save') }}</button>
+</form>
+@endif
+
+<section class="panel">
+    <h2>{{ __('serial_metadata.history') }}</h2>
+    @php
+    $metadataLabels = [
+        'purchase_warranty_months' => __('serial_metadata.purchase_warranty_months'),
+        'purchase_warranty_started_at' => __('serial_metadata.purchase_warranty_started_at'),
+        'manufacturer_warranty_provider' => __('serial_metadata.manufacturer_warranty_provider'),
+        'manufacturer_warranty_until' => __('serial_metadata.manufacturer_warranty_until'),
+        'notes' => __('serial_metadata.notes'),
+    ];
+    @endphp
+    @forelse($metadataHistory as $entry)
+        <article class="document-row">
+            <strong>{{ __('serial_metadata.actor_time', ['actor' => $entry->user?->name ?: __('serial_metadata.unknown_actor'), 'time' => $entry->created_at->format('d/m/Y H:i')]) }}</strong>
+            <p>{{ $entry->reason }}</p>
+            <ul>
+                @foreach($metadataLabels as $field => $label)
+                    @if(($entry->before[$field] ?? null) !== ($entry->after[$field] ?? null))
+                        <li>{{ __('serial_metadata.change', ['field' => $label, 'before' => $entry->before[$field] ?? __('serial_metadata.empty_value'), 'after' => $entry->after[$field] ?? __('serial_metadata.empty_value')]) }}</li>
+                    @endif
+                @endforeach
+            </ul>
+        </article>
+    @empty
+        <p class="muted">{{ __('serial_metadata.history_empty') }}</p>
+    @endforelse
+</section>
+
 <section class="panel form-grid">
     <div>
         <strong>{{ __('ui.inventory_page.source_document') }}:</strong>

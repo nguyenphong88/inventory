@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'single_heading' => 'Update sold serial metadata',
+    'bulk_heading' => 'Bulk update sold serial metadata',
+    'purchase_warranty_months' => 'Purchase warranty (months)',
+    'purchase_warranty_started_at' => 'Purchase warranty start date',
+    'manufacturer_warranty_provider' => 'Manufacturer/NPP provider',
+    'manufacturer_warranty_until' => 'Manufacturer/NPP expiry date',
+    'notes' => 'Notes',
+    'reason' => 'Update reason',
+    'mode' => 'Update scope',
+    'selected' => 'Selected serials',
+    'all_sold' => 'All sold serials of this product',
+    'select_serial' => 'Select serial',
+    'save' => 'Save metadata',
+    'updated' => ':count serial(s) updated.',
+    'history' => 'Metadata update history',
+    'history_empty' => 'No metadata updates yet.',
+    'actor_time' => ':actor · :time',
+    'unknown_actor' => 'Deleted account',
+    'change' => ':field: :before → :after',
+    'empty_value' => 'Empty',
+    'errors' => [
+        'selection_limit' => 'Select between 1 and :max serials.',
+        'all_limit' => 'This product has more than :max sold serials. Update selected groups instead.',
+        'mode' => 'The update scope is invalid.',
+        'metadata_required' => 'Enter at least one metadata field and an update reason.',
+        'purchase_pair' => 'Purchase warranty months and start date must be entered or cleared together.',
+        'invalid_serials' => 'A serial is invalid, unreceived, unsold, or belongs to another product.',
+    ],
+];

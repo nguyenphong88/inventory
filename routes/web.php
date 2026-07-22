@@ -8,6 +8,7 @@ use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SerialToolController;
+use App\Http\Controllers\SerialMetadataController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\TransactionOptionController;
@@ -117,6 +118,8 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::get('documents/{type}/{document}/pdf', [DocumentController::class, 'pdf'])->whereIn('type',['purchase','sale','quotation'])->name('documents.pdf');
     Route::get('inventory', [InventoryController::class, 'index'])->middleware('permission:inventory,view')->name('inventory.index');
     Route::get('inventory/serials/{serialNumber}', [InventoryController::class, 'serialShow'])->middleware('permission:inventory,view')->name('inventory.serial.show');
+    Route::patch('inventory/serials/{serialNumber}/metadata', [SerialMetadataController::class, 'update'])->middleware('permission:inventory,edit')->name('inventory.serial.metadata.update');
+    Route::patch('inventory/products/{product}/serial-metadata', [SerialMetadataController::class, 'bulkUpdate'])->middleware('permission:inventory,edit')->name('inventory.serial.metadata.bulk-update');
     Route::get('inventory/{product}', [InventoryController::class, 'show'])->middleware('permission:inventory,view')->name('inventory.show');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports/{type}/print', [ReportController::class, 'print'])->whereIn('type', ['inventory', 'cashflow', 'warranty'])->name('reports.print');

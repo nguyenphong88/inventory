@@ -60,18 +60,26 @@ class WarrantyLookupFlowTest extends TestCase
 
         $this->get(route('warranty.index', ['serial' => $active]))
             ->assertOk()
+            ->assertSee(__('ui.warranty_lookup.sold'))
             ->assertSee($fixture['buyer_name'])
             ->assertSee($fixture['buyer_phone'])
+            ->assertSee($fixture['supplier_name'])
             ->assertSee($fixture['sale_warranty_name'])
             ->assertViewHas('warranties', fn ($items) => $items->first()->purchase->status === SerialWarrantyLookup::ACTIVE
-                && $items->first()->manufacturer->status === SerialWarrantyLookup::ACTIVE);
+                && $items->first()->manufacturer->status === SerialWarrantyLookup::ACTIVE
+                && $items->first()->saleStatus === SerialWarrantyLookup::SOLD);
         $this->get(route('warranty.index', ['serial' => $expired]))
             ->assertViewHas('warranties', fn ($items) => $items->first()->purchase->status === SerialWarrantyLookup::EXPIRED
                 && $items->first()->manufacturer->status === SerialWarrantyLookup::EXPIRED);
         $this->get(route('warranty.index', ['serial' => $none]))
-            ->assertSee(__('ui.warranty_lookup.not_sold'))
+            ->assertSee(__('ui.warranty_lookup.unsold'))
+            ->assertSee(__('ui.warranty_lookup.supplier_none'))
+            ->assertDontSee($fixture['buyer_name'])
+            ->assertDontSee($fixture['buyer_phone'])
             ->assertViewHas('warranties', fn ($items) => $items->first()->purchase->status === SerialWarrantyLookup::NONE
-                && $items->first()->manufacturer->status === SerialWarrantyLookup::NONE);
+                && $items->first()->manufacturer->status === SerialWarrantyLookup::NONE
+                && $items->first()->saleStatus === SerialWarrantyLookup::UNSOLD
+                && $items->first()->supplierName === null);
     }
 
     public function test_lookup_requires_warranty_view_permission(): void
@@ -103,8 +111,10 @@ class WarrantyLookupFlowTest extends TestCase
         $buyerName = 'Warranty Buyer '.uniqid();
         $buyerPhone = '0901234567';
         $buyerId = DB::table('partners')->insertGetId(['role' => 'customer', 'type' => 'individual', 'name' => $buyerName, 'phone' => $buyerPhone, 'address' => 'Địa chỉ kiểm thử', 'created_at' => $now, 'updated_at' => $now]);
-        $activeDocumentId = $this->document($adminId, $warehouseId, 'purchase', now()->subMonths(3)->toDateString(), $buyerId);
-        $expiredDocumentId = $this->document($adminId, $warehouseId, 'purchase', now()->subYear()->toDateString(), $buyerId);
+        $supplierName = 'Warranty Supplier '.uniqid();
+        $supplierId = DB::table('partners')->insertGetId(['role' => 'supplier', 'type' => 'company', 'name' => $supplierName, 'phone' => '0281234567', 'address' => 'Địa chỉ nhà cung cấp', 'created_at' => $now, 'updated_at' => $now]);
+        $activeDocumentId = $this->document($adminId, $warehouseId, 'purchase', now()->subMonths(3)->toDateString(), $supplierId);
+        $expiredDocumentId = $this->document($adminId, $warehouseId, 'purchase', now()->subYear()->toDateString(), $supplierId);
         $saleDocumentId = $this->document($adminId, $warehouseId, 'sale', now()->subMonth()->toDateString(), $buyerId);
 
         return [
@@ -112,7 +122,7 @@ class WarrantyLookupFlowTest extends TestCase
             'active_source_item_id' => $this->item($activeDocumentId, $productId, $activeWarrantyId),
             'expired_source_item_id' => $this->item($expiredDocumentId, $productId, $expiredWarrantyId),
             'sale_item_id' => $this->item($saleDocumentId, $productId, $saleWarrantyId),
-            'sale_warranty_name' => $saleWarrantyName, 'buyer_name' => $buyerName, 'buyer_phone' => $buyerPhone,
+            'sale_warranty_name' => $saleWarrantyName, 'buyer_name' => $buyerName, 'buyer_phone' => $buyerPhone, 'supplier_name' => $supplierName,
         ];
     }
 

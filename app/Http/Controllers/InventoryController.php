@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\SerialNumber;
@@ -149,8 +150,16 @@ class InventoryController extends Controller
             ->get();
 
         $serialWarranty = ($warrantyLookup ?? app(SerialWarrantyLookup::class))->forSerial($serialNumber);
+        $metadataHistory = ActivityLog::query()
+            ->with('user')
+            ->where('action', 'serial.metadata_updated')
+            ->where('subject_type', SerialNumber::class)
+            ->where('subject_id', $serialNumber->getKey())
+            ->latest()
+            ->limit(50)
+            ->get();
 
-        return view('inventory.serial-show', compact('serialNumber', 'serialWarranty', 'movements', 'warrantyCases'));
+        return view('inventory.serial-show', compact('serialNumber', 'serialWarranty', 'metadataHistory', 'movements', 'warrantyCases'));
     }
 
     public function show(Request $request, Product $product)

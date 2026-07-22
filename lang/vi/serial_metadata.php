@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'single_heading' => 'Cập nhật metadata serial đã bán',
+    'bulk_heading' => 'Cập nhật hàng loạt serial đã bán',
+    'purchase_warranty_months' => 'Bảo hành bên mua (tháng)',
+    'purchase_warranty_started_at' => 'Ngày bắt đầu bảo hành bên mua',
+    'manufacturer_warranty_provider' => 'Đơn vị bảo hành Hãng/NPP',
+    'manufacturer_warranty_until' => 'Ngày hết hạn Hãng/NPP',
+    'notes' => 'Ghi chú',
+    'reason' => 'Lý do cập nhật',
+    'mode' => 'Phạm vi cập nhật',
+    'selected' => 'Các serial đã chọn',
+    'all_sold' => 'Tất cả serial đã bán của sản phẩm',
+    'select_serial' => 'Chọn serial',
+    'save' => 'Lưu metadata',
+    'updated' => 'Đã cập nhật :count serial.',
+    'history' => 'Lịch sử cập nhật metadata',
+    'history_empty' => 'Chưa có lần cập nhật metadata nào.',
+    'actor_time' => ':actor · :time',
+    'unknown_actor' => 'Tài khoản đã xóa',
+    'change' => ':field: :before → :after',
+    'empty_value' => 'Trống',
+    'errors' => [
+        'selection_limit' => 'Hãy chọn từ 1 đến :max serial.',
+        'all_limit' => 'Sản phẩm có hơn :max serial đã bán. Hãy cập nhật theo từng nhóm đã chọn.',
+        'mode' => 'Phạm vi cập nhật không hợp lệ.',
+        'metadata_required' => 'Hãy nhập ít nhất một thông tin metadata và lý do cập nhật.',
+        'purchase_pair' => 'Số tháng và ngày bắt đầu bảo hành bên mua phải được nhập hoặc xóa cùng nhau.',
+        'invalid_serials' => 'Danh sách có serial không hợp lệ, chưa nhận, chưa bán hoặc thuộc sản phẩm khác.',
+    ],
+];

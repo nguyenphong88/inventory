@@ -14,6 +14,8 @@ final class SerialWarrantyLookup
     public const ACTIVE = 'active';
     public const EXPIRED = 'expired';
     public const NONE = 'none';
+    public const SOLD = 'sold';
+    public const UNSOLD = 'unsold';
 
     public function forSerial(SerialNumber $serial, ?CarbonImmutable $today = null): SerialWarrantyData
     {
@@ -22,12 +24,14 @@ final class SerialWarrantyLookup
         return new SerialWarrantyData(
             $this->purchasePeriod($serial, $today),
             $this->manufacturerPeriod($serial, $today),
+            $serial->sourceItem?->document?->type === 'purchase' ? $serial->sourceItem->document->partner?->name : null,
+            $serial->saleItem?->document ? self::SOLD : self::UNSOLD,
         );
     }
 
     public function forMany(EloquentCollection $serials, ?CarbonImmutable $today = null): Collection
     {
-        $serials->loadMissing(['sourceItem.document', 'sourceItem.warranty']);
+        $serials->loadMissing(['sourceItem.document.partner', 'sourceItem.warranty', 'saleItem.document']);
 
         return $serials->mapWithKeys(fn (SerialNumber $serial): array => [
             $serial->getKey() => $this->forSerial($serial, $today),
@@ -36,6 +40,13 @@ final class SerialWarrantyLookup
 
     private function purchasePeriod(SerialNumber $serial, CarbonImmutable $today): WarrantyPeriodData
     {
+        if ($serial->received_at && $serial->purchase_warranty_months && $serial->purchase_warranty_started_at) {
+            $start = CarbonImmutable::instance($serial->purchase_warranty_started_at)->startOfDay();
+            $months = (int) $serial->purchase_warranty_months;
+
+            return $this->period($start, $start->addMonthsNoOverflow($months), $today, $months);
+        }
+
         $item = $serial->sourceItem;
         $months = (int) ($item?->warranty?->months ?? 0);
         if (! $serial->received_at || $item?->document?->type !== 'purchase' || $months < 1) {

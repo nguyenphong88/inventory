@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.60',
+    'version' => '1.10.61',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.61' => [
+            $text('Làm rõ thông tin serial đã bán và chưa bán trong tra cứu Bảo hành: tách riêng bảo hành cửa hàng dành cho khách mua, bảo hành từ nhà cung cấp cho cửa hàng và bảo hành Hãng/NPP; chỉ hiển thị thông tin người mua khi serial thực sự có phiếu bán.'),
+            $text('Bổ sung cập nhật metadata cho tối đa 200 serial đã bán theo từng serial hoặc theo sản phẩm, giới hạn ở bảo hành mua vào, bảo hành Hãng/NPP và ghi chú; kiểm tra quyền sửa Tồn kho, khóa dữ liệu trong giao dịch và từ chối mọi trường định danh hoặc liên kết kho không được phép.'),
+            $text('Lưu lịch sử thay đổi metadata gồm giá trị trước/sau, lý do, người thực hiện và thời điểm; ưu tiên snapshot bảo hành đã xác nhận trên serial, đồng thời duy trì dữ liệu cũ từ phiếu mua khi chưa có snapshot.'),
+        ],
         '1.10.60' => [
             $text('Bổ sung thông tin bảo hành mua vào trên trang chi tiết serial Tồn kho: lấy ngày bắt đầu từ phiếu mua hoặc ngày nhập dự phòng, số tháng từ dòng hàng mua vào và hiển thị rõ còn hạn, hết hạn, ngày kết thúc cùng số ngày còn lại.'),
             $text('Mở rộng tra cứu Bảo hành nội bộ cho mọi serial đã nhập kho, bao gồm hàng còn tồn, đã bán, đang sử dụng hoặc đã chuyển kho; tách riêng bảo hành mua vào, bảo hành bán ra và bảo hành Hãng/NPP, đồng thời giữ yêu cầu đăng nhập và phân quyền xem bảo hành.'),
