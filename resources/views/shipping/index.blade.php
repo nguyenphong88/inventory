@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', __('ui.shipping_page.title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
 @php
     $money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
@@ -32,7 +33,7 @@
         'lost' => __('ui.shipping_page.lost'),
     ];
 @endphp
-<div class="graphite-module graphite-shipping graphite-list-page">
+<div class="graphite-module graphite-operations-v2 graphite-shipping graphite-list-page">
 <div class="topbar"><h1>{{ __('ui.shipping_page.title') }}</h1><span class="muted">{{ __('ui.shipping_page.subtitle') }}</span></div>
 
 @if(!empty($schemaWarning))

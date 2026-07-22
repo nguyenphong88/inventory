@@ -1,7 +1,8 @@
 @extends('layouts.app')
 @section('title', __('ui.serial_tools.page_title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
-<div class="graphite-module graphite-serial-tools">
+<div class="graphite-module graphite-operations-v2 graphite-serial-tools">
 <div class="topbar"><h1>{{ __('ui.serial_tools.heading') }}</h1></div>
 
 <form class="panel serial-tool-form" method="POST">

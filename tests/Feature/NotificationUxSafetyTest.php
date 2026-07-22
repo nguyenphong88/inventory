@@ -89,7 +89,10 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString('id="menu-toggle"', $layout);
         $this->assertStringContainsString('aria-controls="sidebar" aria-expanded="false"', $layout);
         $this->assertStringContainsString('id="mobile-search-toggle"', $layout);
+        $this->assertStringContainsString('class="mobile-bottom-nav"', $layout);
+        $this->assertStringContainsString('id="mobile-bottom-menu"', $layout);
         $this->assertStringContainsString("globalSearch.classList.toggle('mobile-open', active)", $javascript);
+        $this->assertStringContainsString('const menuToggles = [menuToggle, bottomMenuToggle].filter(Boolean);', $javascript);
         $this->assertStringContainsString("sidebar?.setAttribute('aria-hidden'", $javascript);
         $this->assertStringContainsString('.app-shell-v1200 .mobile-nav-grid,', $styles);
         $this->assertStringContainsString('.app-shell-v1200 .sidebar > nav {', $styles);
@@ -99,6 +102,8 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString('const desktopSidebar = () => !narrowShellMedia.matches || desktopInputMedia.matches;', $javascript);
         $this->assertStringContainsString('@media (max-width: 900px) and (any-hover: hover) and (any-pointer: fine)', $styles);
         $this->assertStringContainsString('--shell-width: 72px;', $styles);
+        $this->assertStringContainsString('.app-shell-v1200 .mobile-bottom-nav > a[aria-current="page"]', $styles);
+        $this->assertStringContainsString('body.has-internal-chat.app-shell-v1200 #internal-chat.internal-chat', $styles);
     }
 
     public function test_header_search_uses_global_json_results_without_submitting_to_products(): void

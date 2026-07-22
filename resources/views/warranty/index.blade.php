@@ -1,7 +1,9 @@
 @extends('layouts.app')
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-catalog-v2.css') }}?v={{ filemtime(public_path('css/graphite-catalog-v2.css')) }}">@endpush
 @section('title', __('ui.warranty_lookup.title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
-<div class="graphite-module graphite-warranty-lookup">
+<div class="graphite-module graphite-operations-v2 graphite-warranty-lookup">
 <h1>{{ __('ui.warranty_lookup.title') }}</h1>
 
 <form class="panel filters" method="GET">

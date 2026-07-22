@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-catalog-v2.css') }}?v={{ filemtime(public_path('css/graphite-catalog-v2.css')) }}">@endpush
 @section('title', __('ui.partners_page.title'))
 @section('content')
 @php

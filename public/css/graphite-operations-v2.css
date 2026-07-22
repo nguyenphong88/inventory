@@ -1,0 +1,441 @@
+/* V2 presentation for shipping, accounting, warranty, reports, tools and system pages. */
+.graphite-operations-v2 {
+    --ops-panel: var(--surface);
+    --ops-panel-raised: var(--surface-2);
+    --ops-border: var(--border);
+    --ops-accent: var(--primary);
+    --ops-shadow: 0 12px 30px rgba(16, 24, 40, .09);
+    min-width: 0;
+    padding-bottom: 72px;
+}
+
+:root[data-theme="dark"] .graphite-operations-v2 {
+    --ops-panel: #242424;
+    --ops-panel-raised: #2d2d2d;
+    --ops-border: #44413d;
+    --ops-accent: #d48643;
+    --ops-shadow: 0 16px 38px rgba(0, 0, 0, .3);
+}
+
+.graphite-operations-v2 > .panel,
+.graphite-operations-v2 > form,
+.graphite-operations-v2 .warranty-layout .panel,
+.graphite-operations-v2 .form-section {
+    border: 1px solid var(--ops-border);
+    border-radius: 14px;
+    background: var(--ops-panel);
+    box-shadow: var(--ops-shadow);
+}
+
+.graphite-operations-v2 .topbar {
+    min-width: 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--ops-border);
+}
+
+.graphite-operations-v2 .topbar h1,
+.graphite-operations-v2 > h1 {
+    margin: 0;
+    font-size: clamp(1.45rem, 2.2vw, 2rem);
+    letter-spacing: -.025em;
+}
+
+.graphite-operations-v2 input,
+.graphite-operations-v2 select,
+.graphite-operations-v2 textarea,
+.graphite-operations-v2 button,
+.graphite-operations-v2 .button {
+    border-radius: 9px;
+}
+
+.graphite-operations-v2 input,
+.graphite-operations-v2 select {
+    min-height: 44px;
+}
+
+.graphite-operations-v2 .panel,
+.graphite-operations-v2 .form-section {
+    padding: clamp(16px, 2vw, 24px);
+}
+
+.graphite-operations-v2 .filters,
+.graphite-operations-v2 .search-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    align-items: end;
+    gap: 14px;
+}
+
+.graphite-operations-v2 .filters > *,
+.graphite-operations-v2 .search-bar > * {
+    min-width: 0;
+}
+
+.graphite-operations-v2 table {
+    table-layout: fixed;
+}
+
+.graphite-operations-v2 td {
+    word-break: normal;
+    overflow-wrap: anywhere;
+}
+
+.graphite-accounting .accounting-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+}
+
+.graphite-accounting .metric-card,
+.graphite-accounting .account-card,
+.graphite-accounting .debt-card,
+.graphite-reports .metric-card,
+.graphite-warranty-lookup .lookup-card {
+    border: 1px solid var(--ops-border);
+    border-radius: 13px;
+    background: var(--ops-panel-raised);
+    box-shadow: 0 6px 18px rgba(16, 24, 40, .07);
+}
+
+.graphite-accounting .metric-card,
+.graphite-reports .metric-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 108px;
+    border-left: 0;
+}
+
+.graphite-accounting .metric-card::before,
+.graphite-reports .metric-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--ops-accent);
+}
+
+.graphite-accounting .metric-card strong,
+.graphite-reports .metric-card strong {
+    font-size: clamp(1.2rem, 2vw, 1.65rem);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.graphite-accounting .account-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+
+.graphite-shipping .mobile-table td input,
+.graphite-shipping .mobile-table td select,
+.graphite-shipping .mobile-table td button,
+.graphite-shipping .mobile-table td .button {
+    max-width: 100%;
+}
+
+.graphite-warranty-lookup .lookup-card {
+    padding: clamp(14px, 2vw, 20px);
+}
+
+.graphite-warranty-show .warranty-layout {
+    align-items: start;
+}
+
+.graphite-warranty-show .warranty-case-item,
+.graphite-warranty-show .warranty-item-result,
+.graphite-warranty-show fieldset,
+.graphite-warranty-intake .warranty-step-panel {
+    border-radius: 12px;
+    border-color: var(--ops-border);
+    background: var(--ops-panel-raised);
+}
+
+.graphite-warranty-show .detail-grid dd,
+.graphite-system code {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.graphite-reports .metrics {
+    gap: 14px;
+}
+
+.graphite-reports .report-table-wrap {
+    overflow: hidden;
+}
+
+.graphite-serial-tools .serial-tool-settings {
+    align-items: start;
+}
+
+.graphite-serial-tools .responsive-card-table,
+.graphite-serial-metadata .mobile-table,
+.graphite-equipment .mobile-table,
+.graphite-system .system-update-history {
+    overflow: hidden;
+}
+
+.graphite-settings fieldset,
+.graphite-warranty-templates .template-controls,
+.graphite-system .update-preview,
+.graphite-system .danger-zone {
+    min-width: 0;
+    border: 1px solid var(--ops-border);
+    border-radius: 13px;
+    background: var(--ops-panel-raised);
+}
+
+.graphite-settings fieldset {
+    padding: clamp(14px, 2vw, 20px);
+}
+
+.graphite-warranty-templates .template-editor {
+    min-width: 0;
+}
+
+.graphite-warranty-templates .preview-panel {
+    min-width: 0;
+    overflow: hidden;
+}
+
+@media (max-width: 1050px) {
+    .graphite-warranty-show .warranty-layout,
+    .graphite-warranty-templates .template-editor {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-warranty-show .warranty-action {
+        position: static;
+    }
+}
+
+@media (max-width: 700px) {
+    .graphite-operations-v2 {
+        gap: 14px;
+        padding-bottom: 96px;
+    }
+
+    .graphite-operations-v2 .topbar {
+        gap: 10px;
+    }
+
+    .graphite-operations-v2 .topbar .actions,
+    .graphite-operations-v2 .topbar .row-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        margin: 0;
+    }
+
+    .graphite-operations-v2 .topbar .actions > *,
+    .graphite-operations-v2 .topbar .row-actions > *,
+    .graphite-operations-v2 .form-grid .actions > *,
+    .graphite-operations-v2 .serial-tool-actions,
+    .graphite-operations-v2 .serial-tool-actions > * {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .graphite-operations-v2 .filters,
+    .graphite-operations-v2 .search-bar,
+    .graphite-operations-v2 .form-grid,
+    .graphite-operations-v2 fieldset .form-grid,
+    .graphite-serial-tools .serial-tool-settings {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-operations-v2 .full {
+        grid-column: auto;
+    }
+
+    .graphite-operations-v2 .panel,
+    .graphite-operations-v2 .form-section {
+        padding: 14px;
+    }
+
+    .graphite-accounting .accounting-summary,
+    .graphite-reports .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .graphite-accounting .metric-card,
+    .graphite-reports .metric-card {
+        min-height: 94px;
+        padding: 13px;
+    }
+
+    .graphite-accounting .metric-card:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    .graphite-accounting .section-heading,
+    .graphite-accounting .filter-inline,
+    .graphite-accounting .debt-card summary {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        width: 100%;
+    }
+
+    .graphite-accounting .filter-inline > * {
+        width: 100%;
+    }
+
+    .graphite-operations-v2 .mobile-table,
+    .graphite-reports .report-table-panel,
+    .graphite-serial-tools .responsive-card-table {
+        padding: 12px !important;
+        overflow: visible;
+        background: var(--ops-panel) !important;
+    }
+
+    .graphite-operations-v2 .mobile-table table,
+    .graphite-operations-v2 .mobile-table tbody,
+    .graphite-operations-v2 .mobile-table tr,
+    .graphite-operations-v2 .mobile-table td,
+    .graphite-reports .report-responsive-table,
+    .graphite-reports .report-responsive-table tbody,
+    .graphite-reports .report-responsive-table tr,
+    .graphite-reports .report-responsive-table td,
+    .graphite-serial-tools .responsive-card-table table,
+    .graphite-serial-tools .responsive-card-table tbody,
+    .graphite-serial-tools .responsive-card-table tr,
+    .graphite-serial-tools .responsive-card-table td {
+        display: block;
+        width: 100%;
+        table-layout: auto;
+    }
+
+    .graphite-operations-v2 .mobile-table thead,
+    .graphite-reports .report-responsive-table thead,
+    .graphite-serial-tools .responsive-card-table thead {
+        display: none;
+    }
+
+    .graphite-operations-v2 .mobile-table tr,
+    .graphite-reports .report-responsive-table tr,
+    .graphite-serial-tools .responsive-card-table tr {
+        margin-bottom: 12px;
+        padding: 10px;
+        border: 1px solid var(--ops-border);
+        border-radius: 12px;
+        background: var(--ops-panel-raised);
+        box-shadow: 0 5px 16px rgba(16, 24, 40, .08);
+    }
+
+    .graphite-operations-v2 .mobile-table td,
+    .graphite-reports .report-responsive-table td,
+    .graphite-serial-tools .responsive-card-table td {
+        display: grid;
+        grid-template-columns: minmax(96px, 34%) minmax(0, 1fr);
+        align-items: start;
+        gap: 10px;
+        padding: 8px !important;
+        border: 0 !important;
+        word-break: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .graphite-operations-v2 .mobile-table td::before,
+    .graphite-reports .report-responsive-table td::before,
+    .graphite-serial-tools .responsive-card-table td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 800;
+        line-height: 1.3;
+        text-transform: uppercase;
+    }
+
+    .graphite-operations-v2 .mobile-table td[colspan]::before,
+    .graphite-reports .report-responsive-table td[colspan]::before,
+    .graphite-serial-tools .responsive-card-table td[colspan]::before {
+        display: none;
+    }
+
+    .graphite-shipping .mobile-table td .row-actions,
+    .graphite-shipping .mobile-table td .row-actions > *,
+    .graphite-accounting .mobile-table td form,
+    .graphite-accounting .mobile-table td button {
+        width: 100%;
+    }
+
+    .graphite-warranty .warranty-step-nav {
+        display: grid;
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(132px, 1fr);
+        gap: 7px;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+    }
+
+    .graphite-warranty .warranty-step-nav button {
+        min-height: 44px;
+        white-space: nowrap;
+    }
+
+    .graphite-warranty-intake .warranty-step-actions {
+        left: 10px;
+        right: 10px;
+        bottom: calc(70px + env(safe-area-inset-bottom));
+        gap: 8px;
+        padding: 9px;
+    }
+
+    .graphite-warranty-intake .warranty-step-actions-primary {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+
+    .graphite-warranty-show .detail-grid,
+    .graphite-warranty-lookup .lookup-card .form-grid,
+    .graphite-system .system-info {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-warranty-templates .preview-panel {
+        overflow-x: auto;
+    }
+
+    .graphite-warranty-templates .warranty-preview-sheet {
+        min-width: 680px;
+        transform-origin: top left;
+    }
+
+    .graphite-settings fieldset {
+        padding: 12px;
+    }
+
+    .graphite-system .system-info dt {
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .graphite-system .system-info dd {
+        min-width: 0;
+        margin: 0 0 8px;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 430px) {
+    .graphite-accounting .accounting-summary,
+    .graphite-reports .metrics,
+    .graphite-operations-v2 .topbar .actions,
+    .graphite-operations-v2 .topbar .row-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-accounting .metric-card:last-child:nth-child(odd) {
+        grid-column: auto;
+    }
+}

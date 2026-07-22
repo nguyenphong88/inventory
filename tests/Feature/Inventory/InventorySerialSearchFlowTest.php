@@ -153,6 +153,7 @@ class InventorySerialSearchFlowTest extends TestCase
         $this->assertTrue($data['selectedSerials']->contains('id', $selectedSerialId));
         $this->assertFalse($data['selectedSerials']->contains('product_id', $firstProductId));
         $this->assertStringContainsString('inventory-workspace', $html);
+        $this->assertStringContainsString('/css/inventory-v2.css?v=', $html);
         $this->assertStringContainsString('data-inventory-panel="serials"', $html);
         $this->assertStringContainsString(route('inventory.show', [$selectedProductId, 'warehouse_id' => $this->warehouseId]), $html);
     }

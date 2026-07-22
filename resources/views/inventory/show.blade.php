@@ -2,6 +2,10 @@
 
 @section('title', __('ui.inventory_page.detail_title', ['name' => $product->name]))
 
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/inventory-v2.css') }}?v={{ @filemtime(public_path('css/inventory-v2.css')) ?: config('inventory.version') }}">
+@endpush
+
 @section('content')
 @php
     $movementTypes = [

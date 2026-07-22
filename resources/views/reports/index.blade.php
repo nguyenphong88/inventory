@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', $title)
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
 @php
     $money = fn ($value) => number_format((int) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
@@ -7,7 +8,7 @@
 @endphp
 
 <div class="report-page">
-<div class="graphite-module graphite-reports">
+<div class="graphite-module graphite-operations-v2 graphite-reports">
 <div class="topbar">
     <h1>{{ $title }}</h1>
     <div class="actions">

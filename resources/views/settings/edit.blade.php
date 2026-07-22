@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', __('ui.settings.title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
 <style>
 .setting-check{display:grid!important;grid-template-columns:24px minmax(0,1fr)!important;align-items:start!important;column-gap:10px!important;row-gap:4px!important;min-height:48px!important;padding:10px 12px!important;border:1px solid var(--border)!important;border-radius:8px!important;background:var(--surface-2)!important;line-height:1.35!important}
@@ -9,7 +10,7 @@
 .setting-check small{display:block!important;margin-top:4px!important;color:var(--muted)!important;font-weight:500!important;line-height:1.35!important}
 </style>
 
-<div class="graphite-module graphite-settings">
+<div class="graphite-module graphite-operations-v2 graphite-settings">
 <div class="topbar"><h1>{{ __('ui.settings.title') }}</h1></div>
 <form class="panel form-grid" method="POST" enctype="multipart/form-data" action="{{ route('settings.update') }}">
     @csrf

@@ -1,0 +1,449 @@
+/* Dashboard, catalog, partner and warranty lookup refinements for the V2 workspace. */
+.graphite-dashboard,
+.graphite-catalog,
+.graphite-partners,
+.graphite-warranty-lookup {
+    container-type: inline-size;
+}
+
+.graphite-dashboard .dashboard-mobile-movements,
+.graphite-prices .price-mobile-list {
+    display: none;
+}
+
+.graphite-dashboard .dashboard-links > a,
+.graphite-catalog .product-mobile-item,
+.graphite-master-data .master-mobile-item,
+.graphite-partners .partner-mobile-item,
+.graphite-prices .price-mobile-card,
+.graphite-warranty-lookup .lookup-card {
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.graphite-dashboard .dashboard-links > a:hover,
+.graphite-catalog .product-mobile-item:hover,
+.graphite-master-data .master-mobile-item:hover,
+.graphite-partners .partner-mobile-item:hover,
+.graphite-prices .price-mobile-card:hover,
+.graphite-warranty-lookup .lookup-card:hover {
+    border-color: color-mix(in srgb, var(--gm-accent) 46%, var(--gm-border));
+    box-shadow: var(--gm-shadow);
+}
+
+.graphite-prices .price-mobile-head,
+.graphite-dashboard .dashboard-movement-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.graphite-prices .price-mobile-head > div {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.graphite-prices .price-mobile-head strong,
+.graphite-dashboard .dashboard-movement-head strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 1rem;
+    line-height: 1.35;
+}
+
+.graphite-prices .price-mobile-head small {
+    color: var(--muted);
+}
+
+.graphite-prices .price-type-badge {
+    flex: 0 0 auto;
+    padding: 5px 9px;
+    border: 1px solid color-mix(in srgb, var(--gm-accent) 42%, var(--gm-border));
+    border-radius: 999px;
+    color: var(--gm-accent);
+    background: color-mix(in srgb, var(--gm-accent) 9%, var(--gm-panel));
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.graphite-prices .price-mobile-card dl,
+.graphite-dashboard .dashboard-movement-card dl {
+    display: grid;
+    gap: 0;
+    margin: 12px 0 0;
+    border-top: 1px solid var(--gm-border);
+}
+
+.graphite-prices .price-mobile-card dl > div,
+.graphite-dashboard .dashboard-movement-card dl > div {
+    display: grid;
+    grid-template-columns: minmax(108px, 38%) minmax(0, 1fr);
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--gm-border);
+}
+
+.graphite-prices .price-mobile-card dt,
+.graphite-dashboard .dashboard-movement-card dt {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .025em;
+    text-transform: uppercase;
+}
+
+.graphite-prices .price-mobile-card dd,
+.graphite-dashboard .dashboard-movement-card dd {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+@media (max-width: 700px) {
+    .graphite-dashboard,
+    .graphite-catalog,
+    .graphite-partners,
+    .graphite-warranty-lookup {
+        gap: 12px;
+        padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+
+    .graphite-dashboard > h1,
+    .graphite-catalog .topbar h1,
+    .graphite-partners .topbar h1,
+    .graphite-warranty-lookup > h1 {
+        display: block;
+        margin: 0;
+        font-size: 1.45rem;
+        line-height: 1.2;
+    }
+
+    .graphite-dashboard .dashboard-guide-actions,
+    .graphite-catalog .product-header-actions,
+    .graphite-partners .partner-header-actions {
+        width: 100%;
+    }
+
+    .graphite-dashboard .dashboard-guide-actions > *,
+    .graphite-partners .partner-header-actions > * {
+        width: 100%;
+    }
+
+    .graphite-dashboard .dashboard-links {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .graphite-dashboard .dashboard-links > a {
+        min-height: 94px;
+        padding: 13px 14px;
+        border-radius: 12px;
+    }
+
+    .graphite-dashboard .dashboard-links > a span {
+        line-height: 1.35;
+    }
+
+    .graphite-dashboard .dashboard-links > a strong {
+        font-size: 1.25rem;
+        overflow-wrap: anywhere;
+    }
+
+    .graphite-dashboard .onboarding {
+        padding: 15px;
+        border-radius: 13px;
+    }
+
+    .graphite-dashboard .onboarding-steps {
+        grid-template-columns: 1fr;
+    }
+
+    .graphite-dashboard .onboarding-steps a {
+        min-height: 0;
+        padding: 12px 13px;
+    }
+
+    .graphite-dashboard .panel {
+        padding: 14px;
+        border-radius: 13px;
+    }
+
+    .graphite-dashboard .panel > .topbar {
+        display: grid;
+        gap: 12px;
+    }
+
+    .graphite-dashboard .panel > .topbar .filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .graphite-dashboard .panel > .topbar .filters button {
+        grid-column: 1 / -1;
+    }
+
+    .graphite-dashboard .mobile-table > table {
+        display: none;
+    }
+
+    .graphite-dashboard .dashboard-mobile-movements {
+        display: grid;
+        gap: 10px;
+    }
+
+    .graphite-dashboard .dashboard-movement-card,
+    .graphite-prices .price-mobile-card {
+        padding: 13px 14px;
+        border: 1px solid var(--gm-border);
+        border-radius: 12px;
+        background: var(--gm-panel-raised);
+        box-shadow: var(--gm-shadow-soft);
+    }
+
+    .graphite-dashboard .dashboard-movement-head .status {
+        flex: 0 0 auto;
+        min-width: 48px;
+        text-align: center;
+    }
+
+    .graphite-catalog .product-browser,
+    .graphite-master-data .master-browser,
+    .graphite-partners .partner-browser,
+    .graphite-prices .responsive-card-table,
+    .graphite-warranty-lookup > section {
+        padding: 12px;
+        border-radius: 13px;
+    }
+
+    .graphite-catalog .product-search,
+    .graphite-partners .partner-search {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding: 9px;
+        border-radius: 11px;
+    }
+
+    .graphite-catalog .product-reset,
+    .graphite-partners .partner-reset {
+        width: 100%;
+        margin: 0;
+    }
+
+    .graphite-catalog .product-mobile-list,
+    .graphite-master-data .master-mobile-list,
+    .graphite-partners .partner-mobile-list {
+        display: grid;
+        gap: 10px;
+        border: 0;
+    }
+
+    .graphite-catalog .product-mobile-item,
+    .graphite-master-data .master-mobile-item,
+    .graphite-partners .partner-mobile-item {
+        min-width: 0;
+        padding: 13px;
+        border: 1px solid var(--gm-border);
+        border-radius: 12px;
+        background: var(--gm-panel-raised);
+        box-shadow: var(--gm-shadow-soft);
+    }
+
+    .graphite-catalog .product-mobile-summary,
+    .graphite-master-data .master-mobile-summary,
+    .graphite-partners .partner-mobile-summary {
+        min-height: 46px;
+        padding: 0;
+    }
+
+    .graphite-catalog .product-mobile-summary {
+        grid-template-columns: 42px minmax(0, 1fr) auto;
+    }
+
+    .graphite-master-data .master-mobile-summary,
+    .graphite-partners .partner-mobile-summary {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .graphite-catalog .product-expand,
+    .graphite-master-data .master-expand,
+    .graphite-partners .partner-expand,
+    .graphite-master-data .master-mobile-id,
+    .graphite-partners .partner-mobile-id {
+        display: none;
+    }
+
+    .graphite-catalog .product-mobile-name,
+    .graphite-master-data .master-mobile-name,
+    .graphite-partners .partner-mobile-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        color: var(--text);
+        font-weight: 750;
+    }
+
+    .graphite-catalog .product-mobile-actions,
+    .graphite-master-data .master-mobile-actions,
+    .graphite-partners .partner-mobile-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .graphite-catalog .product-mobile-detail,
+    .graphite-master-data .master-mobile-detail,
+    .graphite-partners .partner-mobile-detail,
+    .graphite-catalog .product-mobile-detail[hidden],
+    .graphite-master-data .master-mobile-detail[hidden],
+    .graphite-partners .partner-mobile-detail[hidden] {
+        display: grid;
+        gap: 0;
+        margin: 12px 0 0;
+        padding: 0;
+        border-top: 1px solid var(--gm-border);
+    }
+
+    .graphite-catalog .product-mobile-detail > div,
+    .graphite-master-data .master-mobile-detail > div,
+    .graphite-partners .partner-mobile-detail > div {
+        display: grid;
+        grid-template-columns: minmax(108px, 38%) minmax(0, 1fr);
+        gap: 9px;
+        padding: 9px 0;
+        border: 0;
+        border-bottom: 1px solid var(--gm-border);
+    }
+
+    .graphite-catalog .product-mobile-detail > div:last-child,
+    .graphite-master-data .master-mobile-detail > div:last-child,
+    .graphite-partners .partner-mobile-detail > div:last-child {
+        border-bottom: 0;
+    }
+
+    .graphite-catalog .product-mobile-detail dt,
+    .graphite-master-data .master-mobile-detail dt,
+    .graphite-partners .partner-mobile-detail dt {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+    }
+
+    .graphite-catalog .product-mobile-detail dd,
+    .graphite-master-data .master-mobile-detail dd,
+    .graphite-partners .partner-mobile-detail dd {
+        min-width: 0;
+        margin: 0;
+        overflow-wrap: anywhere;
+        text-align: right;
+    }
+
+    .graphite-prices .price-desktop-table {
+        display: none;
+    }
+
+    .graphite-prices .price-mobile-list {
+        display: grid;
+        gap: 10px;
+    }
+
+    .graphite-prices .price-mobile-card form,
+    .graphite-prices .price-mobile-card button {
+        width: 100%;
+    }
+
+    .graphite-prices .price-mobile-card form {
+        margin: 12px 0 0;
+    }
+
+    .graphite-prices > .form-grid,
+    .graphite-prices > .filters,
+    .graphite-warranty-lookup > .filters {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        padding: 14px;
+        border-radius: 13px;
+    }
+
+    .graphite-prices > .filters > *,
+    .graphite-warranty-lookup > .filters > * {
+        width: 100%;
+    }
+
+    .graphite-warranty-lookup .lookup-card {
+        padding: 14px;
+        border-radius: 12px;
+    }
+
+    .graphite-warranty-lookup .lookup-card .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-warranty-lookup .lookup-card p {
+        display: grid;
+        grid-template-columns: minmax(116px, 42%) minmax(0, 1fr);
+        gap: 9px;
+        margin: 0;
+        padding: 9px 0;
+        overflow-wrap: anywhere;
+    }
+
+    .graphite-warranty-lookup .lookup-card p strong {
+        text-align: right;
+    }
+}
+
+@media (max-width: 430px) {
+    .graphite-dashboard .dashboard-links {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-dashboard .panel > .topbar .filters,
+    .graphite-catalog .product-header-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-catalog .product-header-actions > * {
+        grid-column: 1 !important;
+        width: 100%;
+    }
+
+    .graphite-catalog .product-mobile-summary {
+        grid-template-columns: 40px minmax(0, 1fr);
+    }
+
+    .graphite-catalog .product-mobile-actions {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .graphite-catalog .product-mobile-actions > *,
+    .graphite-catalog .product-icon-button {
+        width: 100%;
+    }
+
+    .graphite-master-data .master-mobile-summary,
+    .graphite-partners .partner-mobile-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .graphite-master-data .master-mobile-actions,
+    .graphite-partners .partner-mobile-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .graphite-master-data .master-mobile-actions > *,
+    .graphite-master-data .master-mobile-actions .button,
+    .graphite-master-data .master-mobile-actions button,
+    .graphite-partners .partner-mobile-actions > *,
+    .graphite-partners .partner-icon-button {
+        width: 100%;
+    }
+}

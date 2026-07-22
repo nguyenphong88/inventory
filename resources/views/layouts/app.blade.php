@@ -526,6 +526,22 @@
     @yield('content')
 </main>
 
+<nav class="mobile-bottom-nav" aria-label="Điều hướng nhanh">
+    @if($currentUser?->canDo('dashboard', 'view'))
+        <a href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif><x-nav-icon name="home" /><span>Trang chủ</span></a>
+    @endif
+    @if($currentUser?->canDo('sale', 'view'))
+        <a href="{{ route('documents.sale.index') }}" @if(request()->routeIs('documents.sale.*')) aria-current="page" @endif><x-nav-icon name="trade" /><span>Bán ra</span></a>
+    @endif
+    @if($currentUser?->canDo('inventory', 'view'))
+        <a href="{{ route('inventory.index') }}" @if(request()->routeIs('inventory.*')) aria-current="page" @endif><x-nav-icon name="warehouse" /><span>Tồn kho</span></a>
+    @endif
+    @if(config('inventory.warranty_management_enabled') && $currentUser?->canDo('warranty_cases', 'view'))
+        <a href="{{ route('warranty-cases.index') }}" @if(request()->routeIs('warranty-cases.*')) aria-current="page" @endif><x-nav-icon name="warranty" /><span>Bảo hành</span></a>
+    @endif
+    <button type="button" id="mobile-bottom-menu" aria-label="{{ __('ui.navigation.open_menu') }}" aria-controls="sidebar" aria-expanded="false"><x-nav-icon name="menu" /><span>Menu</span></button>
+</nav>
+
 @if($internalChatEnabled ?? config('inventory.internal_chat_enabled'))
     @include('chat.widget')
 @endif

@@ -1,7 +1,8 @@
 @extends('layouts.app')
 @section('title', __('ui.system_pages.info_title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
-<div class="graphite-module graphite-system">
+<div class="graphite-module graphite-operations-v2 graphite-system">
 <div class="topbar"><h1>{{ __('ui.system_pages.info_title') }}</h1></div>
 <section class="panel">
     <dl class="system-info">

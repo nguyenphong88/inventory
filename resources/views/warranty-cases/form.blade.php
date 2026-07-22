@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', __('ui.warranty_intake.title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
 @php
     $steps = [
@@ -15,7 +16,7 @@
     $canCreatePartners = auth()->user()?->canDo('partners', 'create') ?? false;
     $oldWarrantyItems = old('items', [['serial_text'=>'','product_category_id'=>'','product_id'=>'','eligibility'=>'eligible','symptoms'=>'','physical_condition'=>'','accessories'=>'']]);
 @endphp
-<div class="graphite-module graphite-warranty graphite-warranty-intake">
+<div class="graphite-module graphite-operations-v2 graphite-warranty graphite-warranty-intake">
 <div class="topbar">
     <h1>{{ __('ui.warranty_intake.heading') }}</h1>
     <a class="button" href="{{ route('warranty-cases.index') }}">{{ __('ui.actions.back') }}</a>

@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-catalog-v2.css') }}?v={{ filemtime(public_path('css/graphite-catalog-v2.css')) }}">@endpush
 @section('title', __('ui.prices_page.title'))
 @section('content')
 @php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
@@ -51,7 +52,7 @@
 
 <section class="panel responsive-card-table">
     <div class="list-tools">@include('partials.per-page')</div>
-    <table>
+    <div class="price-desktop-table"><table>
         <thead><tr><th>{{ __('ui.prices_page.product') }}</th><th>{{ __('ui.prices_page.type') }}</th><th>{{ __('ui.prices_page.price') }}</th><th>{{ __('ui.prices_page.effective_time') }}</th><th>{{ __('ui.actions.actions') }}</th></tr></thead>
         <tbody>
             @forelse($prices as $price)
@@ -74,7 +75,32 @@
                 <tr><td colspan="5">{{ __('ui.common.no_data') }}</td></tr>
             @endforelse
         </tbody>
-    </table>
+    </table></div>
+    <div class="price-mobile-list">
+        @forelse($prices as $price)
+            <article class="price-mobile-card">
+                <div class="price-mobile-head">
+                    <div>
+                        <strong>{{ $price->product?->name ?: __('ui.common.not_available') }}</strong>
+                        <small>{{ $price->product?->sku ?: '-' }}</small>
+                    </div>
+                    <span class="price-type-badge">{{ $price->type === 'purchase' ? __('ui.prices_page.purchase_price') : __('ui.prices_page.sale_price') }}</span>
+                </div>
+                <dl>
+                    <div><dt>{{ __('ui.prices_page.price') }}</dt><dd><strong>{{ $money($price->price) }}</strong></dd></div>
+                    <div><dt>{{ __('ui.prices_page.effective_time') }}</dt><dd>{{ $price->effective_at->format('d/m/Y H:i') }}</dd></div>
+                </dl>
+                @if($currentUser?->canDo('prices', 'delete'))
+                    <form method="POST" action="{{ route('prices.destroy', $price) }}" onsubmit="return confirm(@js(__('ui.prices_page.delete_confirm')))">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="danger-button">{{ __('ui.actions.delete') }}</button>
+                    </form>
+                @endif
+            </article>
+        @empty
+            <p class="price-empty-state">{{ __('ui.common.no_data') }}</p>
+        @endforelse
+    </div>
     {{ $prices->links() }}
 </section>
 <script>

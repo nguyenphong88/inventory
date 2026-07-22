@@ -1,9 +1,10 @@
 @extends('layouts.app')
 
 @section('title', __('ui.warranty_index.title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 
 @section('content')
-<div class="graphite-module graphite-warranty graphite-list-page">
+<div class="graphite-module graphite-operations-v2 graphite-warranty graphite-list-page">
 <div class="topbar">
     <h1>{{ __('ui.warranty_index.title') }}</h1>
     <div class="actions">

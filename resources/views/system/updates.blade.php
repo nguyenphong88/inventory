@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', __('ui.system_pages.updates_title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
 @php
     $maintenanceCommands = [
@@ -12,7 +13,7 @@
         'optimize' => __('ui.system_pages.maintenance_optimize'),
     ];
 @endphp
-<div class="graphite-module graphite-system graphite-updates">
+<div class="graphite-module graphite-operations-v2 graphite-system graphite-updates">
 <div class="topbar">
     <div>
         <h1>{{ __('ui.system_pages.updates_title') }}</h1>

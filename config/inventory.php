@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.04',
+    'version' => '1.12.05',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.05' => [
+            $text('Ho&#224;n thi&#7879;n giao di&#7879;n V2 theo mockup &#273;&#227; duy&#7879;t cho B&#7843;ng &#273;i&#7873;u khi&#7875;n, S&#7843;n ph&#7849;m, &#272;&#7889;i t&#225;c, B&#7843;ng gi&#225;, V&#7853;n chuy&#7875;n, K&#7871; to&#225;n, B&#7843;o h&#224;nh, B&#225;o c&#225;o, C&#244;ng c&#7909; v&#224; H&#7879; th&#7889;ng; chu&#7849;n h&#243;a th&#7867;, b&#243;ng &#273;&#7893;, kho&#7843;ng c&#225;ch v&#224; ph&#226;n c&#7845;p th&#244;ng tin.'),
+            $text('T&#225;i thi&#7871;t k&#7871; mobile th&#224;nh giao di&#7879;n ri&#234;ng v&#7899;i danh s&#225;ch d&#7841;ng th&#7867;, KPI v&#224; b&#7897; l&#7885;c co gi&#227;n an to&#224;n; b&#7893; sung thanh &#273;i&#7873;u h&#432;&#7899;ng d&#432;&#7899;i theo quy&#7873;n v&#224; gi&#7919; n&#250;t thao t&#225;c kh&#244;ng b&#7883; Chat n&#7897;i b&#7897; che.'),
+            $text('T&#225;ch stylesheet V2 theo t&#7915;ng nh&#243;m ch&#7913;c n&#259;ng v&#224; ho&#224;n thi&#7879;n T&#7891;n kho/Mua v&#224;o/B&#225;n ra tr&#234;n m&#224;n h&#236;nh nh&#7887;; gi&#7919; nguy&#234;n quy t&#7855;c nghi&#7879;p v&#7909; v&#224; ch&#7871; &#273;&#7897; desktop pane h&#7865;p.'),
+        ],
         '1.12.04' => [
             $text('Sửa nhận diện sai giao diện mobile khi trình duyệt desktop chia đôi cửa sổ hoặc mở tab trong pane hẹp; hệ thống kết hợp chiều rộng với khả năng chuột và hover thay vì chỉ dựa vào viewport.'),
             $text('Trên desktop pane hẹp, thanh điều hướng tự chuyển thành dải icon 72px và giữ bố cục desktop gọn; điện thoại và máy tính bảng cảm ứng thật vẫn sử dụng drawer/card V2.'),

@@ -136,6 +136,8 @@
     const sidebar = document.getElementById('sidebar');
     const backdrop = document.getElementById('mobile-backdrop');
     const menuToggle = document.getElementById('menu-toggle');
+    const bottomMenuToggle = document.getElementById('mobile-bottom-menu');
+    const menuToggles = [menuToggle, bottomMenuToggle].filter(Boolean);
     const narrowShellMedia = window.matchMedia('(max-width: 900px)');
     const desktopInputMedia = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
     const desktopSidebar = () => !narrowShellMedia.matches || desktopInputMedia.matches;
@@ -144,10 +146,14 @@
         sidebar?.classList.toggle('open', active);
         backdrop?.classList.toggle('open', active);
         document.body.classList.toggle('menu-open', active);
-        menuToggle?.setAttribute('aria-expanded', active ? 'true' : 'false');
+        menuToggles.forEach(button => button.setAttribute('aria-expanded', active ? 'true' : 'false'));
         sidebar?.setAttribute('aria-hidden', active || desktopSidebar() ? 'false' : 'true');
     };
-    menuToggle?.addEventListener('click', () => setMenu(true));
+    let menuReturnFocus = menuToggle;
+    menuToggles.forEach(button => button.addEventListener('click', () => {
+        menuReturnFocus = button;
+        setMenu(true);
+    }));
     document.getElementById('sidebar-close')?.addEventListener('click', () => setMenu(false));
     backdrop?.addEventListener('click', () => setMenu(false));
     const sidebarCollapseButton = document.getElementById('sidebar-collapse');
@@ -183,7 +189,7 @@
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && document.body.classList.contains('menu-open')) {
             setMenu(false);
-            menuToggle?.focus();
+            menuReturnFocus?.focus();
         }
     });
     document.querySelectorAll('input[name="phone"],input[name="customer_phone"]').forEach(input => {

@@ -2,6 +2,7 @@
 @section('title', __('ui.inventory_page.title'))
 
 @push('styles')
+<link rel="stylesheet" href="{{ asset('css/inventory-v2.css') }}?v={{ @filemtime(public_path('css/inventory-v2.css')) ?: config('inventory.version') }}">
 <style>
 .inventory-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
 .inventory-section-head h2{margin:0 0 4px}

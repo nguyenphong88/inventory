@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', __('ui.warranty_templates.title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @php
     $fontOptions = [
         'dejavu_sans' => __('ui.warranty_templates.font_dejavu_sans'),
@@ -14,6 +15,7 @@
     ];
 @endphp
 @section('content')
+<div class="graphite-module graphite-operations-v2 graphite-warranty-templates">
 <div class="topbar">
     <div>
         <h1>{{ __('ui.warranty_templates.heading') }}</h1>
@@ -91,6 +93,7 @@
         </div>
     </section>
 </form>
+</div>
 @endsection
 
 @push('scripts')

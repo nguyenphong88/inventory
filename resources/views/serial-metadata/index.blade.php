@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', __('serial_metadata.page_title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
 @php($selectedPurchase = $purchases->firstWhere('id', (int) ($filters['purchase_id'] ?? 0)))
+<div class="graphite-module graphite-operations-v2 graphite-serial-metadata">
 <div class="topbar">
     <h1>{{ __('serial_metadata.page_title') }}</h1>
     <a class="button" href="{{ route('inventory.index') }}">{{ __('ui.common.back') }}</a>
@@ -68,4 +70,5 @@
 <script>
 document.querySelectorAll('[data-metadata-field]').forEach(function(group){var toggle=group.querySelector('[data-toggle-field]'),control=group.querySelector('[data-field-control]'),input=control.querySelector('input,textarea');function sync(){control.hidden=!toggle.checked;input.disabled=!toggle.checked;}toggle.addEventListener('change',sync);sync();});
 </script>
+</div>
 @endsection

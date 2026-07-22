@@ -1,0 +1,160 @@
+.graphite-inventory {
+    --inventory-card-radius: 16px;
+}
+
+.graphite-inventory .inventory-kpi-strip,
+.graphite-inventory .inventory-category-strip,
+.graphite-inventory .inventory-master-panel,
+.graphite-inventory .inventory-context-panel {
+    border-radius: var(--inventory-card-radius);
+}
+
+@media (max-width: 700px) {
+    .graphite-inventory {
+        gap: 12px;
+        padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+
+    .graphite-inventory > .topbar {
+        display: grid;
+        gap: 10px;
+    }
+
+    .graphite-inventory > .topbar h1 {
+        font-size: 1.35rem;
+    }
+
+    .graphite-inventory > .topbar .actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .graphite-inventory > .topbar .actions > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    .graphite-inventory .filters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding: 14px;
+        border-radius: var(--inventory-card-radius);
+        box-shadow: var(--gm-shadow-soft);
+    }
+
+    .graphite-inventory .filters > label:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .graphite-inventory .filters > button,
+    .graphite-inventory .filters > .button {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+    }
+
+    .graphite-inventory .inventory-kpi-strip {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: hidden;
+        box-shadow: var(--gm-shadow-soft);
+    }
+
+    .graphite-inventory .inventory-kpi-strip > div {
+        min-width: 0;
+        min-height: 84px;
+    }
+
+    .graphite-inventory .inventory-kpi-strip strong {
+        font-size: 1.18rem;
+        overflow-wrap: anywhere;
+    }
+
+    .graphite-inventory .inventory-category-strip,
+    .graphite-inventory .inventory-master-panel {
+        padding: 13px;
+        box-shadow: var(--gm-shadow-soft);
+    }
+
+    .graphite-inventory .inventory-category-list {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .graphite-inventory .inventory-category-list article {
+        min-height: 58px;
+        border: 1px solid var(--gm-border);
+        border-radius: 12px;
+        background: var(--gm-panel-raised);
+    }
+
+    .graphite-inventory .inventory-master-list {
+        display: grid;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .graphite-inventory .inventory-master-item {
+        grid-template-columns: 48px minmax(0, 1fr) auto;
+        min-height: 82px;
+        border: 1px solid var(--gm-border);
+        border-radius: 13px;
+        background: var(--gm-panel-raised);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, .12);
+    }
+
+    .graphite-inventory .inventory-master-item + .inventory-master-item {
+        border-top: 1px solid var(--gm-border);
+    }
+
+    .graphite-inventory .inventory-master-item.is-selected {
+        border-color: color-mix(in srgb, var(--gm-accent) 68%, var(--gm-border));
+        box-shadow: inset 3px 0 0 var(--gm-accent), 0 8px 20px rgba(0, 0, 0, .12);
+    }
+
+    .graphite-inventory .inventory-master-quantity {
+        align-items: flex-end;
+        padding-right: 4px;
+    }
+
+    .graphite-inventory .inventory-master-quantity strong {
+        font-size: 1.2rem;
+    }
+
+    .graphite-inventory .inventory-pagination nav {
+        justify-content: center;
+    }
+
+    .graphite-detail-page .metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .graphite-detail-page .metrics > div {
+        min-width: 0;
+        min-height: 86px;
+        border-radius: 13px;
+        box-shadow: var(--gm-shadow-soft);
+    }
+
+    .graphite-detail-page > .panel {
+        padding: 13px;
+        border-radius: var(--inventory-card-radius);
+        box-shadow: var(--gm-shadow-soft);
+    }
+}
+
+@media (max-width: 430px) {
+    .graphite-inventory .filters {
+        grid-template-columns: 1fr;
+    }
+
+    .graphite-inventory .filters > label:first-child,
+    .graphite-inventory .filters > button,
+    .graphite-inventory .filters > .button {
+        grid-column: auto;
+    }
+}

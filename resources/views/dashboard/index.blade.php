@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-catalog-v2.css') }}?v={{ filemtime(public_path('css/graphite-catalog-v2.css')) }}">@endpush
 @section('title', __('ui.dashboard_page.title'))
 @section('content')
 @php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
@@ -98,6 +99,23 @@
             @endforeach
         </tbody>
     </table>
+    <div class="dashboard-mobile-movements">
+        @forelse($recentMovements as $movement)
+            <article class="dashboard-movement-card">
+                <div class="dashboard-movement-head">
+                    <strong>{{ $movement->product?->name ?: __('ui.common.not_available') }}</strong>
+                    <span class="status {{ $movement->quantity_delta >= 0 ? 'paid' : 'unpaid' }}">{{ $movement->quantity_delta >= 0 ? '+' : '' }}{{ $movement->quantity_delta }}</span>
+                </div>
+                <dl>
+                    <div><dt>{{ __('ui.dashboard_page.time') }}</dt><dd>{{ $movement->created_at->format('d/m/Y H:i') }}</dd></div>
+                    <div><dt>{{ __('ui.dashboard_page.type') }}</dt><dd>{{ $movement->type }}</dd></div>
+                    <div><dt>{{ __('ui.dashboard_page.reference') }}</dt><dd>{{ $movement->reference ?: '-' }}</dd></div>
+                </dl>
+            </article>
+        @empty
+            <p class="dashboard-empty-state">{{ __('ui.common.no_data') }}</p>
+        @endforelse
+    </div>
 </section>
 </div>
 @endsection

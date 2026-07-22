@@ -1,12 +1,13 @@
 @extends('layouts.app')
 @section('title', __('ui.accounting_page.title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
 @php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
 @php($currentUser = auth()->user())
 @php($canCreateAccounting = $currentUser?->canDo('accounting', 'create'))
 @php($canEditAccounting = $currentUser?->canDo('accounting', 'edit'))
 @php($canDeleteAccounting = $currentUser?->canDo('accounting', 'delete'))
-<div class="graphite-module graphite-accounting graphite-list-page">
+<div class="graphite-module graphite-operations-v2 graphite-accounting graphite-list-page">
 <div class="topbar">
     <div><h1>{{ __('ui.accounting_page.heading') }}</h1><span class="muted">{{ __('ui.accounting_page.subtitle') }}</span></div>
     <div class="actions"><a class="button" href="{{ route('reports.index', ['type' => 'cashflow', 'from' => $from, 'to' => $to]) }}">{{ __('ui.accounting_page.cashflow_report') }}</a></div>
