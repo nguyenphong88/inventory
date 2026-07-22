@@ -22,7 +22,12 @@ class PurchaseDocumentFlowTest extends TestCase
         $this->actingAs(User::query()->findOrFail($fixture['user_id']))
             ->get(route('documents.create', 'purchase'))
             ->assertOk()
-            ->assertSee('<label>Supplier warranty for the store<select data-name="warranty_id">', false);
+            ->assertSee('<label>Supplier warranty for the store<select data-name="warranty_id">', false)
+            ->assertSee('class="document-advanced full-row"', false)
+            ->assertSee('class="manufacturer-managed-field"', false)
+            ->assertSee('class="product-row-thumbnail is-fallback"', false)
+            ->assertSee('data-image-src="http://localhost/images/store-logo.png" data-image-fallback="1"', false)
+            ->assertSee('type="file" name="image" accept="image/png,image/jpeg,image/webp"', false);
     }
 
     protected function setUp(): void

@@ -23,7 +23,11 @@ class SaleDocumentFlowTest extends TestCase
         $this->actingAs(User::query()->findOrFail($fixture['user_id']))
             ->get(route('documents.create', 'sale'))
             ->assertOk()
-            ->assertSee('<label>Store warranty for the customer<select data-name="warranty_id">', false);
+            ->assertSee('<label>Store warranty for the customer<select data-name="warranty_id">', false)
+            ->assertSee('class="document-advanced full-row"', false)
+            ->assertSee('class="manufacturer-field" hidden', false)
+            ->assertSee('class="product-row-thumbnail is-fallback"', false)
+            ->assertSee('data-image-fallback="1"', false);
     }
 
     protected function setUp(): void

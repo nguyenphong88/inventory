@@ -10,6 +10,8 @@
 .product-desktop-table th:nth-child(6){width:12%}
 .product-desktop-table th:nth-child(7){width:13%}
 .product-name-cell{max-width:260px;vertical-align:middle}
+.product-name-with-image{display:flex;align-items:center;gap:10px;min-width:0}
+.product-name-with-image .text-clamp{min-width:0}
 .product-actions-cell{vertical-align:middle;text-align:left;padding-top:10px;padding-bottom:10px}
 .product-action-buttons{display:flex;align-items:center;justify-content:flex-start;gap:7px;min-height:40px}
 .product-action-buttons form{display:inline-flex;align-items:center;margin:0}
@@ -62,7 +64,7 @@
             <tbody>
             @forelse($products as $product)
                 <tr>
-                    <td class="product-name-cell"><span class="text-clamp" title="{{ $product->name }}">{{ $product->name }}</span></td>
+                    <td class="product-name-cell"><div class="product-name-with-image"><x-product-thumbnail :product="$product" :size="44" /><span class="text-clamp" title="{{ $product->name }}">{{ $product->name }}</span></div></td>
                     <td>{{ $product->sku }}</td>
                     <td>@include('partials.category-breadcrumb', ['category' => $product->category])</td>
                     <td>{{ $product->unit?->name ?: __('ui.products.index.not_assigned') }}</td>
@@ -89,7 +91,7 @@
             <article class="product-mobile-item">
                 <div class="product-mobile-summary">
                     <button type="button" class="product-expand" aria-expanded="false" aria-controls="product-detail-{{ $product->id }}" title="{{ __('ui.common.detail') }}">&#9656;</button>
-                    <div class="product-mobile-id">{{ $product->id }}</div>
+                    <x-product-thumbnail :product="$product" :size="42" />
                     @if($currentUser?->canDo('products', 'edit'))
                         <a class="product-mobile-name text-clamp" href="{{ route('products.edit', $product) }}" title="{{ $product->name }}">{{ $product->name }}</a>
                     @else
@@ -145,6 +147,10 @@
                     <option value="{{ $id }}">{{ $name }}</option>
                 @endforeach
             </select>
+        </label>
+        <label class="full">{{ __('product_images.field') }}
+            <input type="file" name="image" accept="image/png,image/jpeg,image/webp">
+            <small>{{ __('product_images.optional_help') }}</small>
         </label>
         <div id="product-create-errors" class="full field-error"></div>
         <div class="full actions">

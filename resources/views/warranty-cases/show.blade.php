@@ -40,6 +40,7 @@
         'lost' => __('ui.shipping_page.lost'),
     ];
 @endphp
+<div class="graphite-module graphite-warranty graphite-warranty-show">
 <div class="topbar">
     <div>
         <h1>{{ $case->code }}</h1>
@@ -80,6 +81,7 @@
             <div class="warranty-case-items">
                 @foreach($case->items as $item)
                     <article class="warranty-case-item">
+                        <x-product-thumbnail :product="$item->product" :size="48" class="warranty-item-thumbnail" />
                         <h3>Sản phẩm {{ $loop->iteration }}: {{ $item->product?->name }}</h3>
                         <dl class="detail-grid">
                             <div><dt>{{ __('ui.warranty_show.serial') }}</dt><dd>{{ $item->serial_text }}</dd></div>
@@ -214,6 +216,7 @@
             </section>
         @endif
     </aside>
+</div>
 </div>
 @endsection
 

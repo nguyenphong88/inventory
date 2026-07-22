@@ -11,7 +11,7 @@
         {{ __('ui.products.form.available_serials_notice', ['count' => $availableSerialCount]) }}
     </div>
 @endif
-<form class="panel form-grid" method="POST" action="{{ $product->exists ? route('products.update', $product) : route('products.store') }}">
+<form class="panel form-grid" method="POST" enctype="multipart/form-data" action="{{ $product->exists ? route('products.update', $product) : route('products.store') }}">
     @csrf
     @if($product->exists)@method('PUT')@endif
     <label>{{ __('ui.products.fields.name') }}<input name="name" value="{{ old('name', $product->name) }}" required></label>
@@ -33,6 +33,19 @@
         </select>
     </label>
     <label class="full">{{ __('ui.products.fields.description') }}<textarea name="description" rows="4">{{ old('description', $product->description) }}</textarea></label>
+    <div class="full" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <x-product-thumbnail :product="$product" :size="88" loading="eager" />
+        <label style="flex:1;min-width:min(100%,280px)">{{ __('product_images.field') }}
+            <input type="file" name="image" accept="image/png,image/jpeg,image/webp">
+            <small>{{ __('product_images.optional_help') }}</small>
+        </label>
+        @if($product->image_path)
+            <label style="display:flex;align-items:center;gap:8px;flex-basis:100%">
+                <input type="checkbox" name="remove_image" value="1" @checked(old('remove_image'))>
+                <span>{{ __('product_images.remove') }}</span>
+            </label>
+        @endif
+    </div>
     <div class="full alert info">
         {!! __('ui.products.form.opening_stock_notice') !!}
     </div>

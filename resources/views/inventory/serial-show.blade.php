@@ -24,8 +24,12 @@
     $serialBalance = $serialNumber->status === 'available' ? 1 : 0;
 @endphp
 
+<div class="graphite-module graphite-inventory graphite-serial-page">
 <div class="topbar">
-    <h1>{{ __('ui.inventory_page.serial_detail_heading') }} {{ $serialNumber->serial }}</h1>
+    <div class="graphite-title-product">
+        <x-product-thumbnail :product="$serialNumber->product" :size="54" loading="eager" />
+        <div><h1>{{ __('ui.inventory_page.serial_detail_heading') }} {{ $serialNumber->serial }}</h1><small>{{ $serialNumber->product?->name ?: '-' }}</small></div>
+    </div>
     <div class="actions">
         <a class="button" href="{{ route('inventory.show', [$serialNumber->product, 'warehouse_id' => $serialNumber->warehouse_id]) }}">{{ __('ui.inventory_page.view_product_inventory') }}</a>
         <a class="button" href="{{ route('inventory.index', ['warehouse_id' => $serialNumber->warehouse_id]) }}">{{ __('ui.common.back') }}</a>
@@ -147,4 +151,5 @@
     </table>
 </section>
 @endif
+</div>
 @endsection

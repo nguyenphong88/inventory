@@ -72,6 +72,7 @@
         'optionsUrl' => url('/transaction-options'),
         'partnerUrl' => route('partners.quick'),
         'productUrl' => route('products.quick'),
+        'productImageFallback' => asset(config('inventory.store_logo', 'images/store-logo.png')),
         'serialBatchUrl' => route('serials.quick-purchase'),
         'serialBatchDiscardUrl' => route('serials.quick-purchase.discard'),
         'serialLookupUrl' => route('documents.serial-lookup', $type),
@@ -133,51 +134,65 @@
 
     <section class="form-section form-grid">
         <label class="full">{{ __('ui.documents.note') }}<textarea name="note" rows="3">{{ old('note',$document->note??'') }}</textarea></label>
-        <div class="full actions"><button type="submit" class="primary" name="action" value="save">{{ $editing ? __('ui.documents.update_document') : __('ui.documents.save_document') }}</button><button type="submit" name="action" value="print">{{ $editing ? __('ui.documents.update_print') : __('ui.documents.save_print') }}</button><a class="button document-cancel-link" href="{{ route('documents.index',$type) }}">{{ __('ui.documents.cancel') }}</a></div>
+        <div class="full actions document-submit-actions"><button type="submit" class="primary" name="action" value="save">{{ $editing ? __('ui.documents.update_document') : __('ui.documents.save_document') }}</button><button type="submit" name="action" value="print">{{ $editing ? __('ui.documents.update_print') : __('ui.documents.save_print') }}</button><a class="button document-cancel-link" href="{{ route('documents.index',$type) }}">{{ __('ui.documents.cancel') }}</a></div>
     </section>
     <div class="document-total" id="document-total-box" hidden>{{ __('ui.documents.estimated_total_after_vat') }} <span id="document-total">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</span></div>
 </form>
 
 <dialog id="partner-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_partner_title') }}</h2><button type="button" id="close-partner" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-partner-form" class="dialog-body form-grid"><input type="hidden" name="role" value="{{ $type==='purchase'?'supplier':'customer' }}"><label>{{ __('ui.documents.partner_type') }}<select name="type" id="quick-type"><option value="individual">{{ __('ui.documents.individual') }}</option><option value="company">{{ __('ui.documents.company') }}</option></select></label><label>{{ __('ui.documents.name') }}<input name="name" required></label><label>{{ __('ui.documents.phone') }}<input name="phone" inputmode="numeric" maxlength="11" required></label><label class="full">{{ __('ui.documents.address') }}<textarea name="address" required></textarea></label><div class="company-only full business-lookup" data-lookup-url="{{ route('partners.business-lookup') }}" hidden><label>{{ __('ui.documents.tax_code') }}<div class="input-action"><input name="tax_code" inputmode="numeric"><button type="button" class="business-lookup-button">{{ __('ui.documents.lookup_tax_code') }}</button></div><small class="business-lookup-status"></small></label></div><label class="company-only" hidden>{{ __('ui.documents.representative') }}<input name="representative"></label><label class="company-only" hidden>{{ __('ui.documents.invoice_email') }}<input type="email" name="invoice_email"></label><label class="company-only" hidden>{{ __('ui.documents.tax_status') }}<input name="tax_status" readonly></label><label class="company-only" hidden>{{ __('ui.documents.tax_authority') }}<input name="tax_authority" readonly></label><input type="hidden" name="tax_lookup_source"><input type="hidden" name="tax_lookup_at"><div id="quick-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-partner">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_partner') }}</button></div></form></dialog>
-<dialog id="product-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_product_title') }}</h2><button type="button" id="close-product" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-product-form" class="dialog-body form-grid"><label>{{ __('ui.documents.product_name') }}<input name="name" required></label><label>{{ __('ui.documents.product_category') }}<select name="product_category_id" required><option value="">{{ __('ui.documents.select_category') }}</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label }}</option>@endforeach</select></label><label>{{ __('ui.documents.unit') }}<select name="unit_id" required><option value="">{{ __('ui.documents.select_unit') }}</option>@foreach($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></label><label>{{ __('ui.documents.sku') }}<input name="sku" maxlength="120" placeholder="{{ __('ui.documents.auto_sku_placeholder') }}"></label><div id="quick-product-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-product">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_product') }}</button></div></form></dialog>
+<dialog id="product-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_product_title') }}</h2><button type="button" id="close-product" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-product-form" class="dialog-body form-grid" enctype="multipart/form-data"><label>{{ __('ui.documents.product_name') }}<input name="name" required></label><label>{{ __('ui.documents.product_category') }}<select name="product_category_id" required><option value="">{{ __('ui.documents.select_category') }}</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label }}</option>@endforeach</select></label><label>{{ __('ui.documents.unit') }}<select name="unit_id" required><option value="">{{ __('ui.documents.select_unit') }}</option>@foreach($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></label><label>{{ __('ui.documents.sku') }}<input name="sku" maxlength="120" placeholder="{{ __('ui.documents.auto_sku_placeholder') }}"></label><label class="full">{{ __('product_images.field') }}<input type="file" name="image" accept="image/png,image/jpeg,image/webp"><small>{{ __('product_images.optional_help') }}</small></label><div id="quick-product-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-product">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_product') }}</button></div></form></dialog>
 
 <dialog id="serial-dialog" class="serial-dialog"><div class="dialog-header"><div><h2>{{ __('ui.documents.serial_dialog_title') }}</h2><small id="serial-dialog-product"></small></div><button type="button" id="serial-close" aria-label="{{ __('ui.common.close') }}">&times;</button></div><div class="dialog-body"><textarea id="serial-editor" placeholder="{{ __('ui.documents.serial_placeholder') }}"></textarea><div class="dialog-status"><strong id="serial-dialog-count">0/0 serial</strong><span id="serial-dialog-message">{{ __('ui.documents.serial_not_entered') }}</span></div><div id="serial-duplicates" class="serial-summary"></div><div id="serial-invalid" class="serial-summary"></div><div id="purchase-serial-generator" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.quick_serial_for_purchase') }}</h3><p class="muted">{{ __('ui.documents.quick_serial_help') }}</p><div class="form-grid"><label>{{ __('ui.documents.serial_count_to_create') }}<input id="purchase-serial-count" type="number" min="1" max="1000" value="1"></label><label>{{ __('ui.documents.label_type') }}<select id="purchase-serial-label-type"><option value="qr">QR + Serial</option><option value="barcode">Barcode + Serial</option></select></label></div><button type="button" class="button" id="purchase-serial-generate">{{ __('ui.documents.create_batch_fill_serial') }}</button><p class="muted" id="purchase-serial-print-link" hidden></p></div><div id="serial-options" class="serial-dialog-list"></div><div id="purchase-warranty-box" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</h3><p class="muted">{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</p><div id="purchase-warranty-list" class="opening-warranty-list"></div></div><div class="actions" style="margin-top:16px"><button type="button" id="serial-cancel">{{ __('ui.documents.cancel') }}</button><button type="button" class="primary" id="serial-apply">{{ __('ui.documents.apply_serial') }}</button></div></div></dialog>
 
 <template id="item-template"><section class="document-row">
-    <label class="product-field">{{ __('ui.documents.product') }}<div class="input-action"><select data-name="product_id" class="product-select" required><option value="">-- {{ __('ui.documents.select_product') }} --</option>@foreach($products as $product)@php $stockTotal = (int) ($product->stock_total ?? $product->stock_quantity ?? 0); $availableSerialCount = (int) ($product->available_serial_count ?? 0); $saleUnavailable = $type === 'sale' && $stockTotal <= 0 && $availableSerialCount <= 0; @endphp<option value="{{ $product->id }}" @disabled($saleUnavailable) data-disabled="{{ $saleUnavailable ? '1' : '0' }}">{{ $product->name }} - {{ $product->sku }}{{ $saleUnavailable ? ' (' . __('ui.documents.product_out_of_stock') . ')' : '' }}</option>@endforeach</select>@if($type !== 'sale')<button type="button" class="quick-product-button">+ {{ __('ui.documents.quick_new') }}</button>@endif</div><small class="product-info">{{ __('ui.documents.product_info_hint') }}</small></label>
+    <label class="product-field">{{ __('ui.documents.product') }}<div class="product-picker"><span class="product-row-thumbnail is-fallback"><img src="{{ asset(config('inventory.store_logo', 'images/store-logo.png')) }}" alt="{{ __('product_images.fallback_alt', ['name' => '']) }}"></span><div class="input-action"><select data-name="product_id" class="product-select" required><option value="" data-image-src="{{ asset(config('inventory.store_logo', 'images/store-logo.png')) }}" data-image-fallback="1">-- {{ __('ui.documents.select_product') }} --</option>@foreach($products as $product)@php $stockTotal = (int) ($product->stock_total ?? $product->stock_quantity ?? 0); $availableSerialCount = (int) ($product->available_serial_count ?? 0); $saleUnavailable = $type === 'sale' && $stockTotal <= 0 && $availableSerialCount <= 0; $productImagePath = trim((string) ($product->image_path ?? '')); @endphp<option value="{{ $product->id }}" @disabled($saleUnavailable) data-disabled="{{ $saleUnavailable ? '1' : '0' }}" data-image-src="{{ asset($productImagePath !== '' ? $productImagePath : config('inventory.store_logo', 'images/store-logo.png')) }}" data-image-fallback="{{ $productImagePath === '' ? '1' : '0' }}" data-image-alt="{{ $product->name }}">{{ $product->name }} - {{ $product->sku }}{{ $saleUnavailable ? ' (' . __('ui.documents.product_out_of_stock') . ')' : '' }}</option>@endforeach</select>@if($type !== 'sale')<button type="button" class="quick-product-button">+ {{ __('ui.documents.quick_new') }}</button>@endif</div></div><small class="product-info">{{ __('ui.documents.product_info_hint') }}</small></label>
     <label class="quantity-field">{{ __('ui.documents.quantity') }}<input data-name="quantity" class="document-value-input" type="number" min="1" max="200" step="1" value="1" required data-required-message="{{ __('ui.documents.validation_item_quantity_required') }}" data-integer-message="{{ __('ui.documents.validation_item_quantity_integer') }}" data-min-message="{{ __('ui.documents.validation_item_quantity_min') }}" data-max-message="{{ __('ui.documents.validation_item_quantity_max') }}"></label>
-    @if($isQuotation)<input type="hidden" data-name="serials" class="serial-value" value="">@else<label class="serial-field">Serial number<input type="hidden" data-name="serials" class="serial-value"><input type="hidden" data-name="manufacturer_warranties" class="serial-warranty-value"><input type="hidden" data-name="quick_serial_batch_ids" class="quick-serial-batches"><button type="button" class="serial-launch"><span>{{ __('ui.documents.serial_dialog_title') }}</span><span class="serial-count">0/0</span></button><span class="serial-summary"></span></label>@endif
     <div class="item-details full-row">
-        <label>{{ __(match ($type) { 'purchase' => 'ui.documents.purchase_warranty_label', 'sale' => 'ui.documents.sale_warranty_label', default => 'ui.documents.store_warranty' }) }}<select data-name="warranty_id"><option value="">{{ __('ui.documents.no_store_warranty') }}</option>@foreach($warranties as $warranty)<option value="{{ $warranty->id }}">{{ $warranty->name }}</option>@endforeach</select></label>
         @if(config('inventory.used_goods_enabled'))
             @if($type === 'purchase' || $isQuotation)
-                <label>{{ __('ui.documents.condition') }}<select data-name="condition" class="condition"><option value="new">{{ __('ui.documents.condition_new') }}</option><option value="used">{{ __('ui.documents.condition_used') }}</option></select></label>
+                <label class="condition-field">{{ __('ui.documents.condition') }}<select data-name="condition" class="condition"><option value="new">{{ __('ui.documents.condition_new') }}</option><option value="used">{{ __('ui.documents.condition_used') }}</option></select></label>
             @else
-                <label>{{ __('ui.documents.condition') }}<input class="condition-display" value="{{ __('ui.documents.condition_by_serial') }}" readonly><input type="hidden" data-name="condition" class="condition" value="new"></label>
+                <label class="condition-field">{{ __('ui.documents.condition') }}<input class="condition-display" value="{{ __('ui.documents.condition_by_serial') }}" readonly><input type="hidden" data-name="condition" class="condition" value="new"></label>
             @endif
         @else<input type="hidden" data-name="condition" class="condition" value="new">@endif
-        <label>{{ __('ui.documents.select_price') }}<select class="price-options"><option value="">{{ __('ui.documents.select_price') }}</option></select></label>
-        <label>{{ __('ui.documents.payment_unit_price') }}<input data-name="unit_price" class="money-input document-value-input" inputmode="numeric" value="0" data-max-money="999999999" required data-required-message="{{ __('ui.documents.validation_item_price_required') }}" data-integer-message="{{ __('ui.documents.validation_item_price_integer') }}" data-min-message="{{ __('ui.documents.validation_item_price_min') }}" data-max-message="{{ __('ui.documents.validation_item_price_max') }}">@if(config('inventory.vat_enabled'))<small>{{ __('ui.documents.vat_price_help') }}</small>@endif</label>
-        @if(config('inventory.vat_enabled'))<label class="vat-field">{{ __('ui.documents.vat') }}<select data-name="vat_tax_id" class="vat-tax"><option value="">{{ __('ui.documents.vat_not_applicable') }}</option>@foreach($vatTaxes as $tax)<option value="{{ $tax->id }}" data-rate="{{ (float)$tax->rate }}">{{ $tax->display_name }}</option>@endforeach</select><input type="hidden" data-name="vat_rate" class="vat-rate" value="0"><small>{{ __('ui.documents.vat_new_only_help') }}</small></label>@else<input type="hidden" data-name="vat_tax_id" value=""><input type="hidden" data-name="vat_rate" value="0">@endif
+        <label class="price-field">{{ __('ui.documents.select_price') }}<select class="price-options"><option value="">{{ __('ui.documents.select_price') }}</option></select></label>
+        <label class="unit-price-field">{{ __('ui.documents.payment_unit_price') }}<input data-name="unit_price" class="money-input document-value-input" inputmode="numeric" value="0" data-max-money="999999999" required data-required-message="{{ __('ui.documents.validation_item_price_required') }}" data-integer-message="{{ __('ui.documents.validation_item_price_integer') }}" data-min-message="{{ __('ui.documents.validation_item_price_min') }}" data-max-message="{{ __('ui.documents.validation_item_price_max') }}">@if(config('inventory.vat_enabled'))<small>{{ __('ui.documents.vat_price_help') }}</small>@endif</label>
     </div>
-    @if(config('inventory.used_goods_enabled'))
-    @unless($isQuotation)
-        @if($type === 'purchase')
-            <input type="hidden" data-name="manufacturer_warranty_provider">
-            <input type="hidden" data-name="manufacturer_warranty_until">
-            <input type="hidden" data-name="show_manufacturer_warranty" value="1">
-        @else
-            <fieldset class="manufacturer-field full-row" hidden>
-                <legend>{{ __('ui.documents.manufacturer_warranty_at_provider') }}</legend>
-                <label class="check manufacturer-print-choice"><input type="checkbox" class="manufacturer-print-toggle"> {{ __('ui.documents.show_manufacturer_warranty') }}</label>
-                <small>{{ __('ui.documents.manufacturer_warranty_source_help') }}</small>
-                <input type="hidden" data-name="manufacturer_warranty_provider">
-                <input type="hidden" data-name="manufacturer_warranty_until">
-                <input type="hidden" data-name="show_manufacturer_warranty" value="0">
-            </fieldset>
-        @endif
-    @endunless
-    @endif
+    <details class="document-advanced full-row">
+        <summary><span>{{ app()->getLocale() === 'vi' ? 'Thông tin thêm' : 'Additional information' }}</span><small>{{ app()->getLocale() === 'vi' ? 'Serial, bảo hành và thuế' : 'Serial, warranty and tax' }}</small></summary>
+        <div class="document-advanced-grid">
+            @if($isQuotation)
+                <input type="hidden" data-name="serials" class="serial-value" value="">
+            @else
+                <label class="serial-field">Serial number<input type="hidden" data-name="serials" class="serial-value"><input type="hidden" data-name="manufacturer_warranties" class="serial-warranty-value"><input type="hidden" data-name="quick_serial_batch_ids" class="quick-serial-batches"><button type="button" class="serial-launch"><span>{{ __('ui.documents.serial_dialog_title') }}</span><span class="serial-count">0/0</span></button><span class="serial-summary"></span>@if($type === 'purchase')<small>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</small>@endif</label>
+            @endif
+            <label>{{ __(match ($type) { 'purchase' => 'ui.documents.purchase_warranty_label', 'sale' => 'ui.documents.sale_warranty_label', default => 'ui.documents.store_warranty' }) }}<select data-name="warranty_id"><option value="">{{ __('ui.documents.no_store_warranty') }}</option>@foreach($warranties as $warranty)<option value="{{ $warranty->id }}">{{ $warranty->name }}</option>@endforeach</select></label>
+            @if(config('inventory.used_goods_enabled'))
+            @unless($isQuotation)
+                @if($type === 'purchase')
+                    <input type="hidden" data-name="manufacturer_warranty_provider">
+                    <input type="hidden" data-name="manufacturer_warranty_until">
+                    <input type="hidden" data-name="show_manufacturer_warranty" value="1">
+                    <div class="manufacturer-managed-field">
+                        <strong>{{ __('ui.documents.manufacturer_warranty_at_provider') }}</strong>
+                        <span>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</span>
+                        <small>{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</small>
+                    </div>
+                @else
+                    <fieldset class="manufacturer-field" hidden>
+                        <legend>{{ __('ui.documents.manufacturer_warranty_at_provider') }}</legend>
+                        <label class="check manufacturer-print-choice"><input type="checkbox" class="manufacturer-print-toggle"> {{ __('ui.documents.show_manufacturer_warranty') }}</label>
+                        <small>{{ __('ui.documents.manufacturer_warranty_source_help') }}</small>
+                        <input type="hidden" data-name="manufacturer_warranty_provider">
+                        <input type="hidden" data-name="manufacturer_warranty_until">
+                        <input type="hidden" data-name="show_manufacturer_warranty" value="0">
+                    </fieldset>
+                @endif
+            @endunless
+            @endif
+            @if(config('inventory.vat_enabled'))<label class="vat-field">{{ __('ui.documents.vat') }}<select data-name="vat_tax_id" class="vat-tax"><option value="">{{ __('ui.documents.vat_not_applicable') }}</option>@foreach($vatTaxes as $tax)<option value="{{ $tax->id }}" data-rate="{{ (float)$tax->rate }}">{{ $tax->display_name }}</option>@endforeach</select><input type="hidden" data-name="vat_rate" class="vat-rate" value="0"><small>{{ __('ui.documents.vat_new_only_help') }}</small></label>@else<input type="hidden" data-name="vat_tax_id" value=""><input type="hidden" data-name="vat_rate" value="0">@endif
+        </div>
+    </details>
     <div class="full-row row-footer"><button type="button" class="remove-item danger-button">{{ __('ui.documents.remove_line') }}</button></div>
 </section></template>
 
@@ -332,6 +347,16 @@
     };
     const beep = () => window.inventoryDuplicateBeep?.();
     const escapeHtml = value => String(value).replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
+    const syncProductThumbnail = row => {
+        const option = row.querySelector('.product-select')?.selectedOptions?.[0];
+        const frame = row.querySelector('.product-row-thumbnail');
+        const image = frame?.querySelector('img');
+        if (!frame || !image) return;
+        const fallback = !option?.value || option.dataset.imageFallback === '1';
+        image.src = option?.dataset.imageSrc || config.productImageFallback;
+        image.alt = option?.dataset.imageAlt || option?.textContent?.trim() || '';
+        frame.classList.toggle('is-fallback', fallback);
+    };
     const syncItemHeadingPosition = () => {
         if (!itemHeading || !itemSection) return;
         itemHeading.classList.remove('is-fixed');
@@ -652,6 +677,7 @@
         list.appendChild(row);
         row.querySelector('.remove-item').onclick = () => { if(list.children.length === 1) return; releaseSerials(valuesOf(row.querySelector('.serial-value').value));discardPendingBatches(batchIdsOf(row)); row.remove(); refreshNames(); refreshRows(); };
         row.querySelector('.product-select').value = values.product_id || '';
+        syncProductThumbnail(row);
         row.querySelector('[data-name="quantity"]').value = values.quantity || 1;
         row.querySelector('.serial-value').value = values.serials || '';
         const serialWarrantyValue = row.querySelector('.serial-warranty-value'); if (serialWarrantyValue) serialWarrantyValue.value = values.manufacturer_warranties || '';
@@ -663,11 +689,13 @@
         ['manufacturer_warranty_provider','manufacturer_warranty_until'].forEach(name => { const field=row.querySelector(`[data-name="${name}"]`); if(field) field.value=values[name]||''; });
         const show = row.querySelector('[data-name="show_manufacturer_warranty"]'); if(show) show.value = (values.show_manufacturer_warranty || config.type === 'purchase') ? '1' : '0';
         const printToggle = row.querySelector('.manufacturer-print-toggle'); if(printToggle){printToggle.checked=!!values.show_manufacturer_warranty;printToggle.onchange=()=>{syncRowMetadata(row);saveDraft();};}
+        const advanced = row.querySelector('.document-advanced');
+        if (advanced && (values.serials || values.warranty_id || values.vat_tax_id || values.manufacturer_warranty_provider || values.manufacturer_warranty_until)) advanced.open = true;
         const condition = row.querySelector('.condition'); if(condition && (config.type === 'purchase' || config.isQuotation)) condition.onchange=()=>{row.dataset.conditionTouched='1';syncRowMetadata(row);mergeDuplicateProductRows();refreshRows();saveDraft();};
         row.querySelector('[data-name="quantity"]').oninput = () => refreshRows();
         row.querySelector('[data-name="unit_price"]').oninput = event => { const cursor=event.target.selectionStart; event.target.value=formatMoney(event.target.value); event.target.setSelectionRange(event.target.value.length,event.target.value.length); refreshTotal(); };
         enhanceSelectSearch(row.querySelector('.product-select'), t.type_product_search || 'Type product name or SKU...');
-        row.querySelector('.product-select').onchange = async () => { await loadProduct(row); refreshRows(); saveDraft(); };
+        row.querySelector('.product-select').onchange = async () => { syncProductThumbnail(row); await loadProduct(row); refreshRows(); saveDraft(); };
         const quickProductButton = row.querySelector('.quick-product-button');
         if (quickProductButton) quickProductButton.onclick = () => { quickProductTarget = row; document.getElementById('product-dialog').showModal(); };
         if (!config.isQuotation) row.querySelector('.serial-launch').onclick = () => openSerial(row);
@@ -929,13 +957,15 @@
     quick.onsubmit=async event=>{event.preventDefault();const response=await fetch(config.partnerUrl,{method:'POST',headers:{'X-CSRF-TOKEN':config.csrf,'Accept':'application/json'},body:new FormData(quick)});const data=await response.json();if(!response.ok){document.getElementById('quick-errors').textContent=Object.values(data.errors||{}).flat().join(' ');return}const partnerSelect=document.getElementById('partner-select');partnerSelect.add(new Option(`${data.name} - ${data.phone}`,data.id,true,true));partnerSelect.dispatchEvent(new Event('change',{bubbles:true}));partnerDialog.close();quick.reset();};
     const productDialog=document.getElementById('product-dialog'),quickProduct=document.getElementById('quick-product-form');
     document.getElementById('close-product').onclick=document.getElementById('cancel-product').onclick=()=>productDialog.close();
-    quickProduct.onsubmit=async event=>{event.preventDefault();const response=await fetch(config.productUrl,{method:'POST',headers:{'X-CSRF-TOKEN':config.csrf,'Accept':'application/json'},body:new FormData(quickProduct)});const data=await response.json();if(!response.ok){document.getElementById('quick-product-errors').textContent=Object.values(data.errors||{}).flat().join(' ');return}document.querySelectorAll('.product-select').forEach(select=>select.add(new Option(`${data.name} - ${data.sku}`,data.id,false,false)));if(quickProductTarget){const productSelect=quickProductTarget.querySelector('.product-select');productSelect.value=data.id;productSelect.dispatchEvent(new Event('change',{bubbles:true}));}productDialog.close();quickProduct.reset();document.getElementById('quick-product-errors').textContent='';saveDraft();};
+    quickProduct.onsubmit=async event=>{event.preventDefault();const response=await fetch(config.productUrl,{method:'POST',headers:{'X-CSRF-TOKEN':config.csrf,'Accept':'application/json'},body:new FormData(quickProduct)});const data=await response.json();if(!response.ok){document.getElementById('quick-product-errors').textContent=Object.values(data.errors||{}).flat().join(' ');return}document.querySelectorAll('.product-select').forEach(select=>{const option=new Option(`${data.name} - ${data.sku}`,data.id,false,false);option.dataset.imageSrc=data.image_url||config.productImageFallback;option.dataset.imageFallback=(data.uses_default_image??data.image_fallback??!data.image_path)?'1':'0';option.dataset.imageAlt=data.name||'';select.add(option);});if(quickProductTarget){const productSelect=quickProductTarget.querySelector('.product-select');productSelect.value=data.id;productSelect.dispatchEvent(new Event('change',{bubbles:true}));}productDialog.close();quickProduct.reset();document.getElementById('quick-product-errors').textContent='';saveDraft();};
     document.getElementById('warehouse-select')?.addEventListener('change',()=>[...list.children].forEach(row=>loadProduct(row,false)));
     document.getElementById('add-shipment')?.addEventListener('click',()=>addShipment({show_on_print:true,stage:config.type==='purchase'?'purchase_inbound':'outgoing'}));
     (draft?.shipments?.length ? draft.shipments : (config.initialShipments||[])).slice(0,1).forEach(addShipment);
     refreshShipmentNames();
     const revealInvalidField = target => {
         if (!target) return;
+        const collapsedDetails = target.closest?.('details:not([open])');
+        if (collapsedDetails) collapsedDetails.open = true;
         const wrapper = target.closest?.('.combo-search,.document-row,.form-section,label') || target;
         wrapper.scrollIntoView({behavior:'smooth',block:'center'});
         setTimeout(()=>{

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="dark" class="inventory-v111">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,7 +8,7 @@
     <?php $appIcon = asset(config('inventory.store_logo','images/store-logo.png')); ?>
     <link rel="icon" href="{{ $appIcon }}">
     <link rel="apple-touch-icon" href="{{ $appIcon }}">
-    <script>document.documentElement.dataset.theme=localStorage.getItem('inventory-theme')||'light';</script>
+    <script>document.documentElement.dataset.theme=localStorage.getItem('inventory-theme')||'dark';</script>
     @php
         $assetVersion = static function (string $path): string {
             $fullPath = public_path($path);
@@ -17,6 +17,7 @@
     @endphp
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ $assetVersion('css/app.css') }}">
     <link rel="stylesheet" href="{{ asset('css/features.css') }}?v={{ $assetVersion('css/features.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/graphite-modules.css') }}?v={{ $assetVersion('css/graphite-modules.css') }}">
     <style>
         table td.row-actions,
         table td.document-actions {

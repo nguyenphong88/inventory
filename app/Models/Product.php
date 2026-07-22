@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-    protected $fillable = ['product_category_id', 'unit_id', 'name', 'sku', 'description', 'active'];
+    protected $fillable = ['product_category_id', 'unit_id', 'name', 'sku', 'description', 'image_path', 'active'];
     protected $casts = ['active' => 'bool'];
 
     public function category(): BelongsTo { return $this->belongsTo(ProductCategory::class, 'product_category_id'); }

@@ -274,6 +274,27 @@ class WarrantyCaseIntakeFlowTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_intake_product_rows_share_thumbnail_and_optional_quick_image_contract(): void
+    {
+        $fixture = $this->fixture();
+
+        $this->actingAs(User::query()->findOrFail($fixture['user_id']))
+            ->get('http://localhost/warranty-management/create')
+            ->assertOk()
+            ->assertSee('data-item-thumbnail', false)
+            ->assertSee('data-image-url=', false)
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('name="image"', false)
+            ->assertDontSee("asset('css/graphite-modules.css')", false);
+
+        $view = file_get_contents(__DIR__.'/../../../resources/views/warranty-cases/form.blade.php');
+        $this->assertStringContainsString('body:new FormData(quickForm)', $view);
+        $this->assertStringContainsString('syncProductThumbnail(); reindex();', $view);
+        $this->assertStringContainsString("data.image_url||defaultProductImage", $view);
+        $this->assertStringContainsString("data.uses_default_image||data.image_fallback?'1':'0'", $view);
+        $this->assertStringContainsString("thumbnailImage.style.opacity = usesFallback ? '0.5' : '1'", $view);
+    }
+
     public function test_shared_chat_layout_reserves_action_space_and_yields_to_mobile_menu(): void
     {
         $layout = file_get_contents(__DIR__.'/../../../resources/views/layouts/app.blade.php');

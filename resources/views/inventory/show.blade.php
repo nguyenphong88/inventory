@@ -22,8 +22,12 @@
     ];
 @endphp
 
+<div class="graphite-module graphite-inventory graphite-detail-page">
 <div class="topbar">
-    <h1>{{ $product->name }}</h1>
+    <div class="graphite-title-product">
+        <x-product-thumbnail :product="$product" :size="54" loading="eager" />
+        <div><h1>{{ $product->name }}</h1><small>{{ $product->sku }}</small></div>
+    </div>
     <a class="button" href="{{ route('inventory.index', ['warehouse_id' => $warehouseId]) }}">{{ __('ui.common.back') }}</a>
 </div>
 
@@ -156,4 +160,5 @@
     </table>
     {{ $serials->links() }}
 </section>
+</div>
 @endsection

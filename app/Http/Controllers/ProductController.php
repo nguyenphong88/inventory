@@ -16,6 +16,7 @@ use App\Models\WarehouseTransfer;
 use App\Models\WarrantyCase;
 use App\Models\WarrantyCaseItem;
 use App\Services\ActivityLogger;
+use App\Services\ProductImageService;
 use App\Support\SerialUniqueness;
 use App\Support\Pagination;
 use Carbon\Carbon;
@@ -27,11 +28,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class ProductController extends Controller
 {
     private const MAX_OPENING_QUANTITY = 200;
     private const MAX_MONEY = 999999999;
+
+    public function __construct(private readonly ProductImageService $productImages) {}
 
     public function index(Request $request): View
     {
@@ -75,14 +79,24 @@ class ProductController extends Controller
             'sku' => ['nullable', 'string', 'max:120', 'unique:products,sku'],
             'product_category_id' => ['required', 'exists:product_categories,id'],
             'unit_id' => ['required', 'exists:units,id'],
-        ], $this->productMessages(), $this->productAttributes());
+            'image' => $this->productImages->rules(),
+        ], array_merge($this->productMessages(), $this->productImages->messages()), $this->productAttributes());
+        unset($data['image']);
         $data['sku'] = trim((string) ($data['sku'] ?? '')) ?: $this->nextSku();
+        $newImagePath = $this->productImages->store($request);
+        if ($newImagePath !== null) {
+            $data['image_path'] = $newImagePath;
+        }
 
         try {
             $product = Product::query()->create([
                 ...$data,
             ])->load(['category.parent', 'unit']);
-        } catch (QueryException) {
+        } catch (Throwable $exception) {
+            $this->productImages->deleteIfUnused($newImagePath);
+            if (! $exception instanceof QueryException) {
+                throw $exception;
+            }
             throw ValidationException::withMessages(['name' => __('ui.products.save_failed')]);
         }
 
@@ -94,6 +108,7 @@ class ProductController extends Controller
             'sku' => $product->sku,
             'category' => $product->category?->display_name ?: '-',
             'unit' => $product->unit?->name ?: '-',
+            ...$this->productImages->responseData($product),
         ], 201);
     }
 
@@ -222,6 +237,7 @@ class ProductController extends Controller
             return back()->withErrors(['delete' => $result['error']]);
         }
         $before = $result['before'];
+        $this->productImages->deleteIfUnused($before['image_path'] ?? null);
         ActivityLogger::record('product.deleted', $product, $before, null);
 
         return back()->with('success', __('ui.products.deleted'));
@@ -247,7 +263,18 @@ class ProductController extends Controller
             'product_category_id' => ['required', 'exists:product_categories,id'],
             'unit_id' => ['required', 'exists:units,id'],
             'description' => ['nullable', 'string'],
-        ], $this->productMessages(), $this->productAttributes());
+            'image' => $this->productImages->rules(),
+            'remove_image' => ['nullable', 'boolean'],
+        ], array_merge($this->productMessages(), $this->productImages->messages()), $this->productAttributes());
+        unset($data['image'], $data['remove_image']);
+
+        $oldImagePath = $product->image_path;
+        $newImagePath = $this->productImages->store($request);
+        if ($newImagePath !== null) {
+            $data['image_path'] = $newImagePath;
+        } elseif ($request->boolean('remove_image')) {
+            $data['image_path'] = null;
+        }
 
         try {
             DB::transaction(function () use ($request, $product, $data): void {
@@ -263,8 +290,16 @@ class ProductController extends Controller
                 $this->storeLegacyOpeningStockIfPresent($request, $product);
                 ActivityLogger::record($before ? 'product.updated' : 'product.created', $product, $before, $product->fresh()->toArray());
             });
-        } catch (QueryException) {
+        } catch (Throwable $exception) {
+            $this->productImages->deleteIfUnused($newImagePath);
+            if (! $exception instanceof QueryException) {
+                throw $exception;
+            }
             throw ValidationException::withMessages(['name' => __('ui.products.save_failed')]);
+        }
+
+        if ($oldImagePath !== $product->image_path) {
+            $this->productImages->deleteIfUnused($oldImagePath);
         }
 
         return redirect()->route('products.index')->with('success', __('ui.products.saved'));
@@ -441,6 +476,7 @@ class ProductController extends Controller
             'unit_id.required' => __('ui.products.validation_unit_required'),
             'unit_id.exists' => __('ui.products.validation_unit_exists'),
             'description.string' => __('ui.products.validation_description_string'),
+            'remove_image.boolean' => __('product_images.validation_remove'),
         ];
     }
 
@@ -452,6 +488,7 @@ class ProductController extends Controller
             'product_category_id' => __('ui.products.fields.category'),
             'unit_id' => __('ui.products.fields.unit'),
             'description' => __('ui.products.fields.description'),
+            'image' => __('product_images.field'),
         ];
     }
 

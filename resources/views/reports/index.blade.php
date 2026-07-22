@@ -7,6 +7,7 @@
 @endphp
 
 <div class="report-page">
+<div class="graphite-module graphite-reports">
 <div class="topbar">
     <h1>{{ $title }}</h1>
     <div class="actions">
@@ -103,7 +104,7 @@
                 <tbody>
                 @forelse($data['items'] as $row)
                     <tr>
-                        <td class="text-strong" data-label="{{ __('ui.reports.product') }}">{{ $row['product']->name }}</td>
+                        <td class="text-strong" data-label="{{ __('ui.reports.product') }}"><div class="graphite-product-cell"><x-product-thumbnail :product="$row['product']" :size="40" /><span>{{ $row['product']->name }}</span></div></td>
                         <td data-label="{{ __('ui.reports.sku') }}">{{ $row['product']->sku }}</td>
                         <td data-label="{{ __('ui.reports.category') }}"><span class="category-chip">{{ $row['category'] }}</span></td>
                         <td data-label="{{ __('ui.reports.unit') }}">{{ $row['unit'] }}</td>
@@ -229,7 +230,7 @@
                         <td data-label="{{ __('ui.reports.case_code') }}">{{ $item->code }}</td>
                         <td data-label="{{ __('ui.reports.received_date') }}">{{ optional($item->received_date)->format('d/m/Y') }}</td>
                         <td data-label="{{ __('ui.reports.customer') }}">{{ $item->customer?->name ?: $item->customer_name }}</td>
-                        <td data-label="{{ __('ui.reports.product_serial') }}">@foreach($item->items as $caseItem){{ $caseItem->product?->name ?: '-' }}<br><small>{{ $caseItem->serial_text }}</small>@if(!$loop->last)<br>@endif @endforeach</td>
+                        <td data-label="{{ __('ui.reports.product_serial') }}"><div class="graphite-product-stack">@foreach($item->items as $caseItem)<div class="graphite-product-cell"><x-product-thumbnail :product="$caseItem->product" :size="36" /><span>{{ $caseItem->product?->name ?: '-' }}<small>{{ $caseItem->serial_text }}</small></span></div>@endforeach</div></td>
                         <td data-label="{{ __('ui.reports.service_type') }}">{{ $serviceTypeLabels[$item->service_type] ?? $item->service_type }}</td>
                         <td data-label="{{ __('ui.reports.status') }}"><span class="status-badge">{{ $statusLabels[$item->status] ?? $item->status }}</span></td>
                         <td data-label="{{ __('ui.reports.assignee') }}">{{ $item->assignee?->name ?: '-' }}</td>
@@ -242,5 +243,6 @@
         </div>
     </section>
 @endif
+</div>
 </div>
 @endsection

@@ -92,6 +92,7 @@
     };
 @endphp
 
+<div class="graphite-module graphite-inventory">
 <div class="topbar">
     <h1>{{ __('ui.inventory_page.title') }}</h1>
     <div class="actions">
@@ -259,7 +260,10 @@
             @php($unitCost = $product->stock_quantity > 0 ? intdiv($product->stock_value, $product->stock_quantity) : 0)
             <tr>
                 <td data-label="{{ __('ui.inventory_page.product') }}" class="product-name-cell">
-                    <a class="text-clamp product-name-link" href="{{ route('inventory.show', [$product, 'warehouse_id' => $warehouseId]) }}" title="{{ $product->name }}">{{ $product->name }}</a>
+                    <div class="graphite-product-cell">
+                        <x-product-thumbnail :product="$product" :size="44" />
+                        <a class="text-clamp product-name-link" href="{{ route('inventory.show', [$product, 'warehouse_id' => $warehouseId]) }}" title="{{ $product->name }}">{{ $product->name }}</a>
+                    </div>
                 </td>
                 <td data-label="SKU">{{ $product->sku }}</td>
                 <td data-label="{{ __('ui.inventory_page.category') }}">@include('partials.category-breadcrumb', ['category' => $product->category])</td>
@@ -284,6 +288,7 @@
             <article class="compact-mobile-item">
                 <div class="compact-mobile-summary">
                     <button type="button" class="compact-expand" aria-expanded="false" aria-controls="inventory-detail-{{ $product->id }}">&#9656;</button>
+                    <x-product-thumbnail :product="$product" :size="42" />
                     <div class="compact-mobile-main">
                         <a class="compact-mobile-title text-clamp" href="{{ route('inventory.show', [$product, 'warehouse_id' => $warehouseId]) }}" title="{{ $product->name }}">{{ $product->name }}</a>
                         <small>{{ $product->sku }} &middot; {{ $product->unit?->name ?: __('ui.common.unassigned') }}</small>
@@ -308,6 +313,7 @@
         </div>
     @endif
 </section>
+</div>
 @endsection
 
 @push('scripts')

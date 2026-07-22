@@ -3,6 +3,7 @@
 @section('title', __('ui.warranty_index.title'))
 
 @section('content')
+<div class="graphite-module graphite-warranty graphite-list-page">
 <div class="topbar">
     <h1>{{ __('ui.warranty_index.title') }}</h1>
     <div class="actions">
@@ -52,7 +53,14 @@
                     </td>
                     <td data-label="{{ __('ui.warranty_index.received_date') }}">{{ $case->received_date->format('d/m/Y') }}</td>
                     <td data-label="{{ __('ui.warranty_index.product_serial') }}">
-                        @foreach($case->items as $item){{ $item->product?->name }}<small>{{ $item->serial_text }}</small>@if(!$loop->last)<br>@endif @endforeach
+                        <div class="graphite-product-stack">
+                            @foreach($case->items as $item)
+                                <div class="graphite-product-cell">
+                                    <x-product-thumbnail :product="$item->product" :size="40" />
+                                    <span>{{ $item->product?->name }}<small>{{ $item->serial_text }}</small></span>
+                                </div>
+                            @endforeach
+                        </div>
                     </td>
                     <td data-label="{{ __('ui.warranty_index.customer') }}">
                         {{ $case->customer_name }}
@@ -77,4 +85,5 @@
     </table>
     {{ $cases->links() }}
 </section>
+</div>
 @endsection

@@ -12,15 +12,19 @@ use App\Models\ShippingMethod;
 use App\Services\WarrantyAttachmentService;
 use App\Services\WarrantyCaseService;
 use App\Services\PdfRenderer;
+use App\Services\ProductImageService;
 use App\Services\ShipmentService;
 use App\Services\FileSecurity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\File;
 use App\Services\ActivityLogger;
 use App\Support\Pagination;
+use Throwable;
 
 class WarrantyCaseController extends Controller
 {
@@ -34,13 +38,25 @@ class WarrantyCaseController extends Controller
     }
     public function create(): View{$this->ensureEnabled();return view('warranty-cases.form',$this->formData());}
     public function serial(Request $request,WarrantyCaseService $service): JsonResponse{$this->ensureEnabled();$data=$request->validate(['serial'=>['required','string','max:255'],'category_id'=>['required','exists:product_categories,id'],'product_id'=>['nullable','exists:products,id']]);return response()->json($service->serialInfo($data['serial'],(int)$data['category_id'],isset($data['product_id'])?(int)$data['product_id']:null));}
-    public function quickProduct(Request $request): JsonResponse
+    public function quickProduct(Request $request, ProductImageService $productImages): JsonResponse
     {
         $this->ensureEnabled();
-        $data=$request->validate(['name'=>['required','string','max:255','unique:products,name'],'product_category_id'=>['required','exists:product_categories,id'],'unit_id'=>['required','exists:units,id'],'description'=>['nullable','string']]);
+        $data=$request->validate(
+            ['name'=>['required','string','max:255','unique:products,name'],'product_category_id'=>['required','exists:product_categories,id'],'unit_id'=>['required','exists:units,id'],'description'=>['nullable','string'],'image'=>$productImages->rules()],
+            $productImages->messages()
+        );
+        unset($data['image']);
         $data['sku']='SP-'.now()->format('Ymd').'-'.random_int(1000,9999);
-        $product=Product::query()->create($data);
-        return response()->json(['id'=>$product->id,'name'=>$product->name,'sku'=>$product->sku,'category_id'=>$product->product_category_id],201);
+        $imagePath=$productImages->store($request);
+        if ($imagePath !== null) $data['image_path']=$imagePath;
+        try {
+            $product=Product::query()->create($data);
+        } catch (Throwable $exception) {
+            $productImages->deleteIfUnused($imagePath);
+            if (! $exception instanceof QueryException) throw $exception;
+            throw ValidationException::withMessages(['name'=>__('ui.products.save_failed')]);
+        }
+        return response()->json(['id'=>$product->id,'name'=>$product->name,'sku'=>$product->sku,'category_id'=>$product->product_category_id,...$productImages->responseData($product)],201);
     }
     public function store(Request $request,WarrantyCaseService $service,WarrantyAttachmentService $attachments): RedirectResponse
     {

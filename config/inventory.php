@@ -3,10 +3,17 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.63',
+    'version' => '1.11.01',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.11.01' => [
+            $text('Áp dụng hệ thống giao diện graphite/charcoal mới cho các màn hình cốt lõi, Mua vào, Bán ra, Tồn kho, Bảo hành và Báo cáo; tăng phân cấp thị giác, đổ bóng nhẹ, khoảng cách và cỡ chữ để thao tác rõ ràng trên desktop lẫn mobile.'),
+            $text('Sắp xếp lại các biểu mẫu nhiều dữ liệu theo cơ chế hiển thị lũy tiến: thông tin chính luôn sẵn có, còn serial, bảo hành, Hãng/NPP, VAT và ghi chú chỉ mở khi cần để giảm rối và hạn chế nhập nhầm.'),
+            $text('Bổ sung ảnh sản phẩm tùy chọn định dạng PNG, JPG/JPEG hoặc WebP, kiểm tra MIME, kích thước và độ phân giải trước khi lưu; khi chưa có ảnh sẽ dùng logo cửa hàng với độ trong suốt 50%.'),
+            $text('Hiển thị ảnh thu nhỏ đồng bộ tại danh sách sản phẩm, phiếu mua/bán, tồn kho, bảo hành và báo cáo; sử dụng dấu vân tay nội dung cho CSS để local và hosting luôn tải đúng giao diện mới.'),
+            $text('Tích hợp migration thêm trường ảnh sản phẩm vào luồng cập nhật trong ứng dụng, phù hợp hosting dùng cPanel không có quyền chạy Artisan từ terminal.'),
+        ],
         '1.10.63' => [
             $text('Lo&#7841;i b&#7887; ch&#7913;c n&#259;ng &#273;i&#7873;u ch&#7881;nh metadata c&#7911;a serial &#273;&#227; b&#225;n &#273;&#7875; gi&#7919; nguy&#234;n d&#7919; li&#7879;u l&#7883;ch s&#7917; v&#224; quan h&#7879; v&#7899;i phi&#7871;u b&#225;n.'),
             $text('Thay th&#7871; b&#7857;ng m&#224;n h&#236;nh B&#7893; sung th&#244;ng tin ngu&#7891;n mua: ch&#7881; cho ph&#233;p ch&#7885;n serial c&#242;n t&#7891;n, c&#243; ngu&#7891;n t&#7915; &#273;&#250;ng phi&#7871;u mua; kh&#243;a d&#242;ng trong giao d&#7883;ch, gi&#7899;i h&#7841;n 200 serial m&#7895;i l&#7847;n v&#224; t&#7915; ch&#7889;i to&#224;n b&#7897; khi c&#243; serial kh&#244;ng c&#242;n h&#7907;p l&#7879;.'),
