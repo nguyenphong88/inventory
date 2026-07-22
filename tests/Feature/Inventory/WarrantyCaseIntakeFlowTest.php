@@ -594,4 +594,22 @@ class WarrantyCaseIntakeFlowTest extends TestCase
             $this->assertArrayHasKey('items', $exception->errors());
         }
     }
+
+    public function test_intake_wizard_keeps_one_stable_panel_and_submits_from_the_final_step(): void
+    {
+        $view = file_get_contents(resource_path('views/warranty-cases/form.blade.php'));
+        $styles = file_get_contents(public_path('css/graphite-modules.css'));
+
+        $this->assertStringContainsString('class="document-shell warranty-wizard-frame"', $view);
+        $this->assertStringContainsString('id="warranty-intake" novalidate', $view);
+        $this->assertStringContainsString('querySelectorAll(\':scope > [data-warranty-step]\')', $view);
+        $this->assertStringContainsString('id="warranty-step-submit" hidden', $view);
+        $this->assertStringContainsString('submit.hidden = current !== sections.length - 1;', $view);
+        $this->assertStringContainsString('const firstInvalidBefore = limit =>', $view);
+        $this->assertStringContainsString('const invalid = firstInvalidBefore(destination);', $view);
+        $this->assertStringContainsString('revealInvalid(invalid);', $view);
+        $this->assertStringContainsString('form.requestSubmit(submit);', $view);
+        $this->assertStringContainsString('.graphite-warranty-intake .warranty-step-panel', $styles);
+        $this->assertStringContainsString('grid-auto-flow: column;', $styles);
+    }
 }

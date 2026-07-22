@@ -85,16 +85,19 @@
     ];
 @endphp
 @section('title', $title)
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/documents-v2.css') }}?v={{ @filemtime(public_path('css/documents-v2.css')) ?: config('inventory.version') }}">
+@endpush
 @section('content')
 <div class="topbar"><h1>{{ $title }}</h1><div class="actions"><button type="button" id="clear-document-draft">{{ __('ui.documents.clear_draft') }}</button><a class="button document-cancel-link" href="{{ route('documents.index', $type) }}">{{ __('ui.documents.back_to_list') }}</a></div></div>
-<form method="POST" action="{{ $editing ? route('documents.update', [$type, $document]) : route('documents.store', $type) }}" id="document-form" class="document-shell" novalidate>
+<form method="POST" action="{{ $editing ? route('documents.update', [$type, $document]) : route('documents.store', $type) }}" id="document-form" class="document-shell document-v2" novalidate>
     @csrf @if($editing) @method('PUT') @endif
     <input type="hidden" name="_items_expected_count" id="items-expected-count" value="{{ count($initialItems) }}">
     <input type="hidden" name="_shipments_expected_count" id="shipments-expected-count" value="{{ count($initialShipments) }}">
     <input type="hidden" name="_serial_reservation_token" id="serial-reservation-token">
-    <section class="form-section">
+    <section class="form-section document-header-band">
         <div class="section-heading"><h2>{{ __('ui.documents.document_info') }}</h2><button type="button" id="open-partner">+ {{ __('ui.documents.quick_partner') }}</button></div>
-        <div class="form-grid">
+        <div class="form-grid document-header-grid">
             <label @class(['has-error' => $errors->has('partner_id')])>{{ $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer') }}<select name="partner_id" id="partner-select" required><option value="">-- {{ __('ui.documents.select_partner') }} --</option>@foreach($partners as $partner)<option value="{{ $partner->id }}" @selected(old('partner_id',$document->partner_id??null)==$partner->id)>{{ $partner->name }} - {{ $partner->phone }}</option>@endforeach</select>@error('partner_id')<small class="field-error">{{ $message }}</small>@enderror</label>
             <label>{{ __('ui.documents.document_date') }}<input name="document_date" id="document-date" value="{{ old('document_date',$editing?$document->document_date->format('d/m/Y'):now()->format('d/m/Y')) }}" placeholder="dd/mm/yyyy" required></label>
             @if($type === 'sale')
@@ -104,39 +107,68 @@
                 <input type="hidden" name="payment_method" value="paid"><input type="hidden" name="payment_status" value="paid">
                 <label>{{ __('ui.documents.quotation_validity_days') }}<input type="number" name="validity_days" id="validity-days" min="1" max="3650" value="{{ old('validity_days',$editing&&$document->valid_until?$document->document_date->diffInDays($document->valid_until):7) }}" required><small>{{ __('ui.documents.quotation_validity_help') }}</small></label>
                 <label>{{ __('ui.documents.validity') }}<input id="valid-until-preview" readonly></label>
-            @else
-            <div id="payment-fields" class="payment-fields full {{ old('payment_method',$document->payment_method??'paid')==='debt'?'debt-active':'' }}">
-                <label class="payment-method-field">{{ __('ui.documents.payment_method') }}<select name="payment_method" id="payment-method"><option value="paid" @selected(old('payment_method',$document->payment_method??'paid')==='paid')>{{ __('ui.documents.paid_payment') }}</option><option value="debt" @selected(old('payment_method',$document->payment_method??'paid')==='debt')>{{ __('ui.documents.debt_payment') }}</option></select></label>
-                @if(config('inventory.accounting_enabled'))<label id="payment-channel-field">{{ __('ui.documents.payment_channel') }}<select name="payment_channel" id="payment-channel"><option value="cash" @selected(old('payment_channel',$document->payment_channel??'cash')==='cash')>{{ __('ui.documents.cash') }}</option><option value="bank" @selected(old('payment_channel',$document->payment_channel??'cash')==='bank')>{{ __('ui.documents.bank') }}</option></select><small>{{ __('ui.documents.payment_channel_help') }}</small></label>@endif
-                <input type="hidden" name="payment_status" id="payment-status" value="{{ old('payment_method',$document->payment_method??'paid')==='debt'?'unpaid':'paid' }}">
-                <label id="debt-days-field" @if(old('payment_method',$document->payment_method??'paid')!=='debt') hidden @endif>{{ __('ui.documents.debt_days') }}<input type="number" name="debt_days" id="debt-days" value="{{ $initialDebtDays }}" min="1" max="3650" inputmode="numeric"><small>{{ __('ui.documents.debt_days_help') }}</small></label>
-                <label id="due-date-field" @if(old('payment_method',$document->payment_method??'paid')!=='debt') hidden @endif>{{ __('ui.documents.due_date') }}<input id="due-date" value="{{ old('due_date',$editing?$document->due_date?->format('d/m/Y'):null) }}" readonly><small>{{ __('ui.documents.due_date_help') }}</small></label>
-            </div>
             @endif
             <label>{{ __('ui.documents.reference') }}<input name="reference" value="{{ old('reference',$document->reference??'') }}"></label>
             @if(!$isQuotation && config('inventory.warehouses_enabled'))<label>{{ $type==='purchase' ? __('ui.documents.warehouse_in') : __('ui.documents.warehouse_out') }}<select name="warehouse_id" id="warehouse-select" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected(old('warehouse_id',$document->warehouse_id??$warehouses->first()?->id)===$warehouse->id)>{{ $warehouse->name }}{{ $warehouse->is_default ? ' - ' . __('ui.documents.default_warehouse_suffix') : '' }}</option>@endforeach</select></label>@else<input type="hidden" name="warehouse_id" id="warehouse-select" value="{{ $warehouses->firstWhere('is_default',true)?->id??$warehouses->first()?->id }}">@endif
         </div>
     </section>
 
-    @if(!$isQuotation && config('inventory.shipping_enabled'))
-    <section class="form-section">
-        <div class="section-heading"><h2>{{ __('ui.documents.shipping') }}</h2><button type="button" id="add-shipment">+ {{ __('ui.documents.shipping_add') }}</button></div>
-        <p class="muted">{{ __('ui.documents.shipping_help') }}</p>
-        <div id="shipment-list"></div>
-    </section>
-    @endif
+    <div class="document-workspace">
+        <main class="document-main-column">
+            <section class="form-section document-items-section">
+                <div class="section-heading"><div><h2>{{ __('ui.documents.items_count', ['count' => '']) }}<span id="document-item-count">0</span></h2><small>{{ app()->getLocale() === 'vi' ? 'Nhập sản phẩm theo từng dòng; mở thông tin thêm khi cần serial, bảo hành hoặc VAT.' : 'Add products by line; expand additional information only for serial, warranty or VAT.' }}</small></div><button type="button" class="primary" id="add-item">+ {{ __('ui.documents.add_product') }}</button></div>
+                <div class="document-items-columns" aria-hidden="true">
+                    <span>{{ __('ui.documents.product') }}</span>
+                    <span>{{ __('ui.documents.quantity') }}</span>
+                    <span>{{ __('ui.documents.condition') }}</span>
+                    <span>{{ __('ui.documents.select_price') }}</span>
+                    <span>{{ __('ui.documents.payment_unit_price') }}</span>
+                    <span>{{ __('ui.documents.grand_total') }}</span>
+                    <span></span>
+                </div>
+                <div id="document-items"></div>
+            </section>
 
-    <section class="form-section document-items-section">
-        <div class="section-heading"><h2>{{ __('ui.documents.items_count', ['count' => '']) }}<span id="document-item-count">0</span></h2><button type="button" class="primary" id="add-item">+ {{ __('ui.documents.add_product') }}</button></div>
-        <div id="document-items"></div>
-    </section>
+            @if(!$isQuotation && config('inventory.shipping_enabled'))
+            <details class="form-section document-secondary-section" @if(count($initialShipments)) open @endif>
+                <summary><span><strong>{{ __('ui.documents.shipping') }}</strong><small>{{ __('ui.documents.shipping_help') }}</small></span><button type="button" id="add-shipment">+ {{ __('ui.documents.shipping_add') }}</button></summary>
+                <div id="shipment-list"></div>
+            </details>
+            @endif
+        </main>
+
+        <aside class="document-summary-rail">
+            <section class="form-section document-summary-card">
+                <h2>{{ app()->getLocale() === 'vi' ? 'Tóm tắt phiếu' : 'Document summary' }}</h2>
+                <dl class="document-summary-lines">
+                    <div><dt>{{ __('ui.documents.subtotal') }}</dt><dd id="document-subtotal">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</dd></div>
+                    <div><dt>{{ __('ui.documents.tax_total') }}</dt><dd id="document-tax-total">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</dd></div>
+                    <div><dt>{{ __('ui.documents.shipping') }}</dt><dd id="document-shipping-total">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</dd></div>
+                    <div class="document-summary-grand"><dt>{{ __('ui.documents.grand_total') }}</dt><dd id="document-total">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</dd></div>
+                </dl>
+            </section>
+
+            @unless($isQuotation)
+            <section id="payment-fields" class="form-section document-payment-card payment-fields {{ old('payment_method',$document->payment_method??'paid')==='debt'?'debt-active':'' }}">
+                <h2>{{ __('ui.documents.payment_method') }}</h2>
+                <label class="payment-method-field">{{ __('ui.documents.payment_method') }}<select name="payment_method" id="payment-method"><option value="paid" @selected(old('payment_method',$document->payment_method??'paid')==='paid')>{{ __('ui.documents.paid_payment') }}</option><option value="debt" @selected(old('payment_method',$document->payment_method??'paid')==='debt')>{{ __('ui.documents.debt_payment') }}</option></select></label>
+                @if(config('inventory.accounting_enabled'))<label id="payment-channel-field">{{ __('ui.documents.payment_channel') }}<select name="payment_channel" id="payment-channel"><option value="cash" @selected(old('payment_channel',$document->payment_channel??'cash')==='cash')>{{ __('ui.documents.cash') }}</option><option value="bank" @selected(old('payment_channel',$document->payment_channel??'cash')==='bank')>{{ __('ui.documents.bank') }}</option></select><small>{{ __('ui.documents.payment_channel_help') }}</small></label>@endif
+                <input type="hidden" name="payment_status" id="payment-status" value="{{ old('payment_method',$document->payment_method??'paid')==='debt'?'unpaid':'paid' }}">
+                <label id="debt-days-field" @if(old('payment_method',$document->payment_method??'paid')!=='debt') hidden @endif>{{ __('ui.documents.debt_days') }}<input type="number" name="debt_days" id="debt-days" value="{{ $initialDebtDays }}" min="1" max="3650" inputmode="numeric"><small>{{ __('ui.documents.debt_days_help') }}</small></label>
+                <label id="due-date-field" @if(old('payment_method',$document->payment_method??'paid')!=='debt') hidden @endif>{{ __('ui.documents.due_date') }}<input id="due-date" value="{{ old('due_date',$editing?$document->due_date?->format('d/m/Y'):null) }}" readonly><small>{{ __('ui.documents.due_date_help') }}</small></label>
+            </section>
+            @endunless
+
+            <section class="form-section document-note-card">
+                <label>{{ __('ui.documents.note') }}<textarea name="note" rows="5" placeholder="{{ app()->getLocale() === 'vi' ? 'Thông tin cần lưu ý trên phiếu…' : 'Notes for this document…' }}">{{ old('note',$document->note??'') }}</textarea></label>
+            </section>
+        </aside>
+    </div>
     <button type="button" class="floating-add-item primary" id="floating-add-item" hidden>+ {{ __('ui.documents.add_product') }}</button>
-
-    <section class="form-section form-grid">
-        <label class="full">{{ __('ui.documents.note') }}<textarea name="note" rows="3">{{ old('note',$document->note??'') }}</textarea></label>
-        <div class="full actions document-submit-actions"><button type="submit" class="primary" name="action" value="save">{{ $editing ? __('ui.documents.update_document') : __('ui.documents.save_document') }}</button><button type="submit" name="action" value="print">{{ $editing ? __('ui.documents.update_print') : __('ui.documents.save_print') }}</button><a class="button document-cancel-link" href="{{ route('documents.index',$type) }}">{{ __('ui.documents.cancel') }}</a></div>
-    </section>
-    <div class="document-total" id="document-total-box" hidden>{{ __('ui.documents.estimated_total_after_vat') }} <span id="document-total">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</span></div>
+    <footer class="document-action-bar">
+        <div class="document-action-total"><small>{{ __('ui.documents.estimated_total_after_vat') }}</small><strong id="document-total-action">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</strong></div>
+        <div class="actions document-submit-actions"><a class="button document-cancel-link" href="{{ route('documents.index',$type) }}">{{ __('ui.documents.cancel') }}</a><button type="submit" name="action" value="print">{{ $editing ? __('ui.documents.update_print') : __('ui.documents.save_print') }}</button><button type="submit" class="primary" name="action" value="save">{{ $editing ? __('ui.documents.update_document') : __('ui.documents.save_document') }}</button></div>
+    </footer>
 </form>
 
 <dialog id="partner-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_partner_title') }}</h2><button type="button" id="close-partner" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-partner-form" class="dialog-body form-grid"><input type="hidden" name="role" value="{{ $type==='purchase'?'supplier':'customer' }}"><label>{{ __('ui.documents.partner_type') }}<select name="type" id="quick-type"><option value="individual">{{ __('ui.documents.individual') }}</option><option value="company">{{ __('ui.documents.company') }}</option></select></label><label>{{ __('ui.documents.name') }}<input name="name" required></label><label>{{ __('ui.documents.phone') }}<input name="phone" inputmode="numeric" maxlength="11" required></label><label class="full">{{ __('ui.documents.address') }}<textarea name="address" required></textarea></label><div class="company-only full business-lookup" data-lookup-url="{{ route('partners.business-lookup') }}" hidden><label>{{ __('ui.documents.tax_code') }}<div class="input-action"><input name="tax_code" inputmode="numeric"><button type="button" class="business-lookup-button">{{ __('ui.documents.lookup_tax_code') }}</button></div><small class="business-lookup-status"></small></label></div><label class="company-only" hidden>{{ __('ui.documents.representative') }}<input name="representative"></label><label class="company-only" hidden>{{ __('ui.documents.invoice_email') }}<input type="email" name="invoice_email"></label><label class="company-only" hidden>{{ __('ui.documents.tax_status') }}<input name="tax_status" readonly></label><label class="company-only" hidden>{{ __('ui.documents.tax_authority') }}<input name="tax_authority" readonly></label><input type="hidden" name="tax_lookup_source"><input type="hidden" name="tax_lookup_at"><div id="quick-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-partner">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_partner') }}</button></div></form></dialog>
@@ -158,6 +190,7 @@
         <label class="price-field">{{ __('ui.documents.select_price') }}<select class="price-options"><option value="">{{ __('ui.documents.select_price') }}</option></select></label>
         <label class="unit-price-field">{{ __('ui.documents.payment_unit_price') }}<input data-name="unit_price" class="money-input document-value-input" inputmode="numeric" value="0" data-max-money="999999999" required data-required-message="{{ __('ui.documents.validation_item_price_required') }}" data-integer-message="{{ __('ui.documents.validation_item_price_integer') }}" data-min-message="{{ __('ui.documents.validation_item_price_min') }}" data-max-message="{{ __('ui.documents.validation_item_price_max') }}">@if(config('inventory.vat_enabled'))<small>{{ __('ui.documents.vat_price_help') }}</small>@endif</label>
     </div>
+    <div class="line-total-cell"><span>{{ __('ui.documents.grand_total') }}</span><strong class="line-total-value">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</strong></div>
     <details class="document-advanced full-row">
         <summary><span>{{ app()->getLocale() === 'vi' ? 'Thông tin thêm' : 'Additional information' }}</span><small>{{ app()->getLocale() === 'vi' ? 'Serial, bảo hành và thuế' : 'Serial, warranty and tax' }}</small></summary>
         <div class="document-advanced-grid">
@@ -193,7 +226,7 @@
             @if(config('inventory.vat_enabled'))<label class="vat-field">{{ __('ui.documents.vat') }}<select data-name="vat_tax_id" class="vat-tax"><option value="">{{ __('ui.documents.vat_not_applicable') }}</option>@foreach($vatTaxes as $tax)<option value="{{ $tax->id }}" data-rate="{{ (float)$tax->rate }}">{{ $tax->display_name }}</option>@endforeach</select><input type="hidden" data-name="vat_rate" class="vat-rate" value="0"><small>{{ __('ui.documents.vat_new_only_help') }}</small></label>@else<input type="hidden" data-name="vat_tax_id" value=""><input type="hidden" data-name="vat_rate" value="0">@endif
         </div>
     </details>
-    <div class="full-row row-footer"><button type="button" class="remove-item danger-button">{{ __('ui.documents.remove_line') }}</button></div>
+    <div class="row-footer document-row-action"><button type="button" class="remove-item danger-button" aria-label="{{ __('ui.documents.remove_line') }}" title="{{ __('ui.documents.remove_line') }}">&times;</button></div>
 </section></template>
 
 @if(!$isQuotation && config('inventory.shipping_enabled'))
@@ -563,7 +596,32 @@
         const button = document.getElementById('add-shipment');
         if (button) button.hidden = shipmentList.children.length >= 1;
     };
-    const refreshTotal = () => { const rows=[...list.children];const total=rows.reduce((sum,row)=>sum+(Number(row.querySelector('[data-name="quantity"]').value)||0)*moneyValue(row.querySelector('[data-name="unit_price"]').value),0)+shipmentChargeTotal();const hasVat=config.vatEnabled&&rows.some(row=>Number(row.querySelector('.vat-rate')?.value||0)>0);document.getElementById('document-total').textContent=total.toLocaleString('vi-VN')+currencySuffix;document.getElementById('document-total-box').hidden=!hasVat; };
+    const refreshTotal = () => {
+        const rows = [...list.children];
+        let goodsTotal = 0;
+        let includedTaxTotal = 0;
+        rows.forEach(row => {
+            const lineTotal = (Number(row.querySelector('[data-name="quantity"]').value) || 0) * moneyValue(row.querySelector('[data-name="unit_price"]').value);
+            const vatRate = Number(row.querySelector('.vat-rate')?.value || 0);
+            goodsTotal += lineTotal;
+            if (vatRate > 0) includedTaxTotal += lineTotal * vatRate / (100 + vatRate);
+            const lineTotalNode = row.querySelector('.line-total-value');
+            if (lineTotalNode) lineTotalNode.textContent = Math.round(lineTotal).toLocaleString('vi-VN') + currencySuffix;
+        });
+        const shippingTotal = shipmentChargeTotal();
+        const grandTotal = goodsTotal + shippingTotal;
+        const totals = {
+            'document-subtotal': goodsTotal,
+            'document-tax-total': includedTaxTotal,
+            'document-shipping-total': shippingTotal,
+            'document-total': grandTotal,
+            'document-total-action': grandTotal,
+        };
+        Object.entries(totals).forEach(([id, value]) => {
+            const node = document.getElementById(id);
+            if (node) node.textContent = Math.round(value).toLocaleString('vi-VN') + currencySuffix;
+        });
+    };
     const syncShipmentMethod = row => { const select=row.querySelector('.shipment-method');const option=select?.selectedOptions[0];row.querySelector('.shipment-method-name').value=option?.dataset.name||'';row.querySelector('.shipment-staff-field').hidden=option?.dataset.staff!=='1';const contact=row.querySelector('[data-ship-name="contact_name"]');const phone=row.querySelector('[data-ship-name="contact_phone"]');if(!contact.value)contact.value=option?.dataset.contact||'';if(!phone.value)phone.value=option?.dataset.phone||''; };
     const addShipment = (values = {}) => { if(!shipmentTemplate||!shipmentList)return;if(shipmentList.children.length>=1){shipmentList.firstElementChild?.scrollIntoView({behavior:'smooth',block:'center'});return;}const row=shipmentTemplate.content.firstElementChild.cloneNode(true);shipmentList.appendChild(row);Object.entries(values||{}).forEach(([key,value])=>{const field=row.querySelector(`[data-ship-name="${key}"]`);if(!field)return;if(field.type==='checkbox')field.checked=!!value;else field.value=key.includes('cost')||key==='charge_amount'?formatMoney(value):value;});row.querySelector('.shipment-method').addEventListener('change',()=>syncShipmentMethod(row));row.querySelectorAll('.shipment-money').forEach(input=>input.addEventListener('input',event=>{event.target.value=formatMoney(event.target.value);refreshTotal()}));row.querySelector('.remove-shipment').onclick=()=>{row.remove();refreshShipmentNames();refreshTotal();};syncShipmentMethod(row);refreshShipmentNames();refreshTotal(); };
     const serialState = (row, inputValue = null) => {
@@ -959,7 +1017,7 @@
     document.getElementById('close-product').onclick=document.getElementById('cancel-product').onclick=()=>productDialog.close();
     quickProduct.onsubmit=async event=>{event.preventDefault();const response=await fetch(config.productUrl,{method:'POST',headers:{'X-CSRF-TOKEN':config.csrf,'Accept':'application/json'},body:new FormData(quickProduct)});const data=await response.json();if(!response.ok){document.getElementById('quick-product-errors').textContent=Object.values(data.errors||{}).flat().join(' ');return}document.querySelectorAll('.product-select').forEach(select=>{const option=new Option(`${data.name} - ${data.sku}`,data.id,false,false);option.dataset.imageSrc=data.image_url||config.productImageFallback;option.dataset.imageFallback=(data.uses_default_image??data.image_fallback??!data.image_path)?'1':'0';option.dataset.imageAlt=data.name||'';select.add(option);});if(quickProductTarget){const productSelect=quickProductTarget.querySelector('.product-select');productSelect.value=data.id;productSelect.dispatchEvent(new Event('change',{bubbles:true}));}productDialog.close();quickProduct.reset();document.getElementById('quick-product-errors').textContent='';saveDraft();};
     document.getElementById('warehouse-select')?.addEventListener('change',()=>[...list.children].forEach(row=>loadProduct(row,false)));
-    document.getElementById('add-shipment')?.addEventListener('click',()=>addShipment({show_on_print:true,stage:config.type==='purchase'?'purchase_inbound':'outgoing'}));
+    document.getElementById('add-shipment')?.addEventListener('click',event=>{event.stopPropagation();addShipment({show_on_print:true,stage:config.type==='purchase'?'purchase_inbound':'outgoing'});});
     (draft?.shipments?.length ? draft.shipments : (config.initialShipments||[])).slice(0,1).forEach(addShipment);
     refreshShipmentNames();
     const revealInvalidField = target => {

@@ -21,7 +21,7 @@
     <a class="button" href="{{ route('warranty-cases.index') }}">{{ __('ui.actions.back') }}</a>
 </div>
 
-<form class="document-shell" method="POST" enctype="multipart/form-data" action="{{ route('warranty-cases.store') }}" id="warranty-intake">
+<form class="document-shell warranty-wizard-frame" method="POST" enctype="multipart/form-data" action="{{ route('warranty-cases.store') }}" id="warranty-intake" novalidate>
     @csrf
     <input type="hidden" name="_serial_reservation_token" id="warranty-serial-reservation-token">
 
@@ -31,7 +31,7 @@
         @endforeach
     </nav>
 
-    <section class="form-section">
+    <section class="form-section warranty-step-panel" data-warranty-step>
         <div class="section-heading"><h2>1. {{ __('ui.warranty_intake.product_section') }}</h2><button type="button" id="add-warranty-item">+ Thêm sản phẩm</button></div>
         <p class="muted">Mỗi serial chỉ được xuất hiện một lần trong phiếu. Có thể kết hợp sản phẩm đã bán trong hệ thống và sản phẩm sửa dịch vụ bên ngoài.</p>
         <div id="warranty-item-list"></div>
@@ -52,7 +52,7 @@
         </article>
     </template>
 
-    <section class="form-section">
+    <section class="form-section warranty-step-panel" data-warranty-step>
         <h2>2. {{ __('ui.warranty_intake.customer_section') }}</h2>
         <div class="form-grid">
             <label>
@@ -108,7 +108,7 @@
         </div>
     </section>
 
-    <section class="form-section">
+    <section class="form-section warranty-step-panel" data-warranty-step>
         <h2>3. {{ __('ui.warranty_intake.condition_section') }}</h2>
         <div id="warranty-condition-list"></div>
         <label class="service-cost">{{ __('ui.warranty_intake.service_estimate') }}<input class="money-input" name="service_estimate" inputmode="numeric" value="{{ old('service_estimate', 0) }}"></label>
@@ -116,7 +116,7 @@
     <template id="warranty-condition-template"><article class="document-row warranty-condition-row"><strong class="full-row warranty-condition-title"></strong><label class="full-row">{{ __('ui.warranty_intake.symptoms') }}<textarea data-item-name="symptoms" required></textarea></label><label class="half">{{ __('ui.warranty_intake.physical_condition') }}<textarea data-item-name="physical_condition" placeholder="{{ __('ui.warranty_intake.physical_condition_placeholder') }}"></textarea></label><label class="half">{{ __('ui.warranty_intake.accessories') }}<input data-item-name="accessories" placeholder="{{ __('ui.warranty_intake.accessories_placeholder') }}"></label></article></template>
 
     @if(config('inventory.shipping_enabled'))
-        <section class="form-section">
+        <section class="form-section warranty-step-panel" data-warranty-step>
             <div class="section-heading">
                 <h2>4. {{ __('ui.warranty_intake.shipping_section') }}</h2>
                 <button type="button" id="add-shipment">+ {{ __('ui.warranty_intake.add_shipping') }}</button>
@@ -178,18 +178,17 @@
         </template>
     @endif
 
-    @include('warranty-cases.attachments', ['stage' => 'intake'])
-
-    <section class="form-section">
-        <div class="actions">
-            <button class="primary">{{ __('ui.warranty_intake.create_case') }}</button>
-            <a class="button" href="{{ route('warranty-cases.index') }}">{{ __('ui.actions.cancel') }}</a>
-        </div>
-    </section>
+    <div class="warranty-step-panel warranty-step-attachments" data-warranty-step>
+        @include('warranty-cases.attachments', ['stage' => 'intake'])
+    </div>
 
     <div class="warranty-step-actions">
         <button type="button" id="warranty-step-back">{{ __('ui.warranty_intake.previous_step') }}</button>
-        <button type="button" class="primary" id="warranty-step-next">{{ __('ui.warranty_intake.next_step') }}</button>
+        <div class="warranty-step-actions-primary">
+            <a class="button" href="{{ route('warranty-cases.index') }}">{{ __('ui.actions.cancel') }}</a>
+            <button type="button" class="primary" id="warranty-step-next">{{ __('ui.warranty_intake.next_step') }}</button>
+            <button class="primary" id="warranty-step-submit" hidden>{{ __('ui.warranty_intake.create_case') }}</button>
+        </div>
     </div>
 </form>
 
@@ -253,31 +252,71 @@
 <script>
 (() => {
     const form = document.getElementById('warranty-intake');
-    const sections = [...form.querySelectorAll(':scope > .form-section')];
+    const sections = [...form.querySelectorAll(':scope > [data-warranty-step]')];
     const back = document.getElementById('warranty-step-back');
     const next = document.getElementById('warranty-step-next');
+    const submit = document.getElementById('warranty-step-submit');
     let current = 0;
+    let allowValidatedSubmit = false;
 
     const render = () => {
         sections.forEach((section, index) => section.hidden = index !== current);
-        form.querySelectorAll('[data-step-target]').forEach(button => button.classList.toggle('active', Number(button.dataset.stepTarget) === current));
+        form.querySelectorAll('[data-step-target]').forEach(button => {
+            const active = Number(button.dataset.stepTarget) === current;
+            button.classList.toggle('active', active);
+            if (active) button.setAttribute('aria-current', 'step');
+            else button.removeAttribute('aria-current');
+        });
         back.hidden = current === 0;
         next.hidden = current === sections.length - 1;
+        submit.hidden = current !== sections.length - 1;
+    };
+
+    const firstInvalidBefore = limit => {
+        for (let index = 0; index < Math.min(limit, sections.length); index += 1) {
+            const field = sections[index].querySelector('input:invalid, select:invalid, textarea:invalid');
+            if (field) return { index, field };
+        }
+        return null;
+    };
+
+    const revealInvalid = invalid => {
+        current = invalid.index;
+        render();
+        if (!invalid.field.isConnected) return;
+        invalid.field.focus({ preventScroll: true });
+        invalid.field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        invalid.field.reportValidity();
+    };
+
+    const navigateTo = target => {
+        const destination = Math.max(0, Math.min(sections.length - 1, target));
+        if (destination > current) {
+            const invalid = firstInvalidBefore(destination);
+            if (invalid) {
+                revealInvalid(invalid);
+                return;
+            }
+        }
+        current = destination;
+        render();
     };
 
     back.onclick = () => { current = Math.max(0, current - 1); render(); };
-    next.onclick = () => {
-        const invalid = sections[current]?.querySelector(':invalid');
+    next.onclick = () => navigateTo(current + 1);
+    form.querySelectorAll('[data-step-target]').forEach(button => button.onclick = () => {
+        navigateTo(Number(button.dataset.stepTarget));
+    });
+    form.addEventListener('submit', event => {
+        if (allowValidatedSubmit) return;
+        event.preventDefault();
+        const invalid = firstInvalidBefore(sections.length);
         if (invalid) {
-            invalid.reportValidity();
+            revealInvalid(invalid);
             return;
         }
-        current = Math.min(sections.length - 1, current + 1);
-        render();
-    };
-    form.querySelectorAll('[data-step-target]').forEach(button => button.onclick = () => {
-        current = Math.min(sections.length - 1, Number(button.dataset.stepTarget));
-        render();
+        allowValidatedSubmit = true;
+        form.requestSubmit(submit);
     });
     render();
 })();

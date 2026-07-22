@@ -27,7 +27,16 @@ class PurchaseDocumentFlowTest extends TestCase
             ->assertSee('class="manufacturer-managed-field"', false)
             ->assertSee('class="product-row-thumbnail is-fallback"', false)
             ->assertSee('data-image-src="http://localhost/images/store-logo.png" data-image-fallback="1"', false)
-            ->assertSee('type="file" name="image" accept="image/png,image/jpeg,image/webp"', false);
+            ->assertSee('type="file" name="image" accept="image/png,image/jpeg,image/webp"', false)
+            ->assertSee('class="document-shell document-v2"', false)
+            ->assertSee('/css/documents-v2.css?v=', false)
+            ->assertSee('class="document-workspace"', false)
+            ->assertSee('id="document-subtotal"', false)
+            ->assertSee('id="document-tax-total"', false)
+            ->assertSee('id="document-shipping-total"', false)
+            ->assertSee('id="document-total"', false)
+            ->assertSee('id="document-total-action"', false)
+            ->assertDontSee('id="document-total-box"', false);
     }
 
     protected function setUp(): void

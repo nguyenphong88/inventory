@@ -3,10 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.11.01',
+    'version' => '1.11.02',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.11.02' => [
+            $text('Tái cấu trúc shell ứng dụng và biểu mẫu Mua vào/Bán ra theo Documents V2: tiêu đề gọn, dòng sản phẩm rõ ràng, cột tổng hợp riêng và thanh thao tác cố định theo đúng bố cục mockup đã duyệt.'),
+            $text('Hoàn thiện ma trận responsive cho Documents V2 trên desktop, tablet và mobile; bảo đảm thông tin quan trọng dễ đọc, khối tùy chọn mở theo nhu cầu và thao tác lưu không bị che khuất.'),
+            $text('Sửa phép tính tổng tiền phía trình duyệt khi thêm, xóa hoặc thay đổi dòng hàng; đồng bộ thành tiền, VAT và tổng thanh toán mà không làm thay đổi quy tắc kiểm tra phía máy chủ.'),
+            $text('Ổn định quy trình tiếp nhận Bảo hành/Sửa dịch vụ theo cấu hình 5 bước hoặc 4 bước; kiểm tra tuần tự và tự mở đúng khối đang ẩn khi có dữ liệu chưa hợp lệ để người dùng sửa trực tiếp.'),
+        ],
         '1.11.01' => [
             $text('Áp dụng hệ thống giao diện graphite/charcoal mới cho các màn hình cốt lõi, Mua vào, Bán ra, Tồn kho, Bảo hành và Báo cáo; tăng phân cấp thị giác, đổ bóng nhẹ, khoảng cách và cỡ chữ để thao tác rõ ràng trên desktop lẫn mobile.'),
             $text('Sắp xếp lại các biểu mẫu nhiều dữ liệu theo cơ chế hiển thị lũy tiến: thông tin chính luôn sẵn có, còn serial, bảo hành, Hãng/NPP, VAT và ghi chú chỉ mở khi cần để giảm rối và hạn chế nhập nhầm.'),

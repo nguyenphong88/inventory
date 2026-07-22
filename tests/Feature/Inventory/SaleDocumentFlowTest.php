@@ -27,7 +27,12 @@ class SaleDocumentFlowTest extends TestCase
             ->assertSee('class="document-advanced full-row"', false)
             ->assertSee('class="manufacturer-field" hidden', false)
             ->assertSee('class="product-row-thumbnail is-fallback"', false)
-            ->assertSee('data-image-fallback="1"', false);
+            ->assertSee('data-image-fallback="1"', false)
+            ->assertSee('class="document-items-columns"', false)
+            ->assertSee('class="document-summary-rail"', false)
+            ->assertSee('class="document-action-bar"', false)
+            ->assertSee('class="line-total-value"', false)
+            ->assertDontSee("document.getElementById('document-total-box')", false);
     }
 
     protected function setUp(): void

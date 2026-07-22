@@ -201,7 +201,7 @@
     </style>
     @stack('styles')
 </head>
-<body @class(['has-internal-chat' => ($internalChatEnabled ?? config('inventory.internal_chat_enabled'))])>
+<body @class(['has-internal-chat' => ($internalChatEnabled ?? config('inventory.internal_chat_enabled')), 'app-shell-v2'])>
 <div class="mobile-backdrop" id="mobile-backdrop"></div>
 @php
     $currentUser = auth()->user();
@@ -330,8 +330,8 @@
     </div>
 
     <nav>
-        @if($currentUser?->canDo('dashboard', 'view'))<a href="{{ route('dashboard') }}">{{ __('ui.navigation.dashboard') }}</a>@endif
-        <a href="{{ route('guide.index') }}">{{ __('ui.navigation.user_guide') }}</a>
+        @if($currentUser?->canDo('dashboard', 'view'))<a class="nav-direct" data-nav-icon="⌂" href="{{ route('dashboard') }}">{{ __('ui.navigation.dashboard') }}</a>@endif
+        <a class="nav-direct" data-nav-icon="?" href="{{ route('guide.index') }}">{{ __('ui.navigation.user_guide') }}</a>
         <details class="nav-group" data-nav-group="products">
             <summary>{{ __('ui.navigation.products') }}</summary>
             @if($currentUser?->canDo('products', 'view'))<a href="{{ route('products.index') }}">{{ __('ui.navigation.products') }}</a>@endif
@@ -418,7 +418,7 @@
     </nav>
     <form method="POST" action="{{ route('logout') }}">
         @csrf
-        <button type="submit" class="link-button">{{ __('ui.navigation.logout') }}</button>
+        <button type="submit" class="link-button nav-logout">{{ __('ui.navigation.logout') }}</button>
     </form>
 </aside>
 
@@ -457,6 +457,12 @@
             <a class="icon-button back-button" id="back-button" href="{{ $backUrl ?? $homeUrl }}" aria-label="{{ __('ui.navigation.previous_feature') }}">&lsaquo;</a>
             <strong>@yield('title')</strong>
         </div>
+        @if($currentUser?->canDo('products', 'view'))
+            <form class="shell-search" method="GET" action="{{ route('products.index') }}" role="search">
+                <span class="shell-search-icon" aria-hidden="true">⌕</span>
+                <input name="q" type="search" placeholder="{{ __('ui.products.index.search_placeholder') }}" aria-label="{{ __('ui.products.index.search_placeholder') }}" autocomplete="off">
+            </form>
+        @endif
         <div class="header-tools">
             <button type="button" class="theme-toggle" id="theme-toggle" aria-label="{{ __('ui.navigation.toggle_theme') }}" title="{{ __('ui.navigation.theme_title') }}">
                 <span class="theme-icon">&#9679;</span><span class="theme-label">{{ __('ui.navigation.dark') }}</span>

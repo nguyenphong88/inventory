@@ -321,6 +321,74 @@
     backdrop-filter: blur(12px);
 }
 
+/* Warranty intake wizard: keep every step on one stable workspace canvas. */
+.graphite-warranty-intake .warranty-wizard-frame {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: calc(100dvh - 260px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-content: start;
+    padding-bottom: 84px;
+}
+
+.graphite-warranty-intake .warranty-step-panel {
+    width: 100%;
+    min-width: 0;
+    min-height: clamp(360px, calc(100dvh - 430px), 650px);
+    align-self: stretch;
+}
+
+.graphite-warranty-intake .warranty-step-attachments > .form-section {
+    min-height: inherit;
+    margin: 0;
+}
+
+.graphite-warranty-intake .warranty-step-nav {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+}
+
+.graphite-warranty-intake .warranty-step-nav button {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.graphite-warranty-intake .warranty-step-actions {
+    position: fixed;
+    left: calc(220px + clamp(18px, 2vw, 30px));
+    right: clamp(18px, 2vw, 30px);
+    width: auto;
+    min-width: 0;
+    align-items: center;
+}
+
+.graphite-warranty-intake .warranty-step-actions-primary {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.graphite-warranty-intake .warranty-step-actions .button,
+.graphite-warranty-intake .warranty-step-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 132px;
+    margin: 0;
+    text-align: center;
+}
+
+.has-internal-chat .graphite-warranty-intake .warranty-step-actions {
+    padding-right: 178px;
+}
+
 .graphite-warranty-show .warranty-layout {
     display: grid;
     grid-template-columns: minmax(0, 1.55fr) minmax(320px, .75fr);
@@ -621,5 +689,67 @@
 
     .graphite-warranty .warranty-step-nav {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .graphite-warranty-intake .warranty-wizard-frame {
+        min-height: calc(100dvh - 118px);
+        gap: 12px;
+        padding-bottom: 90px;
+    }
+
+    .graphite-warranty-intake .warranty-step-panel {
+        min-height: clamp(390px, calc(100dvh - 276px), 600px);
+    }
+
+    .graphite-warranty-intake .warranty-step-nav {
+        display: grid;
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(132px, 1fr);
+        gap: 7px;
+        width: 100%;
+        max-width: 100%;
+        padding: 8px;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        scrollbar-width: thin;
+    }
+
+    .graphite-warranty-intake .warranty-step-nav button {
+        min-height: 44px;
+        padding: 7px 9px;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .graphite-warranty-intake .warranty-step-actions,
+    .has-internal-chat .graphite-warranty-intake .warranty-step-actions {
+        left: 10px;
+        right: 10px;
+        bottom: calc(70px + env(safe-area-inset-bottom));
+        gap: 8px;
+        padding: 9px;
+    }
+
+    .graphite-warranty-intake .warranty-step-actions-primary {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+
+    .graphite-warranty-intake .warranty-step-actions > button {
+        flex: 0 0 auto;
+        min-width: 44px;
+        max-width: 118px;
+    }
+
+    .graphite-warranty-intake .warranty-step-actions .button,
+    .graphite-warranty-intake .warranty-step-actions button {
+        min-width: 0;
+        min-height: 42px;
+        padding-inline: 10px;
     }
 }
