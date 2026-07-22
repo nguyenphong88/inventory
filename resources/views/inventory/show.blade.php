@@ -20,7 +20,6 @@
         'sold' => __('ui.inventory_page.serial_status_sold'),
         'in_use' => __('ui.inventory_page.serial_status_in_use'),
     ];
-    $canEditSerialMetadata = auth()->user()?->canDo('inventory', 'edit') ?? false;
 @endphp
 
 <div class="topbar">
@@ -122,10 +121,6 @@
         </label>
         <button type="submit">{{ __('ui.actions.filter') }}</button>
     </form>
-
-    @if($canEditSerialMetadata)
-        <a class="button" href="{{ route('inventory.serial.metadata.index', ['product_id' => $product->id]) }}">{{ __('serial_metadata.open_page') }}</a>
-    @endif
 
     <table>
         <thead>

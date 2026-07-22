@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\InventoryDocument;
 use App\Models\SerialNumber;
 use App\Services\SerialMetadataUpdateService;
 use App\Support\Pagination;
@@ -20,47 +21,45 @@ class SerialMetadataController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
             'product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'purchase_id' => ['nullable', 'integer', Rule::exists('documents', 'id')->where('type', 'purchase')],
             'serial_id' => ['nullable', 'integer', 'exists:serial_numbers,id'],
         ]);
         $term = trim((string) ($filters['q'] ?? ''));
         $escaped = addcslashes($term, '\\%_');
-        $eligible = fn ($query) => $query->where('status', 'sold')->whereNotNull('received_at');
+        $eligible = fn ($query) => $query->where('status', 'available')
+            ->whereNotNull('source_document_item_id')->whereNotNull('received_at')
+            ->whereHas('sourceItem.document', fn ($document) => $document->where('type', 'purchase'));
         if (($filters['serial_id'] ?? null) && ! ($filters['product_id'] ?? null)) {
             $prefiltered = SerialNumber::query()->where($eligible)->find($filters['serial_id']);
             if ($prefiltered) {
                 $filters['product_id'] = $prefiltered->product_id;
+                $filters['purchase_id'] = $prefiltered->sourceItem?->document_id;
             }
         }
-        $serials = SerialNumber::query()->with(['product', 'warehouse'])
+        $serials = SerialNumber::query()->with(['product', 'warehouse', 'sourceItem.document.partner'])
             ->where($eligible)
             ->when($filters['serial_id'] ?? null, fn ($query, $id) => $query->whereKey($id))
             ->when($filters['product_id'] ?? null, fn ($query, $id) => $query->where('product_id', $id))
+            ->when($filters['purchase_id'] ?? null, fn ($query, $id) => $query->whereHas('sourceItem', fn ($item) => $item->where('document_id', $id)))
             ->when($term !== '', fn ($query) => $query->where(fn ($match) => $match
                 ->where('serial', 'like', '%'.$escaped.'%')
                 ->orWhereHas('product', fn ($product) => $product->where('name', 'like', '%'.$escaped.'%')->orWhere('sku', 'like', '%'.$escaped.'%'))))
             ->orderBy('serial')->paginate(Pagination::perPage($request))->withQueryString();
         $products = Product::query()->whereHas('serialNumbers', $eligible)->orderBy('name')->get(['id', 'name', 'sku']);
+        $purchases = InventoryDocument::query()->where('type', 'purchase')
+            ->whereHas('items.sourceSerials', $eligible)->with('partner')->latest('document_date')->latest('id')->get(['id', 'partner_id', 'code', 'document_date']);
 
-        return view('serial-metadata.index', compact('serials', 'products', 'filters'));
+        return view('serial-metadata.index', compact('serials', 'products', 'purchases', 'filters'));
     }
 
-    public function update(Request $request, SerialNumber $serialNumber, SerialMetadataUpdateService $service): RedirectResponse
-    {
-        [$metadata, $reason] = $this->validatedMetadata($request);
-        $count = $service->updateSingle($serialNumber, $metadata, $reason);
-
-        return back()->with('success', __('serial_metadata.updated', ['count' => $count]));
-    }
-
-    public function bulkUpdate(Request $request, Product $product, SerialMetadataUpdateService $service): RedirectResponse
+    public function bulkUpdate(Request $request, InventoryDocument $purchase, SerialMetadataUpdateService $service): RedirectResponse
     {
         $selection = $request->validate([
-            'mode' => ['required', Rule::in(['selected', 'all_sold'])],
-            'serial_ids' => ['required_if:mode,selected', 'array', 'max:'.SerialMetadataUpdateService::MAX_BATCH],
+            'serial_ids' => ['required', 'array', 'min:1', 'max:'.SerialMetadataUpdateService::MAX_BATCH],
             'serial_ids.*' => ['integer', 'distinct'],
         ]);
         [$metadata, $reason] = $this->validatedMetadata($request);
-        $count = $service->updateBulk($product, $selection['mode'], $selection['serial_ids'] ?? [], $metadata, $reason);
+        $count = $service->updateBulk($purchase, $selection['serial_ids'], $metadata, $reason);
 
         return back()->with('success', __('serial_metadata.updated', ['count' => $count]));
     }

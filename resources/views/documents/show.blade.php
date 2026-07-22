@@ -33,6 +33,9 @@
         @if($currentUser?->canDo($type, 'edit'))
             <a class="button primary" href="{{ route('documents.edit', [$type, $document]) }}">{{ __('ui.actions.edit') }}</a>
         @endif
+        @if($type === 'purchase' && $currentUser?->canDo('inventory', 'edit'))
+            <a class="button" href="{{ route('inventory.serial.metadata.index', ['purchase_id' => $document->id]) }}">{{ __('serial_metadata.open_purchase_metadata') }}</a>
+        @endif
         @if($currentUser?->canDo($type, 'print'))
             <a class="button" target="_blank" href="{{ route('documents.print', [$type, $document]) }}">{{ __('ui.documents.print') }}</a>
             <a class="button" target="_blank" href="{{ route('documents.pdf', [$type, $document]) }}">PDF</a>

@@ -60,21 +60,6 @@
     </div>
 </div>
 
-@if($serialNumber->status === 'sold' && $serialNumber->received_at && auth()->user()?->canDo('inventory', 'edit'))
-<form class="panel form-grid" method="POST" action="{{ route('inventory.serial.metadata.update', $serialNumber) }}">
-    @csrf
-    @method('PATCH')
-    <h2>{{ __('serial_metadata.single_heading') }}</h2>
-    <label>{{ __('serial_metadata.purchase_warranty_months') }}<input type="number" name="purchase_warranty_months" min="1" max="1200" value="{{ old('purchase_warranty_months', $serialNumber->purchase_warranty_months) }}"></label>
-    <label>{{ __('serial_metadata.purchase_warranty_started_at') }}<input type="date" name="purchase_warranty_started_at" value="{{ old('purchase_warranty_started_at', $serialNumber->purchase_warranty_started_at?->format('Y-m-d')) }}"></label>
-    <label>{{ __('serial_metadata.manufacturer_warranty_provider') }}<input name="manufacturer_warranty_provider" maxlength="255" value="{{ old('manufacturer_warranty_provider', $serialNumber->manufacturer_warranty_provider) }}"></label>
-    <label>{{ __('serial_metadata.manufacturer_warranty_until') }}<input type="date" name="manufacturer_warranty_until" value="{{ old('manufacturer_warranty_until', $serialNumber->manufacturer_warranty_until?->format('Y-m-d')) }}"></label>
-    <label class="full">{{ __('serial_metadata.notes') }}<textarea name="notes" maxlength="5000">{{ old('notes', $serialNumber->notes) }}</textarea></label>
-    <label class="full">{{ __('serial_metadata.reason') }}<textarea name="reason" maxlength="1000" required>{{ old('reason') }}</textarea></label>
-    <button type="submit">{{ __('serial_metadata.save') }}</button>
-</form>
-@endif
-
 <section class="panel">
     <h2>{{ __('serial_metadata.history') }}</h2>
     @php

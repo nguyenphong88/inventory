@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Product;
+use App\Models\InventoryDocument;
 use App\Models\SerialNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
@@ -14,36 +14,21 @@ final class SerialMetadataUpdateService
     public const MAX_BATCH = 200;
     public const FIELDS = ['purchase_warranty_months', 'purchase_warranty_started_at', 'manufacturer_warranty_provider', 'manufacturer_warranty_until', 'notes'];
 
-    public function updateSingle(SerialNumber $serial, array $metadata, string $reason): int
+    public function updateBulk(InventoryDocument $purchase, array $serialIds, array $metadata, string $reason): int
     {
-        return DB::transaction(function () use ($serial, $metadata, $reason): int {
-            $locked = $this->eligibleQuery()->whereKey($serial->getKey())->lockForUpdate()->get();
-            $this->assertExpectedCount($locked->count(), 1);
-
-            return $this->apply($locked, $metadata, $reason);
-        });
-    }
-
-    public function updateBulk(Product $product, string $mode, array $serialIds, array $metadata, string $reason): int
-    {
-        return DB::transaction(function () use ($product, $mode, $serialIds, $metadata, $reason): int {
-            $query = $this->eligibleQuery()->where('product_id', $product->getKey())->orderBy('id');
-            if ($mode === 'selected') {
-                $ids = array_values(array_unique(array_map('intval', $serialIds)));
-                if ($ids === [] || count($ids) > self::MAX_BATCH) {
-                    throw ValidationException::withMessages(['serial_ids' => __('serial_metadata.errors.selection_limit', ['max' => self::MAX_BATCH])]);
-                }
-                $locked = $query->whereKey($ids)->lockForUpdate()->get();
-                $this->assertExpectedCount($locked->count(), count($ids));
-            } elseif ($mode === 'all_sold') {
-                $locked = $query->limit(self::MAX_BATCH + 1)->lockForUpdate()->get();
-                if ($locked->count() > self::MAX_BATCH) {
-                    throw ValidationException::withMessages(['mode' => __('serial_metadata.errors.all_limit', ['max' => self::MAX_BATCH])]);
-                }
-                $this->assertExpectedCount($locked->count(), 1, minimum: true);
-            } else {
-                throw ValidationException::withMessages(['mode' => __('serial_metadata.errors.mode')]);
+        return DB::transaction(function () use ($purchase, $serialIds, $metadata, $reason): int {
+            $lockedPurchase = InventoryDocument::query()->whereKey($purchase->getKey())->where('type', 'purchase')->lockForUpdate()->first();
+            if (! $lockedPurchase) {
+                throw ValidationException::withMessages(['purchase' => __('serial_metadata.errors.purchase')]);
             }
+            $ids = array_values(array_unique(array_map('intval', $serialIds)));
+            if ($ids === [] || count($ids) > self::MAX_BATCH) {
+                throw ValidationException::withMessages(['serial_ids' => __('serial_metadata.errors.selection_limit', ['max' => self::MAX_BATCH])]);
+            }
+            $locked = $this->eligibleQuery()
+                ->whereHas('sourceItem', fn (Builder $query) => $query->where('document_id', $lockedPurchase->getKey()))
+                ->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
+            $this->assertExpectedCount($locked->count(), count($ids));
 
             return $this->apply($locked, $metadata, $reason);
         });
@@ -51,7 +36,8 @@ final class SerialMetadataUpdateService
 
     private function eligibleQuery(): Builder
     {
-        return SerialNumber::query()->where('status', 'sold')->whereNotNull('received_at');
+        return SerialNumber::query()->where('status', 'available')->whereNotNull('source_document_item_id')->whereNotNull('received_at')
+            ->whereHas('sourceItem.document', fn (Builder $query) => $query->where('type', 'purchase'));
     }
 
     private function apply(iterable $serials, array $metadata, string $reason): int

@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.62',
+    'version' => '1.10.63',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.63' => [
+            $text('Lo&#7841;i b&#7887; ch&#7913;c n&#259;ng &#273;i&#7873;u ch&#7881;nh metadata c&#7911;a serial &#273;&#227; b&#225;n &#273;&#7875; gi&#7919; nguy&#234;n d&#7919; li&#7879;u l&#7883;ch s&#7917; v&#224; quan h&#7879; v&#7899;i phi&#7871;u b&#225;n.'),
+            $text('Thay th&#7871; b&#7857;ng m&#224;n h&#236;nh B&#7893; sung th&#244;ng tin ngu&#7891;n mua: ch&#7881; cho ph&#233;p ch&#7885;n serial c&#242;n t&#7891;n, c&#243; ngu&#7891;n t&#7915; &#273;&#250;ng phi&#7871;u mua; kh&#243;a d&#242;ng trong giao d&#7883;ch, gi&#7899;i h&#7841;n 200 serial m&#7895;i l&#7847;n v&#224; t&#7915; ch&#7889;i to&#224;n b&#7897; khi c&#243; serial kh&#244;ng c&#242;n h&#7907;p l&#7879;.'),
+            $text('L&#432;u nh&#7853;t k&#253; gi&#225; tr&#7883; tr&#432;&#7899;c/sau, l&#253; do, ng&#432;&#7901;i th&#7921;c hi&#7879;n v&#224; th&#7901;i &#273;i&#7875;m cho t&#7915;ng serial &#273;&#432;&#7907;c b&#7893; sung th&#244;ng tin b&#7843;o h&#224;nh ho&#7863;c ghi ch&#250;.'),
+        ],
         '1.10.62' => [
             $text('Chuẩn hóa nhãn bảo hành theo ngữ cảnh chứng từ: phiếu mua dùng “Bảo hành từ nhà cung cấp cho cửa hàng”, phiếu bán dùng “Bảo hành cửa hàng dành cho khách mua”, còn báo giá giữ nguyên cách hiển thị hiện có.'),
             $text('Tách trang Điều chỉnh serial đã bán dành riêng cho người có quyền sửa Tồn kho, hỗ trợ lọc theo sản phẩm, tên, SKU hoặc serial, phân trang và mở sẵn đúng sản phẩm/serial từ màn hình Tồn kho.'),
