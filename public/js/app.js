@@ -136,7 +136,9 @@
     const sidebar = document.getElementById('sidebar');
     const backdrop = document.getElementById('mobile-backdrop');
     const menuToggle = document.getElementById('menu-toggle');
-    const desktopSidebar = () => window.matchMedia('(min-width: 901px)').matches;
+    const narrowShellMedia = window.matchMedia('(max-width: 900px)');
+    const desktopInputMedia = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+    const desktopSidebar = () => !narrowShellMedia.matches || desktopInputMedia.matches;
     const setMenu = open => {
         const active = Boolean(open && !desktopSidebar());
         sidebar?.classList.toggle('open', active);
@@ -151,7 +153,8 @@
     const sidebarCollapseButton = document.getElementById('sidebar-collapse');
     const sidebarCollapseKey = 'inventory-sidebar-collapsed-v1';
     const setSidebarCollapsed = collapsed => {
-        const active = Boolean(collapsed && desktopSidebar());
+        const autoCompact = Boolean(narrowShellMedia.matches && desktopInputMedia.matches);
+        const active = Boolean(desktopSidebar() && (collapsed || autoCompact));
         document.body.classList.toggle('sidebar-collapsed', active);
         sidebarCollapseButton?.setAttribute('aria-expanded', active ? 'false' : 'true');
         sidebarCollapseButton?.setAttribute('aria-label', active ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng');
@@ -231,7 +234,7 @@
     const mobileSearchToggle = document.getElementById('mobile-search-toggle');
     const setMobileSearch = open => {
         if (!globalSearch || !mobileSearchToggle) return;
-        const active = Boolean(open && !desktopSidebar());
+        const active = Boolean(open && narrowShellMedia.matches);
         globalSearch.classList.toggle('mobile-open', active);
         mobileSearchToggle.setAttribute('aria-expanded', active ? 'true' : 'false');
         mobileSearchToggle.setAttribute('aria-label', active ? 'Đóng tìm kiếm toàn hệ thống' : 'Mở tìm kiếm toàn hệ thống');

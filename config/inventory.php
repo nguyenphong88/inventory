@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.03',
+    'version' => '1.12.04',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.04' => [
+            $text('Sửa nhận diện sai giao diện mobile khi trình duyệt desktop chia đôi cửa sổ hoặc mở tab trong pane hẹp; hệ thống kết hợp chiều rộng với khả năng chuột và hover thay vì chỉ dựa vào viewport.'),
+            $text('Trên desktop pane hẹp, thanh điều hướng tự chuyển thành dải icon 72px và giữ bố cục desktop gọn; điện thoại và máy tính bảng cảm ứng thật vẫn sử dụng drawer/card V2.'),
+        ],
         '1.12.03' => [
             $text('Đồng bộ giao diện V2 theo mockup đã duyệt cho Bảng điều khiển, Sản phẩm, dữ liệu nền, Đối tác, Bảng giá, Tra cứu bảo hành, Vận chuyển, Kế toán, Cài đặt và khu vực Hệ thống.'),
             $text('Tái thiết kế mobile thành header gọn, menu drawer, bộ lọc một cột, KPI và danh sách dạng thẻ; loại bỏ cách hiển thị bảng desktop bị co nhỏ hoặc tràn ngang trên màn hình hẹp.'),

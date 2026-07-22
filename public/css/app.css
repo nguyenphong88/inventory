@@ -1314,3 +1314,56 @@ form:has(.document-items-section) {
         padding: 12px;
     }
 }
+
+/* Desktop split panes stay a compact desktop shell instead of becoming a drawer. */
+@media (max-width: 900px) and (any-hover: hover) and (any-pointer: fine) {
+    .inventory-v111 .app-shell-v1200 { --shell-width: 72px; }
+
+    .inventory-v111 .app-shell-v1200 .sidebar {
+        inset: 0 auto 0 0;
+        width: var(--shell-width);
+        padding: 10px 8px;
+        border-radius: 0;
+        box-shadow: 10px 0 30px rgba(0, 0, 0, .16);
+        transform: none;
+        visibility: visible;
+    }
+
+    .inventory-v111 .app-shell-v1200 .main {
+        margin-left: var(--shell-width);
+        max-width: calc(100vw - var(--shell-width));
+    }
+
+    .inventory-v111 .app-shell-v1200 .mobile-backdrop,
+    .inventory-v111 .app-shell-v1200 .menu-toggle,
+    .inventory-v111 .app-shell-v1200 .sidebar-close,
+    .inventory-v111 .app-shell-v1200 .sidebar-collapse { display: none; }
+
+    .inventory-v111 .app-shell-v1200 .sidebar > nav { display: grid; }
+
+    .inventory-v111 .app-shell-v1200 .brand {
+        display: grid;
+        justify-items: center;
+        min-height: 70px;
+        padding: 5px 0 10px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .brand > span,
+    .inventory-v111 .app-shell-v1200 .nav-group > summary > span:not(.nav-chevron),
+    .inventory-v111 .app-shell-v1200 .sidebar nav > .nav-direct > span,
+    .inventory-v111 .app-shell-v1200 .nav-group > summary .nav-chevron,
+    .inventory-v111 .app-shell-v1200 .nav-group > a,
+    .inventory-v111 .app-shell-v1200 .nav-logout > span { display: none; }
+
+    .inventory-v111 .app-shell-v1200 .sidebar nav > .nav-direct,
+    .inventory-v111 .app-shell-v1200 .nav-group > summary {
+        grid-template-columns: 32px;
+        justify-content: center;
+        padding-inline: 10px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .nav-logout {
+        justify-content: center;
+        padding-inline: 0;
+    }
+}

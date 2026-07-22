@@ -95,6 +95,10 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString('.app-shell-v1200 .sidebar > nav {', $styles);
         $this->assertStringContainsString('.app-shell-v1200 .shell-search.mobile-open {', $styles);
         $this->assertStringContainsString('body.has-internal-chat.app-shell-v1200 .main', $styles);
+        $this->assertStringContainsString("window.matchMedia('(any-hover: hover) and (any-pointer: fine)')", $javascript);
+        $this->assertStringContainsString('const desktopSidebar = () => !narrowShellMedia.matches || desktopInputMedia.matches;', $javascript);
+        $this->assertStringContainsString('@media (max-width: 900px) and (any-hover: hover) and (any-pointer: fine)', $styles);
+        $this->assertStringContainsString('--shell-width: 72px;', $styles);
     }
 
     public function test_header_search_uses_global_json_results_without_submitting_to_products(): void
