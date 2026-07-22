@@ -118,6 +118,7 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::get('documents/{type}/{document}/pdf', [DocumentController::class, 'pdf'])->whereIn('type',['purchase','sale','quotation'])->name('documents.pdf');
     Route::get('inventory', [InventoryController::class, 'index'])->middleware('permission:inventory,view')->name('inventory.index');
     Route::get('inventory/serials/{serialNumber}', [InventoryController::class, 'serialShow'])->middleware('permission:inventory,view')->name('inventory.serial.show');
+    Route::get('serial-metadata', [SerialMetadataController::class, 'index'])->middleware('permission:inventory,edit')->name('inventory.serial.metadata.index');
     Route::patch('inventory/serials/{serialNumber}/metadata', [SerialMetadataController::class, 'update'])->middleware('permission:inventory,edit')->name('inventory.serial.metadata.update');
     Route::patch('inventory/products/{product}/serial-metadata', [SerialMetadataController::class, 'bulkUpdate'])->middleware('permission:inventory,edit')->name('inventory.serial.metadata.bulk-update');
     Route::get('inventory/{product}', [InventoryController::class, 'show'])->middleware('permission:inventory,view')->name('inventory.show');

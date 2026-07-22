@@ -3,6 +3,7 @@
 namespace Tests\Feature\Inventory;
 
 use App\Models\InventoryDocument;
+use App\Models\User;
 use App\Services\InventoryService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,17 @@ use Tests\TestCase;
 class PurchaseDocumentFlowTest extends TestCase
 {
     use DatabaseTransactions;
+
+    public function test_purchase_form_uses_supplier_warranty_label(): void
+    {
+        $fixture = $this->fixture();
+        $this->assertSame('Bảo hành từ nhà cung cấp cho cửa hàng', trans('ui.documents.purchase_warranty_label', [], 'vi'));
+
+        $this->actingAs(User::query()->findOrFail($fixture['user_id']))
+            ->get(route('documents.create', 'purchase'))
+            ->assertOk()
+            ->assertSee('<label>Supplier warranty for the store<select data-name="warranty_id">', false);
+    }
 
     protected function setUp(): void
     {

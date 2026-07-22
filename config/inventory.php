@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.10.61',
+    'version' => '1.10.62',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.10.62' => [
+            $text('Chuẩn hóa nhãn bảo hành theo ngữ cảnh chứng từ: phiếu mua dùng “Bảo hành từ nhà cung cấp cho cửa hàng”, phiếu bán dùng “Bảo hành cửa hàng dành cho khách mua”, còn báo giá giữ nguyên cách hiển thị hiện có.'),
+            $text('Tách trang Điều chỉnh serial đã bán dành riêng cho người có quyền sửa Tồn kho, hỗ trợ lọc theo sản phẩm, tên, SKU hoặc serial, phân trang và mở sẵn đúng sản phẩm/serial từ màn hình Tồn kho.'),
+            $text('Rút gọn trang chi tiết Tồn kho thành liên kết tới màn hình metadata; các trường cập nhật hàng loạt chỉ hiện và được gửi khi người dùng chủ động chọn, giúp giao diện desktop/mobile gọn hơn và tránh áp dụng nhầm dữ liệu.'),
+        ],
         '1.10.61' => [
             $text('Làm rõ thông tin serial đã bán và chưa bán trong tra cứu Bảo hành: tách riêng bảo hành cửa hàng dành cho khách mua, bảo hành từ nhà cung cấp cho cửa hàng và bảo hành Hãng/NPP; chỉ hiển thị thông tin người mua khi serial thực sự có phiếu bán.'),
             $text('Bổ sung cập nhật metadata cho tối đa 200 serial đã bán theo từng serial hoặc theo sản phẩm, giới hạn ở bảo hành mua vào, bảo hành Hãng/NPP và ghi chú; kiểm tra quyền sửa Tồn kho, khóa dữ liệu trong giao dịch và từ chối mọi trường định danh hoặc liên kết kho không được phép.'),

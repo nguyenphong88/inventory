@@ -837,6 +837,8 @@ return [
         'product_info_hint' => 'Choose a product to view information',
         'no_store_warranty' => 'No store warranty',
         'store_warranty' => 'Store warranty',
+        'purchase_warranty_label' => 'Supplier warranty for the store',
+        'sale_warranty_label' => 'Store warranty for the customer',
         'select_price' => 'Select saved price',
         'payment_unit_price' => 'Payment unit price',
         'vat_price_help' => 'When VAT is selected, enter VAT-included price; print/PDF will separate pre-VAT unit price automatically.',

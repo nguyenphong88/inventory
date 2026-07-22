@@ -124,30 +124,12 @@
     </form>
 
     @if($canEditSerialMetadata)
-    <form id="serial-metadata-bulk" class="panel form-grid" method="POST" action="{{ route('inventory.serial.metadata.bulk-update', $product) }}">
-        @csrf
-        @method('PATCH')
-        <h3>{{ __('serial_metadata.bulk_heading') }}</h3>
-        <label>{{ __('serial_metadata.mode') }}
-            <select name="mode" required>
-                <option value="selected">{{ __('serial_metadata.selected') }}</option>
-                <option value="all_sold">{{ __('serial_metadata.all_sold') }}</option>
-            </select>
-        </label>
-        <div><label class="setting-check"><input type="checkbox" name="apply_fields[]" value="purchase_warranty_months"><span>{{ __('serial_metadata.purchase_warranty_months') }}</span></label><label>{{ __('serial_metadata.purchase_warranty_months') }}<input type="number" name="purchase_warranty_months" min="1" max="1200"></label></div>
-        <div><label class="setting-check"><input type="checkbox" name="apply_fields[]" value="purchase_warranty_started_at"><span>{{ __('serial_metadata.purchase_warranty_started_at') }}</span></label><label>{{ __('serial_metadata.purchase_warranty_started_at') }}<input type="date" name="purchase_warranty_started_at"></label></div>
-        <div><label class="setting-check"><input type="checkbox" name="apply_fields[]" value="manufacturer_warranty_provider"><span>{{ __('serial_metadata.manufacturer_warranty_provider') }}</span></label><label>{{ __('serial_metadata.manufacturer_warranty_provider') }}<input name="manufacturer_warranty_provider" maxlength="255"></label></div>
-        <div><label class="setting-check"><input type="checkbox" name="apply_fields[]" value="manufacturer_warranty_until"><span>{{ __('serial_metadata.manufacturer_warranty_until') }}</span></label><label>{{ __('serial_metadata.manufacturer_warranty_until') }}<input type="date" name="manufacturer_warranty_until"></label></div>
-        <div class="full"><label class="setting-check"><input type="checkbox" name="apply_fields[]" value="notes"><span>{{ __('serial_metadata.notes') }}</span></label><label>{{ __('serial_metadata.notes') }}<textarea name="notes" maxlength="5000"></textarea></label></div>
-        <label class="full">{{ __('serial_metadata.reason') }}<textarea name="reason" maxlength="1000" required></textarea></label>
-        <button type="submit">{{ __('serial_metadata.save') }}</button>
-    </form>
+        <a class="button" href="{{ route('inventory.serial.metadata.index', ['product_id' => $product->id]) }}">{{ __('serial_metadata.open_page') }}</a>
     @endif
 
     <table>
         <thead>
             <tr>
-                @if($canEditSerialMetadata)<th>{{ __('serial_metadata.select_serial') }}</th>@endif
                 <th>Serial</th>
                 @if(config('inventory.used_goods_enabled'))<th>{{ __('ui.inventory_page.item_condition') }}</th>@endif
                 <th>{{ __('ui.inventory_page.status') }}</th>
@@ -158,11 +140,6 @@
         <tbody>
             @forelse($serials as $serial)
                 <tr>
-                    @if($canEditSerialMetadata)
-                        <td data-label="{{ __('serial_metadata.select_serial') }}">
-                            @if($serial->status === 'sold' && $serial->received_at)<input style="width:auto" form="serial-metadata-bulk" type="checkbox" name="serial_ids[]" value="{{ $serial->id }}" aria-label="{{ __('serial_metadata.select_serial') }} {{ $serial->serial }}">@else - @endif
-                        </td>
-                    @endif
                     <td data-label="Serial"><a href="{{ route('inventory.serial.show', $serial) }}">{{ $serial->serial }}</a></td>
                     @if(config('inventory.used_goods_enabled'))
                         <td data-label="{{ __('ui.inventory_page.item_condition') }}">
@@ -178,7 +155,7 @@
                     @endif
                 </tr>
             @empty
-                <tr><td colspan="{{ (config('inventory.used_goods_enabled') ? 5 : 3) + ($canEditSerialMetadata ? 1 : 0) }}">{{ __('ui.inventory_page.no_serials') }}</td></tr>
+                <tr><td colspan="{{ config('inventory.used_goods_enabled') ? 5 : 3 }}">{{ __('ui.inventory_page.no_serials') }}</td></tr>
             @endforelse
         </tbody>
     </table>

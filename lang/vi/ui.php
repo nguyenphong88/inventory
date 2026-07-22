@@ -837,6 +837,8 @@ return [
         'product_info_hint' => 'Chọn sản phẩm để xem thông tin',
         'no_store_warranty' => 'Không bảo hành',
         'store_warranty' => 'Bảo hành cửa hàng',
+        'purchase_warranty_label' => 'Bảo hành từ nhà cung cấp cho cửa hàng',
+        'sale_warranty_label' => 'Bảo hành cửa hàng dành cho khách mua',
         'select_price' => 'Chọn giá có sẵn',
         'payment_unit_price' => 'Đơn giá thanh toán',
         'vat_price_help' => 'Nếu chọn VAT, nhập giá đã gồm VAT; phiếu in sẽ tự tách đơn giá chưa VAT.',

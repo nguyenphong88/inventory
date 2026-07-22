@@ -122,6 +122,7 @@ class SerialMetadataUpdateServiceTest extends TestCase
         $this->actingAs($employee)
             ->patch(route('inventory.serial.metadata.update', $serial), ['notes' => 'Không được lưu', 'reason' => 'Không có quyền'])
             ->assertForbidden();
+        $this->get(route('inventory.serial.metadata.index'))->assertForbidden();
 
         $this->assertNull($serial->fresh()->notes);
     }
@@ -168,7 +169,53 @@ class SerialMetadataUpdateServiceTest extends TestCase
         $this->actingAs($employee)
             ->get(route('inventory.show', [$product, 'warehouse_id' => DB::table('warehouses')->where('is_default', true)->value('id')]))
             ->assertOk()
-            ->assertDontSee(__('serial_metadata.bulk_heading'));
+            ->assertDontSee(__('serial_metadata.open_page'))
+            ->assertDontSee('serial-metadata-bulk', false);
+    }
+
+    public function test_metadata_page_filters_by_serial_product_name_and_sku(): void
+    {
+        $this->actingAs($this->user());
+        $firstProduct = $this->product();
+        $firstProduct->update(['name' => 'Máy lọc chuyên dụng', 'sku' => 'FILTER-SKU-ONE']);
+        $first = $this->serial($firstProduct, 'sold');
+        $first->update(['serial' => 'FILTER-SERIAL-ONE']);
+        $secondProduct = $this->product();
+        $second = $this->serial($secondProduct, 'sold');
+
+        $this->get(route('inventory.serial.metadata.index', ['q' => 'FILTER-SERIAL-ONE']))->assertOk()->assertSee($first->serial)->assertDontSee($second->serial);
+        $this->get(route('inventory.serial.metadata.index', ['q' => 'Máy lọc']))->assertOk()->assertSee($first->serial)->assertDontSee($second->serial);
+        $this->get(route('inventory.serial.metadata.index', ['q' => 'FILTER-SKU-ONE']))->assertOk()->assertSee($first->serial)->assertDontSee($second->serial);
+        $this->get(route('inventory.serial.metadata.index', ['product_id' => $secondProduct->id]))->assertOk()->assertSee($second->serial)->assertDontSee($first->serial);
+    }
+
+    public function test_serial_prefilter_selects_product_and_inventory_page_only_links_to_new_page(): void
+    {
+        $this->actingAs($this->user());
+        $product = $this->product();
+        $serial = $this->serial($product, 'sold');
+
+        $this->get(route('inventory.serial.metadata.index', ['serial_id' => $serial->id]))
+            ->assertOk()->assertSee($serial->serial)->assertSee(route('inventory.serial.metadata.bulk-update', $product), false)
+            ->assertSee(route('inventory.serial.metadata.index'), false)
+            ->assertSee('data-toggle-field', false)->assertSee('data-field-control hidden', false);
+        $this->get(route('inventory.show', [$product, 'warehouse_id' => $serial->warehouse_id]))
+            ->assertOk()->assertSee(route('inventory.serial.metadata.index', ['product_id' => $product->id]), false)->assertDontSee('serial-metadata-bulk', false);
+    }
+
+    public function test_metadata_page_paginates_sold_received_serials_only(): void
+    {
+        $this->actingAs($this->user());
+        $product = $this->product();
+        for ($index = 0; $index < 21; $index++) {
+            $this->serial($product, 'sold');
+        }
+        $this->serial($product, 'available');
+        $this->serial($product, 'sold', null);
+
+        $this->get(route('inventory.serial.metadata.index', ['product_id' => $product->id]))
+            ->assertOk()
+            ->assertViewHas('serials', fn ($serials) => $serials->total() === 21 && $serials->count() === 20);
     }
 
     public function test_bulk_endpoint_updates_only_selected_fields_and_requires_reason(): void

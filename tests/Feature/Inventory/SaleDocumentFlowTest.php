@@ -3,6 +3,7 @@
 namespace Tests\Feature\Inventory;
 
 use App\Models\InventoryDocument;
+use App\Models\User;
 use App\Services\InventoryService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;
@@ -13,6 +14,17 @@ use Tests\TestCase;
 class SaleDocumentFlowTest extends TestCase
 {
     use DatabaseTransactions;
+
+    public function test_sale_form_uses_customer_warranty_label(): void
+    {
+        $fixture = $this->saleFixture('SALE-LABEL-'.uniqid());
+        $this->assertSame('Bảo hành cửa hàng dành cho khách mua', trans('ui.documents.sale_warranty_label', [], 'vi'));
+
+        $this->actingAs(User::query()->findOrFail($fixture['user_id']))
+            ->get(route('documents.create', 'sale'))
+            ->assertOk()
+            ->assertSee('<label>Store warranty for the customer<select data-name="warranty_id">', false);
+    }
 
     protected function setUp(): void
     {
