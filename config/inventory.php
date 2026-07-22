@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.07',
+    'version' => '1.12.08',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.08' => [
+            $text('Lo&#7841;i b&#7887; nh&#227;n tr&#7841;ng th&#225;i &#272;ang s&#7917; d&#7909;ng/Ng&#7915;ng s&#7917; d&#7909;ng kh&#7887;i th&#7867; s&#7843;n ph&#7849;m desktop v&#224; chi ti&#7871;t mobile v&#236; danh s&#225;ch kh&#244;ng c&#243; thao t&#225;c b&#7853;t/t&#7855;t t&#432;&#417;ng &#7913;ng.'),
+            $text('C&#259;n l&#7841;i footer th&#7867; s&#7843;n ph&#7849;m v&#224; cho n&#250;t Chi ti&#7871;t gi&#227;n &#273;&#7911; chi&#7873;u r&#7897;ng, kh&#244;ng &#273;&#7875; l&#7841;i kho&#7843;ng tr&#7889;ng sau khi b&#7887; nh&#227;n.'),
+        ],
         '1.12.07' => [
             $text('Thay tr&#432;&#7901;ng Ng&#224;y l&#7853;p phi&#7871;u tr&#234;n Mua v&#224;o, B&#225;n ra v&#224; B&#225;o gi&#225; b&#7857;ng b&#7897; ch&#7885;n ng&#224;y native c&#243; bi&#7875;u t&#432;&#7907;ng l&#7883;ch, m&#7863;c &#273;&#7883;nh ng&#224;y hi&#7879;n t&#7841;i v&#224; cho ph&#233;p ch&#7885;n ng&#224;y tr&#432;&#7899;c ho&#7863;c sau.'),
             $text('Gi&#7919; t&#432;&#417;ng th&#237;ch v&#7899;i phi&#7871;u, d&#7919; li&#7879;u nh&#7853;p l&#7841;i v&#224; b&#7843;n nh&#225;p c&#361; theo &#273;&#7883;nh d&#7841;ng ng&#224;y/th&#225;ng/n&#259;m; chu&#7849;n h&#243;a gi&#225; tr&#7883; ISO t&#7915; tr&#236;nh duy&#7879;t tr&#432;&#7899;c khi ki&#7875;m tra v&#224; l&#432;u.'),

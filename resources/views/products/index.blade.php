@@ -73,7 +73,7 @@
                     <div class="product-showcase-heading"><strong title="{{ $product->name }}">{{ $product->name }}</strong><span>{{ $product->category?->display_name ?: __('ui.products.index.not_assigned') }}</span></div>
                     <small>{{ $product->sku }}</small>
                     <dl><div><dt>{{ __('ui.products.index.stock') }}</dt><dd>{{ $product->stock_quantity }}</dd></div><div><dt>{{ __('ui.products.index.available_serials') }}</dt><dd>{{ $product->available_serial_count }}</dd></div></dl>
-                    <div class="product-showcase-actions">@if($currentUser?->canDo('products', 'edit'))<a class="button" href="{{ route('products.edit', $product) }}">{{ __('ui.common.detail') }}</a>@endif<span class="status {{ $product->active ? 'paid' : 'unpaid' }}">{{ $product->active ? __('ui.products.index.active') : __('ui.products.index.inactive') }}</span></div>
+                    @if($currentUser?->canDo('products', 'edit'))<div class="product-showcase-actions"><a class="button" href="{{ route('products.edit', $product) }}">{{ __('ui.common.detail') }}</a></div>@endif
                 </div>
             </article>
         @empty
@@ -131,7 +131,6 @@
                     <div><dt>{{ __('ui.products.fields.unit') }}</dt><dd>{{ $product->unit?->name ?: __('ui.products.index.not_assigned') }}</dd></div>
                     <div><dt>{{ __('ui.products.index.stock_quantity') }}</dt><dd>{{ $product->stock_quantity }}</dd></div>
                     <div><dt>{{ __('ui.products.index.available_serials') }}</dt><dd>{{ $product->available_serial_count }}</dd></div>
-                    <div><dt>{{ __('ui.products.index.status') }}</dt><dd><span class="status {{ $product->active ? 'paid' : 'unpaid' }}">{{ $product->active ? __('ui.products.index.active') : __('ui.products.index.inactive') }}</span></dd></div>
                 </dl>
             </article>
         @empty

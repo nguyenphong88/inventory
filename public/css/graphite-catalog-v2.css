@@ -763,8 +763,13 @@
 .graphite-products .product-showcase-actions {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 7px;
+    margin-top: auto;
+}
+
+.graphite-products .product-showcase-actions .button {
+    width: 100%;
 }
 
 .graphite-products .product-browser[data-product-view="table"] .product-showcase {
