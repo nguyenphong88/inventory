@@ -3,10 +3,13 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.08',
+    'version' => '1.12.09',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.09' => [
+            $text('Chu&#7849;n h&#243;a hai n&#250;t S&#7917;a v&#224; X&#243;a tr&#234;n th&#7867; s&#7843;n ph&#7849;m mobile c&#249;ng chi&#7873;u cao, chi&#7873;u r&#7897;ng, padding v&#224; v&#249;ng b&#7845;m; form X&#243;a kh&#244;ng c&#242;n l&#224;m n&#250;t t&#7921; gi&#227;n l&#7899;n h&#417;n n&#250;t S&#7917;a.'),
+        ],
         '1.12.08' => [
             $text('Lo&#7841;i b&#7887; nh&#227;n tr&#7841;ng th&#225;i &#272;ang s&#7917; d&#7909;ng/Ng&#7915;ng s&#7917; d&#7909;ng kh&#7887;i th&#7867; s&#7843;n ph&#7849;m desktop v&#224; chi ti&#7871;t mobile v&#236; danh s&#225;ch kh&#244;ng c&#243; thao t&#225;c b&#7853;t/t&#7855;t t&#432;&#417;ng &#7913;ng.'),
             $text('C&#259;n l&#7841;i footer th&#7867; s&#7843;n ph&#7849;m v&#224; cho n&#250;t Chi ti&#7871;t gi&#227;n &#273;&#7911; chi&#7873;u r&#7897;ng, kh&#244;ng &#273;&#7875; l&#7841;i kho&#7843;ng tr&#7889;ng sau khi b&#7887; nh&#227;n.'),
