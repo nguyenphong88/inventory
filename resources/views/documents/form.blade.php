@@ -170,10 +170,9 @@
     </div>
     <footer class="document-action-bar">
         <div class="document-action-total"><small>{{ __('ui.documents.estimated_total_after_vat') }}</small><strong id="document-total-action">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</strong></div>
-        <button type="button" class="primary document-mobile-add-item" id="add-item-mobile">+ {{ __('ui.documents.add_product') }}</button>
         <div class="actions document-submit-actions"><a class="button document-cancel-link" href="{{ route('documents.index',$type) }}">{{ __('ui.documents.cancel') }}</a><button type="submit" name="action" value="print">{{ $editing ? __('ui.documents.update_print') : __('ui.documents.save_print') }}</button><button type="submit" class="primary" name="action" value="save">{{ $editing ? __('ui.documents.update_document') : __('ui.documents.save_document') }}</button></div>
     </footer>
-    <button type="button" class="primary document-floating-add-item" id="floating-add-item">+ {{ __('ui.documents.add_product') }}</button>
+    <button type="button" class="primary document-floating-add-item is-toolbar-visible" id="floating-add-item">+ {{ __('ui.documents.add_product') }}</button>
 </form>
 
 <dialog id="partner-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_partner_title') }}</h2><button type="button" id="close-partner" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-partner-form" class="dialog-body form-grid"><input type="hidden" name="role" value="{{ $type==='purchase'?'supplier':'customer' }}"><label>{{ __('ui.documents.partner_type') }}<select name="type" id="quick-type"><option value="individual">{{ __('ui.documents.individual') }}</option><option value="company">{{ __('ui.documents.company') }}</option></select></label><label>{{ __('ui.documents.name') }}<input name="name" required></label><label>{{ __('ui.documents.phone') }}<input name="phone" inputmode="numeric" maxlength="11" required></label><label class="full">{{ __('ui.documents.address') }}<textarea name="address" required></textarea></label><div class="company-only full business-lookup" data-lookup-url="{{ route('partners.business-lookup') }}" hidden><label>{{ __('ui.documents.tax_code') }}<div class="input-action"><input name="tax_code" inputmode="numeric"><button type="button" class="business-lookup-button">{{ __('ui.documents.lookup_tax_code') }}</button></div><small class="business-lookup-status"></small></label></div><label class="company-only" hidden>{{ __('ui.documents.representative') }}<input name="representative"></label><label class="company-only" hidden>{{ __('ui.documents.invoice_email') }}<input type="email" name="invoice_email"></label><label class="company-only" hidden>{{ __('ui.documents.tax_status') }}<input name="tax_status" readonly></label><label class="company-only" hidden>{{ __('ui.documents.tax_authority') }}<input name="tax_authority" readonly></label><input type="hidden" name="tax_lookup_source"><input type="hidden" name="tax_lookup_at"><div id="quick-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-partner">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_partner') }}</button></div></form></dialog>
@@ -979,12 +978,22 @@
         });
     };
     addItemButton.onclick = handleAddItem;
-    document.getElementById('add-item-mobile').onclick = handleAddItem;
-    document.getElementById('floating-add-item').onclick = handleAddItem;
+    const floatingAddItem = document.getElementById('floating-add-item');
+    floatingAddItem.onclick = handleAddItem;
+    const documentItemsToolbar = document.querySelector('.document-items-toolbar');
     const documentActionBar = document.querySelector('.document-action-bar');
+    if ('IntersectionObserver' in window && documentItemsToolbar) {
+        new IntersectionObserver(entries => {
+            floatingAddItem.classList.toggle('is-toolbar-visible', entries[0]?.isIntersecting === true);
+        }, {threshold:.2}).observe(documentItemsToolbar);
+    }
     if ('IntersectionObserver' in window && documentActionBar) {
         new IntersectionObserver(entries => {
-            document.getElementById('floating-add-item').classList.toggle('is-footer-visible', entries[0]?.isIntersecting === true);
+            const footerVisible = entries[0]?.isIntersecting === true;
+            floatingAddItem.classList.toggle('is-footer-visible', footerVisible);
+            if (footerVisible) {
+                floatingAddItem.style.setProperty('--document-action-bar-height', `${Math.ceil(documentActionBar.getBoundingClientRect().height)}px`);
+            }
         }, {threshold:.15}).observe(documentActionBar);
     }
     const manufacturerNoteChoice=document.getElementById('manufacturer-note-choice'),manufacturerNoteToggle=document.getElementById('show-manufacturer-warranty-note');const refreshManufacturerChoice=()=>{if(!manufacturerNoteChoice)return;manufacturerNoteChoice.hidden=![...list.children].some(row=>!row.querySelector('.manufacturer-field')?.hidden)};manufacturerNoteToggle?.addEventListener('change',()=>{[...list.children].forEach(syncRowMetadata);refreshManufacturerChoice()});

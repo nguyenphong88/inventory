@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.09',
+    'version' => '1.12.10',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.10' => [
+            $text('Chu&#7849;n h&#243;a n&#250;t Th&#234;m s&#7843;n ph&#7849;m tr&#234;n bi&#7875;u m&#7851;u Mua v&#224;o, B&#225;n ra v&#224; B&#225;o gi&#225; mobile: ch&#7881; hi&#7875;n th&#7883; m&#7897;t n&#250;t theo v&#7883; tr&#237; cu&#7897;n, lo&#7841;i b&#7887; n&#250;t tr&#249;ng &#7903; cu&#7889;i phi&#7871;u.'),
+            $text('B&#7887; b&#225;m d&#237;nh kh&#7889;i ti&#234;u &#273;&#7873; danh s&#225;ch s&#7843;n ph&#7849;m tr&#234;n mobile &#273;&#7875; kh&#244;ng che thanh &#273;i&#7873;u h&#432;&#7899;ng; n&#250;t n&#7893;i t&#7921; xu&#7845;t hi&#7879;n sau khi cu&#7897;n qua n&#250;t &#273;&#7847;u trang v&#224; t&#7921; n&#226;ng l&#234;n khi g&#7863;p thanh l&#432;u phi&#7871;u.'),
+        ],
         '1.12.09' => [
             $text('Chu&#7849;n h&#243;a hai n&#250;t S&#7917;a v&#224; X&#243;a tr&#234;n th&#7867; s&#7843;n ph&#7849;m mobile c&#249;ng chi&#7873;u cao, chi&#7873;u r&#7897;ng, padding v&#224; v&#249;ng b&#7845;m; form X&#243;a kh&#244;ng c&#242;n l&#224;m n&#250;t t&#7921; gi&#227;n l&#7899;n h&#417;n n&#250;t S&#7917;a.'),
         ],

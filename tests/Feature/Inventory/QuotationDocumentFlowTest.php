@@ -66,8 +66,9 @@ class QuotationDocumentFlowTest extends TestCase
             ->get(route('documents.create', 'quotation'))
             ->assertOk()
             ->assertSee('class="section-heading document-items-toolbar"', false)
-            ->assertSee('id="add-item-mobile"', false)
-            ->assertSee('id="floating-add-item"', false);
+            ->assertDontSee('id="add-item-mobile"', false)
+            ->assertSee('class="primary document-floating-add-item is-toolbar-visible" id="floating-add-item"', false)
+            ->assertSee("floatingAddItem.classList.toggle('is-toolbar-visible'", false);
     }
 
     public function test_document_value_limits_use_vietnamese_errors_and_preserve_input(): void
