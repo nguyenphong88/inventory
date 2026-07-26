@@ -53,6 +53,7 @@ class SerialToolController extends Controller
             'quantity' => ['required', 'integer', 'min:1', 'max:1000'],
             'condition' => ['required', 'in:new,used'],
             'label_type' => ['required', 'in:qr,barcode'],
+            'label_size' => ['required', 'in:small,medium,large'],
         ]);
 
         $data['manufacturer_warranty_provider'] = null;
@@ -68,6 +69,7 @@ class SerialToolController extends Controller
                     'product_id' => $product->id,
                     'created_by' => auth()->id(),
                     'label_type' => $data['label_type'],
+                    'label_size' => $data['label_size'],
                     'quantity' => count($serials),
                     'assigned_to_stock' => true,
                     'serials' => $serials,
@@ -108,6 +110,7 @@ class SerialToolController extends Controller
             'product_id' => ['required', 'exists:products,id'],
             'quantity' => ['required', 'integer', 'min:1', 'max:1000'],
             'label_type' => ['nullable', 'in:qr,barcode'],
+            'label_size' => ['nullable', 'in:small,medium,large'],
         ]);
 
         $product = Product::query()->with('unit')->findOrFail($data['product_id']);
@@ -116,6 +119,7 @@ class SerialToolController extends Controller
             'product_id' => $product->id,
             'created_by' => auth()->id(),
             'label_type' => $data['label_type'] ?? 'qr',
+            'label_size' => $data['label_size'] ?? 'medium',
             'quantity' => count($serials),
             'assigned_to_stock' => false,
             'serials' => $serials,
@@ -148,19 +152,24 @@ class SerialToolController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    public function print(SerialBatch $batch, Barcode39 $barcode)
+    public function print(Request $request, SerialBatch $batch, Barcode39 $barcode)
     {
         $batch->load('product');
         $labels = [];
-        $qrWriter = new Writer(new ImageRenderer(new RendererStyle(180, 1), new SvgImageBackEnd()));
+        $labelSize = (string) $request->query('size', $batch->label_size ?: 'medium');
+        if (!in_array($labelSize, ['small', 'medium', 'large'], true)) {
+            $labelSize = 'medium';
+        }
+
+        $qrWriter = new Writer(new ImageRenderer(new RendererStyle(256, 4), new SvgImageBackEnd()));
         foreach ($batch->serials as $serial) {
             $labels[] = [
                 'serial' => $serial,
-                'svg' => $batch->label_type === 'qr' ? $qrWriter->writeString($serial) : $barcode->svg($serial),
+                'svg' => $batch->label_type === 'qr' ? $qrWriter->writeString($serial) : $barcode->svg($serial, 40),
             ];
         }
 
-        return view('serials.print', compact('batch', 'labels'));
+        return view('serials.print', compact('batch', 'labels', 'labelSize'));
     }
 
     private function cleanupStalePendingBatches(): void

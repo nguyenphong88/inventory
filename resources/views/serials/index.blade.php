@@ -55,12 +55,21 @@
     @endif
 
     <label class="serial-tool-setting"><span>{{ __('ui.serial_tools.label_type') }}</span>
-        <select name="label_type">
-            <option value="qr">{{ __('ui.serial_tools.label_qr') }}</option>
-            <option value="barcode">{{ __('ui.serial_tools.label_barcode') }}</option>
+        <select name="label_type" id="serial-label-type">
+            <option value="qr" @selected(old('label_type', 'qr') === 'qr')>{{ __('ui.serial_tools.label_qr') }}</option>
+            <option value="barcode" @selected(old('label_type') === 'barcode')>{{ __('ui.serial_tools.label_barcode') }}</option>
+        </select>
+    </label>
+
+    <label class="serial-tool-setting"><span>{{ __('ui.serial_tools.label_size') }}</span>
+        <select name="label_size" id="serial-label-size" required>
+            <option value="small" @selected(old('label_size') === 'small')>{{ __('ui.serial_tools.label_size_small') }}</option>
+            <option value="medium" @selected(old('label_size', 'medium') === 'medium')>{{ __('ui.serial_tools.label_size_medium') }}</option>
+            <option value="large" @selected(old('label_size') === 'large')>{{ __('ui.serial_tools.label_size_large') }}</option>
         </select>
     </label>
     </div>
+    <p class="muted serial-tool-guidance">{{ __('ui.serial_tools.label_size_hint') }}</p>
 
     @if(config('inventory.used_goods_enabled'))
         <p class="muted serial-tool-guidance">{{ __('ui.serial_tools.used_hint') }}</p>

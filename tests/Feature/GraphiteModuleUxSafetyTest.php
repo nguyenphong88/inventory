@@ -47,8 +47,8 @@ class GraphiteModuleUxSafetyTest extends TestCase
         $view = file_get_contents(__DIR__.'/../../resources/views/serials/index.blade.php');
         $styles = file_get_contents(__DIR__.'/../../public/css/graphite-modules.css');
 
-        $this->assertSame(3, substr_count($view, 'class="serial-tool-setting"'));
-        $this->assertStringContainsString('grid-template-columns: repeat(3, minmax(220px, 1fr));', $styles);
+        $this->assertSame(4, substr_count($view, 'class="serial-tool-setting"'));
+        $this->assertStringContainsString('grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));', $styles);
         $this->assertStringContainsString('grid-template-rows: 24px 44px;', $styles);
         $this->assertStringContainsString('height: 44px;', $styles);
     }

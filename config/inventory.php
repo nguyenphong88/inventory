@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.11',
+    'version' => '1.12.12',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.12' => [
+            $text('N&#226;ng ch&#7845;t l&#432;&#7907;ng m&#227; in t&#7915; c&#244;ng c&#7909; Serial/QR/Barcode: QR d&#249;ng v&#249;ng tr&#7855;ng chu&#7849;n 4 module; Barcode chuy&#7875;n sang Code 128B m&#7853;t &#273;&#7897; cao, quiet zone 10X v&#224; SVG vector s&#7855;c n&#233;t.'),
+            $text('B&#7893; sung ba k&#237;ch th&#432;&#7899;c tem theo k&#237;ch th&#432;&#7899;c v&#7853;t l&#253;: Nh&#7887; 45 &#215; 20 mm cho RAM/NVMe, V&#7915;a 60 &#215; 30 mm cho SSD/VGA v&#224; L&#7899;n 80 &#215; 40 mm cho ngu&#7891;n/h&#7897;p s&#7843;n ph&#7849;m.'),
+            $text('Gi&#7919; k&#237;ch th&#432;&#7899;c tem theo t&#7915;ng l&#244;, cho ph&#233;p &#273;&#7893;i c&#7905; ngay tr&#234;n trang xem tr&#432;&#7899;c v&#224; in &#273;&#250;ng l&#432;&#7899;i 4/3/2 c&#7897;t; serial d&#224;i kh&#244;ng c&#242;n l&#224;m gi&#7843;m chi&#7873;u cao v&#7841;ch.'),
+        ],
         '1.12.11' => [
             $text('S&#7917;a b&#7897; l&#7885;c tab lo&#7841;i s&#7843;n ph&#7849;m theo &#273;&#250;ng danh m&#7909;c &#273;&#227; ch&#7885;n v&#224; to&#224;n b&#7897; danh m&#7909;c con; c&#7889; &#273;&#7883;nh thanh &#273;i&#7873;u h&#432;&#7899;ng tr&#234;n c&#225;c ch&#7913;c n&#259;ng v&#224; b&#7843;o v&#7879; k&#7871;t qu&#7843; t&#236;m ki&#7871;m serial d&#224;i tr&#234;n mobile.'),
             $text('Chu&#7849;n h&#243;a b&#7889; c&#7909;c mobile cho Mua v&#224;o, B&#225;n ra, nh&#7853;p ng&#224;y, ch&#7885;n s&#7843;n ph&#7849;m/SKU, n&#250;t t&#7841;o nhanh v&#224; c&#225;c n&#250;t S&#7917;a/X&#243;a; m&#7851;u xem tr&#432;&#7899;c phi&#7871;u gi&#7919; &#273;&#250;ng t&#7927; l&#7879; v&#224; cho ph&#233;p cu&#7897;n ngang khi m&#224;n h&#236;nh h&#7865;p.'),

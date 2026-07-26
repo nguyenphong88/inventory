@@ -1260,7 +1260,7 @@
 
 .graphite-serial-tools .serial-tool-settings {
     display: grid;
-    grid-template-columns: repeat(3, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     align-items: start;
     gap: 14px;
     min-width: 0;
