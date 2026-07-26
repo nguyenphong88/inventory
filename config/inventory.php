@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.14',
+    'version' => '1.12.15',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.15' => [
+            $text('B&#7893; sung b&#7897; quy&#7873;n m&#7863;c &#273;&#7883;nh theo vai tr&#242; Admin, Nh&#226;n vi&#234;n, K&#7871; to&#225;n, K&#7929; thu&#7853;t vi&#234;n v&#224; B&#7843;o h&#224;nh; Super Admin c&#243; th&#7875; t&#249;y ch&#7881;nh ch&#237;nh x&#225;c t&#7915;ng quy&#7873;n cho m&#7895;i t&#224;i kho&#7843;n.'),
+            $text('B&#7893; sung popup th&#234;m nhanh s&#7843;n ph&#7849;m ngo&#224;i h&#7879; th&#7889;ng khi ti&#7871;p nh&#7853;n s&#7917;a d&#7883;ch v&#7909;, gi&#7919; &#273;&#250;ng d&#242;ng s&#7843;n ph&#7849;m v&#224; kh&#244;ng t&#7841;o t&#7891;n kho ho&#7863;c serial gi&#7843;.'),
+            $text('C&#7843;i thi&#7879;n qu&#233;t QR tr&#234;n CPU v&#224; m&#227; m&#7853;t &#273;&#7897; cao: t&#259;ng &#273;&#7897; ph&#226;n gi&#7843;i camera, lu&#226;n phi&#234;n v&#249;ng qu&#233;t, x&#225;c nh&#7853;n m&#227; hai l&#7847;n v&#224; t&#7921; chuy&#7875;n sang ZXing khi BarcodeDetector kh&#244;ng nh&#7853;n &#273;&#432;&#7907;c m&#227;.'),
+        ],
         '1.12.14' => [
             $text('Chuẩn hóa ngày lập phiếu và bộ lọc ngày Mua vào/Bán ra theo định dạng dd/mm/yyyy, tách nút lịch native thành vùng bấm 44 px để không còn tràn ngang trên iPhone.'),
             $text('Thu hẹp vùng nhận diện QR/barcode vào giữa camera, yêu cầu nhận ổn định cùng một mã trước khi áp dụng và phát âm báo ngắn sau mỗi serial được quét thành công.'),

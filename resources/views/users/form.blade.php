@@ -22,11 +22,14 @@
         <input type="email" name="email" value="{{ old('email', $user->email) }}" required>
     </label>
     <label>{{ __('ui.users.role') }}
-        <select name="role">
-            <option value="employee" @selected(old('role', $user->role ?: 'employee') === 'employee')>{{ __('ui.users.role_employee') }}</option>
-            <option value="admin" @selected(old('role', $user->role) === 'admin')>{{ __('ui.users.role_admin') }}</option>
+        <select name="role" id="user-role">
+            <option value="employee" @selected(old('role', $userPermissionRole) === 'employee')>{{ __('ui.users.role_employee') }}</option>
+            <option value="accountant" @selected(old('role', $userPermissionRole) === 'accountant')>{{ __('ui.users.role_accountant') }}</option>
+            <option value="technician" @selected(old('role', $userPermissionRole) === 'technician')>{{ __('ui.users.role_technician') }}</option>
+            <option value="warranty" @selected(old('role', $userPermissionRole) === 'warranty')>{{ __('ui.users.role_warranty') }}</option>
+            <option value="admin" @selected(old('role', $userPermissionRole) === 'admin')>{{ __('ui.users.role_admin') }}</option>
             @if(auth()->user()->isSuperAdmin())
-                <option value="super_admin" @selected(old('role', $user->role) === 'super_admin')>{{ __('ui.users.role_super_admin') }}</option>
+                <option value="super_admin" @selected(old('role', $userPermissionRole) === 'super_admin')>{{ __('ui.users.role_super_admin') }}</option>
             @endif
         </select>
     </label>
@@ -52,7 +55,7 @@
         <input type="password" name="password_confirmation" @required(! $user->exists)>
     </label>
 
-    @if(auth()->user()->isSuperAdmin() && ! $user->isSuperAdmin())
+    @if(auth()->user()->isSuperAdmin())
         <section class="full">
             <h2>{{ __('ui.users.permissions') }}</h2>
             <p class="muted">{{ __('ui.users.permissions_help') }}</p>
@@ -82,4 +85,17 @@
         <a class="button" href="{{ route('users.index') }}">{{ __('ui.actions.cancel') }}</a>
     </div>
 </form>
+@if(auth()->user()->isSuperAdmin())
+<script>
+(() => {
+    const presets = @json($rolePermissionPresets);
+    const role = document.getElementById('user-role');
+    const permissions = [...document.querySelectorAll('input[name="permissions[]"]')];
+    role?.addEventListener('change', () => {
+        const selected = new Set(presets[role.value] || []);
+        permissions.forEach(input => { input.checked = selected.has(input.value); });
+    });
+})();
+</script>
+@endif
 @endsection

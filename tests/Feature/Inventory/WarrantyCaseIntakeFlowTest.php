@@ -248,7 +248,7 @@ class WarrantyCaseIntakeFlowTest extends TestCase
         $this->assertDatabaseMissing('warranty_cases', ['serial_text' => $payload['serial_text']]);
     }
 
-    public function test_quick_create_controls_require_their_own_module_permissions(): void
+    public function test_warranty_creator_can_quick_create_only_an_external_repair_product_without_stock(): void
     {
         $fixture = $this->fixture();
         $user = User::query()->findOrFail($fixture['user_id']);
@@ -262,16 +262,73 @@ class WarrantyCaseIntakeFlowTest extends TestCase
         $this->actingAs($user)
             ->get('http://localhost/warranty-management/create')
             ->assertOk()
-            ->assertDontSee('id="open-quick-product"', false)
+            ->assertSee('data-open-quick-product', false)
             ->assertDontSee('id="open-quick-customer"', false);
 
-        $this->actingAs($user)
+        $movementCount = DB::table('stock_movements')->count();
+        $serialCount = DB::table('serial_numbers')->count();
+        $name = 'External Repair Product '.uniqid();
+        $sku = 'EXT-REPAIR-'.uniqid();
+
+        $response = $this->actingAs($user)
             ->post('http://localhost/warranty-management/quick-product', [
-                'name' => 'Forbidden Quick Product '.uniqid(),
+                'name' => $name,
+                'sku' => $sku,
                 'product_category_id' => $fixture['category_id'],
                 'unit_id' => $fixture['unit_id'],
+                'serial_text' => 'EXTERNAL-QUICK-'.uniqid(),
+                'eligibility' => 'not_sold_here',
+                'service_type' => 'repair_service',
+            ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('name', $name)
+            ->assertJsonPath('sku', $sku);
+        $this->assertDatabaseHas('products', ['name'=>$name,'sku'=>$sku]);
+        $this->assertSame($movementCount, DB::table('stock_movements')->count());
+        $this->assertSame($serialCount, DB::table('serial_numbers')->count());
+
+        $this->actingAs($user)
+            ->postJson('http://localhost/warranty-management/quick-product', [
+                'name' => 'Unsafe Existing Serial '.uniqid(),
+                'product_category_id' => $fixture['category_id'],
+                'unit_id' => $fixture['unit_id'],
+                'serial_text' => $fixture['serial'],
+                'eligibility' => 'not_sold_here',
+                'service_type' => 'repair_service',
             ])
-            ->assertForbidden();
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('context');
+
+        $this->actingAs($user)
+            ->postJson('http://localhost/warranty-management/quick-product', [
+                'name' => 'Unsafe Warranty Context '.uniqid(),
+                'product_category_id' => $fixture['category_id'],
+                'unit_id' => $fixture['unit_id'],
+                'serial_text' => 'EXTERNAL-WARRANTY-'.uniqid(),
+                'eligibility' => 'eligible',
+                'service_type' => 'warranty',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('context');
+    }
+
+    public function test_quick_external_product_dialog_targets_the_current_multi_item_row(): void
+    {
+        $source = file_get_contents(resource_path('views/warranty-cases/form.blade.php'));
+        $compiled = app('blade.compiler')->compileString($source);
+
+        $this->assertStringContainsString('data-open-quick-product hidden', $compiled);
+        $this->assertStringContainsString('name="sku"', $compiled);
+        $this->assertStringContainsString('name="serial_text"', $compiled);
+        $this->assertStringContainsString('name="eligibility"', $compiled);
+        $this->assertStringContainsString('name="service_type"', $compiled);
+        $this->assertStringContainsString('row.dataset.externalSerial=serial.value.trim()', $source);
+        $this->assertStringContainsString('quickProductTargetRow=row', $source);
+        $this->assertStringContainsString('const target=quickProductTargetRow', $source);
+        $this->assertStringContainsString('targetProduct.value=String(data.id)', $source);
+        $this->assertStringContainsString('oldItems.forEach(addItem)', $source);
+        $this->assertStringNotContainsString('const row=list.lastElementChild', $source);
     }
 
     public function test_intake_product_rows_share_thumbnail_and_optional_quick_image_contract(): void

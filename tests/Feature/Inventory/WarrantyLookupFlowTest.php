@@ -102,6 +102,13 @@ class WarrantyLookupFlowTest extends TestCase
             'name' => 'Warranty Lookup Employee', 'email' => 'warranty-lookup-employee-'.uniqid().'@example.test',
             'password' => bcrypt('password'), 'role' => 'employee', 'active' => true,
         ]);
+        DB::table('user_permissions')->insert([
+            'user_id' => $employee->id,
+            'module' => config('permissions.custom_marker.module', '__custom__'),
+            'action' => config('permissions.custom_marker.action', 'permissions'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         $this->actingAs($employee)->get(route('warranty.index'))->assertForbidden();
     }

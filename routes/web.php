@@ -136,7 +136,7 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::get('warranty-management', [WarrantyCaseController::class, 'index'])->middleware('permission:warranty_cases,view')->name('warranty-cases.index');
     Route::get('warranty-management/create', [WarrantyCaseController::class, 'create'])->middleware('permission:warranty_cases,create')->name('warranty-cases.create');
     Route::get('warranty-management/serial', [WarrantyCaseController::class, 'serial'])->middleware('permission:warranty_cases,create')->name('warranty-cases.serial');
-    Route::post('warranty-management/quick-product', [WarrantyCaseController::class, 'quickProduct'])->middleware(['permission:warranty_cases,create', 'permission:products,create'])->name('warranty-cases.quick-product');
+    Route::post('warranty-management/quick-product', [WarrantyCaseController::class, 'quickProduct'])->middleware('permission:warranty_cases,create')->name('warranty-cases.quick-product');
     Route::post('warranty-management', [WarrantyCaseController::class, 'store'])->middleware('permission:warranty_cases,create')->name('warranty-cases.store');
     Route::get('warranty-management/{warrantyCase}', [WarrantyCaseController::class, 'show'])->middleware('permission:warranty_cases,view')->name('warranty-cases.show');
     Route::patch('warranty-management/{warrantyCase}', [WarrantyCaseController::class, 'transition'])->middleware('permission:warranty_cases,edit')->name('warranty-cases.transition');

@@ -31,9 +31,12 @@ class User extends Authenticatable
 
     public function roleLabel(): string
     {
-        return match ($this->role) {
+        return match ($this->permissionRole()) {
             'super_admin' => __('ui.users.role_super_admin'),
             'admin' => __('ui.users.role_admin'),
+            'accountant' => __('ui.users.role_accountant'),
+            'technician' => __('ui.users.role_technician'),
+            'warranty' => __('ui.users.role_warranty'),
             default => __('ui.users.role_employee'),
         };
     }
@@ -54,16 +57,14 @@ class User extends Authenticatable
         }
 
         return $this->permissions
+            ->reject(fn (UserPermission $permission): bool => $this->isInternalPermissionMarker($permission))
             ->map(fn (UserPermission $permission): string => $permission->module.'.'.$permission->action)
+            ->values()
             ->all();
     }
 
-    public function canDo(string $module, string $action = 'view'): bool
+    public function hasCustomPermissions(): bool
     {
-        if ($this->isSuperAdmin()) {
-            return true;
-        }
-
         if (! $this->exists) {
             return false;
         }
@@ -72,14 +73,64 @@ class User extends Authenticatable
             $this->load('permissions');
         }
 
-        if ($this->permissions->isEmpty()) {
-            return $this->role === 'admin'
-                || ($this->role === 'employee' && $module === 'inventory' && $action === 'view');
+        return $this->permissions->contains(
+            fn (UserPermission $permission): bool => ! $this->isProfileMarker($permission)
+        );
+    }
+
+    public function permissionRole(): string
+    {
+        if (! $this->exists) {
+            return $this->role ?: 'employee';
+        }
+
+        if (! $this->relationLoaded('permissions')) {
+            $this->load('permissions');
+        }
+
+        $profile = $this->permissions->first(
+            fn (UserPermission $permission): bool => $this->isProfileMarker($permission)
+        )?->action;
+
+        return is_string($profile) && array_key_exists($profile, config('permissions.role_defaults', []))
+            ? $profile
+            : $this->role;
+    }
+
+    public function canDo(string $module, string $action = 'view'): bool
+    {
+        if (! $this->exists) {
+            return false;
+        }
+
+        if (! $this->relationLoaded('permissions')) {
+            $this->load('permissions');
+        }
+
+        if (! $this->hasCustomPermissions()) {
+            $defaults = config('permissions.role_defaults.'.$this->permissionRole(), []);
+
+            return in_array('*', $defaults, true)
+                || in_array($module.'.'.$action, $defaults, true);
         }
 
         return $this->permissions->contains(
             fn (UserPermission $permission): bool => $permission->module === $module && $permission->action === $action
         );
+    }
+
+    private function isInternalPermissionMarker(UserPermission $permission): bool
+    {
+        $marker = config('permissions.custom_marker', []);
+
+        return ($permission->module === ($marker['module'] ?? '__custom__')
+                && $permission->action === ($marker['action'] ?? 'permissions'))
+            || $this->isProfileMarker($permission);
+    }
+
+    private function isProfileMarker(UserPermission $permission): bool
+    {
+        return $permission->module === config('permissions.profile_marker.module', '__role__');
     }
 
     public function homeRouteName(): ?string

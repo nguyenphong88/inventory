@@ -73,7 +73,11 @@ class UserController extends Controller
     {
         abort_if($user->exists && $user->isSuperAdmin() && ! $request->user()->isSuperAdmin(), 403);
 
-        $roleRule = Rule::in($request->user()->isSuperAdmin() ? ['super_admin', 'admin', 'employee'] : ['admin', 'employee']);
+        $assignableRoles = ['admin', 'employee', 'accountant', 'technician', 'warranty'];
+        if ($request->user()->isSuperAdmin()) {
+            array_unshift($assignableRoles, 'super_admin');
+        }
+        $roleRule = Rule::in($assignableRoles);
         $allowedPermissionKeys = $this->allowedPermissionKeys();
         $data = $request->validate([
             'name' => ['required', 'max:255'],
@@ -100,12 +104,16 @@ class UserController extends Controller
             'permissions' => __('ui.users.permissions'),
             'permissions.*' => __('ui.users.permission_selected'),
         ]);
+        $permissionRole = $data['role'];
+        $data['role'] = in_array($permissionRole, ['accountant', 'technician', 'warranty'], true)
+            ? 'employee'
+            : $permissionRole;
 
-        if ($user->exists && $request->user()->is($user) && ($data['role'] ?? null) !== $user->role) {
+        if ($user->exists && $request->user()->is($user) && $permissionRole !== $user->permissionRole()) {
             return back()->withErrors(['role' => __('ui.users.cannot_change_self_role')])->withInput();
         }
 
-        if (! $request->user()->isSuperAdmin() && $user->exists && $user->isAdmin() && ($data['role'] ?? null) === 'employee') {
+        if (! $request->user()->isSuperAdmin() && $user->exists && $user->isAdmin() && ! in_array($permissionRole, ['admin', 'super_admin'], true)) {
             return back()->withErrors(['role' => __('ui.users.only_super_admin_can_demote')])->withInput();
         }
 
@@ -124,9 +132,6 @@ class UserController extends Controller
         }
 
         $permissions = $this->normalizePermissions($request->input('permissions', []));
-        if ($request->user()->isSuperAdmin() && ! (($data['role'] ?? $user->role) === 'super_admin') && $permissions === []) {
-            return back()->withErrors(['permissions' => __('ui.users.permissions_required')])->withInput();
-        }
         unset($data['permissions']);
 
         if (! ($data['password'] ?? null)) {
@@ -134,18 +139,41 @@ class UserController extends Controller
         }
 
         $before = $user->exists ? $user->toArray() : null;
+        $previousPermissionRole = $user->exists ? $user->permissionRole() : null;
 
-        DB::transaction(function () use ($data, $permissions, $request, $user): void {
+        DB::transaction(function () use ($data, $permissionRole, $permissions, $previousPermissionRole, $request, $user): void {
             $user->fill($data)->save();
 
-            if ($request->user()->isSuperAdmin() && ! $user->isSuperAdmin()) {
+            if ($request->user()->isSuperAdmin()) {
                 $user->permissions()->delete();
+                $marker = config('permissions.custom_marker', ['module' => '__custom__', 'action' => 'permissions']);
+                UserPermission::query()->create([
+                    'user_id' => $user->id,
+                    'module' => $marker['module'],
+                    'action' => $marker['action'],
+                ]);
+                if ($permissionRole !== $data['role']) {
+                    UserPermission::query()->create([
+                        'user_id' => $user->id,
+                        'module' => config('permissions.profile_marker.module', '__role__'),
+                        'action' => $permissionRole,
+                    ]);
+                }
                 foreach ($permissions as $permission) {
                     [$module, $action] = explode('.', $permission, 2);
                     UserPermission::query()->create([
                         'user_id' => $user->id,
                         'module' => $module,
                         'action' => $action,
+                    ]);
+                }
+            } elseif ($previousPermissionRole !== $permissionRole) {
+                $user->permissions()->delete();
+                if ($permissionRole !== $data['role']) {
+                    UserPermission::query()->create([
+                        'user_id' => $user->id,
+                        'module' => config('permissions.profile_marker.module', '__role__'),
+                        'action' => $permissionRole,
                     ]);
                 }
             }
@@ -163,12 +191,17 @@ class UserController extends Controller
 
     private function formView(User $user): View
     {
+        $permissionRole = $user->exists ? $user->permissionRole() : 'employee';
         $permissionKeys = old('permissions');
         if ($permissionKeys === null) {
-            $permissionKeys = $user->exists ? $user->permissionKeys() : [];
-            if ($permissionKeys === []) {
-                $permissionKeys = $this->defaultPermissions($user->role ?: 'employee');
-            }
+            $permissionKeys = $user->exists && $user->hasCustomPermissions()
+                ? $user->permissionKeys()
+                : $this->defaultPermissions($permissionRole);
+        }
+
+        $rolePermissionPresets = [];
+        foreach (array_keys(config('permissions.role_defaults', [])) as $role) {
+            $rolePermissionPresets[$role] = $this->defaultPermissions($role);
         }
 
         return view('users.form', [
@@ -176,6 +209,8 @@ class UserController extends Controller
             'permissionModules' => config('permissions.modules', []),
             'permissionActions' => config('permissions.actions', []),
             'userPermissionKeys' => $permissionKeys,
+            'rolePermissionPresets' => $rolePermissionPresets,
+            'userPermissionRole' => $permissionRole,
         ]);
     }
 
@@ -199,18 +234,11 @@ class UserController extends Controller
 
     private function defaultPermissions(string $role): array
     {
-        if ($role === 'admin') {
-            $permissions = [];
-            foreach (config('permissions.modules', []) as $module => $meta) {
-                foreach (($meta['actions'] ?? []) as $key => $value) {
-                    $action = is_int($key) ? $value : $key;
-                    $permissions[] = $module.'.'.$action;
-                }
-            }
-
-            return $permissions;
+        $defaults = config('permissions.role_defaults.'.$role, []);
+        if (in_array('*', $defaults, true)) {
+            return $this->allowedPermissionKeys();
         }
 
-        return ['inventory.view'];
+        return array_values(array_intersect($defaults, $this->allowedPermissionKeys()));
     }
 }

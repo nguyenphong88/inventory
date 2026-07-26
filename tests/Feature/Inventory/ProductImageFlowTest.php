@@ -173,6 +173,9 @@ class ProductImageFlowTest extends TestCase
                 'product_category_id' => $fixture['category_id'],
                 'unit_id' => $fixture['unit_id'],
                 'description' => 'Tạo nhanh trong phiếu bảo hành.',
+                'serial_text' => 'EXTERNAL-IMAGE-'.uniqid(),
+                'eligibility' => 'not_sold_here',
+                'service_type' => 'repair_service',
                 'image' => UploadedFile::fake()->image('bao-hanh.jpg', 300, 220),
             ], ['Accept' => 'application/json'])
             ->assertCreated();
@@ -191,6 +194,9 @@ class ProductImageFlowTest extends TestCase
                 'name' => 'Bảo hành quick ảnh giả '.uniqid(),
                 'product_category_id' => $fixture['category_id'],
                 'unit_id' => $fixture['unit_id'],
+                'serial_text' => 'EXTERNAL-BAD-IMAGE-'.uniqid(),
+                'eligibility' => 'not_sold_here',
+                'service_type' => 'repair_service',
                 'image' => UploadedFile::fake()->createWithContent('anh.png', '<?php echo "unsafe";'),
             ], ['Accept' => 'application/json'])
             ->assertUnprocessable()

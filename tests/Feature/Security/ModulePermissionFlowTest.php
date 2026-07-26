@@ -38,6 +38,68 @@ class ModulePermissionFlowTest extends TestCase
         $this->assertDatabaseMissing('partners', ['id' => $deletable->getKey()]);
     }
 
+    public function test_role_defaults_apply_when_user_has_no_explicit_permissions(): void
+    {
+        $admin = $this->user('admin');
+        $employee = $this->user('employee');
+        $accountant = $this->user('accountant');
+        $technician = $this->user('technician');
+        $warranty = $this->user('warranty');
+
+        $this->assertTrue($admin->canDo('partners', 'delete'));
+        $this->assertTrue($employee->canDo('inventory', 'view'));
+        $this->assertFalse($employee->canDo('settings', 'edit'));
+        $this->assertTrue($accountant->canDo('accounting', 'edit'));
+        $this->assertFalse($accountant->canDo('sale', 'create'));
+        $this->assertTrue($technician->canDo('equipment', 'edit'));
+        $this->assertFalse($technician->canDo('accounting', 'view'));
+        $this->assertTrue($warranty->canDo('warranty_cases', 'edit'));
+        $this->assertFalse($warranty->canDo('equipment', 'create'));
+    }
+
+    public function test_super_admin_can_save_exact_custom_permissions_including_an_empty_set(): void
+    {
+        $actor = $this->user('super_admin');
+        $target = $this->user('super_admin');
+        $payload = [
+            'name' => $target->name,
+            'email' => $target->email,
+            'role' => 'super_admin',
+            'active' => '1',
+            'password' => '',
+            'password_confirmation' => '',
+            'permissions' => ['inventory.view'],
+        ];
+
+        $this->actingAs($actor)->put('/system/users/'.$target->getKey(), $payload)->assertRedirect('/system/users');
+
+        $target->refresh()->load('permissions');
+        $this->assertSame(['inventory.view'], $target->permissionKeys());
+        $this->assertTrue($target->canDo('inventory', 'view'));
+        $this->assertFalse($target->canDo('partners', 'view'));
+
+        $payload['permissions'] = [];
+        $this->actingAs($actor)->put('/system/users/'.$target->getKey(), $payload)->assertRedirect('/system/users');
+
+        $target->refresh()->load('permissions');
+        $this->assertTrue($target->hasCustomPermissions());
+        $this->assertSame([], $target->permissionKeys());
+        $this->assertFalse($target->canDo('inventory', 'view'));
+    }
+
+    public function test_super_admin_user_form_exposes_business_roles_and_applies_role_presets(): void
+    {
+        $superAdmin = $this->user('super_admin');
+
+        $this->actingAs($superAdmin)->get('/system/users/create')
+            ->assertOk()
+            ->assertSee('value="accountant"', false)
+            ->assertSee('value="technician"', false)
+            ->assertSee('value="warranty"', false)
+            ->assertSee('const presets =', false)
+            ->assertSee('input.checked = selected.has(input.value)', false);
+    }
+
     public function test_admin_and_employee_are_forbidden_when_module_action_permission_is_missing(): void
     {
         foreach (['admin', 'employee'] as $role) {
@@ -129,13 +191,22 @@ class ModulePermissionFlowTest extends TestCase
     private function user(string $role, array $permissions = []): User
     {
         $suffix = uniqid();
+        $storedRole = in_array($role, ['accountant', 'technician', 'warranty'], true) ? 'employee' : $role;
         $user = User::query()->create([
             'name' => 'Permission '.$role.' '.$suffix,
             'email' => "permission-$role-$suffix@example.test",
             'password' => 'password',
-            'role' => $role,
+            'role' => $storedRole,
             'active' => true,
         ]);
+
+        if ($storedRole !== $role) {
+            UserPermission::query()->create([
+                'user_id' => $user->getKey(),
+                'module' => '__role__',
+                'action' => $role,
+            ]);
+        }
 
         foreach ($permissions as $permission) {
             [$module, $action] = explode('.', $permission, 2);

@@ -12,7 +12,7 @@
         $steps[] = __('ui.warranty_intake.step_shipping');
     }
     $steps[] = __('ui.warranty_intake.step_documents');
-    $canCreateProducts = auth()->user()?->canDo('products', 'create') ?? false;
+    $canQuickCreateProducts = auth()->user()?->canDo('warranty_cases', 'create') ?? false;
     $canCreatePartners = auth()->user()?->canDo('partners', 'create') ?? false;
     $oldWarrantyItems = old('items', [['serial_text'=>'','product_category_id'=>'','product_id'=>'','eligibility'=>'eligible','symptoms'=>'','physical_condition'=>'','accessories'=>'']]);
 @endphp
@@ -54,7 +54,12 @@
             <label class="third">{{ __('ui.warranty_intake.product') }}<select data-item-name="product_id"><option value="">{{ __('ui.warranty_intake.select_external_serial_product') }}</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->product_category_id }}" data-image-url="{{ asset($product->image_path ?: config('inventory.store_logo', 'images/store-logo.png')) }}" data-image-fallback="{{ $product->image_path ? 0 : 1 }}">{{ $product->name }} · {{ $product->sku }}</option>@endforeach</select></label>
             <label class="third">{{ __('ui.warranty_intake.initial_assessment') }}<select data-item-name="eligibility" required><option value="eligible">{{ __('ui.warranty_intake.eligible') }}</option><option value="pending_inspection">{{ __('ui.warranty_intake.pending_inspection') }}</option><option value="expired">{{ __('ui.warranty_intake.expired') }}</option><option value="not_sold_here">{{ __('ui.warranty_intake.not_sold_here') }}</option><option value="user_damage">{{ __('ui.warranty_intake.user_damage') }}</option></select></label>
             <div class="full-row warranty-eligibility" data-result>{{ __('ui.warranty_intake.serial_lookup_hint') }}</div>
-            <div class="full-row row-footer"><button type="button" class="danger-button" data-remove>Xóa sản phẩm</button></div>
+            <div class="full-row row-footer">
+                @if($canQuickCreateProducts)
+                    <button type="button" class="button" data-open-quick-product hidden>+ Thêm nhanh sản phẩm ngoài hệ thống</button>
+                @endif
+                <button type="button" class="danger-button" data-remove>Xóa sản phẩm</button>
+            </div>
         </article>
     </template>
 
@@ -199,7 +204,7 @@
     </div>
 </form>
 
-@if($canCreateProducts)
+@if($canQuickCreateProducts)
 <dialog id="quick-product-dialog">
     <div class="dialog-header"><h2>{{ __('ui.warranty_intake.quick_product_title') }}</h2><button type="button" data-close>×</button></div>
     <form id="quick-product-form" class="dialog-body form-grid" enctype="multipart/form-data">
@@ -212,6 +217,7 @@
                 @endforeach
             </select>
         </label>
+        <label>SKU (không bắt buộc)<input name="sku" maxlength="100" placeholder="Để trống để hệ thống tự tạo"></label>
         <label>
             {{ __('ui.warranty_intake.unit') }}
             <select name="unit_id" required>
@@ -226,6 +232,9 @@
             <small>{{ __('product_images.optional_help') }}</small>
         </label>
         <label class="full">{{ __('ui.warranty_intake.description') }}<textarea name="description"></textarea></label>
+        <input type="hidden" name="serial_text">
+        <input type="hidden" name="eligibility">
+        <input type="hidden" name="service_type">
         <div class="full field-error" data-errors></div>
         <div class="full actions">
             <button type="button" data-close>{{ __('ui.actions.cancel') }}</button>
@@ -609,6 +618,31 @@
         list.querySelectorAll('[data-remove]').forEach(button => button.disabled = list.children.length === 1);
     };
 
+    const quickProductDialog=document.getElementById('quick-product-dialog');
+    const quickProductForm=document.getElementById('quick-product-form');
+    let quickProductTargetRow=null;
+    const syncQuickProductButton=row=>{
+        const button=row.querySelector('[data-open-quick-product]');
+        if(!button)return;
+        const serial=row.querySelector('[data-item-name="serial_text"]').value.trim();
+        const product=row.querySelector('[data-item-name="product_id"]').value;
+        const eligibility=row.querySelector('[data-item-name="eligibility"]').value;
+        const repairService=document.getElementById('warranty-service-type').value==='repair_service';
+        const confirmedExternal=row.dataset.externalSerial===serial;
+        button.hidden=!serial||!!product||!(confirmedExternal||(repairService&&eligibility==='not_sold_here'));
+    };
+    const openQuickProduct=row=>{
+        if(!quickProductDialog||!quickProductForm)return;
+        quickProductTargetRow=row;
+        quickProductForm.querySelector('[name="serial_text"]').value=row.querySelector('[data-item-name="serial_text"]').value.trim();
+        quickProductForm.querySelector('[name="eligibility"]').value=row.querySelector('[data-item-name="eligibility"]').value;
+        quickProductForm.querySelector('[name="service_type"]').value=document.getElementById('warranty-service-type').value;
+        const category=row.querySelector('[data-item-name="product_category_id"]').value;
+        if(category)quickProductForm.querySelector('[name="product_category_id"]').value=category;
+        quickProductForm.querySelector('[data-errors]').textContent='';
+        quickProductDialog.showModal();
+    };
+
     const addItem = (values = {}) => {
         const row = template.content.firstElementChild.cloneNode(true);
         const condition = conditionTemplate.content.firstElementChild.cloneNode(true);
@@ -638,13 +672,16 @@
             const keyword=productSearch.value.trim().toLocaleLowerCase();
             [...product.options].forEach((option, index) => option.hidden = index > 0 && ((category.value && !allowed.includes(String(option.dataset.category))) || (keyword && !option.textContent.toLocaleLowerCase().includes(keyword))));
             if (product.selectedOptions[0]?.hidden) product.value = '';
+            syncQuickProductButton(row);
             reindex();
         };
         category.addEventListener('change', filterProducts);
         productSearch.addEventListener('input', filterProducts);
-        product.addEventListener('change', () => { syncProductThumbnail(); reindex(); });
-        serial.addEventListener('input',()=>{if(row.dataset.reservedSerial&&row.dataset.reservedSerial!==serial.value.trim()){release([row.dataset.reservedSerial]);row.dataset.reservedSerial='';result.textContent=i18n.serial_lookup_hint;}reindex();});
-        row.querySelector('[data-remove]').onclick = () => { if(row.dataset.reservedSerial)release([row.dataset.reservedSerial]);condition.remove(); row.remove(); reindex(); };
+        product.addEventListener('change', () => { syncProductThumbnail(); reindex(); syncQuickProductButton(row); });
+        eligibility.addEventListener('change',()=>syncQuickProductButton(row));
+        serial.addEventListener('input',()=>{if(row.dataset.externalSerial!==serial.value.trim())delete row.dataset.externalSerial;if(row.dataset.reservedSerial&&row.dataset.reservedSerial!==serial.value.trim()){release([row.dataset.reservedSerial]);row.dataset.reservedSerial='';result.textContent=i18n.serial_lookup_hint;}syncQuickProductButton(row);reindex();});
+        row.querySelector('[data-open-quick-product]')?.addEventListener('click',()=>openQuickProduct(row));
+        row.querySelector('[data-remove]').onclick = () => { if(row.dataset.reservedSerial)release([row.dataset.reservedSerial]);if(quickProductTargetRow===row){quickProductTargetRow=null;quickProductDialog?.close();}condition.remove(); row.remove(); reindex(); };
         row.querySelector('[data-lookup]').onclick = async () => {
             if (!category.value) { result.textContent = i18n.select_category_before_lookup; return; }
             const duplicate = [...list.querySelectorAll('[data-item-name="serial_text"]')].some(input => input !== serial && input.value.trim().toLocaleLowerCase() === serial.value.trim().toLocaleLowerCase());
@@ -657,23 +694,51 @@
             row.dataset.reservedSerial=nextSerial;
             const params = new URLSearchParams({serial: serial.value, category_id: category.value}); if (product.value) params.set('product_id', product.value);
             const response = await fetch(`${lookupUrl}?${params}`, {headers:{Accept:'application/json'}}); const data = await response.json();
-            if (data.ambiguous) { result.textContent = i18n.serial_ambiguous; return; }
-            if (data.exists) { result.textContent = i18n.serial_conflict; return; }
-            if (!data.found) { result.textContent = `${i18n.serial_not_found} ${i18n.serial_not_found_service_hint}`; eligibility.value='not_sold_here'; document.getElementById('warranty-service-type').value='repair_service'; return; }
+            if (data.ambiguous) { delete row.dataset.externalSerial; syncQuickProductButton(row); result.textContent = i18n.serial_ambiguous; return; }
+            if (data.exists) { delete row.dataset.externalSerial; syncQuickProductButton(row); result.textContent = i18n.serial_conflict; return; }
+            if (!data.found) { row.dataset.externalSerial=serial.value.trim();result.textContent = `${i18n.serial_not_found} ${i18n.serial_not_found_service_hint}`; eligibility.value='not_sold_here'; const service=document.getElementById('warranty-service-type');service.value='repair_service';service.dispatchEvent(new Event('change'));syncQuickProductButton(row); return; }
+            delete row.dataset.externalSerial;
             product.value=String(data.product_id); eligibility.value=data.eligible?'eligible':'expired'; filterProducts(); syncProductThumbnail();
             result.textContent = `${data.product} · ${data.category || ''} · ${data.warranty} · ${i18n.expires_at} ${data.expires_at || '-'}`;
             const customerName=document.getElementById('warranty-customer-name'); const customerPhone=document.getElementById('warranty-customer-phone');
             if (!customerName.value) customerName.value=data.customer||''; if (!customerPhone.value) customerPhone.value=data.phone||'';
         };
-        filterProducts(); syncProductThumbnail(); reindex();
+        filterProducts(); syncProductThumbnail(); syncQuickProductButton(row); reindex();
     };
     oldItems.forEach(addItem);
     document.getElementById('add-warranty-item').onclick = () => addItem();
     const bindQuick=(dialogId,buttonId,formId,url,onCreated)=>{const dialog=document.getElementById(dialogId),quickForm=document.getElementById(formId),button=document.getElementById(buttonId);if(!dialog||!quickForm||!button)return;button.onclick=()=>dialog.showModal();dialog.querySelectorAll('[data-close]').forEach(close=>close.onclick=()=>dialog.close());quickForm.onsubmit=async event=>{event.preventDefault();const response=await fetch(url,{method:'POST',headers:{'X-CSRF-TOKEN':@json(csrf_token()),Accept:'application/json'},body:new FormData(quickForm)});const data=await response.json();if(!response.ok){quickForm.querySelector('[data-errors]').textContent=Object.values(data.errors||{}).flat().join(' ');return;}onCreated(data);dialog.close();quickForm.reset();};};
-    bindQuick('quick-product-dialog','open-quick-product','quick-product-form',@json(route('warranty-cases.quick-product')),data=>{list.querySelectorAll('[data-item-name="product_id"]').forEach(select=>{const option=new Option(`${data.name} · ${data.sku}`,data.id);option.dataset.category=data.category_id;option.dataset.imageUrl=data.image_url||defaultProductImage;option.dataset.imageFallback=data.uses_default_image||data.image_fallback?'1':'0';select.add(option);});const row=list.lastElementChild;row.querySelector('[data-item-name="product_category_id"]').value=String(data.category_id);const select=row.querySelector('[data-item-name="product_id"]');select.value=String(data.id);select.dispatchEvent(new Event('change'));reindex();});
+    if(quickProductDialog&&quickProductForm){
+        quickProductDialog.querySelectorAll('[data-close]').forEach(close=>close.addEventListener('click',()=>quickProductDialog.close()));
+        quickProductDialog.addEventListener('close',()=>{quickProductTargetRow=null});
+        quickProductForm.addEventListener('submit',async event=>{
+            event.preventDefault();
+            const target=quickProductTargetRow;
+            if(!target?.isConnected){quickProductForm.querySelector('[data-errors]').textContent='Dòng sản phẩm không còn tồn tại.';return}
+            const response=await fetch(@json(route('warranty-cases.quick-product')),{method:'POST',headers:{'X-CSRF-TOKEN':@json(csrf_token()),Accept:'application/json'},body:new FormData(quickProductForm)});
+            const data=await response.json();
+            if(!response.ok){quickProductForm.querySelector('[data-errors]').textContent=Object.values(data.errors||{}).flat().join(' ');return}
+            list.querySelectorAll('[data-item-name="product_id"]').forEach(select=>{
+                const option=new Option(`${data.name} · ${data.sku}`,data.id);
+                option.dataset.category=data.category_id;
+                option.dataset.imageUrl=data.image_url||defaultProductImage;
+                option.dataset.imageFallback=data.uses_default_image||data.image_fallback?'1':'0';
+                select.add(option);
+            });
+            const targetCategory=target.querySelector('[data-item-name="product_category_id"]');
+            const targetProduct=target.querySelector('[data-item-name="product_id"]');
+            targetCategory.value=String(data.category_id);
+            targetCategory.dispatchEvent(new Event('change'));
+            targetProduct.value=String(data.id);
+            targetProduct.dispatchEvent(new Event('change'));
+            quickProductDialog.close();
+            quickProductForm.reset();
+            reindex();
+        });
+    }
     bindQuick('quick-customer-dialog','open-quick-customer','quick-customer-form',@json(route('partners.quick')),data=>{const customer=document.getElementById('warranty-customer');const option=new Option(`${data.name} · ${data.phone}`,data.id,true,true);option.dataset.name=data.name;option.dataset.phone=data.phone;customer.add(option);document.getElementById('warranty-customer-name').value=data.name;document.getElementById('warranty-customer-phone').value=data.phone;});
     document.getElementById('warranty-customer').onchange = event => { const option=event.target.selectedOptions[0]; if(option?.value){document.getElementById('warranty-customer-name').value=option.dataset.name||'';document.getElementById('warranty-customer-phone').value=option.dataset.phone||'';} };
-    const serviceType=document.getElementById('warranty-service-type'); const toggleCost=()=>document.querySelector('.service-cost').hidden=serviceType.value!=='repair_service'; serviceType.addEventListener('change',toggleCost);toggleCost();
+    const serviceType=document.getElementById('warranty-service-type'); const toggleCost=()=>{document.querySelector('.service-cost').hidden=serviceType.value!=='repair_service';list.querySelectorAll('.warranty-item-row').forEach(syncQuickProductButton)}; serviceType.addEventListener('change',toggleCost);toggleCost();
     const received=document.getElementById('received-date'), days=document.getElementById('expected-days'), expected=document.getElementById('expected-date'); const calculate=()=>{if(received.value&&days.value){const date=new Date(received.value+'T00:00:00');date.setDate(date.getDate()+Number(days.value));expected.value=date.toISOString().slice(0,10);}};received.addEventListener('change',calculate);days.addEventListener('change',calculate);
     document.querySelectorAll('.money-input').forEach(input=>input.addEventListener('input',()=>{const value=input.value.replace(/\D/g,'');input.value=value?Number(value).toLocaleString('vi-VN'):'';}));
     document.getElementById('warranty-intake').addEventListener('submit',()=>document.querySelectorAll('.money-input').forEach(input=>input.value=input.value.replace(/\D/g,'')));

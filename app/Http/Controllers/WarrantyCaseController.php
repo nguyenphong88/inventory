@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Partner;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\SerialNumber;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\WarrantyCase;
@@ -42,11 +43,40 @@ class WarrantyCaseController extends Controller
     {
         $this->ensureEnabled();
         $data=$request->validate(
-            ['name'=>['required','string','max:255','unique:products,name'],'product_category_id'=>['required','exists:product_categories,id'],'unit_id'=>['required','exists:units,id'],'description'=>['nullable','string'],'image'=>$productImages->rules()],
+            [
+                'name'=>['required','string','max:255','unique:products,name'],
+                'product_category_id'=>['required','exists:product_categories,id'],
+                'unit_id'=>['required','exists:units,id'],
+                'sku'=>['nullable','string','max:100','unique:products,sku'],
+                'description'=>['nullable','string'],
+                'serial_text'=>['required','string','max:255'],
+                'eligibility'=>['required','in:eligible,expired,not_sold_here,user_damage,pending_inspection'],
+                'service_type'=>['required','in:warranty,repair_service'],
+                'image'=>$productImages->rules(),
+            ],
             $productImages->messages()
         );
-        unset($data['image']);
-        $data['sku']='SP-'.now()->format('Ymd').'-'.random_int(1000,9999);
+        $serialExists=SerialNumber::query()->where('serial',$data['serial_text'])->exists();
+        $externalContext=$data['eligibility']==='not_sold_here'||$data['service_type']==='repair_service';
+        if($serialExists||!$externalContext){
+            throw ValidationException::withMessages([
+                'context'=>'Chỉ được thêm nhanh sản phẩm cho serial ngoài hệ thống trong hồ sơ sửa dịch vụ.',
+            ]);
+        }
+        unset($data['image'],$data['serial_text'],$data['eligibility'],$data['service_type']);
+        $data['sku']=trim((string)($data['sku']??''));
+        if($data['sku']===''){
+            for($attempt=0;$attempt<20;$attempt++){
+                $candidate='SP-'.now()->format('Ymd').'-'.random_int(1000,9999);
+                if(!Product::query()->where('sku',$candidate)->exists()){
+                    $data['sku']=$candidate;
+                    break;
+                }
+            }
+            if($data['sku']===''){
+                throw ValidationException::withMessages(['sku'=>'Không thể tạo SKU duy nhất. Vui lòng thử lại.']);
+            }
+        }
         $imagePath=$productImages->store($request);
         if ($imagePath !== null) $data['image_path']=$imagePath;
         try {
@@ -56,7 +86,7 @@ class WarrantyCaseController extends Controller
             if (! $exception instanceof QueryException) throw $exception;
             throw ValidationException::withMessages(['name'=>__('ui.products.save_failed')]);
         }
-        return response()->json(['id'=>$product->id,'name'=>$product->name,'sku'=>$product->sku,'category_id'=>$product->product_category_id,...$productImages->responseData($product)],201);
+        return response()->json(['id'=>$product->id,'name'=>$product->name,'sku'=>$product->sku,'category_id'=>$product->product_category_id,'unit_id'=>$product->unit_id,...$productImages->responseData($product)],201);
     }
     public function store(Request $request,WarrantyCaseService $service,WarrantyAttachmentService $attachments): RedirectResponse
     {

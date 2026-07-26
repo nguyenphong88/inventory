@@ -1,6 +1,35 @@
 <?php
 
 return [
+    'role_defaults' => [
+        'super_admin' => ['*'],
+        'admin' => ['*'],
+        'employee' => [
+            'products.view', 'partners.view',
+            'sale.view', 'sale.create', 'sale.print',
+            'quotation.view', 'quotation.create', 'quotation.print',
+            'inventory.view', 'warranty_cases.view', 'warranty_cases.create',
+        ],
+        'accountant' => [
+            'dashboard.view', 'partners.view', 'purchase.view', 'purchase.print',
+            'sale.view', 'sale.print', 'quotation.view', 'quotation.print',
+            'inventory.view', 'reports.view', 'reports.print', 'reports.export',
+            'accounting.view', 'accounting.create', 'accounting.edit', 'accounting.export',
+        ],
+        'technician' => [
+            'dashboard.view', 'products.view', 'inventory.view',
+            'equipment.view', 'equipment.create', 'equipment.edit',
+            'warranties.view', 'warranty_cases.view', 'warranty_cases.create',
+            'warranty_cases.edit', 'warranty_cases.print',
+        ],
+        'warranty' => [
+            'dashboard.view', 'products.view', 'partners.view', 'inventory.view',
+            'warranties.view', 'warranty_cases.view', 'warranty_cases.create',
+            'warranty_cases.edit', 'warranty_cases.print',
+        ],
+    ],
+    'custom_marker' => ['module' => '__custom__', 'action' => 'permissions'],
+    'profile_marker' => ['module' => '__role__'],
     'actions' => [
         'view' => 'ui.users.permission_view',
         'create' => 'ui.users.permission_create',

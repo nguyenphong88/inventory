@@ -2,6 +2,21 @@
     const script = document.currentScript;
     const fallbackDecoderUrl = script?.dataset.zxingUrl || '';
     let fallbackDecoderPromise = null;
+    const preferredNativeFormats = [
+        'qr_code',
+        'data_matrix',
+        'aztec',
+        'code_128',
+        'code_39',
+        'code_93',
+        'codabar',
+        'ean_13',
+        'ean_8',
+        'itf',
+        'pdf417',
+        'upc_a',
+        'upc_e',
+    ];
 
     const loadFallbackDecoder = () => {
         if (typeof window.ZXingBrowser?.BrowserMultiFormatReader === 'function') {
@@ -22,6 +37,25 @@
             document.head.append(decoderScript);
         });
         return fallbackDecoderPromise;
+    };
+
+    const createNativeDetector = async () => {
+        if (typeof window.BarcodeDetector !== 'function') return null;
+        try {
+            const supported = typeof window.BarcodeDetector.getSupportedFormats === 'function'
+                ? await window.BarcodeDetector.getSupportedFormats()
+                : [];
+            const formats = preferredNativeFormats.filter(format => supported.includes(format));
+            return formats.length
+                ? new window.BarcodeDetector({formats})
+                : new window.BarcodeDetector();
+        } catch (_) {
+            try {
+                return new window.BarcodeDetector();
+            } catch (_) {
+                return null;
+            }
+        }
     };
 
     const createCameraIcon = () => {
@@ -103,6 +137,10 @@
         let scanTimer = null;
         let generation = 0;
         let audioContext = null;
+        let scanAttempt = 0;
+        let detectedCandidate = '';
+        let detectedCandidateAt = 0;
+        let detectedCandidateHits = 0;
 
         const closeDialog = () => {
             if (ui.dialog.open) ui.dialog.close();
@@ -111,6 +149,10 @@
             generation += 1;
             clearTimeout(scanTimer);
             scanTimer = null;
+            scanAttempt = 0;
+            detectedCandidate = '';
+            detectedCandidateAt = 0;
+            detectedCandidateHits = 0;
             stream?.getTracks().forEach(track => track.stop());
             stream = null;
             ui.video.pause();
@@ -118,13 +160,14 @@
             trigger.disabled = false;
             if (close) closeDialog();
         };
-        const capturedFrame = () => {
+        const capturedFrame = mode => {
             if (!context || ui.video.readyState < 2 || !ui.video.videoWidth || !ui.video.videoHeight) return null;
-            const sourceWidth = Math.max(1, Math.round(ui.video.videoWidth * 0.86));
-            const sourceHeight = Math.max(1, Math.round(ui.video.videoHeight * 0.34));
+            const squareSize = Math.max(1, Math.round(Math.min(ui.video.videoWidth, ui.video.videoHeight) * 0.72));
+            const sourceWidth = mode === 'square' ? squareSize : Math.max(1, Math.round(ui.video.videoWidth * 0.86));
+            const sourceHeight = mode === 'square' ? squareSize : Math.max(1, Math.round(ui.video.videoHeight * 0.34));
             const sourceX = Math.round((ui.video.videoWidth - sourceWidth) / 2);
             const sourceY = Math.round((ui.video.videoHeight - sourceHeight) / 2);
-            const targetWidth = Math.min(960, sourceWidth);
+            const targetWidth = Math.min(1280, sourceWidth);
             const targetHeight = Math.max(1, Math.round(sourceHeight * targetWidth / sourceWidth));
             if (canvas.width !== targetWidth) canvas.width = targetWidth;
             if (canvas.height !== targetHeight) canvas.height = targetHeight;
@@ -132,8 +175,19 @@
             return canvas;
         };
         const finish = value => {
-            const scanned = String(value || '').trim();
-            if (!scanned) return false;
+            const scanned = String(value ?? '');
+            if (!scanned.trim()) return false;
+            const now = performance.now();
+            if (scanned !== detectedCandidate || now - detectedCandidateAt > 1400) {
+                detectedCandidate = scanned;
+                detectedCandidateAt = now;
+                detectedCandidateHits = 1;
+                ui.status.textContent = 'Đã nhận mã, giữ camera ổn định để xác nhận.';
+                return false;
+            }
+            detectedCandidateAt = now;
+            detectedCandidateHits += 1;
+            if (detectedCandidateHits < 2) return false;
             stop({close: true});
             playSuccessTone(audioContext);
             onScan(scanned);
@@ -146,7 +200,7 @@
         const scanFrame = async (decode, requestGeneration) => {
             if (!stream || requestGeneration !== generation) return;
             try {
-                const frame = capturedFrame();
+                const frame = capturedFrame(scanAttempt++ % 2 ? 'square' : 'wide');
                 if (frame && finish(await decode(frame))) return;
             } catch (_) {}
             schedule(decode, requestGeneration);
@@ -179,24 +233,41 @@
             }
 
             try {
-                let detector = null;
-                if (typeof window.BarcodeDetector === 'function') {
-                    try {
-                        detector = new window.BarcodeDetector();
-                    } catch (_) {}
-                }
+                const detector = await createNativeDetector();
                 if (!detector) await loadFallbackDecoder();
-                const fallbackReader = detector ? null : new window.ZXingBrowser.BrowserMultiFormatReader();
-                const decode = async frame => {
-                    if (detector) {
-                        const results = await detector.detect(frame);
-                        return results[0]?.rawValue || '';
+                let fallbackReader = detector ? null : new window.ZXingBrowser.BrowserMultiFormatReader();
+                let nativeMisses = 0;
+                const decodeWithFallback = async frame => {
+                    if (!fallbackReader) {
+                        await loadFallbackDecoder();
+                        fallbackReader = new window.ZXingBrowser.BrowserMultiFormatReader();
                     }
                     return fallbackReader.decodeFromCanvas(frame)?.getText?.() || '';
                 };
+                const decode = async frame => {
+                    if (detector) {
+                        try {
+                            const results = await detector.detect(frame);
+                            const rawValue = results[0]?.rawValue || '';
+                            if (rawValue) {
+                                nativeMisses = 0;
+                                return rawValue;
+                            }
+                            nativeMisses += 1;
+                        } catch (_) {
+                            nativeMisses = 6;
+                        }
+                        if (nativeMisses < 6) return '';
+                    }
+                    return decodeWithFallback(frame);
+                };
 
                 const requestedStream = await navigator.mediaDevices.getUserMedia({
-                    video: {facingMode: {ideal: 'environment'}},
+                    video: {
+                        facingMode: {ideal: 'environment'},
+                        width: {ideal: 1920},
+                        height: {ideal: 1080},
+                    },
                     audio: false,
                 });
                 if (requestGeneration !== generation || !ui.dialog.open) {
@@ -204,6 +275,11 @@
                     return;
                 }
                 stream = requestedStream;
+                const videoTrack = stream.getVideoTracks()[0];
+                const capabilities = videoTrack?.getCapabilities?.();
+                if (Array.isArray(capabilities?.focusMode) && capabilities.focusMode.includes('continuous')) {
+                    await videoTrack.applyConstraints({advanced: [{focusMode: 'continuous'}]}).catch(() => {});
+                }
                 ui.video.srcObject = stream;
                 await ui.video.play();
                 if (requestGeneration !== generation || !ui.dialog.open) {
