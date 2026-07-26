@@ -12,6 +12,12 @@
     };
     $partnerLabel = $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer');
     $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
+    $dateDisplay = static function ($value): string {
+        $value = (string) $value;
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $parts)
+            ? "{$parts[3]}/{$parts[2]}/{$parts[1]}"
+            : $value;
+    };
 @endphp
 @section('title', $pageTitle)
 @push('styles')
@@ -79,10 +85,16 @@
 
 <form class="panel search-bar document-filter-bar" method="GET">
     <label>{{ __('ui.documents.from_date') }}
-        <input type="date" name="date_from" value="{{ request('date_from') }}">
+        <span class="date-input-pair filter-date-pair">
+            <input data-filter-date-display inputmode="numeric" placeholder="dd/mm/yyyy" value="{{ $dateDisplay(request('date_from')) }}">
+            <input data-filter-date-picker type="date" name="date_from" value="{{ request('date_from') }}" aria-label="{{ __('ui.documents.from_date') }}">
+        </span>
     </label>
     <label>{{ __('ui.documents.to_date') }}
-        <input type="date" name="date_to" value="{{ request('date_to') }}">
+        <span class="date-input-pair filter-date-pair">
+            <input data-filter-date-display inputmode="numeric" placeholder="dd/mm/yyyy" value="{{ $dateDisplay(request('date_to')) }}">
+            <input data-filter-date-picker type="date" name="date_to" value="{{ request('date_to') }}" aria-label="{{ __('ui.documents.to_date') }}">
+        </span>
     </label>
     <label>{{ __('ui.documents.search_document') }}
         <input name="q" value="{{ request('q') }}" list="document-suggestions" placeholder="{{ __('ui.documents.search_placeholder') }}" autocomplete="off">
@@ -232,5 +244,22 @@ document.querySelectorAll('.compact-expand').forEach(button => button.addEventLi
     button.textContent = open ? '+' : '-';
     detail.hidden = open;
 }));
+document.querySelectorAll('.filter-date-pair').forEach(pair => {
+    const display = pair.querySelector('[data-filter-date-display]');
+    const picker = pair.querySelector('[data-filter-date-picker]');
+    if (!display || !picker) return;
+    const toDisplay = value => {
+        const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return match ? `${match[3]}/${match[2]}/${match[1]}` : '';
+    };
+    const toPicker = value => {
+        const match = String(value || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        return match ? `${match[3]}-${match[2]}-${match[1]}` : '';
+    };
+    picker.addEventListener('change', () => { display.value = toDisplay(picker.value); });
+    const syncPicker = () => { picker.value = toPicker(display.value); };
+    display.addEventListener('change', syncPicker);
+    display.addEventListener('blur', syncPicker);
+});
 </script>
 @endpush

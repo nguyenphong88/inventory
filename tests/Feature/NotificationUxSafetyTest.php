@@ -117,10 +117,36 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString('id="global-search"', $layout);
         $this->assertStringContainsString("data-search-url=\"{{ route('global-search') }}\"", $layout);
         $this->assertStringContainsString('id="global-search-results"', $layout);
+        $this->assertStringContainsString('id="global-search-camera"', $layout);
+        $this->assertStringContainsString('js/mobile-code-scanner.js', $layout);
+        $this->assertStringContainsString('data-zxing-url="{{ asset(\'vendor/zxing-browser/zxing-browser.min.js\') }}', $layout);
         $this->assertStringNotContainsString('class="shell-search" method="GET" action="{{ route(\'products.index\') }}"', $layout);
         $this->assertStringContainsString("globalSearch.addEventListener('submit', event =>", $javascript);
         $this->assertStringContainsString("event.preventDefault();", $javascript);
         $this->assertStringContainsString("endpoint.searchParams.set('q', term)", $javascript);
+        $this->assertStringContainsString("trigger: document.getElementById('global-search-camera')", $javascript);
+        $this->assertStringContainsString("globalSearchInput.dispatchEvent(new Event('input', {bubbles: true}))", $javascript);
+    }
+
+    public function test_mobile_code_scanner_uses_local_decoder_and_stops_camera_cleanly(): void
+    {
+        $scanner = file_get_contents(__DIR__.'/../../public/js/mobile-code-scanner.js');
+        $decoder = __DIR__.'/../../public/vendor/zxing-browser/zxing-browser.min.js';
+        $license = __DIR__.'/../../public/vendor/zxing-browser/LICENSE';
+
+        $this->assertFileExists($decoder);
+        $this->assertFileExists($license);
+        $this->assertLessThan(500000, filesize($decoder));
+        $this->assertStringContainsString('MIT License', file_get_contents($license));
+        $this->assertStringContainsString("typeof window.BarcodeDetector === 'function'", $scanner);
+        $this->assertStringContainsString('new window.ZXingBrowser.BrowserMultiFormatReader()', $scanner);
+        $this->assertStringContainsString('ui.video.videoWidth * 0.86', $scanner);
+        $this->assertStringContainsString('ui.video.videoHeight * 0.34', $scanner);
+        $this->assertStringContainsString("facingMode: {ideal: 'environment'}", $scanner);
+        $this->assertStringContainsString('stream?.getTracks().forEach(track => track.stop())', $scanner);
+        $this->assertStringContainsString("window.addEventListener('pagehide', () => stop())", $scanner);
+        $this->assertStringContainsString('playSuccessTone(audioContext)', $scanner);
+        $this->assertStringNotContainsString('https://cdn', $scanner);
     }
 
     public function test_header_stays_in_flow_and_mobile_search_results_do_not_collapse_serials(): void

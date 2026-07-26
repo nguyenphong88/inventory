@@ -146,7 +146,114 @@
         .workspace-tabs-mobile-toggle {
             display: none;
         }
+        .mobile-code-scan-trigger {
+            display: none;
+        }
+        .mobile-code-input-row {
+            display: block;
+            min-width: 0;
+        }
+        .mobile-code-input-row > input {
+            width: 100%;
+        }
+        .mobile-code-scanner-dialog {
+            width: min(92vw, 430px);
+            max-width: 430px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: var(--shadow);
+        }
+        .mobile-code-scanner-dialog::backdrop {
+            background: rgba(0, 0, 0, .72);
+        }
+        .mobile-code-scanner-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .mobile-code-scanner-close {
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            font-size: 25px;
+            line-height: 1;
+        }
+        .mobile-code-scanner-frame {
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: #050505;
+        }
+        .mobile-code-scanner-frame video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .mobile-code-scanner-guide {
+            position: absolute;
+            left: 7%;
+            top: 33%;
+            width: 86%;
+            height: 34%;
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            box-shadow: 0 0 0 999px rgba(0, 0, 0, .42);
+            pointer-events: none;
+        }
+        .mobile-code-scanner-status {
+            min-height: 24px;
+            margin: 10px 0;
+            color: var(--muted);
+        }
+        .mobile-code-scanner-stop {
+            width: 100%;
+        }
         @media (max-width: 700px) {
+            .mobile-code-input-row {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 44px;
+                gap: 8px;
+            }
+            .mobile-code-scan-trigger {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 44px;
+                height: 44px;
+                min-width: 44px;
+                padding: 10px;
+            }
+            .mobile-code-scan-trigger svg {
+                width: 22px;
+                height: 22px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.8;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+            }
+            .shell-search .mobile-code-scan-trigger {
+                position: absolute;
+                z-index: 2;
+                top: 50%;
+                right: 5px;
+                width: 34px;
+                height: 34px;
+                min-width: 34px;
+                padding: 7px;
+                transform: translateY(-50%);
+            }
+            .shell-search.mobile-open input {
+                padding-right: 46px !important;
+            }
             .workspace-tabs {
                 margin: -4px 0 14px;
             }
@@ -462,6 +569,7 @@
             <label class="sr-only" for="global-search-input">Tìm kiếm toàn hệ thống</label>
                 <span class="shell-search-icon" aria-hidden="true"><x-nav-icon name="search" /></span>
             <input id="global-search-input" name="q" type="search" placeholder="Tìm chức năng, sản phẩm, SKU hoặc serial..." aria-label="Tìm kiếm toàn hệ thống" aria-controls="global-search-results" aria-expanded="false" autocomplete="off">
+            <button type="button" class="mobile-code-scan-trigger" id="global-search-camera" aria-label="Quét QR hoặc barcode để tìm kiếm" title="Quét QR / barcode"></button>
             <div class="shell-search-results" id="global-search-results" role="listbox" aria-label="Kết quả tìm kiếm" hidden></div>
         </form>
         <div class="header-tools">
@@ -576,6 +684,8 @@ window.sessionConflictConfig = {
 @endphp
 window.inventoryNotificationI18n = @json($notificationI18n, JSON_UNESCAPED_UNICODE);
 </script>
+<script src="{{ asset('js/mobile-code-scanner.js') }}?v={{ $assetVersion('js/mobile-code-scanner.js') }}"
+        data-zxing-url="{{ asset('vendor/zxing-browser/zxing-browser.min.js') }}?v={{ $assetVersion('vendor/zxing-browser/zxing-browser.min.js') }}"></script>
 <script src="{{ asset('js/app.js') }}?v={{ $assetVersion('js/app.js') }}"></script>
 @stack('scripts')
 </body>

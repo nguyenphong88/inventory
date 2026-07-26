@@ -12,6 +12,17 @@ class WarrantyLookupFlowTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_lookup_mobile_camera_submits_the_existing_serial_form(): void
+    {
+        $view = file_get_contents(resource_path('views/warranty/index.blade.php'));
+
+        $this->assertStringContainsString('id="warranty-lookup-form" method="GET"', $view);
+        $this->assertStringContainsString('id="warranty-lookup-serial" name="serial"', $view);
+        $this->assertStringContainsString('id="warranty-lookup-camera"', $view);
+        $this->assertStringContainsString("trigger: document.getElementById('warranty-lookup-camera')", $view);
+        $this->assertStringContainsString('input.form.requestSubmit();', $view);
+    }
+
     public function test_received_serials_are_found_across_inventory_lifecycle(): void
     {
         $fixture = $this->fixture();

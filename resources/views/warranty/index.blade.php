@@ -6,9 +6,12 @@
 <div class="graphite-module graphite-operations-v2 graphite-warranty-lookup">
 <h1>{{ __('ui.warranty_lookup.title') }}</h1>
 
-<form class="panel filters" method="GET">
+<form class="panel filters" id="warranty-lookup-form" method="GET">
     <label>{{ __('ui.warranty_lookup.serial') }}
-        <input name="serial" value="{{ request('serial') }}" placeholder="{{ __('ui.warranty_lookup.serial_placeholder') }}" required autofocus>
+        <span class="mobile-code-input-row">
+            <input id="warranty-lookup-serial" name="serial" value="{{ request('serial') }}" placeholder="{{ __('ui.warranty_lookup.serial_placeholder') }}" required autofocus>
+            <button type="button" class="mobile-code-scan-trigger" id="warranty-lookup-camera" aria-label="Quét QR hoặc barcode chứa serial" title="Quét QR / barcode"></button>
+        </span>
     </label>
     <button class="primary" type="submit">{{ __('ui.actions.lookup') }}</button>
     <a class="button" href="{{ route('warranty.index') }}">{{ __('ui.actions.clear_filter') }}</a>
@@ -59,3 +62,18 @@
 @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+window.InventoryMobileCodeScanner?.attach({
+    trigger: document.getElementById('warranty-lookup-camera'),
+    input: document.getElementById('warranty-lookup-serial'),
+    title: 'Quét serial bảo hành',
+    onScan: value => {
+        const input = document.getElementById('warranty-lookup-serial');
+        input.value = value;
+        input.form.requestSubmit();
+    },
+});
+</script>
+@endpush

@@ -1,5 +1,27 @@
 @extends('layouts.app')
 @section('title', __('ui.products.opening.title'))
+@push('styles')
+<style>
+    .opening-serial-entry { position: relative; }
+    .opening-serial-entry .opening-serials { width: 100%; }
+    .opening-serial-camera { display: none; }
+    @media (max-width: 767px) {
+        .opening-serial-camera {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 1;
+            display: inline-grid;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            place-items: center;
+        }
+        .opening-serial-camera svg { width: 22px; height: 22px; }
+        .opening-serial-entry .opening-serials { padding-right: 58px; }
+    }
+</style>
+@endpush
 @section('content')
 <div class="topbar">
     <h1>{{ __('ui.products.opening.title') }}</h1>
@@ -89,7 +111,14 @@
 
         <div class="opening-fast-entry full">
             <label class="opening-serial-panel">Serial number
-                <textarea data-name="serials" class="opening-serials" rows="8" placeholder="{{ __('ui.products.opening.serial_placeholder') }}"></textarea>
+                <span class="opening-serial-entry">
+                    <textarea data-name="serials" class="opening-serials" rows="8" placeholder="{{ __('ui.products.opening.serial_placeholder') }}"></textarea>
+                    <button type="button" class="button opening-serial-camera" aria-label="Quét QR hoặc barcode bằng camera" title="Quét QR hoặc barcode bằng camera">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 4.5A5.5 5.5 0 1 1 6.5 13 5.5 5.5 0 0 1 12 7.5Zm0 2A3.5 3.5 0 1 0 15.5 13 3.5 3.5 0 0 0 12 9.5Z"/>
+                        </svg>
+                    </button>
+                </span>
                 <input type="hidden" data-name="manufacturer_warranties" class="opening-warranties-value">
                 <small class="opening-serial-count">0/1 serial.</small>
             </label>
@@ -131,8 +160,9 @@
     const list=document.getElementById('opening-stock-rows'),tpl=document.getElementById('opening-stock-template'),add=document.getElementById('add-opening-row'),form=document.getElementById('opening-stock-form');
     const moneyValue=value=>Number(String(value||'0').replace(/\D/g,''))||0;
     const formatMoney=value=>moneyValue(value).toLocaleString('vi-VN');
-    const serials=value=>String(value||'').split(/[\r\n]+/).map(line=>line.trim()).filter(Boolean);
+    const serials=value=>String(value||'').split(/[\r\n,]+/).map(line=>line.trim()).filter(Boolean);
     const beep=()=>window.inventoryDuplicateBeep?.();
+    const openingScanners=new Set();
     const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
     const enhanceProductSearch=select=>{
         if(!select||select.dataset.searchReady==='1')return;
@@ -222,7 +252,24 @@
             if(seen.has(serial)){removed=true;return}
             seen.add(serial);clean.push(serial);
         });
-        if(removed){field.value=clean.join('\n')+(clean.length?'\n':'');beep()}
+        const normalized=clean.join('\n')+(clean.length?'\n':'');
+        if(field.value!==normalized)field.value=normalized;
+        if(removed)beep();
+    };
+    const addScannedSerial=(row,rawValue)=>{
+        const value=String(rawValue||'').trim().split(/[\r\n,]+/,1)[0].trim();
+        if(!value||value.length>255)return;
+        const field=row.querySelector('.opening-serials');
+        normalizeSerials(field);
+        const existing=new Set(serials(field.value).map(item=>item.split(/[|;]/,1)[0].trim()));
+        if(existing.has(value)){
+            beep();
+            return;
+        }
+        field.value+=(field.value&&!field.value.endsWith('\n')?'\n':'')+value+'\n';
+        normalizeSerials(field);
+        refreshRow(row);
+        field.focus({preventScroll:true});
     };
     const renderWarrantyRows=row=>{
         const used=row.querySelector('.opening-condition')?.value==='used';
@@ -266,24 +313,43 @@
         enhanceProductSearch(row.querySelector('.opening-product'));
         row.querySelector('.opening-product').onchange=()=>refreshRow(row);
         row.querySelector('.opening-quantity').oninput=()=>refreshRow(row);
-        row.querySelector('.opening-serials').oninput=event=>{normalizeSerials(event.target);refreshRow(row)};
+        const serialField=row.querySelector('.opening-serials');
+        serialField.addEventListener('input',event=>{
+            if(event.inputType==='insertLineBreak'||event.data===',')normalizeSerials(serialField);
+            refreshRow(row);
+        });
+        serialField.addEventListener('paste',event=>{
+            if(!/[\r\n,]/.test(event.clipboardData?.getData('text')||''))return;
+            setTimeout(()=>{normalizeSerials(serialField);refreshRow(row)},0);
+        });
+        serialField.addEventListener('blur',()=>{normalizeSerials(serialField);refreshRow(row)});
+        const cameraScanner=window.InventoryMobileCodeScanner?.attach({
+            trigger:row.querySelector('.opening-serial-camera'),
+            input:serialField,
+            title:'Quét serial bằng camera',
+            onScan:value=>addScannedSerial(row,value),
+        });
+        if(cameraScanner)openingScanners.add(cameraScanner);
         row.querySelector('.opening-condition')?.addEventListener('change',()=>refreshRow(row));
         row.querySelectorAll('.opening-money').forEach(input=>input.addEventListener('input',()=>input.value=formatMoney(input.value)));
         row.querySelectorAll('.opening-default-provider,.opening-default-until').forEach(input=>input.addEventListener('input',()=>refreshRow(row)));
         row.querySelector('.apply-opening-warranty').onclick=()=>{row.querySelector('.opening-warranties-value').value='{}';renderWarrantyRows(row)};
-        row.querySelector('.remove-opening-row').onclick=()=>{row.remove();refreshNames();if(!list.children.length)addRow()};
+        row.querySelector('.remove-opening-row').onclick=()=>{cameraScanner?.stop();openingScanners.delete(cameraScanner);row.remove();refreshNames();if(!list.children.length)addRow()};
         refreshNames();
         refreshRow(row);
     };
     add.onclick=()=>addRow();
     form.addEventListener('submit',event=>{
+        form.querySelectorAll('.opening-serials').forEach(normalizeSerials);
         const invalid=[...form.querySelectorAll('.combo-search')].find(wrapper=>!wrapper.validateRequired());
         if(invalid){event.preventDefault();return}
         const invalidQuantity=[...form.querySelectorAll('.opening-quantity')].find(input=>!Number.isInteger(Number(input.value))||Number(input.value)<1||Number(input.value)>200);
         if(invalidQuantity){event.preventDefault();alert('Số lượng mỗi dòng phải là số nguyên từ 1 đến 200.');invalidQuantity.focus();return}
         const invalidMoney=[...form.querySelectorAll('.opening-money')].find(input=>moneyValue(input.value)>999999999);
         if(invalidMoney){event.preventDefault();alert('Đơn giá mỗi dòng không được vượt quá 999.999.999.');invalidMoney.focus();return}
-        [...list.children].forEach(saveWarrantyRows);document.querySelectorAll('.money-input').forEach(input=>input.value=String(moneyValue(input.value)));refreshNames()
+        [...list.children].forEach(row=>{refreshRow(row);saveWarrantyRows(row)});
+        openingScanners.forEach(scanner=>scanner.stop());
+        document.querySelectorAll('.money-input').forEach(input=>input.value=String(moneyValue(input.value)));refreshNames()
     });
     openingRows.length?openingRows.forEach(addRow):addRow();
 })();

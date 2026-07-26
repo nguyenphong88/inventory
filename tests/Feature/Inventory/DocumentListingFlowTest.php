@@ -55,7 +55,9 @@ class DocumentListingFlowTest extends TestCase
             $response = $this->actingAs($admin)->get(route('documents.index', $type));
 
             $response->assertOk()
-                ->assertSee('class="panel search-bar document-filter-bar"', false);
+                ->assertSee('class="panel search-bar document-filter-bar"', false)
+                ->assertSee('data-filter-date-display', false)
+                ->assertSee('data-filter-date-picker', false);
             $this->assertSame(
                 [$prefix.'900011', $prefix.'900010', $prefix.'900001'],
                 $response->viewData('documents')->pluck('code')->values()->all(),

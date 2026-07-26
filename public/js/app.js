@@ -325,6 +325,16 @@
         document.addEventListener('pointerdown', event => {
             if (!globalSearch.contains(event.target)) closeSearch();
         });
+        window.InventoryMobileCodeScanner?.attach({
+            trigger: document.getElementById('global-search-camera'),
+            input: globalSearchInput,
+            title: 'Quét mã để tìm kiếm',
+            onScan: value => {
+                globalSearchInput.value = value;
+                globalSearchInput.dispatchEvent(new Event('input', {bubbles: true}));
+                globalSearchInput.focus();
+            },
+        });
     }
     const workspaceTabs = document.getElementById('workspace-tabs');
     if (workspaceTabs) {

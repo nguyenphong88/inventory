@@ -180,6 +180,35 @@ class ProductOpeningStockFlowTest extends TestCase
         }
     }
 
+    public function test_opening_stock_serials_are_only_normalized_at_input_boundaries(): void
+    {
+        $source = file_get_contents(resource_path('views/products/opening-stock.blade.php'));
+
+        $this->assertStringContainsString("split(/[\\r\\n,]+/)", $source);
+        $this->assertStringContainsString("event.inputType==='insertLineBreak'||event.data===','", $source);
+        $this->assertStringContainsString("serialField.addEventListener('blur'", $source);
+        $this->assertStringContainsString("form.querySelectorAll('.opening-serials').forEach(normalizeSerials)", $source);
+        $this->assertStringNotContainsString(
+            "row.querySelector('.opening-serials').oninput=event=>{normalizeSerials(event.target)",
+            $source,
+        );
+    }
+
+    public function test_opening_stock_mobile_camera_reuses_the_shared_scanner(): void
+    {
+        $source = file_get_contents(resource_path('views/products/opening-stock.blade.php'));
+        $compiled = app('blade.compiler')->compileString($source);
+
+        $this->assertStringContainsString('opening-serial-camera', $compiled);
+        $this->assertStringContainsString('Quét QR hoặc barcode bằng camera', $compiled);
+        $this->assertStringContainsString('window.InventoryMobileCodeScanner?.attach({', $compiled);
+        $this->assertStringContainsString("title:'Quét serial bằng camera'", $compiled);
+        $this->assertStringContainsString('onScan:value=>addScannedSerial(row,value)', $compiled);
+        $this->assertStringContainsString('openingScanners.forEach(scanner=>scanner.stop())', $compiled);
+        $this->assertStringContainsString('@media (max-width: 767px)', $compiled);
+        $this->assertStringNotContainsString('navigator.mediaDevices.getUserMedia', $source);
+    }
+
     public function test_opening_stock_page_restores_rows_after_validation_error(): void
     {
         $this->withoutMiddleware(EnsureCurrentSession::class);

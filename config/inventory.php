@@ -3,10 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.13',
+    'version' => '1.12.14',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.14' => [
+            $text('Chuẩn hóa ngày lập phiếu và bộ lọc ngày Mua vào/Bán ra theo định dạng dd/mm/yyyy, tách nút lịch native thành vùng bấm 44 px để không còn tràn ngang trên iPhone.'),
+            $text('Thu hẹp vùng nhận diện QR/barcode vào giữa camera, yêu cầu nhận ổn định cùng một mã trước khi áp dụng và phát âm báo ngắn sau mỗi serial được quét thành công.'),
+            $text('Sửa chống trùng serial tại Nhập tồn kho: không xóa nội dung đang gõ khi serial mới chỉ tạm thời trùng tiền tố; chỉ chuẩn hóa khi xuống dòng, nhập dấu phẩy, rời ô hoặc lưu phiếu.'),
+            $text('Bổ sung nút camera trên mobile tại Nhập tồn kho, tìm kiếm toàn hệ thống và Tra cứu bảo hành; ưu tiên BarcodeDetector và tự dùng bộ giải mã ZXing cục bộ khi trình duyệt không hỗ trợ.'),
+        ],
         '1.12.13' => [
             $text('S&#7917;a nh&#7853;p serial th&#7911; c&#244;ng tr&#234;n phi&#7871;u Mua v&#224;o/B&#225;n ra: kh&#244;ng c&#242;n x&#243;a d&#242;ng &#273;ang g&#245; khi n&#7897;i dung t&#7841;m th&#7901;i tr&#249;ng v&#7899;i serial &#7903; d&#242;ng tr&#432;&#7899;c.'),
             $text('Ch&#7881; chu&#7849;n h&#243;a v&#224; lo&#7841;i serial tr&#249;ng sau khi ng&#432;&#7901;i d&#249;ng xu&#7889;ng d&#242;ng, nh&#7853;p d&#7845;u ph&#7849;y, r&#7901;i kh&#7887;i &#244;, b&#7845;m &#193;p d&#7909;ng ho&#7863;c l&#432;u phi&#7871;u; tr&#432;&#7901;ng h&#7907;p 123 r&#7891;i 1234 nay nh&#7853;p &#273;&#432;&#7907;c b&#236;nh th&#432;&#7901;ng.'),

@@ -66,6 +66,7 @@
     if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', (string) $documentDateInputValue, $documentDateParts)) {
         $documentDateInputValue = "{$documentDateParts[3]}-{$documentDateParts[2]}-{$documentDateParts[1]}";
     }
+    $documentDateDisplayValue = implode('/', array_reverse(explode('-', $documentDateInputValue)));
     $frontConfig = [
         'type' => $type,
         'isQuotation' => $isQuotation,
@@ -103,7 +104,7 @@
         <div class="section-heading"><h2>{{ __('ui.documents.document_info') }}</h2><button type="button" id="open-partner">+ {{ __('ui.documents.quick_partner') }}</button></div>
         <div class="form-grid document-header-grid">
             <label @class(['document-header-field', 'has-error' => $errors->has('partner_id')])><span>{{ $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer') }}</span><select name="partner_id" id="partner-select" required><option value="">-- {{ __('ui.documents.select_partner') }} --</option>@foreach($partners as $partner)<option value="{{ $partner->id }}" @selected(old('partner_id',$document->partner_id??null)==$partner->id)>{{ $partner->name }} - {{ $partner->phone }}</option>@endforeach</select>@error('partner_id')<small class="field-error">{{ $message }}</small>@else<small aria-hidden="true">&nbsp;</small>@enderror</label>
-            <label @class(['document-header-field', 'has-error' => $errors->has('document_date')])><span>{{ __('ui.documents.document_date') }}</span><input type="date" name="document_date" id="document-date" value="{{ $documentDateInputValue }}" required>@error('document_date')<small class="field-error">{{ $message }}</small>@else<small aria-hidden="true">&nbsp;</small>@enderror</label>
+            <label @class(['document-header-field', 'has-error' => $errors->has('document_date')])><span>{{ __('ui.documents.document_date') }}</span><span class="document-date-input-pair"><input type="text" id="document-date-display" value="{{ $documentDateDisplayValue }}" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" required data-invalid-message="{{ app()->getLocale() === 'vi' ? 'Ngày lập phiếu phải đúng định dạng dd/mm/yyyy.' : 'Document date must use dd/mm/yyyy format.' }}"><input type="hidden" name="document_date" id="document-date" value="{{ $documentDateInputValue }}"><input type="date" id="document-date-picker" value="{{ $documentDateInputValue }}" aria-label="{{ __('ui.documents.document_date') }}"></span>@error('document_date')<small class="field-error">{{ $message }}</small>@else<small aria-hidden="true">&nbsp;</small>@enderror</label>
             @if($type === 'sale')
                 <label class="document-header-field"><span>{{ __('ui.documents.salesperson') }}</span><select name="salesperson_id" id="salesperson-select">@foreach($users as $user)<option value="{{ $user->id }}" @selected((int) old('salesperson_id', $document->salesperson_id ?? auth()->id()) === (int) $user->id)>{{ $user->name }}</option>@endforeach</select><small>{{ __('ui.documents.salesperson_help') }}</small></label>
             @endif
@@ -178,7 +179,7 @@
 <dialog id="partner-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_partner_title') }}</h2><button type="button" id="close-partner" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-partner-form" class="dialog-body form-grid"><input type="hidden" name="role" value="{{ $type==='purchase'?'supplier':'customer' }}"><label>{{ __('ui.documents.partner_type') }}<select name="type" id="quick-type"><option value="individual">{{ __('ui.documents.individual') }}</option><option value="company">{{ __('ui.documents.company') }}</option></select></label><label>{{ __('ui.documents.name') }}<input name="name" required></label><label>{{ __('ui.documents.phone') }}<input name="phone" inputmode="numeric" maxlength="11" required></label><label class="full">{{ __('ui.documents.address') }}<textarea name="address" required></textarea></label><div class="company-only full business-lookup" data-lookup-url="{{ route('partners.business-lookup') }}" hidden><label>{{ __('ui.documents.tax_code') }}<div class="input-action"><input name="tax_code" inputmode="numeric"><button type="button" class="business-lookup-button">{{ __('ui.documents.lookup_tax_code') }}</button></div><small class="business-lookup-status"></small></label></div><label class="company-only" hidden>{{ __('ui.documents.representative') }}<input name="representative"></label><label class="company-only" hidden>{{ __('ui.documents.invoice_email') }}<input type="email" name="invoice_email"></label><label class="company-only" hidden>{{ __('ui.documents.tax_status') }}<input name="tax_status" readonly></label><label class="company-only" hidden>{{ __('ui.documents.tax_authority') }}<input name="tax_authority" readonly></label><input type="hidden" name="tax_lookup_source"><input type="hidden" name="tax_lookup_at"><div id="quick-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-partner">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_partner') }}</button></div></form></dialog>
 <dialog id="product-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_product_title') }}</h2><button type="button" id="close-product" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-product-form" class="dialog-body form-grid" enctype="multipart/form-data"><label>{{ __('ui.documents.product_name') }}<input name="name" required></label><label>{{ __('ui.documents.product_category') }}<select name="product_category_id" required><option value="">{{ __('ui.documents.select_category') }}</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label }}</option>@endforeach</select></label><label>{{ __('ui.documents.unit') }}<select name="unit_id" required><option value="">{{ __('ui.documents.select_unit') }}</option>@foreach($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></label><label>{{ __('ui.documents.sku') }}<input name="sku" maxlength="120" placeholder="{{ __('ui.documents.auto_sku_placeholder') }}"></label><label class="full">{{ __('product_images.field') }}<input type="file" name="image" accept="image/png,image/jpeg,image/webp"><small>{{ __('product_images.optional_help') }}</small></label><div id="quick-product-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-product">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_product') }}</button></div></form></dialog>
 
-<dialog id="serial-dialog" class="serial-dialog"><div class="dialog-header"><div><h2>{{ __('ui.documents.serial_dialog_title') }}</h2><small id="serial-dialog-product"></small></div><button type="button" id="serial-close" aria-label="{{ __('ui.common.close') }}">&times;</button></div><div class="dialog-body"><textarea id="serial-editor" placeholder="{{ __('ui.documents.serial_placeholder') }}"></textarea><div class="serial-camera-tools"><button type="button" id="serial-camera-open">{{ __('ui.documents.scan_camera') }}</button><span id="serial-camera-status" role="status" aria-live="polite"></span></div><div id="serial-camera-panel" class="serial-camera-panel" hidden><video id="serial-camera-video" playsinline muted></video><button type="button" id="serial-camera-stop">{{ __('ui.documents.stop_camera') }}</button></div><div class="dialog-status"><strong id="serial-dialog-count">0/0 serial</strong><span id="serial-dialog-message">{{ __('ui.documents.serial_not_entered') }}</span></div><div id="serial-duplicates" class="serial-summary"></div><div id="serial-invalid" class="serial-summary"></div><div id="purchase-serial-generator" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.quick_serial_for_purchase') }}</h3><p class="muted">{{ __('ui.documents.quick_serial_help') }}</p><div class="form-grid"><label>{{ __('ui.documents.serial_count_to_create') }}<input id="purchase-serial-count" type="number" min="1" max="1000" value="1"></label><label>{{ __('ui.documents.label_type') }}<select id="purchase-serial-label-type"><option value="qr">QR + Serial</option><option value="barcode">Barcode + Serial</option></select></label></div><button type="button" class="button" id="purchase-serial-generate">{{ __('ui.documents.create_batch_fill_serial') }}</button><p class="muted" id="purchase-serial-print-link" hidden></p></div><div id="serial-options" class="serial-dialog-list"></div><div id="purchase-warranty-box" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</h3><p class="muted">{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</p><div id="purchase-warranty-list" class="opening-warranty-list"></div></div><div class="actions" style="margin-top:16px"><button type="button" id="serial-cancel">{{ __('ui.documents.cancel') }}</button><button type="button" class="primary" id="serial-apply">{{ __('ui.documents.apply_serial') }}</button></div></div></dialog>
+<dialog id="serial-dialog" class="serial-dialog"><div class="dialog-header"><div><h2>{{ __('ui.documents.serial_dialog_title') }}</h2><small id="serial-dialog-product"></small></div><button type="button" id="serial-close" aria-label="{{ __('ui.common.close') }}">&times;</button></div><div class="dialog-body"><textarea id="serial-editor" placeholder="{{ __('ui.documents.serial_placeholder') }}"></textarea><div class="serial-camera-tools"><button type="button" id="serial-camera-open">{{ __('ui.documents.scan_camera') }}</button><span id="serial-camera-status" role="status" aria-live="polite"></span></div><div id="serial-camera-panel" class="serial-camera-panel" hidden><video id="serial-camera-video" playsinline muted></video><div id="serial-camera-focus" aria-hidden="true" style="position:absolute;left:12%;top:22%;width:76%;height:56%;border:3px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none"></div><canvas id="serial-camera-canvas" hidden></canvas><button type="button" id="serial-camera-stop">{{ __('ui.documents.stop_camera') }}</button></div><div class="dialog-status"><strong id="serial-dialog-count">0/0 serial</strong><span id="serial-dialog-message">{{ __('ui.documents.serial_not_entered') }}</span></div><div id="serial-duplicates" class="serial-summary"></div><div id="serial-invalid" class="serial-summary"></div><div id="purchase-serial-generator" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.quick_serial_for_purchase') }}</h3><p class="muted">{{ __('ui.documents.quick_serial_help') }}</p><div class="form-grid"><label>{{ __('ui.documents.serial_count_to_create') }}<input id="purchase-serial-count" type="number" min="1" max="1000" value="1"></label><label>{{ __('ui.documents.label_type') }}<select id="purchase-serial-label-type"><option value="qr">QR + Serial</option><option value="barcode">Barcode + Serial</option></select></label></div><button type="button" class="button" id="purchase-serial-generate">{{ __('ui.documents.create_batch_fill_serial') }}</button><p class="muted" id="purchase-serial-print-link" hidden></p></div><div id="serial-options" class="serial-dialog-list"></div><div id="purchase-warranty-box" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</h3><p class="muted">{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</p><div id="purchase-warranty-list" class="opening-warranty-list"></div></div><div class="actions" style="margin-top:16px"><button type="button" id="serial-cancel">{{ __('ui.documents.cancel') }}</button><button type="button" class="primary" id="serial-apply">{{ __('ui.documents.apply_serial') }}</button></div></div></dialog>
 
 <template id="item-template"><section class="document-row">
     <label class="product-field">{{ __('ui.documents.product') }}<div class="product-picker"><span class="product-row-thumbnail is-fallback"><img src="{{ asset(config('inventory.store_logo', 'images/store-logo.png')) }}" alt="{{ __('product_images.fallback_alt', ['name' => '']) }}"></span><div class="input-action"><select data-name="product_id" class="product-select" required><option value="" data-image-src="{{ asset(config('inventory.store_logo', 'images/store-logo.png')) }}" data-image-fallback="1">-- {{ __('ui.documents.select_product') }} --</option>@foreach($products as $product)@php $stockTotal = (int) ($product->stock_total ?? $product->stock_quantity ?? 0); $availableSerialCount = (int) ($product->available_serial_count ?? 0); $saleUnavailable = $type === 'sale' && $stockTotal <= 0 && $availableSerialCount <= 0; $productImagePath = trim((string) ($product->image_path ?? '')); @endphp<option value="{{ $product->id }}" @disabled($saleUnavailable) data-disabled="{{ $saleUnavailable ? '1' : '0' }}" data-image-src="{{ asset($productImagePath !== '' ? $productImagePath : config('inventory.store_logo', 'images/store-logo.png')) }}" data-image-fallback="{{ $productImagePath === '' ? '1' : '0' }}" data-image-alt="{{ $product->name }}">{{ $product->name }} - {{ $product->sku }}{{ $saleUnavailable ? ' (' . __('ui.documents.product_out_of_stock') . ')' : '' }}</option>@endforeach</select>@if($type !== 'sale')<button type="button" class="quick-product-button">+ {{ __('ui.documents.quick_new') }}</button>@endif</div></div><small class="product-info">{{ __('ui.documents.product_info_hint') }}</small></label>
@@ -274,6 +275,7 @@
     const serialCameraStop = document.getElementById('serial-camera-stop');
     const serialCameraPanel = document.getElementById('serial-camera-panel');
     const serialCameraVideo = document.getElementById('serial-camera-video');
+    const serialCameraCanvas = document.getElementById('serial-camera-canvas');
     const serialCameraStatus = document.getElementById('serial-camera-status');
     const purchaseWarrantyBox = document.getElementById('purchase-warranty-box');
     const purchaseWarrantyList = document.getElementById('purchase-warranty-list');
@@ -289,6 +291,10 @@
     let serialCameraTimer = null;
     let serialCameraDecoderControls = null;
     let serialCameraGeneration = 0;
+    let serialCameraCandidate = '';
+    let serialCameraCandidateHits = 0;
+    let serialCameraLockedUntil = 0;
+    let serialScanAudioContext = null;
     let lastDuplicateSignature = '';
     let formSubmitting = false;
     const reservationInstance = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
@@ -875,20 +881,52 @@
         }
         return removed;
     };
+    const prepareSerialScanAudio = () => {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        serialScanAudioContext ||= new AudioContextClass();
+        serialScanAudioContext.resume?.().catch(() => {});
+    };
+    const playSerialScanTone = () => {
+        if (!serialScanAudioContext) return;
+        const now = serialScanAudioContext.currentTime;
+        const oscillator = serialScanAudioContext.createOscillator();
+        const gain = serialScanAudioContext.createGain();
+        oscillator.frequency.setValueAtTime(880, now);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        oscillator.connect(gain).connect(serialScanAudioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + 0.1);
+    };
     const acceptScannedSerial = serial => {
-        if (!serial) return;
+        if (!serial) return false;
         const current = unique(valuesOf(serialEditor.value));
         if (current.includes(serial)) {
             serialCameraStatus.textContent = (t.camera_duplicate || 'Serial :serial is already in the list.').replace(':serial', serial);
-            return;
+            return false;
         }
         serialEditor.value = [...current, serial].join('\n') + '\n';
         serialEditor.selectionStart = serialEditor.selectionEnd = serialEditor.value.length;
         serialCameraStatus.textContent = (t.camera_scanned || 'Scanned serial: :serial').replace(':serial', serial);
-        beep();
+        playSerialScanTone();
         lookupSerialProduct();
         renderSerialDialog();
         saveDraft();
+        return true;
+    };
+    const considerScannedSerial = serial => {
+        if (!serial || Date.now() < serialCameraLockedUntil) return;
+        if (serial !== serialCameraCandidate) {
+            serialCameraCandidate = serial;
+            serialCameraCandidateHits = 1;
+            return;
+        }
+        serialCameraCandidateHits += 1;
+        if (serialCameraCandidateHits < 2) return;
+        if (acceptScannedSerial(serial)) serialCameraLockedUntil = Date.now() + 1200;
+        serialCameraCandidate = '';
+        serialCameraCandidateHits = 0;
     };
     const stopSerialCamera = () => {
         serialCameraGeneration += 1;
@@ -904,14 +942,28 @@
         serialCameraVideo.srcObject = null;
         serialCameraPanel.hidden = true;
         serialCameraOpen.disabled = false;
+        serialCameraCandidate = '';
+        serialCameraCandidateHits = 0;
+        serialCameraLockedUntil = 0;
     };
     const scanSerialCameraFrame = async (detector, generation) => {
         if (!serialCameraStream || generation !== serialCameraGeneration) return;
         try {
-            const codes = serialCameraVideo.readyState >= 2 ? await detector.detect(serialCameraVideo) : [];
+            let source = serialCameraVideo;
+            if (serialCameraVideo.readyState >= 2 && serialCameraVideo.videoWidth && serialCameraVideo.videoHeight) {
+                const sourceWidth = Math.round(serialCameraVideo.videoWidth * 0.76);
+                const sourceHeight = Math.round(serialCameraVideo.videoHeight * 0.56);
+                const sourceX = Math.round((serialCameraVideo.videoWidth - sourceWidth) / 2);
+                const sourceY = Math.round((serialCameraVideo.videoHeight - sourceHeight) / 2);
+                serialCameraCanvas.width = Math.min(720, sourceWidth);
+                serialCameraCanvas.height = Math.round(serialCameraCanvas.width * sourceHeight / sourceWidth);
+                serialCameraCanvas.getContext('2d')?.drawImage(serialCameraVideo, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, serialCameraCanvas.width, serialCameraCanvas.height);
+                source = serialCameraCanvas;
+            }
+            const codes = serialCameraVideo.readyState >= 2 ? await detector.detect(source) : [];
             if (!serialCameraStream || generation !== serialCameraGeneration) return;
             const serial = String(codes[0]?.rawValue || '').trim();
-            acceptScannedSerial(serial);
+            considerScannedSerial(serial);
         } catch (_) {}
         if (serialCameraStream && generation === serialCameraGeneration) {
             serialCameraTimer = setTimeout(() => scanSerialCameraFrame(detector, generation), 250);
@@ -928,7 +980,7 @@
                 return;
             }
             serialCameraDecoderControls = activeControls;
-            acceptScannedSerial(String(result?.getText?.() || '').trim());
+            considerScannedSerial(String(result?.getText?.() || '').trim());
         });
         if (!serialCameraStream || generation !== serialCameraGeneration || !serialDialog.open) {
             controls?.stop();
@@ -938,6 +990,7 @@
     };
     serialCameraOpen.addEventListener('click', async () => {
         if (serialCameraOpen.disabled) return;
+        prepareSerialScanAudio();
         if (!window.isSecureContext) {
             serialCameraStatus.textContent = t.camera_requires_https || 'Camera access requires HTTPS.';
             return;
@@ -1180,9 +1233,16 @@
     }
     Promise.all((draft?.items?.length ? draft.items : config.initialItems).map(addRow)).then(()=>{refreshRows();refreshManufacturerChoice();});
 
-    const paymentFields=document.getElementById('payment-fields'),payment=document.getElementById('payment-method'),channelField=document.getElementById('payment-channel-field'),channel=document.getElementById('payment-channel'),debtDaysField=document.getElementById('debt-days-field'),debtDays=document.getElementById('debt-days'),due=document.getElementById('due-date-field'),dueDate=document.getElementById('due-date'),documentDate=document.getElementById('document-date'),paymentStatus=document.getElementById('payment-status');
+    const paymentFields=document.getElementById('payment-fields'),payment=document.getElementById('payment-method'),channelField=document.getElementById('payment-channel-field'),channel=document.getElementById('payment-channel'),debtDaysField=document.getElementById('debt-days-field'),debtDays=document.getElementById('debt-days'),due=document.getElementById('due-date-field'),dueDate=document.getElementById('due-date'),documentDate=document.getElementById('document-date'),documentDateDisplay=document.getElementById('document-date-display'),documentDatePicker=document.getElementById('document-date-picker'),paymentStatus=document.getElementById('payment-status');
     const parseVietnameseDate=value=>{const raw=String(value||'');const iso=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);const parts=iso?[Number(iso[3]),Number(iso[2]),Number(iso[1])]:raw.split('/').map(Number);if(parts.length!==3||!parts[0]||!parts[1]||!parts[2])return null;const date=new Date(parts[2],parts[1]-1,parts[0]);return date.getFullYear()===parts[2]&&date.getMonth()===parts[1]-1&&date.getDate()===parts[0]?date:null;};
     const formatVietnameseDate=date=>`${String(date.getDate()).padStart(2,'0')}/${String(date.getMonth()+1).padStart(2,'0')}/${date.getFullYear()}`;
+    const formatIsoDate=date=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+    const syncDocumentDateFromDisplay=()=>{documentDateDisplay.value=normalizeDate(documentDateDisplay.value);const parsed=parseVietnameseDate(documentDateDisplay.value);documentDateDisplay.setCustomValidity(documentDateDisplay.value&&!parsed?documentDateDisplay.dataset.invalidMessage:'');documentDate.value=parsed?formatIsoDate(parsed):'';documentDatePicker.value=documentDate.value;documentDate.dispatchEvent(new Event('change'));};
+    documentDateDisplay.addEventListener('input',()=>{const parsed=parseVietnameseDate(documentDateDisplay.value);documentDateDisplay.setCustomValidity('');if(parsed){documentDate.value=formatIsoDate(parsed);documentDatePicker.value=documentDate.value;documentDate.dispatchEvent(new Event('change'));}});
+    documentDateDisplay.addEventListener('change',syncDocumentDateFromDisplay);
+    documentDateDisplay.addEventListener('blur',syncDocumentDateFromDisplay);
+    documentDatePicker.addEventListener('change',()=>{documentDate.value=documentDatePicker.value;documentDateDisplay.value=pickerToDate(documentDatePicker.value);documentDateDisplay.setCustomValidity('');documentDate.dispatchEvent(new Event('change'));});
+    const initialDocumentDate=parseVietnameseDate(documentDate.value);if(initialDocumentDate){documentDateDisplay.value=formatVietnameseDate(initialDocumentDate);documentDatePicker.value=formatIsoDate(initialDocumentDate);}
     const refreshPayment=()=>{const isDebt=payment.value==='debt';paymentFields.classList.toggle('debt-active',isDebt);debtDaysField.hidden=due.hidden=!isDebt;if(channelField)channelField.hidden=isDebt;if(channel)channel.required=!isDebt;debtDays.required=isDebt;paymentStatus.value=isDebt?'unpaid':'paid';if(!isDebt){dueDate.value='';return;}const start=parseVietnameseDate(documentDate.value),days=parseInt(debtDays.value||0);dueDate.value=start&&days>0?formatVietnameseDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+days)):'';};
     if(payment){payment.onchange=refreshPayment;debtDays.oninput=refreshPayment;documentDate.oninput=refreshPayment;documentDate.onchange=refreshPayment;refreshPayment();}
     if(config.isQuotation){const days=document.getElementById('validity-days'),preview=document.getElementById('valid-until-preview');const refreshValidity=()=>{const start=parseVietnameseDate(documentDate.value),count=parseInt(days.value||0);preview.value=start&&count>0?formatVietnameseDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+count)):'';};days.oninput=refreshValidity;documentDate.oninput=refreshValidity;documentDate.onchange=refreshValidity;refreshValidity();}
@@ -1235,7 +1295,7 @@
     documentForm.addEventListener('change', event => {
         if (event.target.matches('.document-value-input')) event.target.setCustomValidity('');
     });
-    documentForm.addEventListener('submit',event=>{list.querySelectorAll('.serial-value').forEach(field=>field.value=unique(valuesOf(field.value)).join('\n'));refreshRows();refreshShipmentNames();document.getElementById('items-expected-count').value=list.children.length;const shipmentExpected=document.getElementById('shipments-expected-count');if(shipmentExpected)shipmentExpected.value=document.querySelectorAll('#shipment-list .shipment-row').length;const invalidCombo=[...document.querySelectorAll('.combo-search')].find(wrapper=>typeof wrapper.validateRequired==='function'&&!wrapper.validateRequired());if(invalidCombo){event.preventDefault();revealInvalidField(invalidCombo);beep();return;}[...documentForm.querySelectorAll('.document-value-input')].forEach(localizeDocumentValue);const nativeInvalid=documentForm.querySelector(':invalid');if(nativeInvalid){event.preventDefault();revealInvalidField(nativeInvalid);return;}const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();revealInvalidField(invalid[0]);beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
+    documentForm.addEventListener('submit',event=>{syncDocumentDateFromDisplay();list.querySelectorAll('.serial-value').forEach(field=>field.value=unique(valuesOf(field.value)).join('\n'));refreshRows();refreshShipmentNames();document.getElementById('items-expected-count').value=list.children.length;const shipmentExpected=document.getElementById('shipments-expected-count');if(shipmentExpected)shipmentExpected.value=document.querySelectorAll('#shipment-list .shipment-row').length;const invalidCombo=[...document.querySelectorAll('.combo-search')].find(wrapper=>typeof wrapper.validateRequired==='function'&&!wrapper.validateRequired());if(invalidCombo){event.preventDefault();revealInvalidField(invalidCombo);beep();return;}[...documentForm.querySelectorAll('.document-value-input')].forEach(localizeDocumentValue);const nativeInvalid=documentForm.querySelector(':invalid');if(nativeInvalid){event.preventDefault();revealInvalidField(nativeInvalid);return;}const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();revealInvalidField(invalid[0]);beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
     document.querySelectorAll('.document-cancel-link').forEach(link=>link.addEventListener('click',event=>{const ids=pendingBatchIds();if(!ids.length)return;event.preventDefault();discardPendingBatches(ids).finally(()=>{window.location.href=link.href;});}));
     window.addEventListener('pagehide',()=>{if(!formSubmitting)releaseSerials(allSelectedSerials());});
     window.addEventListener('beforeunload',()=>{if(!formSubmitting)discardPendingBatches();});

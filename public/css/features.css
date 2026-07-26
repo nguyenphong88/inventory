@@ -139,15 +139,23 @@
     border-color: color-mix(in srgb, var(--primary) 65%, var(--border)) !important;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 14%, transparent), 0 10px 24px rgba(15, 23, 42, .08) !important;
 }
-.date-input-pair {
+.date-input-pair,
+.document-date-input-pair {
     position: relative !important;
     display: block !important;
-}
-.date-input-pair input[data-until] {
+    min-inline-size: 0 !important;
     inline-size: 100% !important;
+}
+.date-input-pair > input:not([type="date"]),
+.document-date-input-pair > input:not([type="date"]):not([type="hidden"]) {
+    inline-size: 100% !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 100% !important;
+    box-sizing: border-box !important;
     padding-right: 48px !important;
 }
-.date-input-pair input[type="date"] {
+.date-input-pair input[type="date"],
+.document-date-input-pair input[type="date"] {
     position: absolute !important;
     inset-block: 0 !important;
     right: 0 !important;
@@ -165,7 +173,8 @@
     cursor: pointer !important;
     overflow: hidden !important;
 }
-.date-input-pair input[type="date"]::-webkit-calendar-picker-indicator {
+.date-input-pair input[type="date"]::-webkit-calendar-picker-indicator,
+.document-date-input-pair input[type="date"]::-webkit-calendar-picker-indicator {
     opacity: 1 !important;
     inline-size: 100% !important;
     block-size: 100% !important;
@@ -364,6 +373,15 @@ form:has(.document-items-section) {
 @media(max-width:700px){
     .inventory-v111 .document-shell{gap:14px}
     .inventory-v111 .document-shell>.form-section{padding:13px}
+    .inventory-v111 .document-header-grid,
+    .document-filter-bar{min-width:0;width:100%}
+    .inventory-v111 .document-header-field,
+    .document-filter-bar label{min-width:0;max-width:100%;overflow:hidden}
+    .inventory-v111 .document-header-field input[type="date"],
+    .document-filter-bar input[type="date"]{display:block;inline-size:100%;min-inline-size:0!important;max-inline-size:100%!important;box-sizing:border-box;overflow:hidden}
+    .inventory-v111 .document-header-field .date-input-pair input[type="date"],
+    .inventory-v111 .document-header-field .document-date-input-pair input[type="date"],
+    .document-filter-bar .date-input-pair input[type="date"]{inline-size:44px!important;min-inline-size:44px!important;max-inline-size:44px!important}
     .inventory-v111 .document-row{display:grid;grid-template-columns:1fr;padding:13px;gap:12px;border-radius:11px}
     .inventory-v111 .document-row .product-field,.inventory-v111 .document-row .quantity-field,.inventory-v111 .document-row .full-row{grid-column:1/-1}
     .inventory-v111 .product-picker{grid-template-columns:52px minmax(0,1fr)}
