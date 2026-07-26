@@ -258,18 +258,18 @@
     };
     const addScannedSerial=(row,rawValue)=>{
         const value=String(rawValue||'').trim().split(/[\r\n,]+/,1)[0].trim();
-        if(!value||value.length>255)return;
+        if(!value||value.length>255)return{accepted:false,status:'error',message:'Serial không hợp lệ.',keepOpen:true};
         const field=row.querySelector('.opening-serials');
         normalizeSerials(field);
-        const existing=new Set(serials(field.value).map(item=>item.split(/[|;]/,1)[0].trim()));
-        if(existing.has(value)){
-            beep();
-            return;
+        const existing=new Set(serials(field.value).map(item=>item.split(/[|;]/,1)[0].trim().toLocaleLowerCase()));
+        if(existing.has(value.toLocaleLowerCase())){
+            return{accepted:false,status:'duplicate',message:`Serial ${value} đã có trong danh sách.`,keepOpen:true};
         }
         field.value+=(field.value&&!field.value.endsWith('\n')?'\n':'')+value+'\n';
         normalizeSerials(field);
         refreshRow(row);
         field.focus({preventScroll:true});
+        return{accepted:true,status:'success',message:`Đã thêm serial ${value}.`,keepOpen:true};
     };
     const renderWarrantyRows=row=>{
         const used=row.querySelector('.opening-condition')?.value==='used';

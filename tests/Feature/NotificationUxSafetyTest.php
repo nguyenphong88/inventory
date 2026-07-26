@@ -126,11 +126,14 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString("endpoint.searchParams.set('q', term)", $javascript);
         $this->assertStringContainsString("trigger: document.getElementById('global-search-camera')", $javascript);
         $this->assertStringContainsString("globalSearchInput.dispatchEvent(new Event('input', {bubbles: true}))", $javascript);
+        $this->assertStringContainsString("status: 'success'", $javascript);
+        $this->assertStringContainsString('keepOpen: false', $javascript);
     }
 
     public function test_mobile_code_scanner_uses_local_decoder_and_stops_camera_cleanly(): void
     {
         $scanner = file_get_contents(__DIR__.'/../../public/js/mobile-code-scanner.js');
+        $layout = file_get_contents(__DIR__.'/../../resources/views/layouts/app.blade.php');
         $decoder = __DIR__.'/../../public/vendor/zxing-browser/zxing-browser.min.js';
         $license = __DIR__.'/../../public/vendor/zxing-browser/LICENSE';
 
@@ -146,6 +149,7 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString("'code_128'", $scanner);
         $this->assertStringContainsString('new window.BarcodeDetector({formats})', $scanner);
         $this->assertStringContainsString('new window.ZXingBrowser.BrowserMultiFormatReader()', $scanner);
+        $this->assertStringContainsString('window.InventoryMobileCodeScanner = {attach, loadFallbackDecoder};', $scanner);
         $this->assertStringContainsString('ui.video.videoWidth * 0.86', $scanner);
         $this->assertStringContainsString('ui.video.videoHeight * 0.34', $scanner);
         $this->assertStringContainsString("capturedFrame(scanAttempt++ % 2 ? 'square' : 'wide')", $scanner);
@@ -161,9 +165,23 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString('if (nativeMisses < 6) return \'\';', $scanner);
         $this->assertStringContainsString('return decodeWithFallback(frame);', $scanner);
         $this->assertStringContainsString('onScan(scanned);', $scanner);
+        $this->assertStringContainsString('if (frame) await finish(await decode(frame));', $scanner);
+        $this->assertStringContainsString('schedule(decode, requestGeneration);', $scanner);
+        $this->assertStringContainsString("outcome.duplicate === true", $scanner);
+        $this->assertStringContainsString("outcome.status === 'duplicate'", $scanner);
+        $this->assertStringContainsString('const keepOpen = outcome.keepOpen !== false;', $scanner);
+        $this->assertStringContainsString('if (!keepOpen) stop({close: true});', $scanner);
+        $this->assertStringContainsString("outcome.message || 'Đã nhận mã. Có thể quét mã tiếp theo.'", $scanner);
+        $this->assertStringContainsString('const zoomCapability = capabilities?.zoom;', $scanner);
+        $this->assertStringContainsString("applyConstraints({advanced: [{zoom: Number(ui.zoom.value)}]})", $scanner);
+        $this->assertStringContainsString("mode === 'single-shot' || mode === 'continuous'", $scanner);
         $this->assertStringContainsString('stream?.getTracks().forEach(track => track.stop())', $scanner);
         $this->assertStringContainsString("window.addEventListener('pagehide', () => stop())", $scanner);
         $this->assertStringContainsString('playSuccessTone(audioContext)', $scanner);
+        $this->assertStringNotContainsString('playErrorTone(audioContext)', $scanner);
+        $this->assertStringContainsString('.mobile-code-scanner-status.is-success', $layout);
+        $this->assertStringContainsString('.mobile-code-scanner-status.is-error', $layout);
+        $this->assertStringContainsString('.mobile-code-scanner-zoom[hidden]', $layout);
         $this->assertStringNotContainsString('https://cdn', $scanner);
     }
 

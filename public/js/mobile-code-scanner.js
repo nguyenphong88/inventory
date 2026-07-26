@@ -112,6 +112,28 @@
         guide.setAttribute('aria-hidden', 'true');
         frame.append(video, guide);
 
+        const cameraControls = document.createElement('div');
+        cameraControls.className = 'mobile-code-scanner-controls';
+        const zoomLabel = document.createElement('label');
+        zoomLabel.className = 'mobile-code-scanner-zoom';
+        zoomLabel.hidden = true;
+        const zoomText = document.createElement('span');
+        zoomText.textContent = 'Zoom';
+        const zoom = document.createElement('input');
+        zoom.type = 'range';
+        zoom.setAttribute('aria-label', 'Mức zoom camera');
+        const zoomValue = document.createElement('output');
+        zoomLabel.append(zoomText, zoom, zoomValue);
+        const refocus = document.createElement('button');
+        refocus.type = 'button';
+        refocus.className = 'mobile-code-scanner-refocus';
+        refocus.textContent = 'Lấy nét lại';
+        refocus.hidden = true;
+        const cameraHint = document.createElement('small');
+        cameraHint.className = 'mobile-code-scanner-hint';
+        cameraHint.textContent = 'Giữ mã trong khung, cách camera khoảng 8–15 cm.';
+        cameraControls.append(zoomLabel, refocus, cameraHint);
+
         const status = document.createElement('p');
         status.className = 'mobile-code-scanner-status';
         status.setAttribute('role', 'status');
@@ -122,9 +144,9 @@
         stop.className = 'mobile-code-scanner-stop';
         stop.textContent = 'Dừng quét';
 
-        dialog.append(header, frame, status, stop);
+        dialog.append(header, frame, cameraControls, status, stop);
         document.body.append(dialog);
-        return {dialog, close, stop, status, video};
+        return {dialog, close, stop, status, video, zoomLabel, zoom, zoomValue, refocus, cameraHint};
     };
 
     const attach = ({trigger, input, onScan, title = 'Quét QR / barcode'}) => {
@@ -141,6 +163,16 @@
         let detectedCandidate = '';
         let detectedCandidateAt = 0;
         let detectedCandidateHits = 0;
+        let lastProcessedValue = '';
+        let lastProcessedAt = 0;
+        let activeVideoTrack = null;
+        let zoomTimer = null;
+
+        const setStatus = (message, state = '') => {
+            ui.status.textContent = message;
+            ui.status.classList.toggle('is-success', state === 'success');
+            ui.status.classList.toggle('is-error', state === 'error');
+        };
 
         const closeDialog = () => {
             if (ui.dialog.open) ui.dialog.close();
@@ -149,10 +181,15 @@
             generation += 1;
             clearTimeout(scanTimer);
             scanTimer = null;
+            clearTimeout(zoomTimer);
+            zoomTimer = null;
             scanAttempt = 0;
             detectedCandidate = '';
             detectedCandidateAt = 0;
             detectedCandidateHits = 0;
+            lastProcessedValue = '';
+            lastProcessedAt = 0;
+            activeVideoTrack = null;
             stream?.getTracks().forEach(track => track.stop());
             stream = null;
             ui.video.pause();
@@ -174,23 +211,48 @@
             context.drawImage(ui.video, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, targetWidth, targetHeight);
             return canvas;
         };
-        const finish = value => {
+        const resetCandidate = () => {
+            detectedCandidate = '';
+            detectedCandidateAt = 0;
+            detectedCandidateHits = 0;
+        };
+        const finish = async value => {
             const scanned = String(value ?? '');
             if (!scanned.trim()) return false;
             const now = performance.now();
+            if (scanned === lastProcessedValue && now - lastProcessedAt < 1600) return false;
             if (scanned !== detectedCandidate || now - detectedCandidateAt > 1400) {
                 detectedCandidate = scanned;
                 detectedCandidateAt = now;
                 detectedCandidateHits = 1;
-                ui.status.textContent = 'Đã nhận mã, giữ camera ổn định để xác nhận.';
+                setStatus('Đã nhận mã, giữ camera ổn định để xác nhận.');
                 return false;
             }
             detectedCandidateAt = now;
             detectedCandidateHits += 1;
             if (detectedCandidateHits < 2) return false;
-            stop({close: true});
-            playSuccessTone(audioContext);
-            onScan(scanned);
+
+            lastProcessedValue = scanned;
+            lastProcessedAt = now;
+            resetCandidate();
+
+            try {
+                const result = await onScan(scanned);
+                const outcome = result && typeof result === 'object' ? result : {};
+                const duplicate = result === false || outcome.duplicate === true || outcome.status === 'duplicate';
+                const accepted = !duplicate && outcome.accepted !== false && outcome.error !== true && outcome.status !== 'error';
+                const keepOpen = outcome.keepOpen !== false;
+                if (!accepted) {
+                    setStatus(outcome.message || (duplicate ? 'Mã này đã có trong danh sách.' : 'Không thể nhận mã vừa quét.'), 'error');
+                    if (!keepOpen) stop({close: true});
+                    return true;
+                }
+                setStatus(outcome.message || 'Đã nhận mã. Có thể quét mã tiếp theo.', 'success');
+                playSuccessTone(audioContext);
+                if (!keepOpen) stop({close: true});
+            } catch (_) {
+                setStatus('Không thể xử lý mã vừa quét.', 'error');
+            }
             return true;
         };
         const schedule = (decode, requestGeneration) => {
@@ -201,7 +263,7 @@
             if (!stream || requestGeneration !== generation) return;
             try {
                 const frame = capturedFrame(scanAttempt++ % 2 ? 'square' : 'wide');
-                if (frame && finish(await decode(frame))) return;
+                if (frame) await finish(await decode(frame));
             } catch (_) {}
             schedule(decode, requestGeneration);
         };
@@ -209,17 +271,20 @@
             stop();
             const requestGeneration = generation;
             trigger.disabled = true;
-            ui.status.textContent = 'Đang mở camera…';
+            setStatus('Đang mở camera…');
+            ui.zoomLabel.hidden = true;
+            ui.refocus.hidden = true;
+            ui.cameraHint.textContent = 'Giữ mã trong khung, cách camera khoảng 8–15 cm.';
             if (typeof ui.dialog.showModal === 'function') ui.dialog.showModal();
             else ui.dialog.setAttribute('open', '');
 
             if (!window.isSecureContext) {
-                ui.status.textContent = 'Camera chỉ hoạt động trên HTTPS hoặc localhost.';
+                setStatus('Camera chỉ hoạt động trên HTTPS hoặc localhost.', 'error');
                 trigger.disabled = false;
                 return;
             }
             if (!navigator.mediaDevices?.getUserMedia) {
-                ui.status.textContent = 'Trình duyệt này không hỗ trợ truy cập camera.';
+                setStatus('Trình duyệt này không hỗ trợ truy cập camera.', 'error');
                 trigger.disabled = false;
                 return;
             }
@@ -276,31 +341,81 @@
                 }
                 stream = requestedStream;
                 const videoTrack = stream.getVideoTracks()[0];
-                const capabilities = videoTrack?.getCapabilities?.();
+                activeVideoTrack = videoTrack;
+                let capabilities = {};
+                try {
+                    capabilities = videoTrack?.getCapabilities?.() || {};
+                } catch (_) {}
                 if (Array.isArray(capabilities?.focusMode) && capabilities.focusMode.includes('continuous')) {
                     await videoTrack.applyConstraints({advanced: [{focusMode: 'continuous'}]}).catch(() => {});
                 }
+                const zoomCapability = capabilities?.zoom;
+                if (Number.isFinite(zoomCapability?.min) && Number.isFinite(zoomCapability?.max) && zoomCapability.max > zoomCapability.min) {
+                    let settings = {};
+                    try {
+                        settings = videoTrack.getSettings?.() || {};
+                    } catch (_) {}
+                    const zoomValue = Number.isFinite(settings.zoom) ? settings.zoom : zoomCapability.min;
+                    ui.zoom.min = String(zoomCapability.min);
+                    ui.zoom.max = String(zoomCapability.max);
+                    ui.zoom.step = String(zoomCapability.step || 0.1);
+                    ui.zoom.value = String(Math.min(zoomCapability.max, Math.max(zoomCapability.min, zoomValue)));
+                    ui.zoomValue.value = `${Number(ui.zoom.value).toFixed(1)}×`;
+                    ui.zoomLabel.hidden = false;
+                } else {
+                    ui.cameraHint.textContent = 'Camera không hỗ trợ zoom; đưa mã lại gần và giữ máy ổn định.';
+                }
+                const focusModes = Array.isArray(capabilities?.focusMode) ? capabilities.focusMode : [];
+                ui.refocus.hidden = !focusModes.some(mode => mode === 'single-shot' || mode === 'continuous');
                 ui.video.srcObject = stream;
                 await ui.video.play();
                 if (requestGeneration !== generation || !ui.dialog.open) {
                     requestedStream.getTracks().forEach(track => track.stop());
                     return;
                 }
-                ui.status.textContent = 'Đưa mã vào khung quét ở giữa camera.';
+                setStatus('Đưa mã vào khung quét ở giữa camera.');
                 scanFrame(decode, requestGeneration);
             } catch (error) {
                 if (requestGeneration !== generation) return;
                 stop();
-                ui.status.textContent = error?.name === 'NotAllowedError'
+                setStatus(error?.name === 'NotAllowedError'
                     ? 'Bạn chưa cấp quyền sử dụng camera.'
                     : error?.name === 'NotFoundError'
                         ? 'Không tìm thấy camera phù hợp trên thiết bị.'
-                        : 'Không thể mở máy quét. Bạn vẫn có thể nhập mã bằng tay.';
+                        : 'Không thể mở máy quét. Bạn vẫn có thể nhập mã bằng tay.', 'error');
             }
         };
 
         trigger.replaceChildren(createCameraIcon());
         trigger.addEventListener('click', open);
+        ui.zoom.addEventListener('input', () => {
+            ui.zoomValue.value = `${Number(ui.zoom.value).toFixed(1)}×`;
+            clearTimeout(zoomTimer);
+            zoomTimer = setTimeout(() => {
+                if (!activeVideoTrack) return;
+                activeVideoTrack.applyConstraints({advanced: [{zoom: Number(ui.zoom.value)}]})
+                    .catch(() => setStatus('Camera không thể áp dụng mức zoom này.', 'error'));
+            }, 80);
+        });
+        ui.refocus.addEventListener('click', async () => {
+            if (!activeVideoTrack) return;
+            let capabilities = {};
+            try {
+                capabilities = activeVideoTrack.getCapabilities?.() || {};
+            } catch (_) {}
+            const modes = Array.isArray(capabilities.focusMode) ? capabilities.focusMode : [];
+            const mode = modes.includes('single-shot') ? 'single-shot' : modes.includes('continuous') ? 'continuous' : null;
+            if (!mode) {
+                setStatus('Camera đang sử dụng chế độ lấy nét mặc định.', 'error');
+                return;
+            }
+            try {
+                await activeVideoTrack.applyConstraints({advanced: [{focusMode: mode}]});
+                setStatus('Đã yêu cầu camera lấy nét lại.');
+            } catch (_) {
+                setStatus('Camera không thể lấy nét thủ công; hãy giữ máy ổn định.', 'error');
+            }
+        });
         ui.close.addEventListener('click', () => stop({close: true}));
         ui.stop.addEventListener('click', () => stop({close: true}));
         ui.dialog.addEventListener('cancel', event => {
@@ -316,5 +431,5 @@
         return {open, stop};
     };
 
-    window.InventoryMobileCodeScanner = {attach};
+    window.InventoryMobileCodeScanner = {attach, loadFallbackDecoder};
 })();

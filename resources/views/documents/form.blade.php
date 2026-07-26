@@ -179,7 +179,7 @@
 <dialog id="partner-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_partner_title') }}</h2><button type="button" id="close-partner" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-partner-form" class="dialog-body form-grid"><input type="hidden" name="role" value="{{ $type==='purchase'?'supplier':'customer' }}"><label>{{ __('ui.documents.partner_type') }}<select name="type" id="quick-type"><option value="individual">{{ __('ui.documents.individual') }}</option><option value="company">{{ __('ui.documents.company') }}</option></select></label><label>{{ __('ui.documents.name') }}<input name="name" required></label><label>{{ __('ui.documents.phone') }}<input name="phone" inputmode="numeric" maxlength="11" required></label><label class="full">{{ __('ui.documents.address') }}<textarea name="address" required></textarea></label><div class="company-only full business-lookup" data-lookup-url="{{ route('partners.business-lookup') }}" hidden><label>{{ __('ui.documents.tax_code') }}<div class="input-action"><input name="tax_code" inputmode="numeric"><button type="button" class="business-lookup-button">{{ __('ui.documents.lookup_tax_code') }}</button></div><small class="business-lookup-status"></small></label></div><label class="company-only" hidden>{{ __('ui.documents.representative') }}<input name="representative"></label><label class="company-only" hidden>{{ __('ui.documents.invoice_email') }}<input type="email" name="invoice_email"></label><label class="company-only" hidden>{{ __('ui.documents.tax_status') }}<input name="tax_status" readonly></label><label class="company-only" hidden>{{ __('ui.documents.tax_authority') }}<input name="tax_authority" readonly></label><input type="hidden" name="tax_lookup_source"><input type="hidden" name="tax_lookup_at"><div id="quick-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-partner">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_partner') }}</button></div></form></dialog>
 <dialog id="product-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_product_title') }}</h2><button type="button" id="close-product" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-product-form" class="dialog-body form-grid" enctype="multipart/form-data"><label>{{ __('ui.documents.product_name') }}<input name="name" required></label><label>{{ __('ui.documents.product_category') }}<select name="product_category_id" required><option value="">{{ __('ui.documents.select_category') }}</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label }}</option>@endforeach</select></label><label>{{ __('ui.documents.unit') }}<select name="unit_id" required><option value="">{{ __('ui.documents.select_unit') }}</option>@foreach($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></label><label>{{ __('ui.documents.sku') }}<input name="sku" maxlength="120" placeholder="{{ __('ui.documents.auto_sku_placeholder') }}"></label><label class="full">{{ __('product_images.field') }}<input type="file" name="image" accept="image/png,image/jpeg,image/webp"><small>{{ __('product_images.optional_help') }}</small></label><div id="quick-product-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-product">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_product') }}</button></div></form></dialog>
 
-<dialog id="serial-dialog" class="serial-dialog"><div class="dialog-header"><div><h2>{{ __('ui.documents.serial_dialog_title') }}</h2><small id="serial-dialog-product"></small></div><button type="button" id="serial-close" aria-label="{{ __('ui.common.close') }}">&times;</button></div><div class="dialog-body"><textarea id="serial-editor" placeholder="{{ __('ui.documents.serial_placeholder') }}"></textarea><div class="serial-camera-tools"><button type="button" id="serial-camera-open">{{ __('ui.documents.scan_camera') }}</button><span id="serial-camera-status" role="status" aria-live="polite"></span></div><div id="serial-camera-panel" class="serial-camera-panel" hidden><video id="serial-camera-video" playsinline muted></video><div id="serial-camera-focus" aria-hidden="true" style="position:absolute;left:12%;top:22%;width:76%;height:56%;border:3px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none"></div><canvas id="serial-camera-canvas" hidden></canvas><button type="button" id="serial-camera-stop">{{ __('ui.documents.stop_camera') }}</button></div><div class="dialog-status"><strong id="serial-dialog-count">0/0 serial</strong><span id="serial-dialog-message">{{ __('ui.documents.serial_not_entered') }}</span></div><div id="serial-duplicates" class="serial-summary"></div><div id="serial-invalid" class="serial-summary"></div><div id="purchase-serial-generator" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.quick_serial_for_purchase') }}</h3><p class="muted">{{ __('ui.documents.quick_serial_help') }}</p><div class="form-grid"><label>{{ __('ui.documents.serial_count_to_create') }}<input id="purchase-serial-count" type="number" min="1" max="1000" value="1"></label><label>{{ __('ui.documents.label_type') }}<select id="purchase-serial-label-type"><option value="qr">QR + Serial</option><option value="barcode">Barcode + Serial</option></select></label></div><button type="button" class="button" id="purchase-serial-generate">{{ __('ui.documents.create_batch_fill_serial') }}</button><p class="muted" id="purchase-serial-print-link" hidden></p></div><div id="serial-options" class="serial-dialog-list"></div><div id="purchase-warranty-box" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</h3><p class="muted">{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</p><div id="purchase-warranty-list" class="opening-warranty-list"></div></div><div class="actions" style="margin-top:16px"><button type="button" id="serial-cancel">{{ __('ui.documents.cancel') }}</button><button type="button" class="primary" id="serial-apply">{{ __('ui.documents.apply_serial') }}</button></div></div></dialog>
+<dialog id="serial-dialog" class="serial-dialog"><div class="dialog-header"><div><h2>{{ __('ui.documents.serial_dialog_title') }}</h2><small id="serial-dialog-product"></small></div><button type="button" id="serial-close" aria-label="{{ __('ui.common.close') }}">&times;</button></div><div class="dialog-body"><textarea id="serial-editor" placeholder="{{ __('ui.documents.serial_placeholder') }}"></textarea><div class="serial-camera-tools"><button type="button" id="serial-camera-open">{{ __('ui.documents.scan_camera') }}</button><span id="serial-camera-status" role="status" aria-live="polite"></span></div><div id="serial-camera-panel" class="serial-camera-panel" hidden><video id="serial-camera-video" playsinline muted></video><div id="serial-camera-focus" aria-hidden="true" style="position:absolute;left:12%;top:22%;width:76%;height:56%;border:3px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none"></div><canvas id="serial-camera-canvas" hidden></canvas><div id="serial-camera-controls" class="serial-camera-controls" hidden><label id="serial-camera-zoom-wrap" hidden>Thu phóng<input id="serial-camera-zoom" type="range" aria-label="Thu phóng camera"></label><button type="button" id="serial-camera-refocus" hidden>Lấy nét lại</button></div><button type="button" id="serial-camera-stop">{{ __('ui.documents.stop_camera') }}</button></div><div class="dialog-status"><strong id="serial-dialog-count">0/0 serial</strong><span id="serial-dialog-message">{{ __('ui.documents.serial_not_entered') }}</span></div><div id="serial-duplicates" class="serial-summary"></div><div id="serial-invalid" class="serial-summary"></div><div id="purchase-serial-generator" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.quick_serial_for_purchase') }}</h3><p class="muted">{{ __('ui.documents.quick_serial_help') }}</p><div class="form-grid"><label>{{ __('ui.documents.serial_count_to_create') }}<input id="purchase-serial-count" type="number" min="1" max="1000" value="1"></label><label>{{ __('ui.documents.label_type') }}<select id="purchase-serial-label-type"><option value="qr">QR + Serial</option><option value="barcode">Barcode + Serial</option></select></label></div><button type="button" class="button" id="purchase-serial-generate">{{ __('ui.documents.create_batch_fill_serial') }}</button><p class="muted" id="purchase-serial-print-link" hidden></p></div><div id="serial-options" class="serial-dialog-list"></div><div id="purchase-warranty-box" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</h3><p class="muted">{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</p><div id="purchase-warranty-list" class="opening-warranty-list"></div></div><div class="actions" style="margin-top:16px"><button type="button" id="serial-cancel">{{ __('ui.documents.cancel') }}</button><button type="button" class="primary" id="serial-apply">{{ __('ui.documents.apply_serial') }}</button></div></div></dialog>
 
 <template id="item-template"><section class="document-row">
     <label class="product-field">{{ __('ui.documents.product') }}<div class="product-picker"><span class="product-row-thumbnail is-fallback"><img src="{{ asset(config('inventory.store_logo', 'images/store-logo.png')) }}" alt="{{ __('product_images.fallback_alt', ['name' => '']) }}"></span><div class="input-action"><select data-name="product_id" class="product-select" required><option value="" data-image-src="{{ asset(config('inventory.store_logo', 'images/store-logo.png')) }}" data-image-fallback="1">-- {{ __('ui.documents.select_product') }} --</option>@foreach($products as $product)@php $stockTotal = (int) ($product->stock_total ?? $product->stock_quantity ?? 0); $availableSerialCount = (int) ($product->available_serial_count ?? 0); $saleUnavailable = $type === 'sale' && $stockTotal <= 0 && $availableSerialCount <= 0; $productImagePath = trim((string) ($product->image_path ?? '')); @endphp<option value="{{ $product->id }}" @disabled($saleUnavailable) data-disabled="{{ $saleUnavailable ? '1' : '0' }}" data-image-src="{{ asset($productImagePath !== '' ? $productImagePath : config('inventory.store_logo', 'images/store-logo.png')) }}" data-image-fallback="{{ $productImagePath === '' ? '1' : '0' }}" data-image-alt="{{ $product->name }}">{{ $product->name }} - {{ $product->sku }}{{ $saleUnavailable ? ' (' . __('ui.documents.product_out_of_stock') . ')' : '' }}</option>@endforeach</select>@if($type !== 'sale')<button type="button" class="quick-product-button">+ {{ __('ui.documents.quick_new') }}</button>@endif</div></div><small class="product-info">{{ __('ui.documents.product_info_hint') }}</small></label>
@@ -277,6 +277,10 @@
     const serialCameraVideo = document.getElementById('serial-camera-video');
     const serialCameraCanvas = document.getElementById('serial-camera-canvas');
     const serialCameraStatus = document.getElementById('serial-camera-status');
+    const serialCameraControls = document.getElementById('serial-camera-controls');
+    const serialCameraZoomWrap = document.getElementById('serial-camera-zoom-wrap');
+    const serialCameraZoom = document.getElementById('serial-camera-zoom');
+    const serialCameraRefocus = document.getElementById('serial-camera-refocus');
     const purchaseWarrantyBox = document.getElementById('purchase-warranty-box');
     const purchaseWarrantyList = document.getElementById('purchase-warranty-list');
     const purchaseSerialGenerator = document.getElementById('purchase-serial-generator');
@@ -294,6 +298,8 @@
     let serialCameraCandidate = '';
     let serialCameraCandidateHits = 0;
     let serialCameraLockedUntil = 0;
+    let serialCameraNativeMisses = 0;
+    let serialCameraFallbackStarted = false;
     let serialScanAudioContext = null;
     let lastDuplicateSignature = '';
     let formSubmitting = false;
@@ -899,16 +905,21 @@
         oscillator.start(now);
         oscillator.stop(now + 0.1);
     };
+    const setSerialCameraStatus = (state, message) => {
+        serialCameraStatus.textContent = message;
+        serialCameraStatus.classList.toggle('is-success', state === 'success');
+        serialCameraStatus.classList.toggle('is-error', state === 'error' || state === 'duplicate');
+    };
     const acceptScannedSerial = serial => {
         if (!serial) return false;
         const current = unique(valuesOf(serialEditor.value));
         if (current.includes(serial)) {
-            serialCameraStatus.textContent = (t.camera_duplicate || 'Serial :serial is already in the list.').replace(':serial', serial);
+            setSerialCameraStatus('duplicate', (t.camera_duplicate || 'Serial :serial is already in the list.').replace(':serial', serial));
             return false;
         }
         serialEditor.value = [...current, serial].join('\n') + '\n';
         serialEditor.selectionStart = serialEditor.selectionEnd = serialEditor.value.length;
-        serialCameraStatus.textContent = (t.camera_scanned || 'Scanned serial: :serial').replace(':serial', serial);
+        setSerialCameraStatus('success', (t.camera_scanned || 'Scanned serial: :serial').replace(':serial', serial));
         playSerialScanTone();
         lookupSerialProduct();
         renderSerialDialog();
@@ -945,6 +956,62 @@
         serialCameraCandidate = '';
         serialCameraCandidateHits = 0;
         serialCameraLockedUntil = 0;
+        serialCameraNativeMisses = 0;
+        serialCameraFallbackStarted = false;
+        serialCameraControls.hidden = true;
+        serialCameraZoomWrap.hidden = true;
+        serialCameraRefocus.hidden = true;
+    };
+    const configureSerialCameraTrack = async track => {
+        const capabilities = track?.getCapabilities?.() || {};
+        const focusModes = Array.isArray(capabilities.focusMode) ? capabilities.focusMode : [];
+        if (focusModes.includes('continuous')) {
+            try {
+                await track.applyConstraints({advanced:[{focusMode:'continuous'}]});
+            } catch (_) {}
+        }
+        if (capabilities.zoom && Number.isFinite(capabilities.zoom.min) && Number.isFinite(capabilities.zoom.max)) {
+            serialCameraZoom.min = String(capabilities.zoom.min);
+            serialCameraZoom.max = String(capabilities.zoom.max);
+            serialCameraZoom.step = String(capabilities.zoom.step || 0.1);
+            serialCameraZoom.value = String(track.getSettings?.().zoom || capabilities.zoom.min);
+            serialCameraZoomWrap.hidden = false;
+        }
+        serialCameraRefocus.hidden = !focusModes.some(mode => mode === 'continuous' || mode === 'single-shot');
+        serialCameraControls.hidden = serialCameraZoomWrap.hidden && serialCameraRefocus.hidden;
+    };
+    const buildNativeSerialDetector = async () => {
+        const preferredFormats = ['qr_code','data_matrix','aztec','code_128','code_39','ean_13','ean_8','upc_a','upc_e','itf','codabar'];
+        if (typeof window.BarcodeDetector.getSupportedFormats === 'function') {
+            const supportedFormats = await window.BarcodeDetector.getSupportedFormats();
+            const formats = preferredFormats.filter(format => supportedFormats.includes(format));
+            if (formats.length) return new window.BarcodeDetector({formats});
+        }
+        return new window.BarcodeDetector();
+    };
+    const loadSerialCameraFallback = async () => {
+        if (typeof window.ZXingBrowser?.BrowserMultiFormatReader === 'function') return true;
+        try {
+            await window.InventoryMobileCodeScanner?.loadFallbackDecoder?.();
+        } catch (_) {
+            return false;
+        }
+        return typeof window.ZXingBrowser?.BrowserMultiFormatReader === 'function';
+    };
+    const switchSerialCameraToFallback = async generation => {
+        if (serialCameraFallbackStarted || !await loadSerialCameraFallback()) return false;
+        serialCameraFallbackStarted = true;
+        clearTimeout(serialCameraTimer);
+        serialCameraTimer = null;
+        setSerialCameraStatus('scanning', t.camera_scanning || 'Scanning; place the code in the center of the frame.');
+        try {
+            await startFallbackSerialCamera(generation);
+            return true;
+        } catch (_) {
+            serialCameraFallbackStarted = false;
+            setSerialCameraStatus('error', t.camera_error || 'Could not open the camera. Please enter the serial manually.');
+            return false;
+        }
     };
     const scanSerialCameraFrame = async (detector, generation) => {
         if (!serialCameraStream || generation !== serialCameraGeneration) return;
@@ -963,9 +1030,13 @@
             const codes = serialCameraVideo.readyState >= 2 ? await detector.detect(source) : [];
             if (!serialCameraStream || generation !== serialCameraGeneration) return;
             const serial = String(codes[0]?.rawValue || '').trim();
+            serialCameraNativeMisses = serial ? 0 : serialCameraNativeMisses + 1;
             considerScannedSerial(serial);
-        } catch (_) {}
-        if (serialCameraStream && generation === serialCameraGeneration) {
+            if (serialCameraNativeMisses >= 6 && await switchSerialCameraToFallback(generation)) return;
+        } catch (_) {
+            if (await switchSerialCameraToFallback(generation)) return;
+        }
+        if (!serialCameraFallbackStarted && serialCameraStream && generation === serialCameraGeneration) {
             serialCameraTimer = setTimeout(() => scanSerialCameraFrame(detector, generation), 250);
         }
     };
@@ -992,13 +1063,14 @@
         if (serialCameraOpen.disabled) return;
         prepareSerialScanAudio();
         if (!window.isSecureContext) {
-            serialCameraStatus.textContent = t.camera_requires_https || 'Camera access requires HTTPS.';
+            setSerialCameraStatus('error', t.camera_requires_https || 'Camera access requires HTTPS.');
             return;
         }
         const hasNativeDetector = typeof window.BarcodeDetector === 'function';
-        const hasFallbackDetector = typeof window.ZXingBrowser?.BrowserMultiFormatReader === 'function';
+        const hasFallbackDetector = typeof window.ZXingBrowser?.BrowserMultiFormatReader === 'function'
+            || typeof window.InventoryMobileCodeScanner?.loadFallbackDecoder === 'function';
         if (!navigator.mediaDevices?.getUserMedia || (!hasNativeDetector && !hasFallbackDetector)) {
-            serialCameraStatus.textContent = t.camera_unsupported || 'This browser cannot scan QR/barcodes directly. Please enter the serial manually.';
+            setSerialCameraStatus('error', t.camera_unsupported || 'This browser cannot scan QR/barcodes directly. Please enter the serial manually.');
             return;
         }
         stopSerialCamera();
@@ -1006,12 +1078,13 @@
         serialCameraOpen.disabled = true;
         let requestedStream = null;
         try {
-            requestedStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+            requestedStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
             if (requestGeneration !== serialCameraGeneration || !serialDialog.open) {
                 requestedStream.getTracks().forEach(track => track.stop());
                 return;
             }
             serialCameraStream = requestedStream;
+            await configureSerialCameraTrack(serialCameraStream.getVideoTracks()[0]);
             serialCameraVideo.srcObject = serialCameraStream;
             await serialCameraVideo.play();
             if (requestGeneration !== serialCameraGeneration || !serialDialog.open) {
@@ -1019,22 +1092,48 @@
                 return;
             }
             serialCameraPanel.hidden = false;
-            serialCameraStatus.textContent = t.camera_scanning || 'Scanning; place the code in the center of the frame.';
+            setSerialCameraStatus('scanning', t.camera_scanning || 'Scanning; place the code in the center of the frame.');
             if (hasNativeDetector) {
-                scanSerialCameraFrame(new window.BarcodeDetector(), requestGeneration);
+                try {
+                    scanSerialCameraFrame(await buildNativeSerialDetector(), requestGeneration);
+                } catch (_) {
+                    await switchSerialCameraToFallback(requestGeneration);
+                }
             } else {
+                if (!await loadSerialCameraFallback()) throw new Error('fallback-unavailable');
+                serialCameraFallbackStarted = true;
                 await startFallbackSerialCamera(requestGeneration);
             }
         } catch (error) {
             if (requestGeneration !== serialCameraGeneration) return;
             stopSerialCamera();
-            serialCameraStatus.textContent = error?.name === 'NotAllowedError'
+            setSerialCameraStatus('error', error?.name === 'NotAllowedError'
                 ? (t.camera_permission_denied || 'Camera permission was not granted.')
                 : error?.name === 'NotFoundError'
                     ? (t.camera_not_found || 'No suitable camera was found on this device.')
-                    : (t.camera_error || 'Could not open the camera. Please enter the serial manually.');
+                    : (t.camera_error || 'Could not open the camera. Please enter the serial manually.'));
         } finally {
             if (requestGeneration === serialCameraGeneration) serialCameraOpen.disabled = false;
+        }
+    });
+    serialCameraZoom.addEventListener('input', async () => {
+        const track = serialCameraStream?.getVideoTracks()[0];
+        if (!track) return;
+        try {
+            await track.applyConstraints({advanced:[{zoom:Number(serialCameraZoom.value)}]});
+        } catch (_) {
+            setSerialCameraStatus('error', t.camera_error || 'Could not adjust the camera.');
+        }
+    });
+    serialCameraRefocus.addEventListener('click', async () => {
+        const track = serialCameraStream?.getVideoTracks()[0];
+        const focusModes = track?.getCapabilities?.().focusMode || [];
+        if (!track || !Array.isArray(focusModes)) return;
+        try {
+            if (focusModes.includes('single-shot')) await track.applyConstraints({advanced:[{focusMode:'single-shot'}]});
+            if (focusModes.includes('continuous')) await track.applyConstraints({advanced:[{focusMode:'continuous'}]});
+        } catch (_) {
+            setSerialCameraStatus('error', t.camera_error || 'Could not refocus the camera.');
         }
     });
     serialCameraStop.addEventListener('click', stopSerialCamera);

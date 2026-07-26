@@ -73,6 +73,7 @@ window.InventoryMobileCodeScanner?.attach({
         const input = document.getElementById('warranty-lookup-serial');
         input.value = value;
         input.form.requestSubmit();
+        return {accepted: true, status: 'success', message: `Đang tra cứu serial ${value}…`, keepOpen: false};
     },
 });
 </script>

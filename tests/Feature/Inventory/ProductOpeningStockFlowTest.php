@@ -204,6 +204,11 @@ class ProductOpeningStockFlowTest extends TestCase
         $this->assertStringContainsString('window.InventoryMobileCodeScanner?.attach({', $compiled);
         $this->assertStringContainsString("title:'Quét serial bằng camera'", $compiled);
         $this->assertStringContainsString('onScan:value=>addScannedSerial(row,value)', $compiled);
+        $this->assertStringContainsString("status:'duplicate'", $compiled);
+        $this->assertStringContainsString("status:'success'", $compiled);
+        $this->assertStringContainsString('value.toLocaleLowerCase()', $compiled);
+        $this->assertStringContainsString('keepOpen:true', $compiled);
+        $this->assertStringNotContainsString("if(existing.has(value)){\n            beep();", $source);
         $this->assertStringContainsString('openingScanners.forEach(scanner=>scanner.stop())', $compiled);
         $this->assertStringContainsString('@media (max-width: 767px)', $compiled);
         $this->assertStringNotContainsString('navigator.mediaDevices.getUserMedia', $source);

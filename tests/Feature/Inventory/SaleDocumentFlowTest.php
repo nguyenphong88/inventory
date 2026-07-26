@@ -49,6 +49,9 @@ class SaleDocumentFlowTest extends TestCase
         $this->assertStringContainsString('.document-v2 .document-header-grid input[type="date"]', $css);
         $this->assertStringContainsString('grid-template-columns: minmax(0, 1fr) auto;', $css);
         $this->assertStringContainsString('.serial-camera-panel video', $css);
+        $this->assertStringContainsString('.serial-camera-tools > span.is-success', $css);
+        $this->assertStringContainsString('.serial-camera-tools > span.is-error', $css);
+        $this->assertStringContainsString('.serial-camera-controls', $css);
     }
 
     protected function setUp(): void

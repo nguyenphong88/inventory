@@ -3,10 +3,15 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.15',
+    'version' => '1.12.16',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.16' => [
+            $text('S&#7917;a barcode Code 128 b&#7883; k&#233;o gi&#227;n theo kh&#7893; tem: gi&#7919; nguy&#234;n t&#7927; l&#7879; module, v&#249;ng tr&#7855;ng v&#224; n&#7873;n tr&#7855;ng t&#432;&#417;ng ph&#7843;n khi xem tr&#432;&#7899;c ho&#7863;c in A4.'),
+            $text('B&#7893; sung zoom v&#224; l&#7845;y n&#233;t l&#7841;i khi camera &#273;i&#7879;n tho&#7841;i h&#7895; tr&#7907;, k&#232;m h&#432;&#7899;ng d&#7851;n kho&#7843;ng c&#225;ch khi thi&#7871;t b&#7883; kh&#244;ng c&#243; zoom quang h&#7885;c.'),
+            $text('Gi&#7919; camera m&#7903; khi qu&#233;t li&#234;n ti&#7871;p nhi&#7873;u serial; m&#227; h&#7907;p l&#7879; hi&#7875;n th&#7883; m&#224;u xanh v&#224; ph&#225;t &#226;m b&#225;o, m&#227; tr&#249;ng ho&#7863;c kh&#244;ng h&#7907;p l&#7879; hi&#7875;n th&#7883; m&#224;u &#273;&#7887; v&#224; kh&#244;ng th&#234;m v&#224;o danh s&#225;ch.'),
+        ],
         '1.12.15' => [
             $text('B&#7893; sung b&#7897; quy&#7873;n m&#7863;c &#273;&#7883;nh theo vai tr&#242; Admin, Nh&#226;n vi&#234;n, K&#7871; to&#225;n, K&#7929; thu&#7853;t vi&#234;n v&#224; B&#7843;o h&#224;nh; Super Admin c&#243; th&#7875; t&#249;y ch&#7881;nh ch&#237;nh x&#225;c t&#7915;ng quy&#7873;n cho m&#7895;i t&#224;i kho&#7843;n.'),
             $text('B&#7893; sung popup th&#234;m nhanh s&#7843;n ph&#7849;m ngo&#224;i h&#7879; th&#7889;ng khi ti&#7871;p nh&#7853;n s&#7917;a d&#7883;ch v&#7909;, gi&#7919; &#273;&#250;ng d&#242;ng s&#7843;n ph&#7849;m v&#224; kh&#244;ng t&#7841;o t&#7891;n kho ho&#7863;c serial gi&#7843;.'),

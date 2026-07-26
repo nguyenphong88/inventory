@@ -58,6 +58,8 @@ class Barcode39
         $width = $x + 10;
         $title = htmlspecialchars('Code 128: '.$value, ENT_QUOTES | ENT_XML1, 'UTF-8');
 
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '.$width.' '.($height + 4).'" preserveAspectRatio="none" role="img" aria-label="'.$title.'" shape-rendering="crispEdges"><title>'.$title.'</title><g fill="#000">'.$rects.'</g></svg>';
+        $svgHeight = $height + 4;
+
+        return '<svg xmlns="http://www.w3.org/2000/svg" width="'.$width.'" height="'.$svgHeight.'" viewBox="0 0 '.$width.' '.$svgHeight.'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'.$title.'" shape-rendering="crispEdges"><title>'.$title.'</title><rect width="'.$width.'" height="'.$svgHeight.'" fill="#fff"/><g fill="#000">'.$rects.'</g></svg>';
     }
 }

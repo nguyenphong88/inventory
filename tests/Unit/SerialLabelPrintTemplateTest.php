@@ -44,6 +44,11 @@ class SerialLabelPrintTemplateTest extends TestCase
         $this->assertStringContainsString('width: 45mm;', $html);
         $this->assertStringContainsString('height: 20mm;', $html);
         $this->assertStringContainsString('height: 7mm;', $html);
+        $this->assertStringContainsString('width: auto;', $html);
+        $this->assertStringContainsString('max-width: 100%;', $html);
+        $this->assertStringNotContainsString('width: 41mm;', $html);
+        $this->assertStringNotContainsString('width: 56mm;', $html);
+        $this->assertStringNotContainsString('width: 76mm;', $html);
         $this->assertStringContainsString(
             '<option value="small" selected>'.__('ui.serial_tools.label_size_small_short').'</option>',
             $html

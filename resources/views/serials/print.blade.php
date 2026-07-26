@@ -57,7 +57,8 @@
             height: 16mm;
         }
         .label-barcode svg {
-            width: 56mm;
+            width: auto;
+            max-width: 100%;
             height: 10mm;
         }
         .label-size-small .label-qr svg {
@@ -65,7 +66,6 @@
             height: 11mm;
         }
         .label-size-small .label-barcode svg {
-            width: 41mm;
             height: 7mm;
         }
         .label-size-small .label-meta span { display: none; }
@@ -76,7 +76,6 @@
             height: 24mm;
         }
         .label-size-large .label-barcode svg {
-            width: 76mm;
             height: 14mm;
         }
         .serial { font-size: 9px; }

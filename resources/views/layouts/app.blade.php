@@ -213,6 +213,36 @@
             margin: 10px 0;
             color: var(--muted);
         }
+        .mobile-code-scanner-status.is-success {
+            color: #22c55e;
+            font-weight: 700;
+        }
+        .mobile-code-scanner-status.is-error {
+            color: #ef4444;
+            font-weight: 700;
+        }
+        .mobile-code-scanner-controls {
+            display: grid;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .mobile-code-scanner-zoom {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) 42px;
+            align-items: center;
+            gap: 8px;
+        }
+        .mobile-code-scanner-zoom[hidden],
+        .mobile-code-scanner-refocus[hidden] {
+            display: none;
+        }
+        .mobile-code-scanner-zoom input {
+            min-width: 0;
+            width: 100%;
+        }
+        .mobile-code-scanner-hint {
+            color: var(--muted);
+        }
         .mobile-code-scanner-stop {
             width: 100%;
         }

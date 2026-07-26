@@ -21,6 +21,8 @@ class WarrantyLookupFlowTest extends TestCase
         $this->assertStringContainsString('id="warranty-lookup-camera"', $view);
         $this->assertStringContainsString("trigger: document.getElementById('warranty-lookup-camera')", $view);
         $this->assertStringContainsString('input.form.requestSubmit();', $view);
+        $this->assertStringContainsString("status: 'success'", $view);
+        $this->assertStringContainsString('keepOpen: false', $view);
     }
 
     public function test_received_serials_are_found_across_inventory_lifecycle(): void

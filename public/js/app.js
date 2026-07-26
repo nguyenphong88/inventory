@@ -333,6 +333,7 @@
                 globalSearchInput.value = value;
                 globalSearchInput.dispatchEvent(new Event('input', {bubbles: true}));
                 globalSearchInput.focus();
+                return {accepted: true, status: 'success', message: `Đang tìm “${value}”…`, keepOpen: false};
             },
         });
     }
