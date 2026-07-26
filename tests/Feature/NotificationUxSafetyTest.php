@@ -122,4 +122,24 @@ class NotificationUxSafetyTest extends TestCase
         $this->assertStringContainsString("event.preventDefault();", $javascript);
         $this->assertStringContainsString("endpoint.searchParams.set('q', term)", $javascript);
     }
+
+    public function test_header_stays_in_flow_and_mobile_search_results_do_not_collapse_serials(): void
+    {
+        $styles = file_get_contents(__DIR__.'/../../public/css/app.css');
+
+        $this->assertMatchesRegularExpression(
+            '/\.inventory-v111 \.app-shell-v1200 \.app-header \{\s*position: sticky;\s*top: 12px;\s*z-index: 45;/',
+            $styles
+        );
+        $this->assertStringContainsString('.inventory-v111 .app-shell-v1200 .main {'."\n".'    overflow-x: clip;', $styles);
+        $this->assertStringContainsString(
+            '.document-items-section>.section-heading{position:sticky!important;top:82px!important;z-index:40!important;',
+            $styles
+        );
+        $this->assertStringContainsString(
+            '.inventory-v111 .app-shell-v1200 .shell-search-results > a {'."\n".'        grid-template-columns: minmax(0, 1fr);',
+            $styles
+        );
+        $this->assertStringContainsString('overflow-wrap: anywhere;', $styles);
+    }
 }

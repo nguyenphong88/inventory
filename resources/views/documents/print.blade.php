@@ -51,6 +51,10 @@
     $printMarginMm = max(0, (int) ($settings['print_margin'] ?? 8));
     $sheetHeightMm = max(232, 297 - ($printMarginMm * 2) - 6);
     $sheetHeightCss = number_format($sheetHeightMm, 2, '.', '');
+    $additionalContent = app(\App\Services\PrintRichTextSanitizer::class)
+        ->sanitize($settings['print_additional_content_html'] ?? '');
+    $hasAdditionalContent = ($settings['show_additional_content'] ?? '0') === '1'
+        && filled($additionalContent);
 @endphp
 <!doctype html>
 <html lang="{{ app()->getLocale() }}">
@@ -79,13 +83,18 @@
         .serial-cell{font-size:.88em;word-break:break-all}
         .summary{margin-top:-1px}.total-label{text-align:right;font-weight:700}.total-value{font-weight:700}.words{text-align:left}
         .notes{margin-top:4mm;white-space:pre-line;overflow-wrap:anywhere}.warranty-notes{margin:1.5mm 0 0 0;padding-left:4mm}.warranty-notes li{margin-bottom:.8mm}
+        .additional-content{margin-top:4mm;line-height:1.45;overflow-wrap:anywhere}.additional-content p{margin:0 0 1.5mm}.additional-content ul,.additional-content ol{margin:1.5mm 0;padding-left:5mm}
         .signatures{margin-top:8mm;text-align:center;page-break-inside:avoid}.signatures td{width:50%;height:16mm;vertical-align:top}.signatures .names td{height:10mm;vertical-align:bottom}
         .footer{position:absolute;left:4mm;right:4mm;bottom:3mm;border-top:1px solid #bbb;padding-top:2mm;text-align:center;color:#555}
-        @media print{.sheet{height:{{ $sheetHeightCss }}mm;max-height:{{ $sheetHeightCss }}mm;min-height:0}}
+        .sheet.sheet-flow{height:auto;max-height:none;min-height:{{ $sheetHeightCss }}mm;overflow:visible;page-break-inside:auto;break-inside:auto}
+        .sheet-flow .additional-content{page-break-inside:auto;break-inside:auto}
+        .sheet-flow .additional-content p,.sheet-flow .additional-content li{page-break-inside:avoid;break-inside:avoid}
+        .sheet-flow .footer{position:static;margin-top:4mm}
+        @media print{.sheet{height:{{ $sheetHeightCss }}mm;max-height:{{ $sheetHeightCss }}mm;min-height:0}.sheet.sheet-flow{height:auto;max-height:none;min-height:{{ $sheetHeightCss }}mm;overflow:visible}}
     </style>
 </head>
 <body>
-<div class="sheet">
+<div class="sheet{{ $hasAdditionalContent ? ' sheet-flow' : '' }}">
     <table class="store">
         <colgroup><col style="width:34%"><col style="width:66%"></colgroup>
         <tr>
@@ -95,7 +104,7 @@
                 @endif
             </td>
             <td class="store-info">
-                {!! $settings['print_header_html'] ?? ('<strong>' . e($settings['store_name'] ?? 'Inventory Management') . '</strong><br>' . e($settings['store_address'] ?? '') . '<br>' . e($settings['store_phone'] ?? '')) !!}
+                {!! app(\App\Services\PrintRichTextSanitizer::class)->sanitize($settings['print_header_html'] ?? ('<strong>' . e($settings['store_name'] ?? 'Inventory Management') . '</strong><br>' . e($settings['store_address'] ?? '') . '<br>' . e($settings['store_phone'] ?? ''))) !!}
             </td>
         </tr>
     </table>
@@ -259,6 +268,12 @@
                     @endforeach
                 </ul>
             @endif
+        </div>
+    @endif
+
+    @if($hasAdditionalContent)
+        <div class="additional-content">
+            {!! $additionalContent !!}
         </div>
     @endif
 

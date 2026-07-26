@@ -94,14 +94,14 @@
         <label class="check"><input type="checkbox" name="title_italic" value="1" @checked(($settings['title_italic']??'0')==='1')> {{ __('ui.trade_templates.italic') }}</label>
         <div class="full">
             <strong>{{ __('ui.trade_templates.header') }}</strong>
-            <div class="format-toolbar">
+            <div class="format-toolbar" data-editor="header-editor">
                 <button type="button" data-command="bold"><b>B</b></button>
                 <button type="button" data-command="italic"><i>I</i></button>
                 <button type="button" data-size="2">{{ __('ui.trade_templates.size_small') }}</button>
                 <button type="button" data-size="3">{{ __('ui.trade_templates.size_medium') }}</button>
                 <button type="button" data-size="5">{{ __('ui.trade_templates.size_large') }}</button>
             </div>
-            <div id="header-editor" class="rich-editor" contenteditable="true">{!! $settings['print_header_html']??__('ui.trade_templates.default_header_html') !!}</div>
+            <div id="header-editor" class="rich-editor" contenteditable="true">{!! app(\App\Services\PrintRichTextSanitizer::class)->sanitize($settings['print_header_html'] ?? __('ui.trade_templates.default_header_html')) !!}</div>
             <textarea name="print_header_html" id="header-html" hidden></textarea>
         </div>
 
@@ -124,7 +124,21 @@
         <h2 class="full">{{ __('ui.trade_templates.footer_section') }}</h2>
         <label class="check"><input type="checkbox" name="show_amount_words" value="1" @checked(($settings['show_amount_words']??'1')==='1')> {{ __('ui.trade_templates.show_amount_words') }}</label>
         <label class="check"><input type="checkbox" name="show_notes" value="1" @checked(($settings['show_notes']??'1')==='1')> {{ __('ui.trade_templates.show_notes') }}</label>
+        <label class="check"><input type="checkbox" name="show_additional_content" value="1" @checked(($settings['show_additional_content']??'0')==='1')> {{ __('ui.trade_templates.show_additional_content') }}</label>
         <label class="check"><input type="checkbox" name="show_signatures" value="1" @checked(($settings['show_signatures']??'1')==='1')> {{ __('ui.trade_templates.show_signatures') }}</label>
+        <div class="full">
+            <strong>{{ __('ui.trade_templates.additional_content') }}</strong>
+            <p class="muted">{{ __('ui.trade_templates.additional_content_hint') }}</p>
+            <div class="format-toolbar" data-editor="additional-content-editor">
+                <button type="button" data-command="bold"><b>B</b></button>
+                <button type="button" data-command="italic"><i>I</i></button>
+                <button type="button" data-command="underline"><u>U</u></button>
+                <button type="button" data-command="insertUnorderedList">• {{ __('ui.trade_templates.list') }}</button>
+                <button type="button" data-command="insertOrderedList">1. {{ __('ui.trade_templates.list') }}</button>
+            </div>
+            <div id="additional-content-editor" class="rich-editor" contenteditable="true">{!! app(\App\Services\PrintRichTextSanitizer::class)->sanitize($settings['print_additional_content_html'] ?? '') !!}</div>
+            <textarea name="print_additional_content_html" id="additional-content-html" hidden></textarea>
+        </div>
         <label>{{ __('ui.trade_templates.creator_label') }}<input name="creator_label" value="{{ $settings['creator_label']??__('ui.trade_templates.default_creator_label') }}"></label>
         <label>{{ __('ui.trade_templates.receiver_label') }}<input name="receiver_label" value="{{ $settings['receiver_label']??__('ui.trade_templates.default_receiver_label') }}"></label>
         <label class="full">{{ __('ui.trade_templates.footer') }}<textarea name="store_footer" rows="3">{{ $settings['store_footer']??'' }}</textarea></label>
@@ -141,6 +155,7 @@
             <table class="print-preview-items"><colgroup id="preview-colgroup"></colgroup><thead><tr id="preview-columns"></tr></thead><tbody><tr id="preview-values"></tr></tbody></table>
             <table class="print-preview-summary"><colgroup id="preview-summary-colgroup"></colgroup><tbody id="preview-summary-body"></tbody></table>
             <p id="preview-note"><strong>{{ __('ui.trade_templates.note_label') }}</strong> {{ __('ui.trade_templates.preview_note') }}</p>
+            <div id="preview-additional-content" class="print-additional-content"></div>
             <table id="preview-signatures" class="print-preview-signatures"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><tr><td><strong id="preview-creator-label">{{ __('ui.trade_templates.default_creator_label') }}</strong></td><td><strong id="preview-receiver-label">{{ __('ui.trade_templates.default_receiver_label') }}</strong></td></tr><tr><td>Administrator</td><td></td></tr></table>
             <div id="preview-footer" class="print-preview-footer"></div>
         </div>
@@ -154,6 +169,8 @@
     const form = document.getElementById('template-form');
     const editor = document.getElementById('header-editor');
     const input = document.getElementById('header-html');
+    const additionalEditor = document.getElementById('additional-content-editor');
+    const additionalInput = document.getElementById('additional-content-html');
     const sheet = document.getElementById('template-preview');
     const i18n = @json(__('ui.trade_templates.js'));
     const fontFamilies = {
@@ -169,9 +186,28 @@
     };
     const labels = i18n.labels;
     const values = i18n.values;
+    const sanitizePreviewHtml = html => {
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        const allowed = new Set(['P','BR','STRONG','B','EM','I','U','UL','OL','LI','SPAN']);
+        const dropWithContent = new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH']);
+        [...template.content.querySelectorAll('*')].forEach(node => {
+            if (dropWithContent.has(node.tagName)) {
+                node.remove();
+                return;
+            }
+            if (!allowed.has(node.tagName)) {
+                node.replaceWith(document.createTextNode(node.textContent || ''));
+                return;
+            }
+            [...node.attributes].forEach(attribute => node.removeAttribute(attribute.name));
+        });
+        return template.innerHTML;
+    };
     function refresh() {
         input.value = editor.innerHTML;
-        document.getElementById('header-preview').innerHTML = editor.innerHTML;
+        additionalInput.value = additionalEditor.innerHTML;
+        document.getElementById('header-preview').innerHTML = sanitizePreviewHtml(editor.innerHTML);
         sheet.classList.toggle('bordered', form.print_template.value === '2');
         sheet.style.fontSize = form.print_font_size.value + 'px';
         sheet.style.fontFamily = fontFamilies[form.print_font_family.value] || fontFamilies.dejavu_sans;
@@ -206,6 +242,9 @@
         const words = form.show_amount_words.checked ? `<tr class="words"><td colspan="${cols.length}"><strong>${i18n.amount_words_label}</strong> ${i18n.amount_words_value}</td></tr>` : '';
         document.getElementById('preview-summary-body').innerHTML = `<tr><td colspan="${span}">${i18n.subtotal_label}</td><td>3.000.000d</td></tr><tr><td colspan="${span}">GTGT 8%:</td><td>240.000d</td></tr><tr><td colspan="${span}">${i18n.total_after_vat_label}</td><td>3.240.000d</td></tr>${words}`;
         document.getElementById('preview-note').hidden = !form.show_notes.checked;
+        const additionalPreview = document.getElementById('preview-additional-content');
+        additionalPreview.hidden = !form.show_additional_content.checked;
+        additionalPreview.innerHTML = sanitizePreviewHtml(additionalEditor.innerHTML);
         document.getElementById('preview-signatures').hidden = !form.show_signatures.checked;
         document.getElementById('preview-creator-label').textContent = form.creator_label.value;
         document.getElementById('preview-receiver-label').textContent = form.receiver_label.value;
@@ -213,7 +252,8 @@
     }
     document.querySelectorAll('.format-toolbar button').forEach(button => button.onmousedown = event => {
         event.preventDefault();
-        editor.focus();
+        const target = document.getElementById(button.closest('.format-toolbar').dataset.editor);
+        target.focus();
         if (button.dataset.command) document.execCommand(button.dataset.command, false);
         if (button.dataset.size) document.execCommand('fontSize', false, button.dataset.size);
         refresh();

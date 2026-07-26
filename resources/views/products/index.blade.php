@@ -50,19 +50,24 @@
 <section class="panel product-browser">
     <div class="product-toolbar-v2">
     <form class="product-search" method="GET">
+        @foreach(request()->except(['q', 'page']) as $key => $value)
+            @if(! is_array($value) && $value !== null && $value !== '')<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif
+        @endforeach
         <label class="sr-only" for="product-search-input">{{ __('ui.products.index.search_label') }}</label>
         <div class="product-search-input">
             <input id="product-search-input" name="q" value="{{ request('q') }}" list="product-suggestions" placeholder="{{ __('ui.products.index.search_placeholder') }}" autocomplete="off">
             <button class="product-search-button" aria-label="{{ __('ui.common.search') }}" title="{{ __('ui.common.search') }}">&#8981;</button>
         </div>
         <datalist id="product-suggestions">@foreach($suggestions as $item)<option value="{{ $item->name }}">{{ $item->sku }}</option><option value="{{ $item->sku }}">{{ $item->name }}</option>@endforeach</datalist>
-        @if(request('q'))<a class="button product-reset" href="{{ route('products.index') }}">{{ __('ui.common.reload') }}</a>@endif
+        @if(request('q'))<a class="button product-reset" href="{{ route('products.index', request()->except(['q', 'page'])) }}">{{ __('ui.common.reload') }}</a>@endif
     </form>
     <div class="product-toolbar-actions"><div class="list-tools">@include('partials.per-page')</div><div class="product-layout-switch" role="group" aria-label="Chế độ hiển thị"><button type="button" class="is-active" data-product-view="gallery" aria-pressed="true">▦</button><button type="button" data-product-view="table" aria-pressed="false">☷</button></div></div>
     </div>
     <div class="product-category-chips" aria-label="Danh mục sản phẩm">
-        <span class="is-active">{{ __('ui.common.all') }}</span>
-        @foreach($categories->take(6) as $categoryName)<span>{{ $categoryName }}</span>@endforeach
+        <a href="{{ route('products.index', request()->except(['category', 'page'])) }}" @class(['is-active' => ! request()->filled('category')]) aria-current="{{ request()->filled('category') ? 'false' : 'page' }}">{{ __('ui.common.all') }}</a>
+        @foreach($categories->take(6) as $categoryId => $categoryName)
+            <a href="{{ route('products.index', array_merge(request()->except(['category', 'page']), ['category' => $categoryId])) }}" @class(['is-active' => (int) request('category') === (int) $categoryId]) aria-current="{{ (int) request('category') === (int) $categoryId ? 'page' : 'false' }}">{{ $categoryName }}</a>
+        @endforeach
     </div>
 
     <section class="product-showcase" aria-label="Sản phẩm nổi bật">

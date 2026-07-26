@@ -40,6 +40,9 @@ class ProductController extends Controller
     public function index(Request $request): View
     {
         $query = Product::query()->with(['category.parent', 'unit']);
+        if ($categoryId = $request->integer('category')) {
+            $query->whereIn('product_category_id', ProductCategory::descendantIds($categoryId));
+        }
         if ($term = trim((string) $request->query('q'))) {
             $query->where(fn ($builder) => $builder->where('name', 'like', "%{$term}%")->orWhere('sku', 'like', "%{$term}%"));
         }

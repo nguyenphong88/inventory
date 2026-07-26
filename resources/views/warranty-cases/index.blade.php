@@ -72,7 +72,7 @@
                     </td>
                     <td data-label="{{ __('ui.warranty_index.status') }}">
                         <span class="status {{ in_array($case->status, ['returned', 'refunded']) ? 'paid' : (in_array($case->status, ['rejected', 'provider_rejected']) ? 'overdue' : 'unpaid') }}">
-                            {{ $statuses[$case->status] ?? $case->status }}
+                            {{ $case->status === 'rejected' && $case->service_type === 'repair_service' ? __('ui.warranty_cases.status_repair_rejected') : ($statuses[$case->status] ?? $case->status) }}
                         </span>
                     </td>
                     <td data-label="{{ __('ui.warranty_index.assignee') }}">{{ $case->assignee?->name ?: '-' }}</td>

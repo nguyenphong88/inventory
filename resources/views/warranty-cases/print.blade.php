@@ -19,7 +19,9 @@
     $titles = [
         'intake' => $settings['title_warranty_intake'] ?? $fallbackTitles['intake'],
         'return' => $settings['title_warranty_return'] ?? $fallbackTitles['return'],
-        'rejection' => $settings['title_warranty_rejection'] ?? $fallbackTitles['rejection'],
+        'rejection' => $case->service_type === 'repair_service'
+            ? ($settings['title_service_rejection'] ?? __('ui.warranty_print.title_service_rejection'))
+            : ($settings['title_warranty_rejection'] ?? $fallbackTitles['rejection']),
     ];
     $notes = [
         'intake' => $settings['warranty_intake_note'] ?? __('ui.warranty_print.note_intake'),
@@ -54,6 +56,7 @@
         .details td,.details th{border:1px solid #555;padding:7px;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
         .details th{width:18%;background:#f5f5f5}
         .note{margin-top:14px;white-space:pre-line;overflow-wrap:anywhere}
+        .additional-content{margin-top:14px;line-height:1.45;overflow-wrap:anywhere}.additional-content p{margin:0 0 7px}.additional-content ul,.additional-content ol{margin:6px 0;padding-left:22px}
         .signatures{text-align:center;margin-top:36px}
         .signatures td{width:50%;border:0;height:70px;vertical-align:top}
         .footer{position:absolute;left:10mm;right:10mm;bottom:5mm;text-align:center;border-top:1px solid #bbb;padding-top:8px}
@@ -125,6 +128,11 @@
         </table>
 
         <div class="note"><strong>{{ __('ui.warranty_print.note') }}:</strong><br>{{ $notes[$document] }}</div>
+        @if(($settings['show_warranty_additional_content'] ?? '0') === '1' && filled($settings['warranty_additional_content_html'] ?? null))
+            <div class="additional-content">
+                {!! app(\App\Services\PrintRichTextSanitizer::class)->sanitize($settings['warranty_additional_content_html']) !!}
+            </div>
+        @endif
         <table class="signatures">
             <tr>
                 <td><strong>{{ __('ui.warranty_print.staff_signature') }}</strong><br><br><br>{{ $case->creator?->name }}</td>

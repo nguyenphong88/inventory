@@ -16,6 +16,11 @@ class PurchaseDocumentFlowTest extends TestCase
 
     public function test_purchase_form_uses_supplier_warranty_label(): void
     {
+        $this->assertFileExists(public_path('js/third-party/zxing-browser/zxing-browser.min.js'));
+        $this->assertFileExists(public_path('js/third-party/zxing-browser/LICENSE'));
+        $this->assertLessThan(500000, filesize(public_path('js/third-party/zxing-browser/zxing-browser.min.js')));
+        $this->assertStringContainsString('MIT License', file_get_contents(public_path('js/third-party/zxing-browser/LICENSE')));
+
         $fixture = $this->fixture();
         $this->assertSame('Bảo hành từ nhà cung cấp cho cửa hàng', trans('ui.documents.purchase_warranty_label', [], 'vi'));
 
@@ -45,6 +50,26 @@ class PurchaseDocumentFlowTest extends TestCase
             ->assertSee("const purchaseUsesManufacturerWarranty = config.type === 'purchase' && condition === 'used';", false)
             ->assertSee('field.disabled = !purchaseUsesManufacturerWarranty;', false)
             ->assertSee("if (!purchaseUsesManufacturerWarranty) field.value = '';", false)
+            ->assertSee('const normalizeSerialEditor = (finalizeAll = false) => {', false)
+            ->assertSee("raw.replace(/([^,\\n]*)([,\\n]+)/g", false)
+            ->assertSee('normalizeSerialEditor(true);const values=valuesOf(serialEditor.value);', false)
+            ->assertSee("list.querySelectorAll('.serial-value').forEach(field=>field.value=unique(valuesOf(field.value)).join('\\n'))", false)
+            ->assertSee('id="serial-camera-open"', false)
+            ->assertDontSee("serialCameraOpen.hidden = typeof BarcodeDetector !== 'function';", false)
+            ->assertSee("t.camera_unsupported || 'This browser cannot scan QR/barcodes directly.", false)
+            ->assertSee('js/third-party/zxing-browser/zxing-browser.min.js', false)
+            ->assertSee("typeof window.ZXingBrowser?.BrowserMultiFormatReader === 'function'", false)
+            ->assertSee('new window.ZXingBrowser.BrowserMultiFormatReader', false)
+            ->assertSee('reader.decodeFromVideoElement(serialCameraVideo', false)
+            ->assertSee('Promise.resolve(serialCameraDecoderControls?.stop()).catch(() => {});', false)
+            ->assertSee('navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:\'environment\'}},audio:false})', false)
+            ->assertSee("if (!window.isSecureContext)", false)
+            ->assertSee("error?.name === 'NotAllowedError'", false)
+            ->assertSee('const requestGeneration = serialCameraGeneration;', false)
+            ->assertSee('serialCameraOpen.disabled = true;', false)
+            ->assertSee('if (requestGeneration !== serialCameraGeneration || !serialDialog.open)', false)
+            ->assertSee('requestedStream.getTracks().forEach(track => track.stop());', false)
+            ->assertSee("window.addEventListener('pagehide', stopSerialCamera);", false)
             ->assertSee('class="primary document-floating-add-item is-toolbar-visible" id="floating-add-item"', false)
             ->assertSee("floatingAddItem.classList.toggle('is-toolbar-visible'", false)
             ->assertDontSee('id="document-total-box"', false);

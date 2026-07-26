@@ -36,6 +36,13 @@
 .sales-user-card strong{font-size:20px}
 .document-updated-at{display:block;margin-top:3px;color:var(--muted);font-size:11px;font-style:italic;line-height:1.35;white-space:normal}
 @media(max-width:700px){
+    .document-filter-bar label,
+    .document-filter-bar input[type="date"]{
+        width:100%;
+        min-width:0;
+        max-width:100%;
+        box-sizing:border-box;
+    }
     .compact-browser .compact-desktop-table{display:none!important}
     .compact-browser .compact-mobile-list{display:block!important;border-top:1px solid var(--border)}
     .compact-browser table{display:table}
@@ -70,7 +77,7 @@
     <a class="button primary" href="{{ route('documents.create', $type) }}">+ {{ $type === 'quotation' ? __('ui.documents.create_quotation') : __('ui.documents.create_document') }}</a>
 </div>
 
-<form class="panel search-bar" method="GET">
+<form class="panel search-bar document-filter-bar" method="GET">
     <label>{{ __('ui.documents.from_date') }}
         <input type="date" name="date_from" value="{{ request('date_from') }}">
     </label>

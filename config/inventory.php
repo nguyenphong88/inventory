@@ -3,10 +3,18 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.10',
+    'version' => '1.12.11',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.11' => [
+            $text('S&#7917;a b&#7897; l&#7885;c tab lo&#7841;i s&#7843;n ph&#7849;m theo &#273;&#250;ng danh m&#7909;c &#273;&#227; ch&#7885;n v&#224; to&#224;n b&#7897; danh m&#7909;c con; c&#7889; &#273;&#7883;nh thanh &#273;i&#7873;u h&#432;&#7899;ng tr&#234;n c&#225;c ch&#7913;c n&#259;ng v&#224; b&#7843;o v&#7879; k&#7871;t qu&#7843; t&#236;m ki&#7871;m serial d&#224;i tr&#234;n mobile.'),
+            $text('Chu&#7849;n h&#243;a b&#7889; c&#7909;c mobile cho Mua v&#224;o, B&#225;n ra, nh&#7853;p ng&#224;y, ch&#7885;n s&#7843;n ph&#7849;m/SKU, n&#250;t t&#7841;o nhanh v&#224; c&#225;c n&#250;t S&#7917;a/X&#243;a; m&#7851;u xem tr&#432;&#7899;c phi&#7871;u gi&#7919; &#273;&#250;ng t&#7927; l&#7879; v&#224; cho ph&#233;p cu&#7897;n ngang khi m&#224;n h&#236;nh h&#7865;p.'),
+            $text('C&#259;n l&#7841;i th&#244;ng tin v&#7853;n chuy&#7875;n trong phi&#7871;u b&#7843;o h&#224;nh/s&#7917;a d&#7883;ch v&#7909; v&#224; &#273;&#7893;i nh&#227;n T&#7915; ch&#7889;i x&#7917; l&#253; d&#7883;ch v&#7909; theo &#273;&#250;ng ng&#7919; c&#7843;nh s&#7917;a ch&#7919;a.'),
+            $text('Ch&#7889;ng tr&#249;ng serial sau khi ng&#432;&#7901;i d&#249;ng k&#7871;t th&#250;c d&#242;ng ho&#7863;c nh&#7853;p d&#7845;u ph&#7849;y, kh&#244;ng c&#242;n x&#243;a nh&#7847;m serial d&#224;i c&#243; ti&#7873;n t&#7889; tr&#249;ng v&#7899;i serial kh&#225;c.'),
+            $text('B&#7893; sung qu&#233;t QR/barcode b&#7857;ng camera tr&#234;n thi&#7871;t b&#7883; di &#273;&#7897;ng, &#432;u ti&#234;n API tr&#236;nh duy&#7879;t v&#224; t&#7921; chuy&#7875;n sang b&#7897; gi&#7843;i m&#227; c&#7909;c b&#7897; khi thi&#7871;t b&#7883; kh&#244;ng h&#7895; tr&#7907;; t&#7921; d&#7915;ng camera khi &#273;&#243;ng h&#7897;p tho&#7841;i ho&#7863;c r&#7901;i trang.'),
+            $text('B&#7893; sung n&#7897;i dung ph&#7909; c&#243; &#273;&#7883;nh d&#7841;ng v&#224; n&#250;t b&#7853;t/t&#7855;t cho m&#7851;u phi&#7871;u Mua/B&#225;n/B&#225;o gi&#225; v&#224; B&#7843;o h&#224;nh/S&#7917;a d&#7883;ch v&#7909;; l&#7885;c HTML an to&#224;n v&#224; gi&#7919; n&#7897;i dung d&#224;i kh&#244;ng b&#7883; c&#7855;t tr&#234;n b&#7843;n in/PDF.'),
+        ],
         '1.12.10' => [
             $text('Chu&#7849;n h&#243;a n&#250;t Th&#234;m s&#7843;n ph&#7849;m tr&#234;n bi&#7875;u m&#7851;u Mua v&#224;o, B&#225;n ra v&#224; B&#225;o gi&#225; mobile: ch&#7881; hi&#7875;n th&#7883; m&#7897;t n&#250;t theo v&#7883; tr&#237; cu&#7897;n, lo&#7841;i b&#7887; n&#250;t tr&#249;ng &#7903; cu&#7889;i phi&#7871;u.'),
             $text('B&#7887; b&#225;m d&#237;nh kh&#7889;i ti&#234;u &#273;&#7873; danh s&#225;ch s&#7843;n ph&#7849;m tr&#234;n mobile &#273;&#7875; kh&#244;ng che thanh &#273;i&#7873;u h&#432;&#7899;ng; n&#250;t n&#7893;i t&#7921; xu&#7845;t hi&#7879;n sau khi cu&#7897;n qua n&#250;t &#273;&#7847;u trang v&#224; t&#7921; n&#226;ng l&#234;n khi g&#7863;p thanh l&#432;u phi&#7871;u.'),

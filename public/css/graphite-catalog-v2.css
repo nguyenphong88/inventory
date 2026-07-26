@@ -446,6 +446,25 @@
     .graphite-partners .partner-icon-button {
         width: 100%;
     }
+
+    .graphite-master-data .master-mobile-actions > form,
+    .graphite-partners .partner-mobile-actions > form {
+        display: grid;
+        height: 44px;
+        margin: 0;
+    }
+
+    .graphite-master-data .master-mobile-actions .button,
+    .graphite-master-data .master-mobile-actions button,
+    .graphite-partners .partner-mobile-actions .partner-icon-button {
+        box-sizing: border-box;
+        display: grid;
+        place-items: center;
+        min-height: 44px;
+        height: 44px;
+        padding-block: 0;
+        line-height: 1;
+    }
 }
 
 /* Product mobile actions: links and form buttons share the same touch target. */
@@ -679,7 +698,9 @@
     scrollbar-width: thin;
 }
 
-.graphite-products .product-category-chips span {
+.graphite-products .product-category-chips a {
+    display: inline-flex;
+    align-items: center;
     flex: 0 0 auto;
     max-width: 190px;
     padding: 6px 10px;
@@ -687,11 +708,12 @@
     border: 1px solid var(--gm-border);
     border-radius: 8px;
     color: var(--muted);
+    text-decoration: none;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.graphite-products .product-category-chips span.is-active {
+.graphite-products .product-category-chips a.is-active {
     border-color: var(--gm-accent);
     color: #fff;
     background: var(--gm-accent);

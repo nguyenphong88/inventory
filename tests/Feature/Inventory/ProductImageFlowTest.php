@@ -46,6 +46,46 @@ class ProductImageFlowTest extends TestCase
             ->assertSee('opacity:0.5', false);
     }
 
+    public function test_product_category_filter_keeps_search_and_per_page_and_includes_descendants(): void
+    {
+        $fixture = $this->fixture();
+        $term = 'FILTER-'.uniqid();
+        $childCategoryId = DB::table('product_categories')->insertGetId([
+            'name' => 'Nhóm con '.$term,
+            'parent_id' => $fixture['category_id'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherCategoryId = DB::table('product_categories')->insertGetId([
+            'name' => 'Nhóm khác '.$term,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $matching = $this->product($fixture, [
+            'name' => 'Sản phẩm đúng '.$term,
+            'product_category_id' => $childCategoryId,
+        ]);
+        $excluded = $this->product($fixture, [
+            'name' => 'Sản phẩm sai '.$term,
+            'product_category_id' => $otherCategoryId,
+        ]);
+
+        $response = $this->actingAs($fixture['user'])->get(route('products.index', [
+            'category' => $fixture['category_id'],
+            'q' => $term,
+            'per_page' => 50,
+        ]));
+
+        $response->assertOk()
+            ->assertSee($matching->name)
+            ->assertSee('name="category" value="'.$fixture['category_id'].'"', false)
+            ->assertSee('name="per_page" value="50"', false);
+        $response->assertViewHas('products', fn ($products): bool =>
+            $products->getCollection()->pluck('id')->contains($matching->id)
+            && ! $products->getCollection()->pluck('id')->contains($excluded->id)
+        );
+    }
+
     public function test_create_accepts_a_verified_raster_product_image(): void
     {
         $fixture = $this->fixture();

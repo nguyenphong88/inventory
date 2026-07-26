@@ -52,4 +52,15 @@ class GraphiteModuleUxSafetyTest extends TestCase
         $this->assertStringContainsString('grid-template-rows: 24px 44px;', $styles);
         $this->assertStringContainsString('height: 44px;', $styles);
     }
+
+    public function test_mobile_edit_and_delete_actions_share_the_same_height(): void
+    {
+        $styles = file_get_contents(__DIR__.'/../../public/css/graphite-catalog-v2.css');
+
+        $this->assertStringContainsString('.graphite-master-data .master-mobile-actions > form,', $styles);
+        $this->assertStringContainsString('.graphite-partners .partner-mobile-actions > form {', $styles);
+        $this->assertStringContainsString('.graphite-partners .partner-mobile-actions .partner-icon-button {', $styles);
+        $this->assertStringContainsString('min-height: 44px;', $styles);
+        $this->assertStringContainsString('height: 44px;', $styles);
+    }
 }

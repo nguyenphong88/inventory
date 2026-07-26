@@ -9,6 +9,8 @@
 @media(max-width:700px){.file-grid{grid-template-columns:1fr}}
 .shipment-row{grid-template-columns:repeat(4,minmax(180px,1fr));align-items:start}
 .shipment-row>label{grid-column:auto}
+.shipment-row>label:not(.check){display:grid;grid-template-rows:minmax(2.5em,auto) auto;align-content:start;min-width:0;overflow-wrap:break-word}
+.shipment-row>label>input,.shipment-row>label>select{min-width:0;width:100%}
 .shipment-row .check{align-self:center;min-height:46px}
 .shipment-row .full-row{grid-column:1/-1}
 .shipment-row .row-footer{justify-content:flex-end}

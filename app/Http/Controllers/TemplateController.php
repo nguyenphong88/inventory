@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\ActivityLogger;
 use App\Services\FileSecurity;
+use App\Services\PrintRichTextSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,7 @@ use Illuminate\View\View;
 class TemplateController extends Controller
 {
     private const BOOLEAN_KEYS = [
-        'show_amount_words', 'show_notes', 'show_signatures', 'title_bold', 'title_italic',
+        'show_amount_words', 'show_notes', 'show_additional_content', 'show_signatures', 'title_bold', 'title_italic',
         'show_partner', 'show_payment', 'show_phone', 'show_due_date', 'show_address', 'show_reference', 'show_tax_code',
         'show_col_product', 'show_col_category', 'show_col_warranty', 'show_col_serial', 'show_col_unit', 'show_col_quantity', 'show_col_unit_price', 'show_col_total',
     ];
@@ -22,10 +23,11 @@ class TemplateController extends Controller
         return view('templates.edit', ['settings' => DB::table('settings')->pluck('value', 'key')]);
     }
 
-    public function update(Request $request, FileSecurity $security): RedirectResponse
+    public function update(Request $request, FileSecurity $security, PrintRichTextSanitizer $richText): RedirectResponse
     {
         $data = $request->validate([
             'print_template' => ['required', 'in:1,2'], 'print_header_html' => ['nullable', 'string', 'max:5000'],
+            'print_additional_content_html' => ['nullable', 'string', 'max:10000'],
             'store_footer' => ['nullable', 'string', 'max:1000'], 'logo_width' => ['required', 'integer', 'min:30', 'max:300'],
             'logo_height' => ['required', 'integer', 'min:20', 'max:200'], 'print_margin' => ['required', 'integer', 'min:5', 'max:20'],
             'print_font_size' => ['required', 'numeric', 'min:8', 'max:14'], 'creator_label' => ['required', 'string', 'max:100'],
@@ -59,7 +61,8 @@ class TemplateController extends Controller
             return back()->withInput()->withErrors(['columns' => __('ui.templates.required_columns')]);
         }
 
-        $data['print_header_html'] = strip_tags((string) ($data['print_header_html'] ?? ''), '<strong><b><em><i><br><span>');
+        $data['print_header_html'] = $richText->sanitize($data['print_header_html'] ?? '');
+        $data['print_additional_content_html'] = $richText->sanitize($data['print_additional_content_html'] ?? '');
         $before = DB::table('settings')->whereIn('key', array_keys($data))->pluck('value', 'key')->all();
         foreach ($data as $key => $value) {
             DB::table('settings')->updateOrInsert(['key' => $key], ['value' => $value, 'updated_at' => now(), 'created_at' => now()]);
@@ -72,7 +75,7 @@ class TemplateController extends Controller
     public function reset(): RedirectResponse
     {
         $keys = array_merge(self::BOOLEAN_KEYS, [
-            'print_template', 'print_header_html', 'logo_width', 'logo_height', 'print_margin', 'print_font_size', 'print_font_family',
+            'print_template', 'print_header_html', 'show_additional_content', 'print_additional_content_html', 'logo_width', 'logo_height', 'print_margin', 'print_font_size', 'print_font_family',
             'creator_label', 'receiver_label', 'store_logo', 'store_footer', 'title_purchase', 'title_sale', 'title_quotation',
             'title_align', 'title_font_size', 'meta_left_width', 'meta_right_width', 'col_width_product', 'col_width_category',
             'col_width_warranty', 'col_width_serial', 'col_width_unit', 'col_width_quantity', 'col_width_unit_price', 'col_width_total',

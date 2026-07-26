@@ -49,6 +49,28 @@ class WarrantyCaseTransitionFlowTest extends TestCase
         $this->assertStringContainsString(__('ui.warranty_show.pdf_intake'), $html);
     }
 
+    public function test_repair_service_rejection_uses_service_wording_without_changing_warranty_wording(): void
+    {
+        config(['inventory.warranty_management_enabled' => true]);
+
+        $fixture = $this->fixture();
+        $repair = $this->makeCase($fixture, 'repair_service', 'rejected');
+        $warranty = $this->makeCase($fixture, 'warranty', 'rejected');
+
+        $this->actingAs($fixture['user']);
+        view()->share('errors', new ViewErrorBag());
+
+        $repairHtml = app(WarrantyCaseController::class)->show($repair)->render();
+        $warrantyHtml = app(WarrantyCaseController::class)->show($warranty)->render();
+        $repairPrint = app(WarrantyCaseController::class)->print($repair, 'rejection')->render();
+
+        $this->assertStringContainsString(__('ui.warranty_cases.status_repair_rejected'), $repairHtml);
+        $this->assertStringContainsString(__('ui.warranty_show.print_service_rejection'), $repairHtml);
+        $this->assertStringContainsString(__('ui.warranty_print.title_service_rejection'), $repairPrint);
+        $this->assertStringContainsString(__('ui.warranty_cases.status_rejected'), $warrantyHtml);
+        $this->assertStringContainsString(__('ui.warranty_show.print_rejection'), $warrantyHtml);
+    }
+
     public function test_sending_to_provider_requires_a_supplier_and_rolls_back(): void
     {
         $fixture = $this->fixture();

@@ -45,7 +45,7 @@
 <div class="topbar">
     <div>
         <h1>{{ $case->code }}</h1>
-        <span class="status {{ in_array($case->status, ['returned', 'refunded']) ? 'paid' : (in_array($case->status, ['rejected', 'provider_rejected']) ? 'overdue' : 'unpaid') }}">{{ $statuses[$case->status] ?? $case->status }}</span>
+        <span class="status {{ in_array($case->status, ['returned', 'refunded']) ? 'paid' : (in_array($case->status, ['rejected', 'provider_rejected']) ? 'overdue' : 'unpaid') }}">{{ $case->status === 'rejected' && $case->service_type === 'repair_service' ? __('ui.warranty_cases.status_repair_rejected') : ($statuses[$case->status] ?? $case->status) }}</span>
     </div>
     <div class="row-actions">
         @if($canPrintWarranty)
@@ -56,8 +56,8 @@
                 <a class="button" target="_blank" href="{{ route('warranty-cases.pdf', [$case, 'return']) }}">{{ __('ui.warranty_show.pdf_return') }}</a>
             @endif
             @if(in_array($case->status, ['rejected', 'provider_rejected']))
-                <a class="button" target="_blank" href="{{ route('warranty-cases.print', [$case, 'rejection']) }}">{{ __('ui.warranty_show.print_rejection') }}</a>
-                <a class="button" target="_blank" href="{{ route('warranty-cases.pdf', [$case, 'rejection']) }}">{{ __('ui.warranty_show.pdf_rejection') }}</a>
+                <a class="button" target="_blank" href="{{ route('warranty-cases.print', [$case, 'rejection']) }}">{{ $case->service_type === 'repair_service' ? __('ui.warranty_show.print_service_rejection') : __('ui.warranty_show.print_rejection') }}</a>
+                <a class="button" target="_blank" href="{{ route('warranty-cases.pdf', [$case, 'rejection']) }}">{{ $case->service_type === 'repair_service' ? __('ui.warranty_show.pdf_service_rejection') : __('ui.warranty_show.pdf_rejection') }}</a>
             @endif
         @endif
         @if($canDeleteWarranty)
@@ -164,7 +164,7 @@
                 <form method="POST" enctype="multipart/form-data" action="{{ route('warranty-cases.transition', $case) }}" class="form-grid">
                     @csrf
                     @method('PATCH')
-                    <label class="full">{{ __('ui.warranty_show.next_step') }}<select name="status" id="next-status" required><option value="">{{ __('ui.warranty_show.choose_step') }}</option>@foreach($nextStatuses as $status)<option value="{{ $status }}">{{ $statuses[$status] ?? $status }}</option>@endforeach</select></label>
+                    <label class="full">{{ __('ui.warranty_show.next_step') }}<select name="status" id="next-status" required><option value="">{{ __('ui.warranty_show.choose_step') }}</option>@foreach($nextStatuses as $status)<option value="{{ $status }}">{{ $status === 'rejected' && $case->service_type === 'repair_service' ? __('ui.warranty_cases.status_repair_rejected') : ($statuses[$status] ?? $status) }}</option>@endforeach</select></label>
                     <label>{{ __('ui.warranty_show.assignee') }}<select name="assigned_to"><option value="">{{ __('ui.warranty_show.keep_assignee') }}</option>@foreach($users as $user)<option value="{{ $user->id }}" @selected($case->assigned_to === $user->id)>{{ $user->name }}</option>@endforeach</select></label>
 
                     @if($case->service_type === 'warranty')
@@ -184,7 +184,7 @@
                     @endif
 
                     <label class="full conditional-field" data-status="inspecting repairing ready_return rejected provider_rejected">{{ __('ui.warranty_show.diagnosis') }}<textarea name="diagnosis">{{ $case->diagnosis }}</textarea></label>
-                    <label class="full conditional-field" data-status="rejected provider_rejected">{{ __('ui.warranty_show.denial_reason') }}<textarea name="denial_reason">{{ $case->denial_reason }}</textarea></label>
+                    <label class="full conditional-field" data-status="rejected provider_rejected">{{ $case->service_type === 'repair_service' ? __('ui.warranty_show.service_denial_reason') : __('ui.warranty_show.denial_reason') }}<textarea name="denial_reason">{{ $case->denial_reason }}</textarea></label>
 
                     <fieldset class="full conditional-field" data-status="ready_return">
                         <legend>{{ __('ui.warranty_show.store_resolution') }}</legend>

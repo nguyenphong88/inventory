@@ -165,7 +165,7 @@
                 <label>{{ __('ui.warranty_intake.tracking_code') }}<input data-ship-name="tracking_code"></label>
                 <label>{{ __('ui.warranty_intake.contact_name') }}<input data-ship-name="contact_name"></label>
                 <label>{{ __('ui.warranty_intake.contact_phone') }}<input data-ship-name="contact_phone"></label>
-                <label>{{ __('ui.warranty_intake.store_cost') }}<input class="money-input shipment-money" data-ship-name="cost" value="0"></label>
+                <label class="shipment-store-cost">{{ __('ui.warranty_intake.store_cost') }}<input class="money-input shipment-money" data-ship-name="cost" value="0"></label>
                 <label>{{ __('ui.warranty_intake.collect_from_customer') }}<input class="money-input shipment-money" data-ship-name="charge_amount" value="0"></label>
                 <label>
                     {{ __('ui.warranty_intake.shipping_status') }}

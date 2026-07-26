@@ -45,6 +45,9 @@ class SaleDocumentFlowTest extends TestCase
         $css = file_get_contents(public_path('css/documents-v2.css'));
         $this->assertStringContainsString('margin-top: 7px;', $css);
         $this->assertStringContainsString('text-overflow: ellipsis;', $css);
+        $this->assertStringContainsString('.document-v2 .document-header-grid input[type="date"]', $css);
+        $this->assertStringContainsString('grid-template-columns: minmax(0, 1fr) auto;', $css);
+        $this->assertStringContainsString('.serial-camera-panel video', $css);
     }
 
     protected function setUp(): void

@@ -354,6 +354,41 @@
     border-radius: 10px;
 }
 
+.serial-camera-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.serial-camera-tools > span {
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.serial-camera-panel {
+    position: relative;
+    margin-top: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #000;
+}
+
+.serial-camera-panel video {
+    display: block;
+    width: 100%;
+    max-height: 45vh;
+    object-fit: cover;
+}
+
+.serial-camera-panel button {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+}
+
 .document-v2 .product-row-thumbnail img {
     padding: 4px;
 }
@@ -760,6 +795,23 @@
     .document-v2 .document-header-grid > label {
         grid-template-rows: auto;
         gap: 6px;
+    }
+
+    .document-v2 .document-header-grid input[type="date"] {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .document-v2 .product-picker > .input-action {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: stretch;
+    }
+
+    .document-v2 .product-picker > .input-action > button {
+        width: auto;
+        white-space: nowrap;
     }
 
     .document-v2 .document-note-card {
