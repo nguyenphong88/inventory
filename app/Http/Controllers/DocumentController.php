@@ -213,6 +213,11 @@ class DocumentController extends Controller
     {
         $this->guardDocument($type, $document);
         $this->authorizeDocumentAction($type, 'delete');
+        if ($document->inventoryReturns()->exists()) {
+            throw ValidationException::withMessages([
+                'document' => __('ui.documents.return_linked_delete_forbidden'),
+            ]);
+        }
         $inventory->deleteDocument($document);
 
         return redirect()->route('documents.index', $type)->with('success', $type === 'quotation' ? __('ui.documents.quotation_deleted') : __('ui.documents.document_deleted'));
@@ -579,7 +584,9 @@ class DocumentController extends Controller
 
     private function loadDocument(InventoryDocument $document): InventoryDocument
     {
-        return $document->load(['partner', 'creator', 'salesperson', 'warehouse', 'shipments.method', 'shipments.staff', 'items.product.unit', 'items.product.category.parent', 'items.warranty', 'items.vatTax', 'items.sourceSerials', 'items.soldSerials']);
+        return $document
+            ->load(['partner', 'creator', 'salesperson', 'warehouse', 'shipments.method', 'shipments.staff', 'items.product.unit', 'items.product.category.parent', 'items.warranty', 'items.vatTax', 'items.sourceSerials', 'items.soldSerials'])
+            ->loadCount('inventoryReturns');
     }
 
     private function guardDocument(string $type, InventoryDocument $document): void

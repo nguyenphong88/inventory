@@ -32,7 +32,7 @@
             gap: .8mm;
         }
         .label-size-large .label {
-            width: 80mm;
+            width: 100mm;
             height: 40mm;
             padding: 2mm;
             gap: 1mm;
@@ -57,16 +57,13 @@
             height: 16mm;
         }
         .label-barcode svg {
-            width: auto;
-            max-width: 100%;
-            height: 10mm;
+            width: 100%;
+            max-width: none;
+            height: auto;
         }
         .label-size-small .label-qr svg {
             width: 11mm;
             height: 11mm;
-        }
-        .label-size-small .label-barcode svg {
-            height: 7mm;
         }
         .label-size-small .label-meta span { display: none; }
         .label-size-small .label-meta,
@@ -75,15 +72,12 @@
             width: 24mm;
             height: 24mm;
         }
-        .label-size-large .label-barcode svg {
-            height: 14mm;
-        }
         .serial { font-size: 9px; }
         @media print {
             .toolbar { display: none; }
             .label-size-small .labels { grid-template-columns: repeat(4, 45mm); }
             .label-size-medium .labels { grid-template-columns: repeat(3, 60mm); }
-            .label-size-large .labels { grid-template-columns: repeat(2, 80mm); }
+            .label-size-large .labels { grid-template-columns: 100mm; }
         }
     </style>
 </head>
@@ -97,12 +91,17 @@
                 <option value="medium" @selected($labelSize === 'medium')>{{ __('ui.serial_tools.label_size_medium_short') }}</option>
                 <option value="large" @selected($labelSize === 'large')>{{ __('ui.serial_tools.label_size_large_short') }}</option>
             </select>
+            <label for="label-type">{{ __('ui.serial_tools.label_type') }}</label>
+            <select id="label-type" name="type" onchange="this.form.submit()">
+                <option value="barcode" @selected($labelType === 'barcode')>{{ __('ui.serial_tools.label_barcode') }}</option>
+                <option value="qr" @selected($labelType === 'qr')>{{ __('ui.serial_tools.label_qr') }}</option>
+            </select>
         </form>
         <span>{{ __('ui.serial_tools.label_size_summary') }}</span>
     </div>
     <div class="labels">
         @foreach($labels as $label)
-            <div class="label label-{{ $batch->label_type }}">
+            <div class="label label-{{ $labelType }}">
                 <div class="label-meta">
                     <strong>{{ $batch->product->sku }}</strong>
                     <span>{{ optional($batch->created_at)->format('d/m/Y H:i') }}</span>

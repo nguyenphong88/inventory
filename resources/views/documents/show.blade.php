@@ -36,6 +36,11 @@
         @if($type === 'purchase' && $currentUser?->canDo('inventory', 'edit'))
             <a class="button" href="{{ route('inventory.serial.metadata.index', ['purchase_id' => $document->id]) }}">{{ __('serial_metadata.open_purchase_metadata') }}</a>
         @endif
+        @if($type === 'purchase' && $currentUser?->canDo('purchase', 'create'))
+            <a class="button" href="{{ route('inventory-returns.create', ['supplier', $document]) }}">{{ __('ui.inventory_returns.start_supplier') }}</a>
+        @elseif($type === 'sale' && $currentUser?->canDo('sale', 'create'))
+            <a class="button" href="{{ route('inventory-returns.create', ['customer', $document]) }}">{{ __('ui.inventory_returns.start_customer') }}</a>
+        @endif
         @if($currentUser?->canDo($type, 'print'))
             <a class="button" target="_blank" href="{{ route('documents.print', [$type, $document]) }}">{{ __('ui.documents.print') }}</a>
             <a class="button" target="_blank" href="{{ route('documents.pdf', [$type, $document]) }}">PDF</a>
@@ -48,7 +53,7 @@
                 <button type="submit" class="primary">{{ __('ui.documents.confirm_paid') }}</button>
             </form>
         @endif
-        @if($currentUser?->canDo($type, 'delete'))
+        @if($currentUser?->canDo($type, 'delete') && (int) ($document->inventory_returns_count ?? 0) === 0)
             <form method="POST" action="{{ route('documents.destroy', [$type, $document]) }}" onsubmit="return confirm(@js(__('ui.documents.delete_confirm_full')))">
                 @csrf
                 @method('DELETE')

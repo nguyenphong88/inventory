@@ -249,12 +249,78 @@
         serials(field.value).forEach(value=>{
             const serial=value.split(/[|;]/,1)[0].trim();
             if(!serial)return;
-            if(seen.has(serial)){removed=true;return}
-            seen.add(serial);clean.push(serial);
+            const key=serial.toLocaleLowerCase();
+            if(seen.has(key)){removed=true;return}
+            seen.add(key);clean.push(serial);
         });
         const normalized=clean.join('\n')+(clean.length?'\n':'');
         if(field.value!==normalized)field.value=normalized;
         if(removed)beep();
+    };
+    const rowField=(row,name)=>row.querySelector(`[data-name="${name}"]`);
+    const validateSerialUniqueness=(report=false)=>{
+        const seen=new Map();
+        let conflict=null;
+        form.querySelectorAll('.opening-serials').forEach(field=>field.setCustomValidity(''));
+        [...list.children].forEach(row=>{
+            serials(rowField(row,'serials')?.value).forEach(raw=>{
+                const value=raw.split(/[|;]/,1)[0].trim();
+                const key=value.toLocaleLowerCase();
+                if(!key||conflict)return;
+                if(seen.has(key))conflict={value,first:seen.get(key),field:rowField(row,'serials')};
+                else seen.set(key,rowField(row,'serials'));
+            });
+        });
+        if(!conflict)return true;
+        const message=`Serial "${conflict.value}" bị trùng giữa các dòng nhập tồn.`;
+        conflict.first.setCustomValidity(message);
+        conflict.field.setCustomValidity(message);
+        if(report){alert(message);conflict.field.focus()}
+        return false;
+    };
+    const mergeDuplicateRows=()=>{
+        const grouped=new Map();
+        for(const row of [...list.children]){
+            const productId=rowField(row,'product_id')?.value||'';
+            if(!productId)continue;
+            const key=[productId,rowField(row,'warehouse_id')?.value||'',rowField(row,'condition')?.value||''].join('|');
+            if(!grouped.has(key)){grouped.set(key,row);continue}
+            const target=grouped.get(key);
+            const targetCost=moneyValue(rowField(target,'unit_cost')?.value);
+            const sourceCost=moneyValue(rowField(row,'unit_cost')?.value);
+            const targetNote=(rowField(target,'note')?.value||'').trim();
+            const sourceNote=(rowField(row,'note')?.value||'').trim();
+            if(targetCost!==sourceCost||(targetNote&&sourceNote&&targetNote!==sourceNote)){
+                alert('Các dòng trùng sản phẩm, kho và tình trạng chỉ có thể gộp khi đơn giá và ghi chú tương thích.');
+                rowField(row,'product_id')?.focus();
+                return false;
+            }
+            const targetSerials=serials(rowField(target,'serials')?.value);
+            const sourceSerials=serials(rowField(row,'serials')?.value);
+            if((targetSerials.length===0)!==(sourceSerials.length===0)){
+                alert('Không thể tự gộp một dòng nhập serial với một dòng nhập số lượng thủ công. Vui lòng tách sản phẩm, kho hoặc tình trạng.');
+                rowField(row,'serials')?.focus();
+                return false;
+            }
+            if(targetSerials.length){
+                saveWarrantyRows(target);
+                saveWarrantyRows(row);
+                rowField(target,'serials').value=[...targetSerials,...sourceSerials].join('\n')+'\n';
+                rowField(target,'manufacturer_warranties').value=JSON.stringify({...warrantyMap(target),...warrantyMap(row)});
+            }else{
+                const quantity=Number(rowField(target,'quantity')?.value||0)+Number(rowField(row,'quantity')?.value||0);
+                if(quantity>200){
+                    alert('Tổng số lượng sau khi gộp không được vượt quá 200.');
+                    rowField(row,'quantity')?.focus();
+                    return false;
+                }
+                rowField(target,'quantity').value=quantity;
+            }
+            if(!targetNote&&sourceNote)rowField(target,'note').value=sourceNote;
+            row.querySelector('.remove-opening-row').click();
+            refreshRow(target);
+        }
+        return true;
     };
     const addScannedSerial=(row,rawValue)=>{
         const value=String(rawValue||'').trim().split(/[\r\n,]+/,1)[0].trim();
@@ -268,6 +334,7 @@
         field.value+=(field.value&&!field.value.endsWith('\n')?'\n':'')+value+'\n';
         normalizeSerials(field);
         refreshRow(row);
+        validateSerialUniqueness();
         field.focus({preventScroll:true});
         return{accepted:true,status:'success',message:`Đã thêm serial ${value}.`,keepOpen:true};
     };
@@ -294,7 +361,9 @@
         const option=row.querySelector('.opening-product')?.selectedOptions[0];
         row.querySelector('.opening-sku').value=option?.dataset.sku||'';
         row.querySelector('.opening-category').value=option?.dataset.category||'';
-        const factor=Number(option?.dataset.factor||1),quantity=Number(row.querySelector('.opening-quantity').value||0),field=row.querySelector('.opening-serials'),count=serials(field.value).length;
+        const factor=Math.max(1,Number(option?.dataset.factor||1)),quantityField=row.querySelector('.opening-quantity'),field=row.querySelector('.opening-serials'),count=serials(field.value).length;
+        if(count>0)quantityField.value=Math.ceil(count/factor);
+        const quantity=Number(quantityField.value||0);
         row.querySelector('.opening-serial-count').textContent=openingText.serial_count
             .replace(':count', count)
             .replace(':required', quantity*factor);
@@ -315,14 +384,16 @@
         row.querySelector('.opening-quantity').oninput=()=>refreshRow(row);
         const serialField=row.querySelector('.opening-serials');
         serialField.addEventListener('input',event=>{
-            if(event.inputType==='insertLineBreak'||event.data===',')normalizeSerials(serialField);
+            if(event.inputType==='insertLineBreak'||event.data===','){
+                normalizeSerials(serialField);
+                validateSerialUniqueness();
+            }
             refreshRow(row);
         });
-        serialField.addEventListener('paste',event=>{
-            if(!/[\r\n,]/.test(event.clipboardData?.getData('text')||''))return;
-            setTimeout(()=>{normalizeSerials(serialField);refreshRow(row)},0);
+        serialField.addEventListener('paste',()=>{
+            setTimeout(()=>{normalizeSerials(serialField);refreshRow(row);validateSerialUniqueness()},0);
         });
-        serialField.addEventListener('blur',()=>{normalizeSerials(serialField);refreshRow(row)});
+        serialField.addEventListener('blur',()=>{normalizeSerials(serialField);refreshRow(row);validateSerialUniqueness()});
         const cameraScanner=window.InventoryMobileCodeScanner?.attach({
             trigger:row.querySelector('.opening-serial-camera'),
             input:serialField,
@@ -341,6 +412,8 @@
     add.onclick=()=>addRow();
     form.addEventListener('submit',event=>{
         form.querySelectorAll('.opening-serials').forEach(normalizeSerials);
+        if(!validateSerialUniqueness(true)){event.preventDefault();return}
+        if(!mergeDuplicateRows()){event.preventDefault();return}
         const invalid=[...form.querySelectorAll('.combo-search')].find(wrapper=>!wrapper.validateRequired());
         if(invalid){event.preventDefault();return}
         const invalidQuantity=[...form.querySelectorAll('.opening-quantity')].find(input=>!Number.isInteger(Number(input.value))||Number(input.value)<1||Number(input.value)>200);

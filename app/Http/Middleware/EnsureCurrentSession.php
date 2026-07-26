@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureCurrentSession
@@ -14,21 +15,62 @@ class EnsureCurrentSession
         $user = $request->user();
 
         if ($user && ! $user->active) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect()->route('login')->withErrors(['email' => __('ui.session.inactive_account')]);
+            return $this->terminateSession($request, __('ui.session.inactive_account'));
         }
 
-        if ($user && $user->active_session_id && $user->active_session_id !== $request->session()->getId()) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+        if (! $user) {
+            return $next($request);
+        }
 
-            return redirect()->route('login')->withErrors(['email' => __('ui.session.logged_in_elsewhere')]);
+        $currentSessionId = $request->session()->getId();
+        $activeSessionId = (string) ($user->active_session_id ?? '');
+
+        if (Auth::viaRemember() && $activeSessionId !== $currentSessionId) {
+            $activeSessionId = DB::transaction(function () use ($user, $currentSessionId): string {
+                $lockedUser = $user->newQuery()->lockForUpdate()->find($user->getKey());
+                $lockedActiveSessionId = (string) ($lockedUser?->active_session_id ?? '');
+                $activeSessionIsFresh = $lockedActiveSessionId !== ''
+                    && DB::table('sessions')
+                        ->where('id', $lockedActiveSessionId)
+                        ->where('last_activity', '>=', now()->subMinutes((int) config('session.lifetime', 30))->timestamp)
+                        ->exists();
+
+                if ($activeSessionIsFresh || ! $lockedUser) {
+                    return $lockedActiveSessionId;
+                }
+
+                if ($lockedActiveSessionId !== '') {
+                    DB::table('sessions')->where('id', $lockedActiveSessionId)->delete();
+                }
+
+                $lockedUser->forceFill(['active_session_id' => $currentSessionId])->save();
+
+                return $currentSessionId;
+            });
+        }
+
+        $missingProductionSessionClaim = $activeSessionId === '' && config('session.driver') === 'database';
+        if ($missingProductionSessionClaim || ($activeSessionId !== '' && ! hash_equals($activeSessionId, $currentSessionId))) {
+            return $this->terminateSession(
+                $request,
+                __('ui.session.logged_in_elsewhere'),
+                $activeSessionId !== ''
+            );
         }
 
         return $next($request);
+    }
+
+    private function terminateSession(Request $request, string $message, bool $preserveRememberToken = false): Response
+    {
+        if ($preserveRememberToken) {
+            Auth::guard()->logoutCurrentDevice();
+        } else {
+            Auth::logout();
+        }
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->withErrors(['email' => $message]);
     }
 }

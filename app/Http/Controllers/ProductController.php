@@ -147,6 +147,10 @@ class ProductController extends Controller
 
         try {
             DB::transaction(function () use ($request, $data): void {
+                $preparedRows = [];
+                $rowKeys = [];
+                $requestSerials = [];
+
                 foreach ($data['rows'] as $index => $row) {
                     $product = Product::query()->with('unit')->lockForUpdate()->findOrFail($row['product_id']);
                     if (! $product->unit || (int) $product->unit->serial_factor < 1) {
@@ -157,8 +161,14 @@ class ProductController extends Controller
                     $warehouseId = config('inventory.warehouses_enabled') ? (int) $row['warehouse_id'] : Warehouse::defaultId();
                     $serialRows = $this->openingSerialRows((string) ($row['serials'] ?? ''), $condition, $row, $index + 1);
                     $required = $quantity * max(1, (int) $product->unit->serial_factor);
+                    $rowKey = $product->id.'|'.$warehouseId.'|'.$condition;
 
-                    if (count($serialRows) > $required) {
+                    if (isset($rowKeys[$rowKey])) {
+                        throw ValidationException::withMessages(['rows' => 'Dòng '.($index + 1).' trùng sản phẩm, kho và tình trạng với dòng '.$rowKeys[$rowKey].'.']);
+                    }
+                    $rowKeys[$rowKey] = $index + 1;
+
+                    if ($serialRows && count($serialRows) !== $required) {
                         throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_serial_limit', [
                             'line' => $index + 1,
                             'quantity' => $quantity,
@@ -169,6 +179,13 @@ class ProductController extends Controller
                     if (SerialUniqueness::hasDuplicates($serials)) {
                         throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_duplicate_serial', ['line' => $index + 1])]);
                     }
+                    foreach ($serials as $serial) {
+                        $normalizedSerial = mb_strtolower(trim((string) $serial), 'UTF-8');
+                        if (isset($requestSerials[$normalizedSerial])) {
+                            throw ValidationException::withMessages(['rows' => 'Serial number "'.$serial.'" ở dòng '.($index + 1).' đã trùng với dòng '.$requestSerials[$normalizedSerial].'.']);
+                        }
+                        $requestSerials[$normalizedSerial] = $index + 1;
+                    }
                     $existing = SerialNumber::query()->whereIn('serial', $serials)->pluck('serial')->all();
                     if ($existing) {
                         throw ValidationException::withMessages(['rows' => __('ui.products.opening_line_serial_exists', [
@@ -177,6 +194,11 @@ class ProductController extends Controller
                         ])]);
                     }
 
+                    $preparedRows[] = compact('row', 'product', 'quantity', 'condition', 'warehouseId', 'serialRows');
+                }
+
+                foreach ($preparedRows as $prepared) {
+                    ['row' => $row, 'product' => $product, 'quantity' => $quantity, 'condition' => $condition, 'warehouseId' => $warehouseId, 'serialRows' => $serialRows] = $prepared;
                     StockMovement::query()->create([
                         'product_id' => $product->id,
                         'warehouse_id' => $warehouseId,
@@ -343,7 +365,7 @@ class ProductController extends Controller
         }
 
         $rows = [];
-        foreach (preg_split('/[\r\n]+/', $payload) ?: [] as $rawLine) {
+        foreach (preg_split('/[\r\n,]+/', $payload) ?: [] as $rawLine) {
             $rawLine = trim($rawLine);
             if ($rawLine === '') {
                 continue;

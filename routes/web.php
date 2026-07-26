@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\InventoryReturnController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\ProductController;
@@ -118,6 +119,18 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::get('documents/{type}/{document}/view', [DocumentController::class, 'show'])->whereIn('type',['purchase','sale','quotation'])->name('documents.show');
     Route::get('documents/{type}/{document}/print', [DocumentController::class, 'print'])->whereIn('type',['purchase','sale','quotation'])->name('documents.print');
     Route::get('documents/{type}/{document}/pdf', [DocumentController::class, 'pdf'])->whereIn('type',['purchase','sale','quotation'])->name('documents.pdf');
+    Route::get('inventory-returns/{type}/documents/{document}/create', [InventoryReturnController::class, 'create'])
+        ->whereIn('type', ['supplier', 'customer'])
+        ->name('inventory-returns.create');
+    Route::post('inventory-returns/{type}/documents/{document}', [InventoryReturnController::class, 'store'])
+        ->whereIn('type', ['supplier', 'customer'])
+        ->name('inventory-returns.store');
+    Route::get('inventory-returns/{return}', [InventoryReturnController::class, 'show'])
+        ->name('inventory-returns.show');
+    Route::post('inventory-returns/{return}/post', [InventoryReturnController::class, 'post'])
+        ->name('inventory-returns.post');
+    Route::post('inventory-returns/{return}/void', [InventoryReturnController::class, 'void'])
+        ->name('inventory-returns.void');
     Route::get('inventory', [InventoryController::class, 'index'])->middleware('permission:inventory,view')->name('inventory.index');
     Route::get('inventory/serials/{serialNumber}', [InventoryController::class, 'serialShow'])->middleware('permission:inventory,view')->name('inventory.serial.show');
     Route::get('serial-metadata', [SerialMetadataController::class, 'index'])->middleware('permission:inventory,edit')->name('inventory.serial.metadata.index');

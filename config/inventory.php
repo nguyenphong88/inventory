@@ -3,10 +3,37 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.16',
+    'version' => '1.12.23',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.23' => [
+            $text('B&#7893; sung quy tr&#236;nh tr&#7843; h&#224;ng nh&#224; cung c&#7845;p v&#224; kh&#225;ch tr&#7843; h&#224;ng theo ch&#7913;ng t&#7915; g&#7889;c, gi&#7919; nguy&#234;n l&#7883;ch s&#7917; serial v&#224; kh&#244;ng c&#7847;n x&#243;a phi&#7871;u mua/b&#225;n.'),
+            $text('Kh&#243;a d&#7919; li&#7879;u kho khi ghi nh&#7853;n, h&#7911;y ho&#7863;c &#273;&#7843;o phi&#7871;u tr&#7843; h&#224;ng; ch&#7863;n tr&#7843; tr&#249;ng serial, tr&#7843; v&#432;&#7907;t s&#7889; l&#432;&#7907;ng v&#224; x&#243;a ch&#7913;ng t&#7915; &#273;&#227; li&#234;n k&#7871;t.'),
+            $text('Ho&#224;n thi&#7879;n nh&#7853;p t&#7891;n kho theo nhi&#7873;u d&#242;ng ho&#7863;c d&#7845;u ph&#7849;y, t&#7921; &#273;&#7891;ng b&#7897; s&#7889; l&#432;&#7907;ng theo serial v&#224; ki&#7875;m tra tr&#249;ng trong to&#224;n b&#7897; phi&#7871;u.'),
+            $text('T&#259;ng &#273;&#7897; tin c&#7853;y c&#7911;a tem barcode khi xem tr&#432;&#7899;c/in v&#224; gi&#7919; nguy&#234;n gi&#225; tr&#7883; serial c&#361; khi &#273;&#7893;i ki&#7875;u tem.'),
+            $text('Si&#7871;t qu&#7843;n l&#253; phi&#234;n &#273;&#259;ng nh&#7853;p nhi&#7873;u thi&#7871;t b&#7883; trong khi v&#7851;n duy tr&#236; &#273;&#250;ng t&#249;y ch&#7885;n Ghi nh&#7899; &#273;&#259;ng nh&#7853;p.'),
+        ],
+        '1.12.22' => [
+            $text('Kh&#244;ng cho ph&#233;p phi&#234;n &#273;&#259;ng nh&#7853;p c&#361; ho&#7841;t &#273;&#7897;ng tr&#7903; l&#7841;i sau khi thi&#7871;t b&#7883; &#273;ang gi&#7919; phi&#234;n ch&#237;nh &#273;&#227; &#273;&#259;ng xu&#7845;t.'),
+            $text('Kh&#244;i ph&#7909;c &#273;&#250;ng ch&#7913;c n&#259;ng Ghi nh&#7899; &#273;&#259;ng nh&#7853;p: remember cookie h&#7907;p l&#7879; c&#243; th&#7875; nh&#7853;n phi&#234;n m&#7899;i sau khi phi&#234;n c&#361; h&#7871;t h&#7841;n, nh&#432;ng kh&#244;ng ghi &#273;&#232; m&#7897;t phi&#234;n kh&#225;c c&#242;n ho&#7841;t &#273;&#7897;ng.'),
+        ],
+        '1.12.20' => [
+            $text('T&#259;ng k&#237;ch th&#432;&#7899;c tem Barcode L&#7899;n l&#234;n 100 &#215; 40 mm v&#224; in m&#7897;t c&#7897;t tr&#234;n kh&#7893; A4 &#273;&#7875; t&#259;ng &#273;&#7897; r&#7897;ng v&#7841;ch, v&#249;ng tr&#7855;ng v&#224; kh&#7843; n&#259;ng qu&#233;t serial d&#224;i.'),
+            $text('Cho barcode s&#7917; d&#7909;ng to&#224;n b&#7897; chi&#7873;u r&#7897;ng h&#7919;u d&#7909;ng c&#7911;a tem v&#224; gi&#7919; t&#7927; l&#7879; vector khi xem tr&#432;&#7899;c ho&#7863;c in, kh&#244;ng co v&#7841;ch theo chi&#7873;u cao c&#7889; &#273;&#7883;nh.'),
+            $text('Chu&#7849;n h&#243;a ki&#7875;m th&#7917; theo serial th&#7921;c t&#7871; c&#7911;a batch v&#224; x&#225;c nh&#7853;n &#7843;nh barcode raster &#7903; k&#237;ch th&#432;&#7899;c hi&#7875;n th&#7883; c&#243; th&#7875; gi&#7843;i m&#227; &#273;&#250;ng gi&#225; tr&#7883; g&#7889;c.'),
+        ],
+        '1.12.19' => [
+            $text('T&#7921; &#273;&#7897;ng &#273;&#7891;ng b&#7897; s&#7889; l&#432;&#7907;ng nh&#7853;p t&#7891;n theo s&#7889; serial v&#224; h&#7879; s&#7889; serial c&#7911;a &#273;&#417;n v&#7883;; khi kh&#244;ng nh&#7853;p serial v&#7851;n cho ph&#233;p nh&#7853;p s&#7889; l&#432;&#7907;ng th&#7911; c&#244;ng.'),
+            $text('Ph&#225;t hi&#7879;n serial tr&#249;ng trong c&#249;ng d&#242;ng v&#224; to&#224;n b&#7897; phi&#7871;u kh&#244;ng ph&#226;n bi&#7879;t ch&#7919; hoa, ch&#7919; th&#432;&#7901;ng; ch&#7881; chu&#7849;n h&#243;a sau khi k&#7871;t th&#250;c nh&#7853;p &#273;&#7875; kh&#244;ng x&#243;a nh&#7847;m serial &#273;ang g&#245;.'),
+            $text('T&#7921; g&#7897;p d&#242;ng nh&#7853;p t&#7891;n tr&#249;ng s&#7843;n ph&#7849;m, kho v&#224; t&#236;nh tr&#7841;ng khi d&#7919; li&#7879;u t&#432;&#417;ng th&#237;ch; ch&#7863;n r&#245; r&#224;ng khi &#273;&#417;n gi&#225;, ghi ch&#250; ho&#7863;c ki&#7875;u nh&#7853;p serial xung &#273;&#7897;t.'),
+            $text('Ki&#7875;m tra to&#224;n b&#7897; phi&#7871;u tr&#432;&#7899;c khi ghi kho, y&#234;u c&#7847;u s&#7889; serial kh&#7899;p ch&#237;nh x&#225;c v&#7899;i s&#7889; l&#432;&#7907;ng khi &#273;&#227; nh&#7853;p serial v&#224; rollback an to&#224;n khi c&#243; l&#7895;i.'),
+        ],
+        '1.12.18' => [
+            $text('T&#7889;i &#432;u Code 128 b&#7857;ng c&#225;ch t&#7921; chuy&#7875;n gi&#7919;a b&#7897; m&#227; B/C cho c&#225;c c&#7909;m s&#7889;, gi&#7843;m m&#7853;t &#273;&#7897; v&#7841;ch m&#224; kh&#244;ng thay &#273;&#7893;i gi&#225; tr&#7883; serial &#273;&#227; l&#432;u.' ),
+            $text('T&#259;ng v&#249;ng tr&#7855;ng b&#7843;o v&#7879; hai &#273;&#7847;u barcode v&#224; ki&#7875;m tra gi&#7843;i m&#227; v&#242;ng k&#237;n &#273;&#250;ng serial g&#7889;c.' ),
+            $text('Cho ph&#233;p in l&#7841;i batch serial c&#361; d&#432;&#7899;i d&#7841;ng QR ho&#7863;c barcode ngay tr&#234;n trang in; thao t&#225;c ch&#7881; thay ki&#7875;u hi&#7875;n th&#7883; v&#224; kh&#244;ng c&#7853;p nh&#7853;t d&#7919; li&#7879;u serial.' ),
+        ],
         '1.12.16' => [
             $text('S&#7917;a barcode Code 128 b&#7883; k&#233;o gi&#227;n theo kh&#7893; tem: gi&#7919; nguy&#234;n t&#7927; l&#7879; module, v&#249;ng tr&#7855;ng v&#224; n&#7873;n tr&#7855;ng t&#432;&#417;ng ph&#7843;n khi xem tr&#432;&#7899;c ho&#7863;c in A4.'),
             $text('B&#7893; sung zoom v&#224; l&#7845;y n&#233;t l&#7841;i khi camera &#273;i&#7879;n tho&#7841;i h&#7895; tr&#7907;, k&#232;m h&#432;&#7899;ng d&#7851;n kho&#7843;ng c&#225;ch khi thi&#7871;t b&#7883; kh&#244;ng c&#243; zoom quang h&#7885;c.'),

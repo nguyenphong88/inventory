@@ -14,6 +14,8 @@ class SerialLabelPrintTemplateTest extends TestCase
 
         $this->assertStringContainsString('new RendererStyle(256, 4)', $controller);
         $this->assertStringNotContainsString('new RendererStyle(180, 1)', $controller);
+        $this->assertStringContainsString("\$request->query('type', \$batch->label_type)", $controller);
+        $this->assertStringContainsString("\$labelType === 'qr'", $controller);
     }
 
     public function test_print_preview_uses_the_selected_physical_label_size_and_code_type(): void
@@ -33,6 +35,7 @@ class SerialLabelPrintTemplateTest extends TestCase
         $html = view('serials.print', [
             'batch' => $batch,
             'labelSize' => 'small',
+            'labelType' => 'qr',
             'labels' => [[
                 'serial' => 'SERIAL-001',
                 'svg' => '<svg viewBox="0 0 256 256"></svg>',
@@ -41,11 +44,21 @@ class SerialLabelPrintTemplateTest extends TestCase
 
         $this->assertStringContainsString('<body class="label-size-small">', $html);
         $this->assertStringContainsString('<div class="label label-qr">', $html);
+        $this->assertStringContainsString('.label-barcode svg {', $html);
+        $this->assertStringContainsString('width: 100%;', $html);
+        $this->assertStringContainsString('height: auto;', $html);
+        $this->assertStringContainsString('width: 100mm;', $html);
+        $this->assertStringContainsString('grid-template-columns: 100mm;', $html);
+        $this->assertStringContainsString('<select id="label-type" name="type"', $html);
+        $this->assertStringContainsString(
+            '<option value="qr" selected>'.__('ui.serial_tools.label_qr').'</option>',
+            $html
+        );
         $this->assertStringContainsString('width: 45mm;', $html);
         $this->assertStringContainsString('height: 20mm;', $html);
-        $this->assertStringContainsString('height: 7mm;', $html);
-        $this->assertStringContainsString('width: auto;', $html);
-        $this->assertStringContainsString('max-width: 100%;', $html);
+        $this->assertStringContainsString('max-width: none;', $html);
+        $this->assertStringNotContainsString('height: 7mm;', $html);
+        $this->assertStringNotContainsString('height: 14mm;', $html);
         $this->assertStringNotContainsString('width: 41mm;', $html);
         $this->assertStringNotContainsString('width: 56mm;', $html);
         $this->assertStringNotContainsString('width: 76mm;', $html);

@@ -6,6 +6,8 @@ use InvalidArgumentException;
 
 class Barcode39
 {
+    private const QUIET_ZONE_MODULES = 12;
+
     /**
      * Code 128 module widths, including Start B (104) and Stop (106).
      *
@@ -29,22 +31,45 @@ class Barcode39
     public function svg(string $value, int $height = 58): string
     {
         $codes = [104];
-        foreach (str_split($value) as $char) {
-            $ascii = ord($char);
-            if ($ascii < 32 || $ascii > 126) {
-                throw new InvalidArgumentException(__('ui.serial_tools.unsupported_barcode_character', ['char' => $char]));
+        $length = strlen($value);
+        $position = 0;
+        $mode = 'B';
+
+        while ($position < $length) {
+            $numericRun = strspn($value, '0123456789', $position);
+            if ($mode === 'B' && $numericRun >= 4) {
+                if ($numericRun % 2 === 1) {
+                    $codes[] = $this->code128BValue($value[$position]);
+                    $position++;
+                    continue;
+                }
+                $codes[] = 99;
+                $mode = 'C';
+                continue;
             }
-            $codes[] = $ascii - 32;
+            if ($mode === 'C') {
+                if ($numericRun >= 2) {
+                    $codes[] = (int) substr($value, $position, 2);
+                    $position += 2;
+                    continue;
+                }
+                $codes[] = 100;
+                $mode = 'B';
+                continue;
+            }
+
+            $codes[] = $this->code128BValue($value[$position]);
+            $position++;
         }
 
         $checksum = 104;
-        foreach (array_slice($codes, 1) as $position => $code) {
-            $checksum += $code * ($position + 1);
+        foreach (array_slice($codes, 1) as $checksumPosition => $code) {
+            $checksum += $code * ($checksumPosition + 1);
         }
         $codes[] = $checksum % 103;
         $codes[] = 106;
 
-        $x = 10;
+        $x = self::QUIET_ZONE_MODULES;
         $rects = '';
         foreach ($codes as $code) {
             foreach (str_split(self::PATTERNS[$code]) as $index => $width) {
@@ -55,11 +80,21 @@ class Barcode39
             }
         }
 
-        $width = $x + 10;
+        $width = $x + self::QUIET_ZONE_MODULES;
         $title = htmlspecialchars('Code 128: '.$value, ENT_QUOTES | ENT_XML1, 'UTF-8');
 
         $svgHeight = $height + 4;
 
         return '<svg xmlns="http://www.w3.org/2000/svg" width="'.$width.'" height="'.$svgHeight.'" viewBox="0 0 '.$width.' '.$svgHeight.'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'.$title.'" shape-rendering="crispEdges"><title>'.$title.'</title><rect width="'.$width.'" height="'.$svgHeight.'" fill="#fff"/><g fill="#000">'.$rects.'</g></svg>';
+    }
+
+    private function code128BValue(string $char): int
+    {
+            $ascii = ord($char);
+            if ($ascii < 32 || $ascii > 126) {
+                throw new InvalidArgumentException(__('ui.serial_tools.unsupported_barcode_character', ['char' => $char]));
+            }
+
+        return $ascii - 32;
     }
 }

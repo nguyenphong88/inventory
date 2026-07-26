@@ -160,16 +160,20 @@ class SerialToolController extends Controller
         if (!in_array($labelSize, ['small', 'medium', 'large'], true)) {
             $labelSize = 'medium';
         }
+        $labelType = (string) $request->query('type', $batch->label_type);
+        if (!in_array($labelType, ['qr', 'barcode'], true)) {
+            $labelType = $batch->label_type === 'qr' ? 'qr' : 'barcode';
+        }
 
         $qrWriter = new Writer(new ImageRenderer(new RendererStyle(256, 4), new SvgImageBackEnd()));
         foreach ($batch->serials as $serial) {
             $labels[] = [
                 'serial' => $serial,
-                'svg' => $batch->label_type === 'qr' ? $qrWriter->writeString($serial) : $barcode->svg($serial, 40),
+                'svg' => $labelType === 'qr' ? $qrWriter->writeString($serial) : $barcode->svg($serial, 40),
             ];
         }
 
-        return view('serials.print', compact('batch', 'labels', 'labelSize'));
+        return view('serials.print', compact('batch', 'labels', 'labelSize', 'labelType'));
     }
 
     private function cleanupStalePendingBatches(): void

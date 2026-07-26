@@ -18,4 +18,5 @@ class InventoryDocument extends Model
     public function warehouse(): BelongsTo { return $this->belongsTo(Warehouse::class); }
     public function accountingTransactions(): HasMany { return $this->hasMany(AccountingTransaction::class, 'document_id'); }
     public function shipments(): HasMany { return $this->hasMany(Shipment::class, 'document_id'); }
+    public function inventoryReturns(): HasMany { return $this->hasMany(InventoryReturn::class, 'original_document_id'); }
 }

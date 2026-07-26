@@ -133,6 +133,26 @@ class ProductOpeningStockFlowTest extends TestCase
         $this->assertSame(0, DB::table('serial_numbers')->where('product_id', $fixture['product_id'])->count());
     }
 
+    public function test_opening_stock_rejects_partial_serial_count_when_serials_are_provided(): void
+    {
+        $fixture = $this->fixture();
+
+        try {
+            $this->storeOpeningStock($fixture['user'], [[
+                'product_id' => $fixture['product_id'],
+                'warehouse_id' => $fixture['warehouse_id'],
+                'quantity' => 2,
+                'unit_cost' => 100,
+                'condition' => 'new',
+                'serials' => 'PARTIAL-SERIAL-'.uniqid(),
+                'note' => 'OPENING-PARTIAL-'.uniqid(),
+            ]]);
+            $this->fail('Opening stock should reject a partial serial count.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('rows', $exception->errors());
+        }
+    }
+
     public function test_opening_stock_rejects_quantity_and_unit_cost_above_input_limits(): void
     {
         $fixture = $this->fixture();
@@ -254,7 +274,7 @@ class ProductOpeningStockFlowTest extends TestCase
         $this->storeOpeningStock($fixture['user'], [[
             'product_id' => $fixture['product_id'],
             'warehouse_id' => $fixture['warehouse_id'],
-            'quantity' => 3,
+            'quantity' => 2,
             'unit_cost' => 250000,
             'condition' => 'used',
             'serials' => $serialA."\n".$serialB,
@@ -264,7 +284,7 @@ class ProductOpeningStockFlowTest extends TestCase
         $movement = DB::table('stock_movements')->where('reference', $reference)->sole();
         $this->assertSame($fixture['product_id'], (int) $movement->product_id);
         $this->assertSame($fixture['warehouse_id'], (int) $movement->warehouse_id);
-        $this->assertSame(3, (int) $movement->quantity_delta);
+        $this->assertSame(2, (int) $movement->quantity_delta);
         $this->assertSame('used', $movement->condition);
         $this->assertSame(250000, (int) $movement->unit_cost);
 
@@ -278,6 +298,97 @@ class ProductOpeningStockFlowTest extends TestCase
             ]);
         }
         $this->assertSame(2, DB::table('serial_numbers')->whereIn('serial', [$serialA, $serialB])->count());
+    }
+
+    public function test_opening_stock_rejects_case_insensitive_duplicate_serials_across_rows(): void
+    {
+        $fixture = $this->fixture();
+        $serial = 'REQUEST-DUPLICATE-'.uniqid();
+
+        try {
+            $this->storeOpeningStock($fixture['user'], [
+                [
+                    'product_id' => $fixture['product_id'],
+                    'warehouse_id' => $fixture['warehouse_id'],
+                    'quantity' => 1,
+                    'condition' => 'new',
+                    'serials' => strtolower($serial),
+                ],
+                [
+                    'product_id' => $fixture['product_id'],
+                    'warehouse_id' => $fixture['warehouse_id'],
+                    'quantity' => 1,
+                    'condition' => 'used',
+                    'serials' => strtoupper($serial),
+                ],
+            ]);
+            $this->fail('Opening stock should reject duplicate serials across request rows.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('rows', $exception->errors());
+        }
+
+        $this->assertSame(0, DB::table('serial_numbers')->whereRaw('LOWER(serial) = ?', [strtolower($serial)])->count());
+    }
+
+    public function test_opening_stock_rejects_duplicate_product_warehouse_and_condition_rows(): void
+    {
+        $fixture = $this->fixture();
+
+        try {
+            $this->storeOpeningStock($fixture['user'], [
+                [
+                    'product_id' => $fixture['product_id'],
+                    'warehouse_id' => $fixture['warehouse_id'],
+                    'quantity' => 1,
+                    'condition' => 'new',
+                    'serials' => '',
+                ],
+                [
+                    'product_id' => $fixture['product_id'],
+                    'warehouse_id' => $fixture['warehouse_id'],
+                    'quantity' => 2,
+                    'condition' => 'new',
+                    'serials' => '',
+                ],
+            ]);
+            $this->fail('Opening stock should reject duplicate composite rows.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('rows', $exception->errors());
+        }
+
+        $this->assertSame(0, DB::table('stock_movements')->where('product_id', $fixture['product_id'])->count());
+    }
+
+    public function test_opening_stock_allows_same_product_for_different_warehouse_or_condition(): void
+    {
+        $fixture = $this->fixture();
+        $otherWarehouseId = $this->createWarehouse('Other Opening Warehouse '.uniqid());
+
+        $this->storeOpeningStock($fixture['user'], [
+            [
+                'product_id' => $fixture['product_id'],
+                'warehouse_id' => $fixture['warehouse_id'],
+                'quantity' => 1,
+                'condition' => 'new',
+                'serials' => '',
+            ],
+            [
+                'product_id' => $fixture['product_id'],
+                'warehouse_id' => $fixture['warehouse_id'],
+                'quantity' => 2,
+                'condition' => 'used',
+                'serials' => '',
+            ],
+            [
+                'product_id' => $fixture['product_id'],
+                'warehouse_id' => $otherWarehouseId,
+                'quantity' => 3,
+                'condition' => 'new',
+                'serials' => '',
+            ],
+        ]);
+
+        $this->assertSame(3, DB::table('stock_movements')->where('product_id', $fixture['product_id'])->count());
     }
 
     public function test_duplicate_opening_serial_rolls_back_all_rows_and_movements(): void
@@ -368,6 +479,18 @@ class ProductOpeningStockFlowTest extends TestCase
             'unit_id' => $fixture['unit_id'],
             'name' => $name,
             'sku' => $sku,
+            'active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function createWarehouse(string $name): int
+    {
+        return DB::table('warehouses')->insertGetId([
+            'name' => $name,
+            'location' => 'Opening stock test location',
+            'is_default' => false,
             'active' => true,
             'created_at' => now(),
             'updated_at' => now(),
