@@ -52,6 +52,9 @@ class PurchaseDocumentFlowTest extends TestCase
             ->assertSee("if (!purchaseUsesManufacturerWarranty) field.value = '';", false)
             ->assertSee('const normalizeSerialEditor = (finalizeAll = false) => {', false)
             ->assertSee("raw.replace(/([^,\\n]*)([,\\n]+)/g", false)
+            ->assertSee("const serialInputFinalizesToken = event => ['insertLineBreak','insertParagraph'].includes(event.inputType) || /[,\\n]/.test(String(event.data || ''));", false)
+            ->assertSee("const removed=serialInputFinalizesToken(event)?normalizeSerialEditor():false;", false)
+            ->assertSee("serialEditor.addEventListener('blur',()=>{const removed=normalizeSerialEditor(true);", false)
             ->assertSee('normalizeSerialEditor(true);const values=valuesOf(serialEditor.value);', false)
             ->assertSee("list.querySelectorAll('.serial-value').forEach(field=>field.value=unique(valuesOf(field.value)).join('\\n'))", false)
             ->assertSee('id="serial-camera-open"', false)
@@ -73,6 +76,26 @@ class PurchaseDocumentFlowTest extends TestCase
             ->assertSee('class="primary document-floating-add-item is-toolbar-visible" id="floating-add-item"', false)
             ->assertSee("floatingAddItem.classList.toggle('is-toolbar-visible'", false)
             ->assertDontSee('id="document-total-box"', false);
+    }
+
+    public function test_pending_serial_123_can_continue_to_1234_without_input_deduplication(): void
+    {
+        $serialEditorValue = "123\n";
+
+        foreach (str_split('1234') as $index => $character) {
+            $inputType = 'insertText';
+            $finalizesToken = in_array($inputType, ['insertLineBreak', 'insertParagraph'], true)
+                || str_contains($character, ',');
+
+            $this->assertFalse($finalizesToken);
+            $serialEditorValue .= $character;
+
+            if ($index === 2) {
+                $this->assertSame("123\n123", $serialEditorValue);
+            }
+        }
+
+        $this->assertSame("123\n1234", $serialEditorValue);
     }
 
     protected function setUp(): void

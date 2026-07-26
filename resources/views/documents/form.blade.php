@@ -1044,7 +1044,9 @@
             purchaseSerialGenerate.disabled = false;
         }
     });
-    serialEditor.addEventListener('input',()=>{const removed=normalizeSerialEditor();lookupSerialProduct();renderSerialDialog(!removed);saveDraft();});
+    const serialInputFinalizesToken = event => ['insertLineBreak','insertParagraph'].includes(event.inputType) || /[,\n]/.test(String(event.data || ''));
+    serialEditor.addEventListener('input',event=>{const removed=serialInputFinalizesToken(event)?normalizeSerialEditor():false;lookupSerialProduct();renderSerialDialog(!removed);saveDraft();});
+    serialEditor.addEventListener('blur',()=>{const removed=normalizeSerialEditor(true);renderSerialDialog(!removed);saveDraft();});
     const rowSerialCount = row => valuesOf(row.querySelector('.serial-value')?.value || '').length;
     const rowQuantityValue = row => parseInt(row.querySelector('[data-name="quantity"]')?.value || 0, 10) || 0;
     const rowUnitPriceValue = row => moneyValue(row.querySelector('[data-name="unit_price"]')?.value || 0);

@@ -3,10 +3,14 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.12',
+    'version' => '1.12.13',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.13' => [
+            $text('S&#7917;a nh&#7853;p serial th&#7911; c&#244;ng tr&#234;n phi&#7871;u Mua v&#224;o/B&#225;n ra: kh&#244;ng c&#242;n x&#243;a d&#242;ng &#273;ang g&#245; khi n&#7897;i dung t&#7841;m th&#7901;i tr&#249;ng v&#7899;i serial &#7903; d&#242;ng tr&#432;&#7899;c.'),
+            $text('Ch&#7881; chu&#7849;n h&#243;a v&#224; lo&#7841;i serial tr&#249;ng sau khi ng&#432;&#7901;i d&#249;ng xu&#7889;ng d&#242;ng, nh&#7853;p d&#7845;u ph&#7849;y, r&#7901;i kh&#7887;i &#244;, b&#7845;m &#193;p d&#7909;ng ho&#7863;c l&#432;u phi&#7871;u; tr&#432;&#7901;ng h&#7907;p 123 r&#7891;i 1234 nay nh&#7853;p &#273;&#432;&#7907;c b&#236;nh th&#432;&#7901;ng.'),
+        ],
         '1.12.12' => [
             $text('N&#226;ng ch&#7845;t l&#432;&#7907;ng m&#227; in t&#7915; c&#244;ng c&#7909; Serial/QR/Barcode: QR d&#249;ng v&#249;ng tr&#7855;ng chu&#7849;n 4 module; Barcode chuy&#7875;n sang Code 128B m&#7853;t &#273;&#7897; cao, quiet zone 10X v&#224; SVG vector s&#7855;c n&#233;t.'),
             $text('B&#7893; sung ba k&#237;ch th&#432;&#7899;c tem theo k&#237;ch th&#432;&#7899;c v&#7853;t l&#253;: Nh&#7887; 45 &#215; 20 mm cho RAM/NVMe, V&#7915;a 60 &#215; 30 mm cho SSD/VGA v&#224; L&#7899;n 80 &#215; 40 mm cho ngu&#7891;n/h&#7897;p s&#7843;n ph&#7849;m.'),
