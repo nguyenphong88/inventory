@@ -3,6 +3,8 @@
 namespace Tests\Feature\Inventory;
 
 use App\Models\InventoryReturn;
+use App\Models\WarrantyCase;
+use App\Services\WarrantyCaseService;
 use App\Services\SupplierReturnService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -119,6 +121,81 @@ class SupplierReturnServiceTest extends TestCase
             $this->payload($fixture, ['serial_number_ids' => [$fixture['serial_id']]]),
             $fixture['user_id'],
         );
+    }
+
+    public function test_draft_rejects_available_serial_in_every_open_warranty_status(): void
+    {
+        foreach (WarrantyCaseService::OPEN_STATUSES as $status) {
+            $fixture = $this->fixture(1, true);
+            $case = $this->warrantyCase($fixture, $status);
+            $payload = $this->payload($fixture, [
+                'serial_number_ids' => [$fixture['serial_id']],
+            ]);
+
+            try {
+                $this->service()->createDraft($payload, $fixture['user_id']);
+                $this->fail("Serial trong hồ sơ bảo hành trạng thái [$status] vẫn được đưa vào phiếu trả.");
+            } catch (ValidationException $exception) {
+                $message = $exception->errors()['return'][0];
+                $this->assertStringContainsString($case->code, $message);
+                $this->assertStringContainsString('hoàn tất hoặc hủy hồ sơ', $message);
+            }
+
+            $this->assertDatabaseMissing('inventory_returns', [
+                'idempotency_key' => $payload['idempotency_key'],
+            ]);
+        }
+    }
+
+    public function test_post_rechecks_warranty_case_created_after_draft(): void
+    {
+        $fixture = $this->fixture(1, true);
+        $draft = $this->service()->createDraft(
+            $this->payload($fixture, ['serial_number_ids' => [$fixture['serial_id']]]),
+            $fixture['user_id'],
+        );
+        $case = $this->warrantyCase($fixture, 'received');
+
+        try {
+            $this->service()->post($draft, $fixture['user_id']);
+            $this->fail('Phiếu trả vẫn được ghi nhận sau khi serial phát sinh hồ sơ bảo hành.');
+        } catch (ValidationException $exception) {
+            $message = $exception->errors()['return'][0];
+            $this->assertStringContainsString($case->code, $message);
+            $this->assertStringContainsString('hoàn tất hoặc hủy hồ sơ', $message);
+        }
+
+        $this->assertDatabaseHas('inventory_returns', [
+            'id' => $draft->getKey(),
+            'status' => InventoryReturn::STATUS_DRAFT,
+            'posted_at' => null,
+        ]);
+        $this->assertDatabaseMissing('stock_movements', [
+            'inventory_return_item_id' => $draft->items->first()->getKey(),
+            'type' => 'supplier_return',
+        ]);
+    }
+
+    public function test_completed_or_cancelled_warranty_case_does_not_block_supplier_return(): void
+    {
+        foreach (['returned', 'refunded', 'rejected'] as $status) {
+            $fixture = $this->fixture(1, true);
+            $this->warrantyCase($fixture, $status);
+
+            $posted = $this->service()->post(
+                $this->service()->createDraft(
+                    $this->payload($fixture, ['serial_number_ids' => [$fixture['serial_id']]]),
+                    $fixture['user_id'],
+                ),
+                $fixture['user_id'],
+            );
+
+            $this->assertSame(InventoryReturn::STATUS_POSTED, $posted->status);
+            $this->assertDatabaseHas('serial_numbers', [
+                'id' => $fixture['serial_id'],
+                'status' => 'returned_supplier',
+            ]);
+        }
     }
 
     public function test_non_serial_quantity_claims_cannot_exceed_original_purchase(): void
@@ -327,5 +404,26 @@ class SupplierReturnServiceTest extends TestCase
     private function service(): SupplierReturnService
     {
         return app(SupplierReturnService::class);
+    }
+
+    private function warrantyCase(array $fixture, string $status): WarrantyCase
+    {
+        return WarrantyCase::query()->create([
+            'code' => 'SUPPLIER-RETURN-WARRANTY-'.$status.'-'.$fixture['suffix'],
+            'serial_number_id' => $fixture['serial_id'],
+            'product_id' => $fixture['product_id'],
+            'created_by' => $fixture['user_id'],
+            'service_type' => 'repair_service',
+            'eligibility' => 'pending_inspection',
+            'status' => $status,
+            'customer_name' => 'Khách kiểm thử',
+            'customer_phone' => '0900000000',
+            'serial_text' => DB::table('serial_numbers')
+                ->where('id', $fixture['serial_id'])
+                ->value('serial'),
+            'received_date' => now()->toDateString(),
+            'completed_at' => in_array($status, ['returned', 'refunded', 'rejected'], true) ? now() : null,
+            'symptoms' => 'Kiểm thử chặn trả nhà cung cấp',
+        ]);
     }
 }

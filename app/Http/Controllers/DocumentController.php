@@ -585,7 +585,22 @@ class DocumentController extends Controller
     private function loadDocument(InventoryDocument $document): InventoryDocument
     {
         return $document
-            ->load(['partner', 'creator', 'salesperson', 'warehouse', 'shipments.method', 'shipments.staff', 'items.product.unit', 'items.product.category.parent', 'items.warranty', 'items.vatTax', 'items.sourceSerials', 'items.soldSerials'])
+            ->load([
+                'partner',
+                'creator',
+                'salesperson',
+                'warehouse',
+                'shipments.method',
+                'shipments.staff',
+                'items.product.unit',
+                'items.product.category.parent',
+                'items.warranty',
+                'items.vatTax',
+                'items.sourceSerials',
+                'items.soldSerials',
+                'inventoryReturns' => fn ($query) => $query->latest('return_date')->latest('id'),
+                'inventoryReturns.items.serialNumber',
+            ])
             ->loadCount('inventoryReturns');
     }
 

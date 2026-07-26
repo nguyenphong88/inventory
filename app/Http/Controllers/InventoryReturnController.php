@@ -41,6 +41,7 @@ class InventoryReturnController extends Controller
             'reason' => ['required', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:5000'],
             'idempotency_key' => ['required', 'string', 'max:100'],
+            'warranty_case_id' => ['nullable', 'integer', 'exists:warranty_cases,id'],
             'action' => ['required', 'in:draft,post'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.original_document_item_id' => ['required', 'integer'],
@@ -61,8 +62,12 @@ class InventoryReturnController extends Controller
             $return = $service->post($return, (int) $request->user()->getKey());
         }
 
+        $messageKey = $return->isPosted()
+            ? 'ui.inventory_returns.posted'
+            : 'ui.inventory_returns.saved';
+
         return redirect()->route('inventory-returns.show', $return)
-            ->with('success', __('ui.inventory_returns.saved'));
+            ->with('success', __($messageKey, ['code' => $return->code]));
     }
 
     public function show(InventoryReturn $return): View
@@ -92,9 +97,9 @@ class InventoryReturnController extends Controller
         $type = $return->type === InventoryReturn::TYPE_SUPPLIER ? 'supplier' : 'customer';
         $this->authorizeReturn($type, 'edit');
         $service = $type === 'supplier' ? $supplierReturns : $customerReturns;
-        $service->post($return, (int) $request->user()->getKey());
+        $return = $service->post($return, (int) $request->user()->getKey());
 
-        return back()->with('success', __('ui.inventory_returns.posted'));
+        return back()->with('success', __('ui.inventory_returns.posted', ['code' => $return->code]));
     }
 
     public function void(
@@ -107,9 +112,9 @@ class InventoryReturnController extends Controller
         $this->authorizeReturn($type, 'delete', true);
         $data = $request->validate(['void_reason' => ['required', 'string', 'max:255']]);
         $service = $type === 'supplier' ? $supplierReturns : $customerReturns;
-        $service->void($return, (int) $request->user()->getKey(), $data['void_reason']);
+        $return = $service->void($return, (int) $request->user()->getKey(), $data['void_reason']);
 
-        return back()->with('success', __('ui.inventory_returns.voided'));
+        return back()->with('success', __('ui.inventory_returns.voided', ['code' => $return->code]));
     }
 
     private function guardTypeAndDocument(string $type, InventoryDocument $document): void

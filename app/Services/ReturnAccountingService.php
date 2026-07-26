@@ -1,0 +1,274 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AccountingAccount;
+use App\Models\AccountingTransaction;
+use App\Models\DocumentItem;
+use App\Models\InventoryDocument;
+use App\Models\InventoryReturn;
+use App\Models\InventoryReturnItem;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class ReturnAccountingService
+{
+    public function recordCommercialCredit(InventoryReturn|int $return, int $userId): InventoryReturn
+    {
+        $returnId = $return instanceof InventoryReturn ? $return->getKey() : $return;
+
+        return DB::transaction(function () use ($returnId, $userId): InventoryReturn {
+            $return = InventoryReturn::query()->lockForUpdate()->findOrFail($returnId);
+            if ((int) $return->commercial_total > 0 || $return->financial_status !== 'pending') {
+                return $return->load('items');
+            }
+            if (! $return->isDraft()) {
+                $this->fail('Chỉ phiếu trả hàng nháp mới được ghi nhận giá trị thương mại.');
+            }
+
+            $document = InventoryDocument::query()
+                ->lockForUpdate()
+                ->findOrFail($return->original_document_id);
+            if ($document->type !== $return->expectedOriginalDocumentType()) {
+                $this->fail('Loại phiếu nguồn không phù hợp với phiếu trả hàng.');
+            }
+
+            $items = InventoryReturnItem::query()
+                ->where('inventory_return_id', $return->getKey())
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            if ($items->isEmpty()) {
+                $this->fail('Phiếu trả hàng phải có ít nhất một sản phẩm.');
+            }
+
+            $commercialTotal = 0;
+            foreach ($items as $item) {
+                $source = DocumentItem::query()
+                    ->lockForUpdate()
+                    ->findOrFail($item->original_document_item_id);
+                if ((int) $source->document_id !== (int) $document->getKey()
+                    || (int) $source->product_id !== (int) $item->product_id) {
+                    $this->fail('Dòng trả hàng không còn khớp với phiếu nguồn.');
+                }
+
+                $net = (int) $source->net_unit_price * (int) $item->quantity;
+                $gross = (int) $source->gross_unit_price * (int) $item->quantity;
+                $tax = max(0, $gross - $net);
+                $item->update([
+                    'unit_amount' => (int) $source->gross_unit_price,
+                    'net_amount' => $net,
+                    'tax_amount' => $tax,
+                    'gross_amount' => $gross,
+                ]);
+                $commercialTotal += $gross;
+            }
+
+            $accounting = app(AccountingService::class);
+            $openDebt = max(
+                0,
+                $accounting->adjustedPayableTotal($document) - (int) $document->paid_amount
+            );
+            $debtOffset = min($commercialTotal, $openDebt);
+            $refundDue = max(0, $commercialTotal - $debtOffset);
+            $return->update([
+                'commercial_total' => $commercialTotal,
+                'debt_offset' => $debtOffset,
+                'refund_due' => $refundDue,
+                'financial_status' => $refundDue > 0 ? 'refund_due' : 'settled',
+            ]);
+
+            ActivityLogger::record(
+                'inventory_return.commercial_credit_recorded',
+                $return,
+                ['financial_status' => 'pending'],
+                [
+                    'commercial_total' => $commercialTotal,
+                    'debt_offset' => $debtOffset,
+                    'refund_due' => $refundDue,
+                    'financial_status' => $return->financial_status,
+                    'items' => $items->fresh()->map->only([
+                        'id',
+                        'original_document_item_id',
+                        'quantity',
+                        'net_amount',
+                        'tax_amount',
+                        'gross_amount',
+                    ])->all(),
+                    'created_by' => $userId,
+                ],
+            );
+
+            return $return->fresh('items');
+        }, 3);
+    }
+
+    public function settleRefund(
+        InventoryReturn|int $return,
+        AccountingAccount|int $account,
+        int $userId,
+    ): AccountingTransaction {
+        $returnId = $return instanceof InventoryReturn ? $return->getKey() : $return;
+        $accountId = $account instanceof AccountingAccount ? $account->getKey() : $account;
+
+        return DB::transaction(function () use ($returnId, $accountId, $userId): AccountingTransaction {
+            $return = InventoryReturn::query()->lockForUpdate()->findOrFail($returnId);
+            if (! config('inventory.accounting_enabled')) {
+                $this->fail('Chức năng kế toán đang tắt, không thể ghi nhận hoàn tiền.');
+            }
+            if (! $return->isPosted()) {
+                $this->fail('Chỉ phiếu trả hàng đã ghi nhận mới được xử lý hoàn tiền.');
+            }
+            $existing = AccountingTransaction::query()
+                ->where('inventory_return_id', $return->getKey())
+                ->where('source', 'return')
+                ->lockForUpdate()
+                ->first();
+            if ($existing) {
+                return $existing;
+            }
+            if ($return->financial_status !== 'refund_due') {
+                $this->fail('Phiếu trả hàng không có khoản hoàn tiền đang chờ xử lý.');
+            }
+            if ((int) $return->refund_due < 1) {
+                $this->fail('Số tiền cần hoàn phải lớn hơn 0.');
+            }
+
+            $account = AccountingAccount::query()->lockForUpdate()->findOrFail($accountId);
+            if (! $account->active) {
+                $this->fail('Tài khoản thu chi đã ngừng hoạt động.');
+            }
+            $document = InventoryDocument::query()
+                ->lockForUpdate()
+                ->findOrFail($return->original_document_id);
+            $customerReturn = $return->type === InventoryReturn::TYPE_CUSTOMER;
+            $refundAmount = (int) $return->refund_due;
+            $transaction = AccountingTransaction::query()->create([
+                'account_id' => $account->getKey(),
+                'document_id' => $document->getKey(),
+                'inventory_return_id' => $return->getKey(),
+                'partner_id' => $return->partner_id,
+                'created_by' => $userId,
+                'direction' => $customerReturn ? 'payment' : 'receipt',
+                'source' => 'return',
+                'category' => $customerReturn
+                    ? 'Hoàn tiền khách trả hàng'
+                    : 'Nhận hoàn tiền trả nhà cung cấp',
+                'transaction_date' => today(),
+                'amount' => $refundAmount,
+                'reference' => $return->code,
+                'note' => 'Tự động ghi nhận từ phiếu trả hàng.',
+            ]);
+            $return->update([
+                'refund_due' => 0,
+                'financial_status' => 'settled',
+            ]);
+            app(AccountingService::class)->refreshDocumentPayment($document);
+            ActivityLogger::record(
+                'inventory_return.refund_settled',
+                $return,
+                [
+                    'refund_due' => $refundAmount,
+                    'financial_status' => 'refund_due',
+                ],
+                [
+                    'refund_due' => 0,
+                    'financial_status' => 'settled',
+                    'accounting_transaction_id' => $transaction->getKey(),
+                    'amount' => (int) $transaction->amount,
+                ],
+            );
+
+            return $transaction;
+        }, 3);
+    }
+
+    public function reverseFinancials(InventoryReturn|int $return, int $userId): ?AccountingTransaction
+    {
+        $returnId = $return instanceof InventoryReturn ? $return->getKey() : $return;
+
+        return DB::transaction(function () use ($returnId, $userId): ?AccountingTransaction {
+            $return = InventoryReturn::query()->lockForUpdate()->findOrFail($returnId);
+            $original = AccountingTransaction::query()
+                ->where('inventory_return_id', $return->getKey())
+                ->where('source', 'return')
+                ->lockForUpdate()
+                ->first();
+            $reversal = AccountingTransaction::query()
+                ->where('inventory_return_id', $return->getKey())
+                ->where('source', 'return_reversal')
+                ->lockForUpdate()
+                ->first();
+            if ($reversal) {
+                return $reversal;
+            }
+            if ($return->financial_status === 'voided') {
+                return null;
+            }
+            $expectedCashSettlement = max(
+                0,
+                (int) $return->commercial_total - (int) $return->debt_offset
+            );
+            if (! $original && $return->financial_status === 'settled' && $expectedCashSettlement > 0) {
+                $this->fail('Không tìm thấy bút toán hoàn tiền để hoàn tác phiếu trả hàng.');
+            }
+
+            if ($original) {
+                AccountingAccount::query()->lockForUpdate()->findOrFail($original->account_id);
+                $reversal = AccountingTransaction::query()->create([
+                    'account_id' => $original->account_id,
+                    'document_id' => $original->document_id,
+                    'inventory_return_id' => $return->getKey(),
+                    'reversal_of_accounting_transaction_id' => $original->getKey(),
+                    'partner_id' => $original->partner_id,
+                    'created_by' => $userId,
+                    'direction' => $original->direction === 'receipt' ? 'payment' : 'receipt',
+                    'source' => 'return_reversal',
+                    'category' => 'Hoàn tác: '.$original->category,
+                    'transaction_date' => today(),
+                    'amount' => (int) $original->amount,
+                    'reference' => $return->code.'-HUY',
+                    'note' => 'Bút toán đối ứng khi hủy phiếu trả hàng.',
+                ]);
+            }
+
+            $before = $return->financial_status;
+            $return->update(['financial_status' => 'voided']);
+            ActivityLogger::record(
+                'inventory_return.financials_reversed',
+                $return,
+                ['financial_status' => $before],
+                [
+                    'financial_status' => 'voided',
+                    'accounting_transaction_id' => $reversal?->getKey(),
+                ],
+            );
+
+            return $reversal;
+        }, 3);
+    }
+
+    public function refreshDocumentForReturn(InventoryReturn|int $return): void
+    {
+        $returnId = $return instanceof InventoryReturn ? $return->getKey() : $return;
+        $return = InventoryReturn::query()->findOrFail($returnId);
+        $document = InventoryDocument::query()->findOrFail($return->original_document_id);
+        $accounting = app(AccountingService::class);
+        if (config('inventory.accounting_enabled')) {
+            $accounting->refreshDocumentPayment($document);
+
+            return;
+        }
+
+        $document->update([
+            'payment_status' => (int) $document->paid_amount >= $accounting->adjustedPayableTotal($document)
+                ? 'paid'
+                : 'unpaid',
+        ]);
+    }
+
+    private function fail(string $message): never
+    {
+        throw ValidationException::withMessages(['accounting' => $message]);
+    }
+}

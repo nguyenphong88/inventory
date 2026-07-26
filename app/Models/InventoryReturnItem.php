@@ -20,6 +20,9 @@ class InventoryReturnItem extends Model
         'quantity',
         'disposition',
         'unit_amount',
+        'net_amount',
+        'tax_amount',
+        'gross_amount',
         'serial_claim_key',
         'previous_sold_at',
         'note',
@@ -28,6 +31,9 @@ class InventoryReturnItem extends Model
     protected $casts = [
         'quantity' => 'int',
         'unit_amount' => 'int',
+        'net_amount' => 'int',
+        'tax_amount' => 'int',
+        'gross_amount' => 'int',
         'serial_number_id' => 'int',
         'previous_sold_at' => 'datetime',
     ];

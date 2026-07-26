@@ -21,12 +21,18 @@ class InventoryReturn extends Model
         'code',
         'idempotency_key',
         'original_document_id',
+        'warranty_case_id',
+        'warranty_case_snapshot',
         'partner_id',
         'warehouse_id',
         'created_by',
         'return_date',
         'reason',
         'note',
+        'commercial_total',
+        'debt_offset',
+        'refund_due',
+        'financial_status',
         'posted_at',
         'voided_at',
         'voided_by',
@@ -37,6 +43,10 @@ class InventoryReturn extends Model
         'return_date' => 'date',
         'posted_at' => 'datetime',
         'voided_at' => 'datetime',
+        'commercial_total' => 'int',
+        'debt_offset' => 'int',
+        'refund_due' => 'int',
+        'warranty_case_snapshot' => 'array',
     ];
 
     public static function types(): array
@@ -72,6 +82,11 @@ class InventoryReturn extends Model
     public function originalDocument(): BelongsTo
     {
         return $this->belongsTo(InventoryDocument::class, 'original_document_id');
+    }
+
+    public function warrantyCase(): BelongsTo
+    {
+        return $this->belongsTo(WarrantyCase::class);
     }
 
     public function partner(): BelongsTo

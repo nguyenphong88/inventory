@@ -16,7 +16,8 @@ class AccountingService
             return;
         }
 
-        $payableTotal = $this->payableTotal($document);
+        $documentTotal = $this->basePayableTotal($document);
+        $adjustedTotal = $this->adjustedPayableTotal($document);
         AccountingTransaction::query()->where('document_id', $document->id)->where('source', 'document')->delete();
         if ($document->payment_method === 'paid') {
             if (AccountingTransaction::query()->where('document_id', $document->id)->where('source', 'debt')->exists()) {
@@ -33,13 +34,13 @@ class AccountingService
                 'source' => 'document',
                 'category' => $document->type === 'sale' ? __('ui.accounting_service.sale_revenue') : __('ui.accounting_service.purchase_cost'),
                 'transaction_date' => $document->document_date,
-                'amount' => $payableTotal,
+                'amount' => $documentTotal,
                 'reference' => $document->code,
                 'note' => __('ui.accounting_service.auto_paid_note'),
             ]);
         } else {
             $settled = $this->businessPaidAmount($document);
-            if ($settled > $payableTotal) {
+            if ($settled > $adjustedTotal) {
                 throw ValidationException::withMessages(['document' => __('ui.accounting_service.cannot_reduce_below_paid')]);
             }
         }
@@ -57,7 +58,7 @@ class AccountingService
             }
 
             $paid = $this->businessPaidAmount($document);
-            $remaining = max(0, $this->payableTotal($document) - $paid);
+            $remaining = max(0, $this->adjustedPayableTotal($document) - $paid);
             if ((int) $data['amount'] > $remaining) {
                 throw ValidationException::withMessages([
                     'amount' => __('ui.accounting_service.amount_exceeds_remaining', [
@@ -89,14 +90,39 @@ class AccountingService
     public function refreshDocumentPayment(InventoryDocument $document): void
     {
         $paid = $this->businessPaidAmount($document);
-        $payableTotal = $this->payableTotal($document);
+        $payableTotal = $this->adjustedPayableTotal($document);
         $document->update([
-            'paid_amount' => min($paid, $payableTotal),
+            'paid_amount' => max(0, $paid),
             'payment_status' => $paid >= $payableTotal ? 'paid' : 'unpaid',
         ]);
     }
 
-    private function payableTotal(InventoryDocument $document): int
+    public function adjustedPayableTotal(InventoryDocument $document): int
+    {
+        $returned = (int) $document->inventoryReturns()
+            ->where('status', 'posted')
+            ->sum('commercial_total');
+
+        return max(0, $this->basePayableTotal($document) - $returned);
+    }
+
+    public function businessPaidAmount(InventoryDocument $document): int
+    {
+        $transactions = AccountingTransaction::query()
+            ->where('document_id', $document->id)
+            ->where('category', '!=', __('ui.accounting_service.shipping_expense'))
+            ->get(['direction', 'amount']);
+
+        return (int) $transactions->sum(function (AccountingTransaction $transaction) use ($document): int {
+            $positiveDirection = $document->type === 'sale' ? 'receipt' : 'payment';
+
+            return $transaction->direction === $positiveDirection
+                ? (int) $transaction->amount
+                : -(int) $transaction->amount;
+        });
+    }
+
+    private function basePayableTotal(InventoryDocument $document): int
     {
         $total = (int) $document->grand_total;
         if (! config('inventory.shipping_enabled')) {
@@ -104,14 +130,6 @@ class AccountingService
         }
 
         return max(0, $total);
-    }
-
-    private function businessPaidAmount(InventoryDocument $document): int
-    {
-        return (int) AccountingTransaction::query()
-            ->where('document_id', $document->id)
-            ->where('category', '!=', __('ui.accounting_service.shipping_expense'))
-            ->sum('amount');
     }
 
     private function syncShippingExpense(InventoryDocument $document, int $userId): void

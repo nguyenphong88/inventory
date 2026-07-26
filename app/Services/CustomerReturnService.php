@@ -9,6 +9,7 @@ use App\Models\InventoryReturnItem;
 use App\Models\Product;
 use App\Models\SerialNumber;
 use App\Models\StockMovement;
+use App\Models\WarrantyCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -27,7 +28,8 @@ class CustomerReturnService
                 if ($existing) {
                     if ((int) $existing->created_by !== $userId
                         || $existing->type !== InventoryReturn::TYPE_CUSTOMER
-                        || (int) $existing->original_document_id !== (int) ($data['original_document_id'] ?? 0)) {
+                        || (int) $existing->original_document_id !== (int) ($data['original_document_id'] ?? 0)
+                        || (int) $existing->warranty_case_id !== (int) ($data['warranty_case_id'] ?? 0)) {
                         $this->fail('Khóa chống gửi trùng không khớp với yêu cầu khách trả hàng này.');
                     }
 
@@ -50,6 +52,7 @@ class CustomerReturnService
                 'code' => $this->newCode(),
                 'idempotency_key' => $idempotencyKey !== '' ? $idempotencyKey : null,
                 'original_document_id' => $sale->getKey(),
+                'warranty_case_id' => $data['warranty_case_id'] ?? null,
                 'partner_id' => $sale->partner_id,
                 'warehouse_id' => $sale->warehouse_id,
                 'created_by' => $userId,
@@ -81,6 +84,15 @@ class CustomerReturnService
                     $this->createQuantityItem($return, $sourceItem, $payload);
                 }
             }
+
+            $this->lockAndValidateWarrantyCase(
+                $return,
+                InventoryReturnItem::query()
+                    ->where('inventory_return_id', $return->getKey())
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get(),
+            );
 
             return $return->load('items');
         }, 3);
@@ -116,6 +128,13 @@ class CustomerReturnService
                 $this->fail('Phiếu khách trả phải có ít nhất một sản phẩm.');
             }
 
+            $linkedCase = $this->lockAndValidateWarrantyCase($return, $items);
+            if ($linkedCase) {
+                $return->update([
+                    'warranty_case_snapshot' => $this->warrantySnapshot($linkedCase),
+                ]);
+            }
+
             foreach ($items as $item) {
                 $sourceItem = DocumentItem::query()->lockForUpdate()->findOrFail($item->original_document_item_id);
                 if ((int) $sourceItem->document_id !== (int) $sale->getKey()
@@ -149,7 +168,35 @@ class CustomerReturnService
                 ]);
             }
 
+            if ($linkedCase) {
+                $from = $linkedCase->status;
+                $linkedCase->forceFill([
+                    'status' => 'refunded',
+                    'resolution' => 'refunded',
+                    'completed_at' => now(),
+                ])->save();
+                $event = $linkedCase->events()->create([
+                    'user_id' => $userId,
+                    'from_status' => $from,
+                    'to_status' => 'refunded',
+                    'action' => 'customer_return_converted',
+                    'note' => "Chuyển hồ sơ bảo hành thành phiếu khách trả {$return->code}.",
+                    'metadata' => [
+                        'inventory_return_id' => $return->getKey(),
+                        'inventory_return_code' => $return->code,
+                    ],
+                ]);
+                $snapshot = $return->warranty_case_snapshot;
+                $snapshot['conversion'] = [
+                    'event_id' => $event->getKey(),
+                    'case_updated_at' => $linkedCase->updated_at?->format('Y-m-d H:i:s'),
+                ];
+                $return->update(['warranty_case_snapshot' => $snapshot]);
+            }
+
+            app(ReturnAccountingService::class)->recordCommercialCredit($return, $userId);
             $return->update(['status' => InventoryReturn::STATUS_POSTED, 'posted_at' => now()]);
+            app(ReturnAccountingService::class)->refreshDocumentForReturn($return);
             ActivityLogger::record(
                 'customer_return.posted',
                 $return,
@@ -181,6 +228,8 @@ class CustomerReturnService
             if (! $wasPosted && ! $return->isDraft()) {
                 $this->fail('Chỉ phiếu nháp hoặc đã ghi nhận mới có thể hủy.');
             }
+
+            $linkedCase = $this->lockWarrantyCaseForVoid($return, $wasPosted);
 
             $items = InventoryReturnItem::query()
                 ->where('inventory_return_id', $return->getKey())
@@ -233,6 +282,11 @@ class CustomerReturnService
                 }
             }
 
+            if ($linkedCase) {
+                $this->restoreWarrantyCase($return, $linkedCase, $userId);
+            }
+
+            app(ReturnAccountingService::class)->reverseFinancials($return, $userId);
             $before = $return->toArray();
             $return->update([
                 'status' => InventoryReturn::STATUS_VOIDED,
@@ -240,6 +294,7 @@ class CustomerReturnService
                 'voided_by' => $userId,
                 'void_reason' => $reason,
             ]);
+            app(ReturnAccountingService::class)->refreshDocumentForReturn($return);
             ActivityLogger::record('customer_return.voided', $return, $before, $return->fresh()->toArray());
 
             return $return->fresh('items');
@@ -295,6 +350,7 @@ class CustomerReturnService
 
         foreach ($serials as $serial) {
             $this->assertSoldSourceSerial($serial, $sourceItem);
+            $this->assertWarrantyCaseSelection($return, $sale, $serial);
             if ((int) $serial->warehouse_id !== (int) $sale->warehouse_id) {
                 $this->fail("Serial {$serial->serial} không thuộc kho của phiếu bán nguồn.");
             }
@@ -379,6 +435,141 @@ class CustomerReturnService
         if ($serial->status !== 'sold') {
             $this->fail("Serial {$serial->serial} không ở trạng thái đã bán để nhận lại.");
         }
+    }
+
+    private function assertWarrantyCaseSelection(
+        InventoryReturn $return,
+        InventoryDocument $sale,
+        SerialNumber $serial,
+    ): void {
+        $openCases = WarrantyCase::query()
+            ->whereIn('status', WarrantyCaseService::OPEN_STATUSES)
+            ->where(function ($query) use ($serial): void {
+                $query->where('serial_number_id', $serial->getKey())
+                    ->orWhereHas('items', fn ($items) => $items->where('serial_number_id', $serial->getKey()));
+            })
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        if ($openCases->isEmpty()) {
+            if ($return->warranty_case_id) {
+                $this->fail("Serial {$serial->serial} không thuộc hồ sơ bảo hành đang mở đã chọn.");
+            }
+
+            return;
+        }
+
+        $linkedCase = $openCases->firstWhere('id', (int) $return->warranty_case_id);
+        if (! $linkedCase) {
+            $codes = $openCases->pluck('code')->join(', ');
+            $this->fail(
+                "Serial {$serial->serial} đang ở hồ sơ bảo hành {$codes}. "
+                .'Cần chọn đúng hồ sơ để chuyển thành phiếu khách trả.'
+            );
+        }
+        if ((int) $linkedCase->sale_document_id !== (int) $sale->getKey()) {
+            $this->fail("Hồ sơ bảo hành {$linkedCase->code} không thuộc phiếu bán nguồn.");
+        }
+    }
+
+    private function lockAndValidateWarrantyCase(
+        InventoryReturn $return,
+        $items,
+    ): ?WarrantyCase {
+        $serialIds = $items->pluck('serial_number_id')->filter()->map(fn ($id) => (int) $id)->values();
+        if ($return->warranty_case_id && $serialIds->isEmpty()) {
+            $this->fail('Chỉ có thể liên kết hồ sơ bảo hành khi phiếu khách trả có serial.');
+        }
+
+        $linkedCase = $return->warranty_case_id
+            ? WarrantyCase::query()->lockForUpdate()->findOrFail($return->warranty_case_id)
+            : null;
+        if ($linkedCase) {
+            if (! in_array($linkedCase->status, WarrantyCaseService::OPEN_STATUSES, true)
+                || (int) $linkedCase->sale_document_id !== (int) $return->original_document_id) {
+                $this->fail("Hồ sơ bảo hành {$linkedCase->code} không còn hợp lệ để chuyển thành phiếu khách trả.");
+            }
+            $caseSerialIds = $linkedCase->items()
+                ->whereNotNull('serial_number_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('serial_number_id')
+                ->push($linkedCase->serial_number_id)
+                ->filter()
+                ->map(fn ($id) => (int) $id)
+                ->unique();
+            if ($serialIds->diff($caseSerialIds)->isNotEmpty()
+                || $caseSerialIds->diff($serialIds)->isNotEmpty()) {
+                $this->fail(
+                    "Phiếu khách trả phải gồm đầy đủ và đúng các serial của hồ sơ bảo hành {$linkedCase->code}."
+                );
+            }
+        }
+
+        foreach ($serialIds as $serialId) {
+            $serial = SerialNumber::query()->lockForUpdate()->findOrFail($serialId);
+            $this->assertWarrantyCaseSelection(
+                $return,
+                InventoryDocument::query()->findOrFail($return->original_document_id),
+                $serial,
+            );
+        }
+
+        return $linkedCase;
+    }
+
+    private function warrantySnapshot(WarrantyCase $case): array
+    {
+        return [
+            'status' => $case->status,
+            'resolution' => $case->resolution,
+            'refund_amount' => $case->refund_amount,
+            'completed_at' => $case->completed_at?->format('Y-m-d H:i:s'),
+        ];
+    }
+
+    private function lockWarrantyCaseForVoid(InventoryReturn $return, bool $wasPosted): ?WarrantyCase
+    {
+        if (! $wasPosted || ! $return->warranty_case_id) {
+            return null;
+        }
+
+        $case = WarrantyCase::query()->lockForUpdate()->findOrFail($return->warranty_case_id);
+        $snapshot = $return->warranty_case_snapshot;
+        $conversion = $snapshot['conversion'] ?? [];
+        $eventId = (int) ($conversion['event_id'] ?? 0);
+        $latestEventId = (int) $case->events()->orderByDesc('id')->lockForUpdate()->value('id');
+        if ($case->status !== 'refunded'
+            || $case->resolution !== 'refunded'
+            || $case->updated_at?->format('Y-m-d H:i:s') !== ($conversion['case_updated_at'] ?? null)
+            || $latestEventId !== $eventId) {
+            $this->fail(
+                "Hồ sơ bảo hành {$case->code} đã thay đổi sau khi chuyển thành phiếu khách trả, không thể hủy tự động."
+            );
+        }
+
+        return $case;
+    }
+
+    private function restoreWarrantyCase(InventoryReturn $return, WarrantyCase $case, int $userId): void
+    {
+        $snapshot = $return->warranty_case_snapshot;
+        $from = $case->status;
+        $case->forceFill([
+            'status' => $snapshot['status'],
+            'resolution' => $snapshot['resolution'],
+            'refund_amount' => $snapshot['refund_amount'],
+            'completed_at' => $snapshot['completed_at'],
+        ])->save();
+        $case->events()->create([
+            'user_id' => $userId,
+            'from_status' => $from,
+            'to_status' => $case->status,
+            'action' => 'customer_return_conversion_voided',
+            'note' => "Khôi phục hồ sơ bảo hành do hủy phiếu khách trả {$return->code}.",
+            'metadata' => ['inventory_return_id' => $return->getKey()],
+        ]);
     }
 
     private function releaseQuantityClaim(int $sourceItemId, int $quantity): void

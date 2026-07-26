@@ -422,6 +422,7 @@
             @endif
             @if($currentUser?->canDo('inventory', 'view'))<a href="{{ route('inventory.index') }}">{{ __('ui.navigation.inventory') }}</a>@endif
             @if($currentUser?->canDo('inventory', 'edit'))<a href="{{ route('inventory.serial.metadata.index') }}">{{ __('serial_metadata.open_page') }}</a>@endif
+            @if($currentUser?->canDo('purchase', 'view') || $currentUser?->canDo('sale', 'view'))<a href="{{ route('inventory-returns.index') }}">{{ __('ui.inventory_returns.list_title') }}</a>@endif
             @if($currentUser?->canDo('products', 'create'))<a href="{{ route('products.opening-stock') }}">{{ __('ui.navigation.opening_stock') }}</a>@endif
             @if(config('inventory.warehouses_enabled') && $currentUser?->canDo('warehouse', 'view'))
                 <a href="{{ route('warehouse-transfers.index') }}">{{ __('ui.navigation.warehouse_transfers') }}</a>
@@ -506,6 +507,7 @@
             @endif
             @if($currentUser?->canDo('inventory', 'view'))<a href="{{ route('inventory.index') }}">{{ __('ui.navigation.inventory') }}</a>@endif
             @if($currentUser?->canDo('inventory', 'edit'))<a href="{{ route('inventory.serial.metadata.index') }}">{{ __('serial_metadata.open_page') }}</a>@endif
+            @if($currentUser?->canDo('purchase', 'view') || $currentUser?->canDo('sale', 'view'))<a href="{{ route('inventory-returns.index') }}">{{ __('ui.inventory_returns.list_title') }}</a>@endif
             @if($currentUser?->canDo('products', 'create'))<a href="{{ route('products.opening-stock') }}">{{ __('ui.navigation.opening_stock') }}</a>@endif
             @if(config('inventory.warehouses_enabled') && $currentUser?->canDo('warehouse', 'view'))
                 <a href="{{ route('warehouse-transfers.index') }}">{{ __('ui.navigation.warehouse_transfers') }}</a>

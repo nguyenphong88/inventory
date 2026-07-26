@@ -3,10 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.23',
+    'version' => '1.12.24',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.24' => [
+            $text('Liên kết an toàn phiếu khách trả với hồ sơ bảo hành, chặn nhập kho hai lần và tự hòa giải dữ liệu cũ khi toàn bộ serial khớp duy nhất.'),
+            $text('Bổ sung trạng thái trả hàng, lịch sử và số lượng đã trả trên phiếu mua/bán, trang quản lý phiếu trả riêng và thông báo rõ nguyên nhân không đủ điều kiện.'),
+            $text('Tích hợp trả hàng với kế toán: giảm công nợ trước, theo dõi khoản cần hoàn hoặc thu lại, ghi bút toán đúng chiều và tạo bút toán đối ứng khi hủy.'),
+            $text('Hoàn thiện giao diện UI v2 và thông tin nguồn mua; chặn trả nhà cung cấp hoặc sửa metadata khi serial đang trong hồ sơ bảo hành/sửa dịch vụ.'),
+        ],
         '1.12.23' => [
             $text('B&#7893; sung quy tr&#236;nh tr&#7843; h&#224;ng nh&#224; cung c&#7845;p v&#224; kh&#225;ch tr&#7843; h&#224;ng theo ch&#7913;ng t&#7915; g&#7889;c, gi&#7919; nguy&#234;n l&#7883;ch s&#7917; serial v&#224; kh&#244;ng c&#7847;n x&#243;a phi&#7871;u mua/b&#225;n.'),
             $text('Kh&#243;a d&#7919; li&#7879;u kho khi ghi nh&#7853;n, h&#7911;y ho&#7863;c &#273;&#7843;o phi&#7871;u tr&#7843; h&#224;ng; ch&#7863;n tr&#7843; tr&#249;ng serial, tr&#7843; v&#432;&#7907;t s&#7889; l&#432;&#7907;ng v&#224; x&#243;a ch&#7913;ng t&#7915; &#273;&#227; li&#234;n k&#7871;t.'),

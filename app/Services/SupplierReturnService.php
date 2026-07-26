@@ -9,6 +9,7 @@ use App\Models\InventoryReturnItem;
 use App\Models\Product;
 use App\Models\SerialNumber;
 use App\Models\StockMovement;
+use App\Models\WarrantyCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -149,10 +150,12 @@ class SupplierReturnService
                 ]);
             }
 
+            app(ReturnAccountingService::class)->recordCommercialCredit($return, $userId);
             $return->update([
                 'status' => InventoryReturn::STATUS_POSTED,
                 'posted_at' => now(),
             ]);
+            app(ReturnAccountingService::class)->refreshDocumentForReturn($return);
 
             ActivityLogger::record(
                 'supplier_return.posted',
@@ -231,6 +234,7 @@ class SupplierReturnService
                 }
             }
 
+            app(ReturnAccountingService::class)->reverseFinancials($return, $userId);
             $before = $return->toArray();
             $return->update([
                 'status' => InventoryReturn::STATUS_VOIDED,
@@ -238,6 +242,7 @@ class SupplierReturnService
                 'voided_by' => $userId,
                 'void_reason' => $reason,
             ]);
+            app(ReturnAccountingService::class)->refreshDocumentForReturn($return);
             ActivityLogger::record('supplier_return.voided', $return, $before, $return->fresh()->toArray());
 
             return $return->fresh('items');
@@ -352,6 +357,21 @@ class SupplierReturnService
         }
         if ((int) $serial->warehouse_id !== (int) $purchase->warehouse_id) {
             $this->fail("Serial {$serial->serial} không còn ở kho của phiếu mua nguồn.");
+        }
+
+        $openWarrantyCase = WarrantyCase::query()
+            ->whereIn('status', WarrantyCaseService::OPEN_STATUSES)
+            ->where(function ($query) use ($serial): void {
+                $query->where('serial_number_id', $serial->getKey())
+                    ->orWhereHas('items', fn ($items) => $items->where('serial_number_id', $serial->getKey()));
+            })
+            ->lockForUpdate()
+            ->first();
+        if ($openWarrantyCase) {
+            $this->fail(
+                "Serial {$serial->serial} đang được tiếp nhận trong hồ sơ {$openWarrantyCase->code}; "
+                .'cần hoàn tất hoặc hủy hồ sơ bảo hành/sửa dịch vụ trước khi trả nhà cung cấp.'
+            );
         }
     }
 

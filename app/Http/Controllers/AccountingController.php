@@ -15,7 +15,7 @@ use Illuminate\View\View;
 
 class AccountingController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, AccountingService $accounting): View
     {
         $this->ensureEnabled();
         $from = $request->date('from')?->toDateString() ?? now()->startOfMonth()->toDateString();
@@ -30,9 +30,18 @@ class AccountingController extends Controller
         $debts = InventoryDocument::query()->with('partner')
             ->whereIn('type', ['sale', 'purchase'])
             ->where('payment_method', 'debt')
-            ->whereColumn('paid_amount', '<', 'grand_total')
             ->orderByRaw('due_date IS NULL, due_date')
-            ->get();
+            ->get()
+            ->map(function (InventoryDocument $document) use ($accounting): InventoryDocument {
+                $document->setAttribute(
+                    'grand_total',
+                    $accounting->adjustedPayableTotal($document)
+                );
+
+                return $document;
+            })
+            ->filter(fn (InventoryDocument $document) => (int) $document->paid_amount < (int) $document->grand_total)
+            ->values();
 
         return view('accounting.index', [
             'accounts' => AccountingAccount::query()

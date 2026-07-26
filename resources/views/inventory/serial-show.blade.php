@@ -8,6 +8,10 @@
         'available' => __('ui.inventory_page.serial_status_available'),
         'sold' => __('ui.inventory_page.serial_status_sold'),
         'in_use' => __('ui.inventory_page.serial_status_in_use'),
+        'reserved' => __('ui.inventory_page.serial_status_reserved'),
+        'returned_supplier' => __('ui.inventory_page.serial_status_returned_supplier'),
+        'quarantine' => __('ui.inventory_page.serial_status_quarantine'),
+        'void' => __('ui.inventory_page.serial_status_void'),
     ];
     $movementTypes = [
         'opening' => __('ui.inventory_page.movement_opening'),
@@ -18,10 +22,14 @@
         'transfer_in' => __('ui.inventory_page.movement_transfer_in'),
         'usage_out' => __('ui.inventory_page.movement_usage_out'),
         'usage_return' => __('ui.inventory_page.movement_usage_return'),
+        'supplier_return' => __('ui.inventory_page.movement_supplier_return'),
+        'supplier_return_void' => __('ui.inventory_page.movement_supplier_return_void'),
+        'customer_return' => __('ui.inventory_page.movement_customer_return'),
+        'customer_return_void' => __('ui.inventory_page.movement_customer_return_void'),
     ];
-    $serialIn = 1;
-    $serialOut = $serialNumber->status === 'available' ? 0 : 1;
-    $serialBalance = $serialNumber->status === 'available' ? 1 : 0;
+    $serialIn = ($serialNumber->received_at ? 1 : 0) + (int) $serialReturnMovements->where('quantity_delta', '>', 0)->sum('quantity_delta');
+    $serialOut = ($serialNumber->saleItem ? 1 : 0) + abs((int) $serialReturnMovements->where('quantity_delta', '<', 0)->sum('quantity_delta'));
+    $serialBalance = $serialIn - $serialOut;
 @endphp
 
 <div class="graphite-module graphite-inventory graphite-serial-page">
@@ -124,6 +132,29 @@
     </div>
 </section>
 
+@if($serialReturnItems->isNotEmpty())
+<section class="panel mobile-table">
+    <h2>{{ __('ui.inventory_page.return_history') }}</h2>
+    <table>
+        <thead><tr><th>{{ __('ui.documents.code') }}</th><th>{{ __('ui.inventory_returns.type') }}</th><th>{{ __('ui.inventory_returns.return_date') }}</th><th>{{ __('ui.inventory_returns.disposition') }}</th><th>{{ __('ui.inventory_returns.status') }}</th></tr></thead>
+        <tbody>
+        @foreach($serialReturnItems->sortByDesc('id') as $returnItem)
+            @php
+                $inventoryReturn = $returnItem->inventoryReturn;
+            @endphp
+            <tr>
+                <td data-label="{{ __('ui.documents.code') }}"><a href="{{ route('inventory-returns.show', $inventoryReturn) }}">{{ $inventoryReturn->code }}</a></td>
+                <td data-label="{{ __('ui.inventory_returns.type') }}">{{ $inventoryReturn->type === \App\Models\InventoryReturn::TYPE_SUPPLIER ? __('ui.inventory_returns.supplier_return') : __('ui.inventory_returns.customer_return') }}</td>
+                <td data-label="{{ __('ui.inventory_returns.return_date') }}">{{ $inventoryReturn->return_date?->format('d/m/Y') ?: '-' }}</td>
+                <td data-label="{{ __('ui.inventory_returns.disposition') }}">{{ __('ui.inventory_returns.disposition_'.$returnItem->disposition) }}</td>
+                <td data-label="{{ __('ui.inventory_returns.status') }}"><span class="status {{ $inventoryReturn->isPosted() ? 'paid' : ($inventoryReturn->isVoided() ? 'overdue' : 'unpaid') }}">{{ __('ui.inventory_returns.status_'.$inventoryReturn->status) }}</span></td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+</section>
+@endif
+
 <section class="panel mobile-table">
     <h2>{{ __('ui.inventory_page.product_warehouse_movement_history') }}</h2>
     <table>
@@ -133,7 +164,13 @@
                 <tr>
                     <td data-label="{{ __('ui.inventory_page.date') }}">{{ $movement->created_at?->format('d/m/Y H:i:s') }}</td>
                     <td data-label="{{ __('ui.inventory_page.type') }}">{{ $movementTypes[$movement->type] ?? $movement->type }}</td>
-                    <td data-label="{{ __('ui.inventory_page.reference') }}">{{ $movement->reference ?: '-' }}</td>
+                    <td data-label="{{ __('ui.inventory_page.reference') }}">
+                        @if($movement->inventoryReturnItem?->inventoryReturn)
+                            <a href="{{ route('inventory-returns.show', $movement->inventoryReturnItem->inventoryReturn) }}">{{ $movement->reference ?: $movement->inventoryReturnItem->inventoryReturn->code }}</a>
+                        @else
+                            {{ $movement->reference ?: '-' }}
+                        @endif
+                    </td>
                     <td data-label="{{ __('ui.inventory_page.quantity_delta') }}" class="{{ $movement->quantity_delta < 0 ? 'negative' : 'positive' }}">{{ $movement->quantity_delta > 0 ? '+' : '' }}{{ $movement->quantity_delta }}</td>
                     <td data-label="{{ __('ui.inventory_page.operator') }}">{{ $movement->user?->name ?: '-' }}</td>
                 </tr>
@@ -155,7 +192,7 @@
                     <td data-label="{{ __('ui.documents.code') }}"><a href="{{ route('warranty-cases.show', $case) }}">{{ $case->code }}</a></td>
                     <td data-label="{{ __('ui.inventory_page.received_date') }}">{{ $case->received_date?->format('d/m/Y') }}</td>
                     <td data-label="{{ __('ui.documents.customer') }}">{{ $case->customer_name }}</td>
-                    <td data-label="{{ __('ui.inventory_page.status') }}">{{ $case->status }}</td>
+                    <td data-label="{{ __('ui.inventory_page.status') }}"><span class="status {{ in_array($case->status, ['returned', 'refunded']) ? 'paid' : (in_array($case->status, ['rejected', 'provider_rejected']) ? 'overdue' : 'unpaid') }}">{{ __('ui.warranty_cases.status_'.$case->status) }}</span></td>
                 </tr>
             @endforeach
         </tbody>

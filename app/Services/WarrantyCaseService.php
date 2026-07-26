@@ -189,6 +189,11 @@ class WarrantyCaseService
                     $reservationToken ?? ($data['_serial_reservation_token'] ?? null),
                 );
                 if (! empty($info['serial_id'])) {
+                    if ($this->postedCustomerReturnForSerial((int) $info['serial_id'])) {
+                        throw ValidationException::withMessages([
+                            $field.'serial_text' => 'Serial đã được nhập lại bằng phiếu khách trả, không thể tiếp nhận bảo hành.',
+                        ]);
+                    }
                     WarrantyCaseItem::query()
                         ->where('serial_number_id', $info['serial_id'])
                         ->orderBy('id')
@@ -296,6 +301,13 @@ class WarrantyCaseService
         return DB::transaction(function () use ($case, $data, $userId): WarrantyCase {
             $case = WarrantyCase::query()->lockForUpdate()->findOrFail($case->id);
             $to = $data['status'];
+
+            $returnedCode = $this->postedCustomerReturnForCase($case);
+            if ($returnedCode) {
+                throw ValidationException::withMessages([
+                    'status' => "Serial của hồ sơ đã được nhập lại bằng phiếu khách trả {$returnedCode}; không thể tiếp tục xử lý bảo hành.",
+                ]);
+            }
 
             if (! in_array($to, $this->transitionsFor($case), true)) {
                 throw ValidationException::withMessages([
@@ -434,6 +446,35 @@ class WarrantyCaseService
             $item->update(['replacement_serial_id' => $replacement->id]);
             if ((int) $item->position === 1) $case->update(['replacement_serial_id' => $replacement->id]);
         }
+    }
+
+    private function postedCustomerReturnForCase(WarrantyCase $case): ?string
+    {
+        $serialIds = $case->items()
+            ->whereNotNull('serial_number_id')
+            ->pluck('serial_number_id')
+            ->push($case->serial_number_id)
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique();
+
+        foreach ($serialIds as $serialId) {
+            if ($code = $this->postedCustomerReturnForSerial($serialId)) {
+                return $code;
+            }
+        }
+
+        return null;
+    }
+
+    private function postedCustomerReturnForSerial(int $serialId): ?string
+    {
+        return DB::table('inventory_returns as returns')
+            ->join('inventory_return_items as items', 'items.inventory_return_id', '=', 'returns.id')
+            ->where('returns.type', 'customer_return')
+            ->where('returns.status', 'posted')
+            ->where('items.serial_number_id', $serialId)
+            ->value('returns.code');
     }
 
     private function nextCode(string $serviceType): string

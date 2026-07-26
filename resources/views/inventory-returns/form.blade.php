@@ -6,21 +6,24 @@
 @endphp
 
 @section('title', $title)
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">
+@endpush
 
 @section('content')
+<div class="graphite-module graphite-operations-v2 graphite-inventory-returns">
 <div class="topbar">
     <div>
         <h1>{{ $title }}</h1>
         <p class="muted">{{ __('ui.inventory_returns.source_document') }}: <strong>{{ $document->code }}</strong> · {{ $document->partner->name }}</p>
     </div>
-    <a class="button" href="{{ route('documents.show', [$document->type, $document]) }}">{{ __('ui.common.back') }}</a>
+    <div class="actions">
+        <a class="button" href="{{ route('inventory-returns.index', ['type' => $supplierReturn ? 'supplier' : 'customer']) }}">{{ __('ui.inventory_returns.list_title') }}</a>
+        <a class="button" href="{{ route('documents.show', [$document->type, $document]) }}">{{ __('ui.common.back') }}</a>
+    </div>
 </div>
 
-@if($errors->any())
-    <div class="alert error">{{ $errors->first() }}</div>
-@endif
-
-<form class="panel stack" method="POST" action="{{ route('inventory-returns.store', [$type, $document]) }}">
+<form id="inventory-return-form" class="panel stack" method="POST" action="{{ route('inventory-returns.store', [$type, $document]) }}">
     @csrf
     <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', (string) \Illuminate\Support\Str::uuid()) }}">
 
@@ -37,6 +40,7 @@
     </div>
 
     <h2>{{ __('ui.inventory_returns.choose_items') }}</h2>
+    <div class="alert warning">{{ $supplierReturn ? __('ui.inventory_returns.supplier_effect_notice') : __('ui.inventory_returns.customer_effect_notice') }}</div>
     <div class="stack">
         @foreach($document->items as $index => $item)
             @php
@@ -45,10 +49,13 @@
                     : $item->soldSerials->where('status', 'sold');
                 $usesSerials = ($supplierReturn ? $item->sourceSerials : $item->soldSerials)->isNotEmpty();
                 $selectable = ! $usesSerials || $serials->isNotEmpty();
+                $oldItem = old("items.$index", []);
+                $oldSerialIds = array_map('intval', (array) ($oldItem['serial_number_ids'] ?? []));
+                $wasSelected = $oldItem !== [];
             @endphp
             <section class="panel return-item-card">
                 <label class="return-item-toggle">
-                    <input type="checkbox" data-return-toggle @disabled(! $selectable)>
+                    <input type="checkbox" data-return-toggle @checked($wasSelected) @disabled(! $selectable)>
                     <strong>{{ $item->product->name }}</strong>
                     <span class="muted">{{ $item->product->sku }} · {{ __('ui.inventory_returns.source_quantity', ['quantity' => $item->quantity]) }}</span>
                 </label>
@@ -62,28 +69,28 @@
                         <div class="return-serial-grid">
                             @foreach($serials as $serial)
                                 <label>
-                                    <input type="checkbox" name="items[{{ $index }}][serial_number_ids][]" value="{{ $serial->id }}">
+                                    <input type="checkbox" name="items[{{ $index }}][serial_number_ids][]" value="{{ $serial->id }}" @checked(in_array((int) $serial->id, $oldSerialIds, true))>
                                     <span>{{ $serial->serial }}</span>
                                 </label>
                             @endforeach
                         </div>
                     @elseif(! $usesSerials)
                         <label>{{ __('ui.inventory_returns.quantity') }}
-                            <input type="number" name="items[{{ $index }}][quantity]" min="1" max="{{ min(200, (int) $item->quantity) }}" value="1">
+                            <input type="number" name="items[{{ $index }}][quantity]" min="1" max="{{ min(200, (int) $item->quantity) }}" value="{{ $oldItem['quantity'] ?? 1 }}">
                         </label>
                     @endif
                     @unless($supplierReturn)
                         <label>{{ __('ui.inventory_returns.disposition') }}
                             <select name="items[{{ $index }}][disposition]">
-                                <option value="restock">{{ __('ui.inventory_returns.restock') }}</option>
+                                <option value="restock" @selected(($oldItem['disposition'] ?? 'restock') === 'restock')>{{ __('ui.inventory_returns.restock') }}</option>
                                 @if($serials->isNotEmpty())
-                                    <option value="quarantine">{{ __('ui.inventory_returns.quarantine') }}</option>
+                                    <option value="quarantine" @selected(($oldItem['disposition'] ?? '') === 'quarantine')>{{ __('ui.inventory_returns.quarantine') }}</option>
                                 @endif
                             </select>
                         </label>
                     @endunless
                     <label>{{ __('ui.inventory_returns.item_note') }}
-                        <input name="items[{{ $index }}][note]" maxlength="1000">
+                        <input name="items[{{ $index }}][note]" maxlength="1000" value="{{ $oldItem['note'] ?? '' }}">
                     </label>
                 </fieldset>
             </section>
@@ -91,8 +98,8 @@
     </div>
 
     <div class="actions">
-        <button type="submit" name="action" value="draft">{{ __('ui.inventory_returns.save_draft') }}</button>
-        <button class="primary" type="submit" name="action" value="post">{{ __('ui.inventory_returns.save_and_post') }}</button>
+        <button type="submit" name="action" value="draft" data-submit-label="{{ __('ui.inventory_returns.saving') }}">{{ __('ui.inventory_returns.save_draft') }}</button>
+        <button class="primary" type="submit" name="action" value="post" data-confirm="{{ __('ui.inventory_returns.post_confirm') }}" data-submit-label="{{ __('ui.inventory_returns.posting') }}">{{ __('ui.inventory_returns.save_and_post') }}</button>
     </div>
 </form>
 
@@ -106,5 +113,30 @@ document.querySelectorAll('[data-return-toggle]').forEach(toggle => {
     toggle.addEventListener('change', sync);
     sync();
 });
+document.getElementById('inventory-return-form')?.addEventListener('submit', event => {
+    const form = event.currentTarget;
+    if (form.dataset.submitting === '1') {
+        event.preventDefault();
+        return;
+    }
+    const submitter = event.submitter;
+    if (submitter?.dataset.confirm && !confirm(submitter.dataset.confirm)) {
+        event.preventDefault();
+        return;
+    }
+    if (submitter?.name) {
+        const action = document.createElement('input');
+        action.type = 'hidden';
+        action.name = submitter.name;
+        action.value = submitter.value;
+        form.appendChild(action);
+    }
+    form.dataset.submitting = '1';
+    if (submitter) {
+        submitter.disabled = true;
+        submitter.textContent = submitter.dataset.submitLabel || submitter.textContent;
+    }
+});
 </script>
+</div>
 @endsection

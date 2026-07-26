@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InventoryReturnController;
+use App\Http\Controllers\InventoryReturnListController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\ProductController;
@@ -119,6 +120,8 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::get('documents/{type}/{document}/view', [DocumentController::class, 'show'])->whereIn('type',['purchase','sale','quotation'])->name('documents.show');
     Route::get('documents/{type}/{document}/print', [DocumentController::class, 'print'])->whereIn('type',['purchase','sale','quotation'])->name('documents.print');
     Route::get('documents/{type}/{document}/pdf', [DocumentController::class, 'pdf'])->whereIn('type',['purchase','sale','quotation'])->name('documents.pdf');
+    Route::get('inventory-returns', InventoryReturnListController::class)
+        ->name('inventory-returns.index');
     Route::get('inventory-returns/{type}/documents/{document}/create', [InventoryReturnController::class, 'create'])
         ->whereIn('type', ['supplier', 'customer'])
         ->name('inventory-returns.create');

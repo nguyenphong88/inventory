@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\InventoryReturnItem;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\SerialNumber;
@@ -172,11 +173,19 @@ class InventoryController extends Controller
             'saleItem.warranty',
         ]);
         $movements = StockMovement::query()
-            ->with(['document', 'user', 'warehouse'])
+            ->with(['document', 'user', 'warehouse', 'inventoryReturnItem.inventoryReturn'])
             ->where('product_id', $serialNumber->product_id)
             ->where('warehouse_id', $serialNumber->warehouse_id)
             ->latest()
             ->limit(100)
+            ->get();
+        $serialReturnItems = InventoryReturnItem::query()
+            ->with('inventoryReturn')
+            ->where('serial_number_id', $serialNumber->id)
+            ->get();
+        $serialReturnMovements = StockMovement::query()
+            ->whereIn('inventory_return_item_id', $serialReturnItems->pluck('id'))
+            ->orderBy('created_at')
             ->get();
         $warrantyCases = WarrantyCase::query()
             ->with(['customer', 'assignee'])
@@ -197,7 +206,15 @@ class InventoryController extends Controller
             ->limit(50)
             ->get();
 
-        return view('inventory.serial-show', compact('serialNumber', 'serialWarranty', 'metadataHistory', 'movements', 'warrantyCases'));
+        return view('inventory.serial-show', compact(
+            'serialNumber',
+            'serialWarranty',
+            'metadataHistory',
+            'movements',
+            'warrantyCases',
+            'serialReturnItems',
+            'serialReturnMovements',
+        ));
     }
 
     public function show(Request $request, Product $product)
