@@ -39,6 +39,51 @@
     line-height: 1.35;
 }
 
+.graphite-inventory .inventory-category-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3px 10px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--gm-border);
+    border-radius: 10px;
+    background: var(--gm-panel-raised);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+
+.graphite-inventory .inventory-category-card span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 650;
+}
+
+.graphite-inventory .inventory-category-card strong {
+    grid-row: span 2;
+    grid-column: 2;
+    font-size: 1.2rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.graphite-inventory .inventory-category-card small {
+    color: var(--muted);
+}
+
+.graphite-inventory .inventory-category-card:hover,
+.graphite-inventory .inventory-category-card:focus-visible {
+    border-color: var(--gm-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--gm-accent) 22%, transparent);
+}
+
+.graphite-inventory .inventory-category-card.is-active {
+    border-color: var(--gm-accent);
+    background: color-mix(in srgb, var(--gm-accent) 12%, var(--gm-panel-raised));
+}
+
 @media (max-width: 700px) {
     .graphite-inventory {
         gap: 12px;
@@ -121,11 +166,17 @@
         gap: 8px;
     }
 
-    .graphite-inventory .inventory-category-list article {
+    .graphite-inventory .inventory-category-list article,
+    .graphite-inventory .inventory-category-list .inventory-category-card {
         min-height: 58px;
         border: 1px solid var(--gm-border);
         border-radius: 12px;
         background: var(--gm-panel-raised);
+    }
+
+    .graphite-inventory .inventory-category-list .inventory-category-card.is-active {
+        border-color: var(--gm-accent);
+        background: color-mix(in srgb, var(--gm-accent) 12%, var(--gm-panel-raised));
     }
 
     .graphite-inventory .inventory-master-list {

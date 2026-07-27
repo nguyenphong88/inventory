@@ -34,8 +34,11 @@ class EnsureCurrentSession
                         ->where('id', $lockedActiveSessionId)
                         ->where('last_activity', '>=', now()->subMinutes((int) config('session.lifetime', 30))->timestamp)
                         ->exists();
+                $unpersistedClaimIsFresh = $lockedActiveSessionId !== ''
+                    && ! DB::table('sessions')->where('id', $lockedActiveSessionId)->exists()
+                    && $lockedUser?->updated_at?->greaterThanOrEqualTo(now()->subMinute());
 
-                if ($activeSessionIsFresh || ! $lockedUser) {
+                if ($activeSessionIsFresh || $unpersistedClaimIsFresh || ! $lockedUser) {
                     return $lockedActiveSessionId;
                 }
 

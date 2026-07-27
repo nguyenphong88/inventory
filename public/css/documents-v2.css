@@ -137,9 +137,11 @@
 }
 
 .document-v2 .document-summary-lines dd {
+    min-width: 0;
     margin: 0;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
     text-align: right;
 }
 
@@ -355,7 +357,7 @@
 }
 
 .serial-camera-tools {
-    display: flex;
+    display: none;
     align-items: center;
     gap: 10px;
     margin-top: 10px;
@@ -749,9 +751,11 @@
 }
 
 .document-v2 .document-action-total strong {
+    min-width: 0;
     color: var(--primary);
     font-size: 20px;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 }
 
 .document-v2 .document-submit-actions {
@@ -818,6 +822,10 @@
 }
 
 @media (max-width: 700px) {
+    .serial-camera-tools {
+        display: flex;
+    }
+
     .document-v2 {
         gap: 10px;
         padding-bottom: calc(164px + env(safe-area-inset-bottom));

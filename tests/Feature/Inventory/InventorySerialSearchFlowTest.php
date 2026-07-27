@@ -100,6 +100,48 @@ class InventorySerialSearchFlowTest extends TestCase
         $this->assertSame(1, $levelTwoData['categoryTotals']->total());
     }
 
+    public function test_category_total_cards_preserve_filters_and_show_active_state(): void
+    {
+        $suffix = uniqid();
+        $rootId = $this->createCategory('Card root '.$suffix);
+        $childId = $this->createCategory('Card child '.$suffix, $rootId);
+        $rootProductId = $this->createProduct('Card root product '.$suffix, 'CARD-ROOT-'.$suffix, $rootId);
+        $this->createProduct('Card child product '.$suffix, 'CARD-CHILD-'.$suffix, $childId);
+
+        $response = $this->inventoryIndex([
+            'q' => $suffix,
+            'category_id' => $rootId,
+            'stock_status' => 'out',
+            'per_page' => 50,
+            'category_per_page' => 12,
+            'selected_product_id' => $rootProductId,
+        ]);
+        $html = $response->render();
+
+        $this->assertStringContainsString('data-category-id="'.$rootId.'"', $html);
+        $this->assertMatchesRegularExpression(
+            '/class="inventory-category-card is-active"[^>]+data-category-id="'.$rootId.'"[^>]+aria-current="page"/',
+            $html,
+        );
+        $this->assertSame(
+            [$rootId, $childId],
+            $response->getData()['categoryTotals']->getCollection()->pluck('category_id')->sort()->values()->all(),
+        );
+        $this->assertSame(1, preg_match(
+            '/<a\s+class="inventory-category-card[^"]*"\s+href="([^"]+)"\s+data-category-id="'.$childId.'"/',
+            $html,
+            $matches,
+        ));
+        parse_str((string) parse_url(html_entity_decode($matches[1]), PHP_URL_QUERY), $query);
+        $this->assertSame($suffix, $query['q']);
+        $this->assertSame((string) $this->warehouseId, (string) $query['warehouse_id']);
+        $this->assertSame('out', $query['stock_status']);
+        $this->assertSame('50', (string) $query['per_page']);
+        $this->assertSame('12', (string) $query['category_per_page']);
+        $this->assertSame((string) $childId, (string) $query['category_id']);
+        $this->assertArrayNotHasKey('selected_product_id', $query);
+    }
+
     public function test_partial_serial_search_is_paginated_and_escapes_highlighted_output(): void
     {
         $productId = $this->createProduct('Sản phẩm chứa serial', 'SERIAL-PRODUCT-'.uniqid());

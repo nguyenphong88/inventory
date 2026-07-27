@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use ReflectionProperty;
 use Tests\TestCase;
 
@@ -33,6 +34,8 @@ class CurrentSessionMiddlewareTest extends TestCase
     {
         config(['session.driver' => 'database']);
         $user = $this->user(['active_session_id' => 'expired-session-id']);
+        DB::table('users')->where('id', $user->id)->update(['updated_at' => now()->subMinutes(5)]);
+        $user->refresh();
         $request = $this->requestFor($user);
         $this->authenticateAs($user, true);
 

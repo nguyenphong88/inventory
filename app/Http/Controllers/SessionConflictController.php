@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class SessionConflictController extends Controller
 {
@@ -38,7 +39,7 @@ class SessionConflictController extends Controller
     public function approve(Request $request, LoginSessionRequest $loginRequest): JsonResponse
     {
         $this->guardCurrent($request, $loginRequest);
-        $this->resolve($loginRequest, 'approved');
+        abort_unless($this->resolve($loginRequest, 'approved') === 'approved', 409);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -82,16 +83,33 @@ class SessionConflictController extends Controller
         abort_unless($loginRequest->status === 'pending', 409);
     }
 
-    private function resolve(LoginSessionRequest $loginRequest, string $status): void
+    private function resolve(LoginSessionRequest $loginRequest, string $status): string
     {
-        DB::transaction(function () use ($loginRequest, $status): void {
+        return DB::transaction(function () use ($loginRequest, $status): string {
             $loginRequest = LoginSessionRequest::query()->lockForUpdate()->findOrFail($loginRequest->id);
-            if ($loginRequest->status !== 'pending') return;
+            if ($loginRequest->status !== 'pending') {
+                return $loginRequest->status;
+            }
+            $user = $loginRequest->user()->lockForUpdate()->firstOrFail();
+            if ($status === 'approved'
+                && ! hash_equals(
+                    (string) ($user->active_session_id ?? ''),
+                    (string) $loginRequest->current_session_id
+                )) {
+                $loginRequest->update(['status' => 'expired', 'resolved_at' => now()]);
+
+                return 'expired';
+            }
             $loginRequest->update(['status' => $status, 'resolved_at' => now()]);
             if ($status === 'approved') {
-                $loginRequest->user()->update(['active_session_id' => $loginRequest->new_session_id]);
+                $user->forceFill([
+                    'active_session_id' => $loginRequest->new_session_id,
+                    'remember_token' => Str::random(60),
+                ])->save();
             }
-        });
+
+            return $status;
+        }, 3);
     }
 
     private function remainingSeconds(LoginSessionRequest $loginRequest): int

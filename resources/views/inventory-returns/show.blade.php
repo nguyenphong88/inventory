@@ -17,6 +17,17 @@
     $referenceTotal = (int) $return->items->sum(fn ($item) => $item->unit_amount * $item->quantity);
     $commercialTotal = (int) ($return->commercial_total ?: $referenceTotal);
     $statusClass = $return->isPosted() ? 'paid' : ($return->isVoided() ? 'overdue' : 'unpaid');
+    $refundTransaction = $return->accountingTransactions->firstWhere('source', 'return');
+    $isSupplierReturn = $type === 'supplier';
+    $financialLabel = match (true) {
+        $return->financial_status === 'voided' => __('ui.inventory_returns.financial_status_voided'),
+        $return->financial_status === 'refund_due' && $isSupplierReturn => __('ui.inventory_returns.supplier_refund_pending'),
+        $return->financial_status === 'refund_due' => __('ui.inventory_returns.customer_refund_pending'),
+        $refundTransaction && $isSupplierReturn => __('ui.inventory_returns.supplier_refund_received'),
+        (bool) $refundTransaction => __('ui.inventory_returns.customer_refund_paid'),
+        $return->financial_status === 'settled' => __('ui.inventory_returns.debt_offset_completed'),
+        default => __('ui.inventory_returns.financial_status_pending'),
+    };
 @endphp
 <div class="graphite-module graphite-operations-v2 graphite-inventory-returns">
     <div class="topbar">
@@ -47,12 +58,55 @@
         <div><strong>{{ __('ui.inventory_returns.creator') }}:</strong> {{ $return->creator->name }}</div>
         <div><strong>{{ __('ui.inventory_returns.created_at') }}:</strong> {{ $return->created_at?->format('d/m/Y H:i') ?: '-' }}</div>
         <div><strong>{{ __('ui.inventory_returns.posted_at') }}:</strong> {{ $return->posted_at?->format('d/m/Y H:i') ?: '-' }}</div>
-        <div><strong>{{ __('ui.inventory_returns.accounting_status') }}:</strong> <span class="status {{ $return->financial_status === 'settled' ? 'paid' : ($return->financial_status === 'voided' ? 'overdue' : 'unpaid') }}">{{ __('ui.inventory_returns.financial_status_'.($return->financial_status ?: 'pending')) }}</span></div>
+        <div><strong>{{ __('ui.inventory_returns.accounting_status') }}:</strong> <span class="status {{ $return->financial_status === 'settled' ? 'paid' : ($return->financial_status === 'voided' ? 'overdue' : 'unpaid') }}">{{ $financialLabel }}</span></div>
         <div><strong>{{ __('ui.inventory_returns.debt_offset') }}:</strong> {{ $money($return->debt_offset) }}</div>
         <div><strong>{{ __('ui.inventory_returns.refund_due') }}:</strong> {{ $money($return->refund_due) }}</div>
         <div class="full"><strong>{{ __('ui.inventory_returns.reason') }}:</strong> {{ $return->reason }}</div>
         @if($return->note)<div class="full"><strong>{{ __('ui.inventory_returns.note') }}:</strong> {{ $return->note }}</div>@endif
     </section>
+
+    @if($return->isPosted() && ($return->refund_due > 0 || $refundTransaction))
+        <section class="panel">
+            <div class="section-heading">
+                <h2>{{ $isSupplierReturn ? __('ui.inventory_returns.supplier_refund_heading') : __('ui.inventory_returns.customer_refund_heading') }}</h2>
+                <span class="status {{ $refundTransaction ? 'paid' : 'unpaid' }}">{{ $financialLabel }}</span>
+            </div>
+            @if($refundTransaction)
+                <dl class="form-grid">
+                    <div><dt>{{ __('ui.inventory_returns.refund_amount') }}</dt><dd><strong>{{ $money($refundTransaction->amount) }}</strong></dd></div>
+                    <div><dt>{{ __('ui.inventory_returns.refund_transaction_date') }}</dt><dd>{{ $refundTransaction->transaction_date?->format('d/m/Y') ?: '-' }}</dd></div>
+                    <div><dt>{{ __('ui.inventory_returns.refund_channel_account') }}</dt><dd>{{ $refundTransaction->account?->type === 'bank' ? __('ui.accounting_page.bank') : __('ui.accounting_page.cash') }} · {{ $refundTransaction->account?->name ?: '-' }}</dd></div>
+                    <div><dt>{{ __('ui.inventory_returns.refund_recorded_by') }}</dt><dd>{{ $refundTransaction->creator?->name ?: '-' }}</dd></div>
+                    <div><dt>{{ __('ui.inventory_returns.refund_reference') }}</dt><dd>{{ $refundTransaction->reference ?: '-' }}</dd></div>
+                    <div class="full"><dt>{{ __('ui.inventory_returns.refund_note') }}</dt><dd>{{ $refundTransaction->note ?: '-' }}</dd></div>
+                </dl>
+            @else
+                <p class="alert warning">{{ $isSupplierReturn ? __('ui.inventory_returns.supplier_refund_pending_notice', ['amount' => $money($return->refund_due)]) : __('ui.inventory_returns.customer_refund_pending_notice', ['amount' => $money($return->refund_due)]) }}</p>
+                @if($canSettleRefund)
+                    @if($refundAccounts->isNotEmpty())
+                        <form class="form-grid return-mutation-form" method="POST" action="{{ route('inventory-returns.settle-refund', $return) }}" data-confirm="{{ $isSupplierReturn ? __('ui.inventory_returns.supplier_refund_confirm') : __('ui.inventory_returns.customer_refund_confirm') }}">
+                            @csrf
+                            <input type="hidden" name="expected_refund_due" value="{{ $return->refund_due }}">
+                            <label>{{ __('ui.inventory_returns.refund_amount') }}<input value="{{ $money($return->refund_due) }}" disabled></label>
+                            <label>{{ __('ui.inventory_returns.refund_transaction_date') }}<input type="date" name="transaction_date" value="{{ old('transaction_date', today()->toDateString()) }}" required></label>
+                            <label>{{ __('ui.inventory_returns.refund_channel_account') }}
+                                <select name="account_id" required>
+                                    @foreach($refundAccounts as $account)
+                                        <option value="{{ $account->id }}" @selected((string) old('account_id') === (string) $account->id)>{{ $account->type === 'bank' ? __('ui.accounting_page.bank') : __('ui.accounting_page.cash') }} · {{ $account->name }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                            <label>{{ __('ui.inventory_returns.refund_reference') }}<input name="reference" maxlength="100" value="{{ old('reference', $return->code) }}"></label>
+                            <label class="full">{{ __('ui.inventory_returns.refund_note') }}<textarea name="note" rows="2" maxlength="1000">{{ old('note') }}</textarea></label>
+                            <div class="full actions"><button class="primary" type="submit" data-busy-text="{{ __('ui.inventory_returns.refund_recording') }}">{{ $isSupplierReturn ? __('ui.inventory_returns.record_supplier_refund') : __('ui.inventory_returns.record_customer_refund') }}</button></div>
+                        </form>
+                    @else
+                        <p class="alert error">{{ __('ui.inventory_returns.no_active_refund_account') }}</p>
+                    @endif
+                @endif
+            @endif
+        </section>
+    @endif
 
     @if($return->isVoided())
         <section class="panel form-grid return-void-panel">

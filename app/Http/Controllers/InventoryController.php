@@ -100,9 +100,10 @@ class InventoryController extends Controller
             ->orderBy('name')
             ->get();
 
-        $categoryTotals = $products->groupBy(fn (Product $product) => $product->category?->display_name ?: __('ui.inventory_page.uncategorized'))
-            ->map(fn ($items, $name) => [
-                'name' => $name,
+        $categoryTotals = $products->groupBy(fn (Product $product) => $product->product_category_id ?: 'uncategorized')
+            ->map(fn ($items) => [
+                'category_id' => $items->first()->product_category_id,
+                'name' => $items->first()->category?->display_name ?: __('ui.inventory_page.uncategorized'),
                 'quantity' => $items->sum(fn (Product $product) => (int) $product->warehouse_stock_quantity),
                 'serial_count' => $items->sum(fn (Product $product) => (int) $product->warehouse_serial_count),
             ])

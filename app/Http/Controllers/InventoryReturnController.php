@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AccountingAccount;
 use App\Models\InventoryDocument;
 use App\Models\InventoryReturn;
 use App\Services\CustomerReturnService;
+use App\Services\ReturnAccountingService;
 use App\Services\SupplierReturnService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,9 +85,25 @@ class InventoryReturnController extends Controller
             'items.product',
             'items.serialNumber',
             'items.stockMovement',
+            'accountingTransactions.account',
+            'accountingTransactions.creator',
         ]);
 
-        return view('inventory-returns.show', compact('return', 'type'));
+        $canSettleRefund = config('inventory.accounting_enabled')
+            && $return->isPosted()
+            && $return->financial_status === 'refund_due'
+            && (int) $return->refund_due > 0
+            && auth()->user()?->canDo('accounting', 'create');
+        $refundAccounts = $canSettleRefund
+            ? AccountingAccount::query()->where('active', true)->orderBy('type')->orderBy('name')->get()
+            : collect();
+
+        return view('inventory-returns.show', compact(
+            'return',
+            'type',
+            'canSettleRefund',
+            'refundAccounts',
+        ));
     }
 
     public function post(
@@ -115,6 +133,37 @@ class InventoryReturnController extends Controller
         $return = $service->void($return, (int) $request->user()->getKey(), $data['void_reason']);
 
         return back()->with('success', __('ui.inventory_returns.voided', ['code' => $return->code]));
+    }
+
+    public function settleRefund(
+        Request $request,
+        InventoryReturn $return,
+        ReturnAccountingService $accounting,
+    ): RedirectResponse {
+        abort_unless(config('inventory.accounting_enabled'), 404);
+        $type = $return->type === InventoryReturn::TYPE_SUPPLIER ? 'supplier' : 'customer';
+        $this->authorizeReturn($type, 'view');
+        abort_unless($request->user()?->canDo('accounting', 'create'), 403);
+        $data = $request->validate([
+            'account_id' => ['required', 'integer', 'exists:accounting_accounts,id'],
+            'transaction_date' => ['required', 'date'],
+            'expected_refund_due' => ['required', 'integer', 'min:1'],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $accounting->settleRefund(
+            $return,
+            (int) $data['account_id'],
+            (int) $request->user()->getKey(),
+            $data,
+        );
+
+        return back()->with(
+            'success',
+            __($type === 'supplier'
+                ? 'ui.inventory_returns.supplier_refund_received_success'
+                : 'ui.inventory_returns.customer_refund_paid_success', ['code' => $return->code]),
+        );
     }
 
     private function guardTypeAndDocument(string $type, InventoryDocument $document): void

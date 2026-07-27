@@ -214,7 +214,27 @@
     </div>
     <div class="inventory-category-list">
         @forelse($categoryTotals as $total)
-            <article><span>{{ $total['name'] }}</span><strong>{{ number_format($total['quantity'], 0, ',', '.') }}</strong><small>{{ number_format($total['serial_count'], 0, ',', '.') }} serial</small></article>
+            @if($total['category_id'])
+                @php
+                    $categoryFilterUrl = route('inventory.index', array_merge(
+                        request()->except(['category_id', 'page', 'category_page', 'serial_page', 'selected_product_id']),
+                        ['category_id' => $total['category_id']]
+                    ));
+                    $isActiveCategory = request()->integer('category_id') === (int) $total['category_id'];
+                @endphp
+                <a
+                    class="inventory-category-card {{ $isActiveCategory ? 'is-active' : '' }}"
+                    href="{{ $categoryFilterUrl }}"
+                    data-category-id="{{ $total['category_id'] }}"
+                    @if($isActiveCategory) aria-current="page" @endif
+                >
+                    <span>{{ $total['name'] }}</span>
+                    <strong>{{ number_format($total['quantity'], 0, ',', '.') }}</strong>
+                    <small>{{ number_format($total['serial_count'], 0, ',', '.') }} serial</small>
+                </a>
+            @else
+                <article><span>{{ $total['name'] }}</span><strong>{{ number_format($total['quantity'], 0, ',', '.') }}</strong><small>{{ number_format($total['serial_count'], 0, ',', '.') }} serial</small></article>
+            @endif
         @empty
             <p>{{ __('ui.inventory_page.no_stock') }}</p>
         @endforelse

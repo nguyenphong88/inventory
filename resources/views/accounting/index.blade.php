@@ -77,6 +77,40 @@
 </div>
 
 <section class="panel">
+    <div class="section-heading"><h2>{{ __('ui.accounting_page.return_refunds_heading') }}</h2><span>{{ __('ui.accounting_page.return_refunds_count', ['count' => $refundReturns->count()]) }}</span></div>
+    <div class="debt-list">
+        @forelse($refundReturns as $return)
+            @php($supplierRefund = $return->type === \App\Models\InventoryReturn::TYPE_SUPPLIER)
+            <details class="debt-card" @if(request('return') == $return->id) open @endif>
+                <summary>
+                    <strong><a href="{{ route('inventory-returns.show', $return) }}">{{ $return->code }}</a> - {{ $return->partner?->name }}</strong>
+                    <span>{{ $supplierRefund ? __('ui.inventory_returns.supplier_refund_pending') : __('ui.inventory_returns.customer_refund_pending') }}: {{ $money($return->refund_due) }}</span>
+                </summary>
+                <p class="muted">{{ __('ui.inventory_returns.source_document') }}: {{ $return->originalDocument?->code }} · {{ $return->return_date?->format('d/m/Y') }}</p>
+                @if($canCreateAccounting)
+                    @if($accounts->where('active', true)->isNotEmpty())
+                        <form method="POST" action="{{ route('inventory-returns.settle-refund', $return) }}" class="form-grid compact-form">
+                            @csrf
+                            <input type="hidden" name="expected_refund_due" value="{{ $return->refund_due }}">
+                            <label>{{ __('ui.inventory_returns.refund_amount') }}<input value="{{ $money($return->refund_due) }}" disabled></label>
+                            <label>{{ __('ui.inventory_returns.refund_transaction_date') }}<input type="date" name="transaction_date" value="{{ today()->toDateString() }}" required></label>
+                            <label>{{ __('ui.inventory_returns.refund_channel_account') }}<select name="account_id" required>@foreach($accounts->where('active', true) as $account)<option value="{{ $account->id }}">{{ $account->type === 'bank' ? __('ui.accounting_page.bank') : __('ui.accounting_page.cash') }} · {{ $account->name }}</option>@endforeach</select></label>
+                            <label>{{ __('ui.inventory_returns.refund_reference') }}<input name="reference" maxlength="100" value="{{ $return->code }}"></label>
+                            <label class="full">{{ __('ui.inventory_returns.refund_note') }}<input name="note" maxlength="1000"></label>
+                            <div class="full actions"><button class="primary">{{ $supplierRefund ? __('ui.inventory_returns.record_supplier_refund') : __('ui.inventory_returns.record_customer_refund') }}</button></div>
+                        </form>
+                    @else
+                        <p class="alert error">{{ __('ui.inventory_returns.no_active_refund_account') }}</p>
+                    @endif
+                @endif
+            </details>
+        @empty
+            <p>{{ __('ui.accounting_page.no_return_refunds') }}</p>
+        @endforelse
+    </div>
+</section>
+
+<section class="panel">
     <div class="section-heading"><h2>{{ __('ui.accounting_page.debts_to_process') }}</h2><span>{{ __('ui.accounting_page.documents_count', ['count' => $debts->count()]) }}</span></div>
     <div class="debt-list">
         @forelse($debts as $debt)

@@ -58,7 +58,7 @@
         @elseif($type === 'sale' && $currentUser?->canDo('sale', 'create') && $hasRemainingReturnable)
             <a class="button" href="{{ route('inventory-returns.create', ['customer', $document]) }}">{{ __('ui.inventory_returns.start_customer') }}</a>
         @endif
-        @if($type !== 'quotation' && $currentUser?->canDo($type, 'view'))
+        @if($type !== 'quotation' && $postedReturnCount > 0 && $currentUser?->canDo($type, 'view'))
             <a class="button" href="{{ route('inventory-returns.index', ['type' => $type === 'purchase' ? 'supplier' : 'customer', 'q' => $document->code]) }}">{{ __('ui.inventory_returns.view_returns') }}</a>
         @endif
         @if($currentUser?->canDo($type, 'print'))

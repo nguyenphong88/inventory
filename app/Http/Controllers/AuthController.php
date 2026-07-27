@@ -71,45 +71,62 @@ class AuthController extends Controller
 
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
-        $activeSession = $user->active_session_id
-            ? DB::table('sessions')->where('id', $user->active_session_id)->first(['id', 'ip_address', 'user_agent', 'last_activity'])
-            : null;
-        $activeSessionExists = $activeSession
-            && (int) $activeSession->last_activity >= now()->subMinutes((int) config('session.lifetime', 30))->timestamp;
+        $claim = DB::transaction(function () use ($user, $request): array {
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
+            $activeSessionId = (string) ($lockedUser->active_session_id ?? '');
+            $activeSession = $activeSessionId !== ''
+                ? DB::table('sessions')->where('id', $activeSessionId)->first(['id', 'last_activity'])
+                : null;
+            $activeSessionIsFresh = $activeSession
+                && (int) $activeSession->last_activity >= now()->subMinutes((int) config('session.lifetime', 30))->timestamp;
+            $unpersistedClaimIsFresh = $activeSessionId !== ''
+                && ! $activeSession
+                && $lockedUser->updated_at?->greaterThanOrEqualTo(now()->subMinute());
 
-        if ($activeSession && ! $activeSessionExists) {
-            DB::table('sessions')->where('id', $activeSession->id)->delete();
-            LoginSessionRequest::query()->where('user_id', $user->id)->where('status', 'pending')->update(['status' => 'expired', 'resolved_at' => now()]);
-            $user->forceFill(['active_session_id' => null])->save();
-        }
+            if ($activeSessionId !== '' && ! $activeSessionIsFresh && ! $unpersistedClaimIsFresh) {
+                DB::table('sessions')->where('id', $activeSessionId)->delete();
+                LoginSessionRequest::query()
+                    ->where('user_id', $lockedUser->id)
+                    ->where('status', 'pending')
+                    ->update(['status' => 'expired', 'resolved_at' => now()]);
+                $lockedUser->forceFill(['active_session_id' => null])->save();
+                $activeSessionId = '';
+            }
 
-        $sameClient = $activeSessionExists
-            && hash_equals((string) $activeSession->ip_address, (string) $request->ip())
-            && hash_equals((string) $activeSession->user_agent, (string) $request->userAgent());
+            if ($activeSessionId !== '' && $activeSessionId !== $request->session()->getId()) {
+                LoginSessionRequest::query()
+                    ->where('user_id', $lockedUser->id)
+                    ->where('status', 'pending')
+                    ->update(['status' => 'expired', 'resolved_at' => now()]);
+                $loginRequest = LoginSessionRequest::query()->create([
+                    'user_id' => $lockedUser->id,
+                    'token' => hash('sha256', Str::random(64)),
+                    'current_session_id' => $activeSessionId,
+                    'new_session_id' => $request->session()->getId(),
+                    'ip_address' => $request->ip(),
+                    'user_agent' => $request->userAgent(),
+                    'expires_at' => now()->addSeconds(20),
+                ]);
 
-        if ($sameClient) {
-            DB::table('sessions')->where('id', $activeSession->id)->delete();
-            $activeSessionExists = false;
-        }
+                return ['user' => $lockedUser, 'login_request' => $loginRequest];
+            }
 
-        if ($activeSessionExists && $user->active_session_id !== $request->session()->getId()) {
-            LoginSessionRequest::query()->where('user_id', $user->id)->where('status', 'pending')->update(['status' => 'expired', 'resolved_at' => now()]);
-            $loginRequest = LoginSessionRequest::query()->create([
-                'user_id' => $user->id,
-                'token' => hash('sha256', Str::random(64)),
-                'current_session_id' => $user->active_session_id,
-                'new_session_id' => $request->session()->getId(),
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-                'expires_at' => now()->addSeconds(20),
-            ]);
+            $lockedUser->forceFill([
+                'active_session_id' => $request->session()->getId(),
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            return ['user' => $lockedUser, 'login_request' => null];
+        }, 3);
+        $user = $claim['user'];
+        $loginRequest = $claim['login_request'];
+        if ($loginRequest) {
             $request->session()->put(['pending_login_token' => $loginRequest->token, 'pending_login_remember' => $request->boolean('remember')]);
 
             return redirect()->route('session-conflict.waiting');
         }
 
         Auth::login($user, $request->boolean('remember'));
-        $user->forceFill(['active_session_id' => $request->session()->getId()])->save();
 
         return redirect()->route($user->homeRouteName() ?? 'dashboard');
     }
@@ -117,8 +134,23 @@ class AuthController extends Controller
     public function logout(Request $request): RedirectResponse
     {
         $user = $request->user();
-        if ($user && $user->active_session_id === $request->session()->getId()) {
-            $user->forceFill(['active_session_id' => null])->save();
+        if ($user) {
+            DB::transaction(function () use ($user, $request): void {
+                $sessionId = $request->session()->getId();
+                $requests = LoginSessionRequest::query()
+                    ->where('user_id', $user->getKey())
+                    ->where('current_session_id', $sessionId)
+                    ->where('status', 'pending')
+                    ->lockForUpdate()
+                    ->get();
+                $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
+                if (hash_equals((string) ($lockedUser->active_session_id ?? ''), $sessionId)) {
+                    $lockedUser->forceFill(['active_session_id' => null])->save();
+                }
+                LoginSessionRequest::query()
+                    ->whereKey($requests->modelKeys())
+                    ->update(['status' => 'expired', 'resolved_at' => now()]);
+            }, 3);
         }
         Auth::logout();
         $request->session()->invalidate();

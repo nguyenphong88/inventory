@@ -16,6 +16,10 @@ class SecurityHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Vary', trim($response->headers->get('Vary', 'Accept-Encoding') ?: 'Accept-Encoding'));
+        if ($request->isSecure()
+            && ((bool) config('session.secure') || str_starts_with((string) config('app.url'), 'https://'))) {
+            $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
+        }
 
         $contentType = (string) $response->headers->get('Content-Type', '');
         if ($contentType !== '' && ! str_contains(strtolower($contentType), 'charset=')) {

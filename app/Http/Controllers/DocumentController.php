@@ -72,7 +72,14 @@ class DocumentController extends Controller
             $query->whereDate('document_date', '<=', $dateTo);
         }
         $saleUserStats = collect();
+        $selectedSellerId = null;
         if ($type === 'sale') {
+            $sellerFilter = $request->validate([
+                'created_by' => ['nullable', 'integer', 'exists:users,id'],
+            ]);
+            $selectedSellerId = isset($sellerFilter['created_by'])
+                ? (int) $sellerFilter['created_by']
+                : null;
             $saleUserStats = (clone $query)
                 ->leftJoin('users', 'users.id', '=', DB::raw('COALESCE(documents.salesperson_id, documents.created_by)'))
                 ->selectRaw('COALESCE(documents.salesperson_id, documents.created_by) as user_id')
@@ -82,6 +89,9 @@ class DocumentController extends Controller
                 ->groupBy(DB::raw('COALESCE(documents.salesperson_id, documents.created_by)'), 'users.name')
                 ->orderByDesc('document_count')
                 ->get();
+            if ($selectedSellerId) {
+                $query->whereRaw('COALESCE(documents.salesperson_id, documents.created_by) = ?', [$selectedSellerId]);
+            }
         }
         $documents = $query
             ->orderByDesc('document_date')
@@ -91,7 +101,7 @@ class DocumentController extends Controller
             ->withQueryString();
         $suggestions = InventoryDocument::query()->with('partner')->where('type', $type)->latest('id')->limit(100)->get();
 
-        return view('documents.index', compact('type', 'documents', 'suggestions', 'saleUserStats'));
+        return view('documents.index', compact('type', 'documents', 'suggestions', 'saleUserStats', 'selectedSellerId'));
     }
 
     public function create(string $type): View

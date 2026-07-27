@@ -3,12 +3,14 @@
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureCurrentSession;
 use App\Http\Middleware\EnsurePermission;
+use App\Http\Middleware\ForceHttps;
 use App\Http\Middleware\ProtectEmployeeDeletes;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Illuminate\Support\Env;
 
 // putenv() is process-wide and can leak or disappear between concurrent
@@ -25,6 +27,22 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $trustedProxies = $_ENV['TRUSTED_PROXIES']
+            ?? $_SERVER['TRUSTED_PROXIES']
+            ?? getenv('TRUSTED_PROXIES');
+        if (is_string($trustedProxies) && trim($trustedProxies) !== '') {
+            $middleware->trustProxies(
+                at: trim($trustedProxies) === '*'
+                    ? '*'
+                    : array_values(array_filter(array_map('trim', explode(',', $trustedProxies)))),
+                headers: Request::HEADER_X_FORWARDED_FOR
+                    | Request::HEADER_X_FORWARDED_HOST
+                    | Request::HEADER_X_FORWARDED_PORT
+                    | Request::HEADER_X_FORWARDED_PROTO
+                    | Request::HEADER_X_FORWARDED_PREFIX,
+            );
+        }
+        $middleware->append(ForceHttps::class);
         $middleware->append(SecurityHeaders::class);
         $middleware->append(SetLocale::class);
         $middleware->alias([

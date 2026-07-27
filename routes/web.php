@@ -202,6 +202,8 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
         Route::post('accounting/accounts', [AccountingController::class, 'storeAccount'])->name('accounting.accounts.store');
         Route::post('accounting/transactions', [AccountingController::class, 'storeTransaction'])->name('accounting.transactions.store');
         Route::post('accounting/debts/{document}', [AccountingController::class, 'settle'])->name('accounting.debts.settle');
+        Route::post('inventory-returns/{return}/settle-refund', [InventoryReturnController::class, 'settleRefund'])
+            ->name('inventory-returns.settle-refund');
     });
     Route::put('accounting/accounts/{account}', [AccountingController::class, 'updateAccount'])->middleware('permission:accounting,edit')->name('accounting.accounts.update');
     Route::delete('accounting/transactions/{transaction}', [AccountingController::class, 'destroyTransaction'])->middleware('permission:accounting,delete')->name('accounting.transactions.destroy');

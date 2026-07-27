@@ -14,6 +14,7 @@ use App\Services\SupplierReturnService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class ReturnAccountingServiceTest extends TestCase
@@ -57,21 +58,32 @@ class ReturnAccountingServiceTest extends TestCase
         $this->assertSame('refund_due', $return->financial_status);
         $this->assertSame(1, AccountingTransaction::query()->count());
 
+        $settlement = [
+            'transaction_date' => '2026-07-26',
+            'expected_refund_due' => 50000,
+            'reference' => 'REF-CUSTOMER-001',
+            'note' => 'Khách đã nhận tiền mặt',
+        ];
         $transaction = $this->service()->settleRefund(
             $return,
             $fixture['account'],
             $fixture['user']->id,
+            $settlement,
         );
         $sameTransaction = $this->service()->settleRefund(
             $return->fresh(),
             $fixture['account'],
             $fixture['user']->id,
+            $settlement,
         );
 
         $this->assertSame($transaction->id, $sameTransaction->id);
         $this->assertSame('payment', $transaction->direction);
         $this->assertSame('return', $transaction->source);
         $this->assertSame(50000, $transaction->amount);
+        $this->assertSame('2026-07-26', $transaction->transaction_date->toDateString());
+        $this->assertSame('REF-CUSTOMER-001', $transaction->reference);
+        $this->assertSame('Khách đã nhận tiền mặt', $transaction->note);
         $this->assertSame('settled', $return->fresh()->financial_status);
         $this->assertSame(0, $return->fresh()->refund_due);
         $this->assertSame(50000, $fixture['document']->fresh()->paid_amount);
@@ -177,6 +189,95 @@ class ReturnAccountingServiceTest extends TestCase
         $this->assertSame(50000, $posted->refund_due);
         $this->assertSame(100000, $fixture['document']->fresh()->paid_amount);
         $this->assertSame('paid', $fixture['document']->fresh()->payment_status);
+    }
+
+    public function test_refund_endpoint_requires_accounting_permission_and_displays_supplier_settlement(): void
+    {
+        $fixture = $this->fixture('supplier_return', 100000, 1);
+        $posted = app(SupplierReturnService::class)->post(
+            $fixture['return'],
+            $fixture['user']->id,
+        );
+
+        $this->actingAs($fixture['user'])
+            ->get(route('inventory-returns.show', $posted))
+            ->assertOk()
+            ->assertSee(__('ui.inventory_returns.supplier_refund_pending'))
+            ->assertSee(__('ui.inventory_returns.record_supplier_refund'));
+        $this->actingAs($fixture['user'])
+            ->get(route('accounting.index'))
+            ->assertOk()
+            ->assertSee($posted->code)
+            ->assertSee(__('ui.inventory_returns.supplier_refund_pending'));
+
+        $employee = User::query()->create([
+            'name' => 'Return Refund Employee',
+            'email' => 'return-refund-employee-'.uniqid().'@example.test',
+            'password' => bcrypt('password'),
+            'role' => 'employee',
+            'active' => true,
+        ]);
+        $payload = [
+            'account_id' => $fixture['account']->id,
+            'transaction_date' => '2026-07-27',
+            'expected_refund_due' => 50000,
+            'reference' => 'NCC-HOAN-001',
+            'note' => 'Nhà cung cấp chuyển khoản hoàn tiền',
+        ];
+        $this->actingAs($employee)
+            ->post(route('inventory-returns.settle-refund', $posted), $payload)
+            ->assertForbidden();
+
+        $this->actingAs($fixture['user'])
+            ->post(route('inventory-returns.settle-refund', $posted), $payload)
+            ->assertRedirect()
+            ->assertSessionHas('success');
+        $this->assertDatabaseHas('accounting_transactions', [
+            'inventory_return_id' => $posted->id,
+            'account_id' => $fixture['account']->id,
+            'direction' => 'receipt',
+            'source' => 'return',
+            'transaction_date' => '2026-07-27',
+            'amount' => 50000,
+            'reference' => 'NCC-HOAN-001',
+            'note' => 'Nhà cung cấp chuyển khoản hoàn tiền',
+            'created_by' => $fixture['user']->id,
+        ]);
+        $this->actingAs($fixture['user'])
+            ->get(route('inventory-returns.show', $posted))
+            ->assertOk()
+            ->assertSee(__('ui.inventory_returns.supplier_refund_received'))
+            ->assertSee('NCC-HOAN-001')
+            ->assertSee('Nhà cung cấp chuyển khoản hoàn tiền');
+    }
+
+    public function test_refund_settlement_rejects_stale_expected_amount_without_cash_entry(): void
+    {
+        $fixture = $this->fixture('supplier_return', 100000, 1);
+        $return = $this->service()->recordCommercialCredit($fixture['return'], $fixture['user']->id);
+        $return->update(['status' => InventoryReturn::STATUS_POSTED]);
+
+        try {
+            $this->service()->settleRefund(
+                $return,
+                $fixture['account'],
+                $fixture['user']->id,
+                [
+                    'transaction_date' => today()->toDateString(),
+                    'expected_refund_due' => 49999,
+                    'reference' => $return->code,
+                ],
+            );
+            $this->fail('Khoản hoàn tiền cũ vẫn được ghi nhận.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('accounting', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('accounting_transactions', [
+            'inventory_return_id' => $return->id,
+            'source' => 'return',
+        ]);
+        $this->assertSame(50000, $return->fresh()->refund_due);
     }
 
     private function fixture(string $returnType, int $paidAmount, int $returnQuantity): array

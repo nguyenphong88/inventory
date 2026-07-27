@@ -13,7 +13,7 @@ class SystemController extends Controller
     {
         return view('system.info', [
             'version' => config('inventory.version'),
-            'changelog' => array_slice(config('inventory.changelog', []), 0, 2, true),
+            'changelog' => array_slice(config('inventory.changelog', []), 0, 6, true),
             'dataRecordCount' => array_sum($reset->counts()),
         ]);
     }

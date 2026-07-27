@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AccountingAccount;
 use App\Models\AccountingTransaction;
 use App\Models\InventoryDocument;
+use App\Models\InventoryReturn;
 use App\Models\Partner;
 use App\Services\AccountingService;
 use App\Services\ActivityLogger;
@@ -42,6 +43,14 @@ class AccountingController extends Controller
             })
             ->filter(fn (InventoryDocument $document) => (int) $document->paid_amount < (int) $document->grand_total)
             ->values();
+        $refundReturns = InventoryReturn::query()
+            ->with(['partner', 'originalDocument'])
+            ->where('status', InventoryReturn::STATUS_POSTED)
+            ->where('financial_status', 'refund_due')
+            ->where('refund_due', '>', 0)
+            ->orderBy('return_date')
+            ->orderBy('id')
+            ->get();
 
         return view('accounting.index', [
             'accounts' => AccountingAccount::query()
@@ -51,6 +60,7 @@ class AccountingController extends Controller
             'partners' => Partner::query()->orderBy('name')->get(),
             'transactions' => $transactions,
             'debts' => $debts,
+            'refundReturns' => $refundReturns,
             'from' => $from,
             'to' => $to,
             'receiptTotal' => (clone $period)->where('direction', 'receipt')->sum('amount'),

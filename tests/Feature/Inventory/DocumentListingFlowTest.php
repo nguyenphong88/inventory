@@ -95,6 +95,69 @@ class DocumentListingFlowTest extends TestCase
         }
     }
 
+    public function test_sale_seller_cards_filter_documents_without_narrowing_the_statistics_cards(): void
+    {
+        $viewer = $this->user('admin');
+        $sellerA = $this->user('admin');
+        $sellerB = $this->user('admin');
+        $partner = $this->partner();
+        $codeA = 'BH-SELLER-A-'.uniqid();
+        $codeB = 'BH-SELLER-B-'.uniqid();
+        $this->document('sale', $codeA, '2026-07-20', $sellerA, $partner);
+        $this->document('sale', $codeB, '2026-07-20', $sellerB, $partner);
+
+        $response = $this->actingAs($viewer)->get(route('documents.index', [
+            'type' => 'sale',
+            'created_by' => $sellerA->getKey(),
+        ]));
+
+        $response->assertOk()
+            ->assertSee($codeA)
+            ->assertSee($sellerA->name)
+            ->assertSee($sellerB->name)
+            ->assertSee(__('ui.documents.all_sellers'))
+            ->assertSee(route('documents.index', ['type' => 'sale', 'created_by' => $sellerB->getKey()]), false)
+            ->assertSee('aria-current="page"', false);
+        $this->assertSame([$codeA], $response->viewData('documents')->pluck('code')->values()->all());
+        $this->assertTrue($response->viewData('saleUserStats')->contains(
+            fn ($stat) => (int) $stat->user_id === (int) $sellerA->getKey(),
+        ));
+        $this->assertTrue($response->viewData('saleUserStats')->contains(
+            fn ($stat) => (int) $stat->user_id === (int) $sellerB->getKey(),
+        ));
+    }
+
+    public function test_sale_seller_filter_rejects_an_unknown_user_id_safely(): void
+    {
+        $viewer = $this->user('admin');
+
+        $this->actingAs($viewer)
+            ->get(route('documents.index', ['type' => 'sale', 'created_by' => 2147483647]))
+            ->assertRedirect()
+            ->assertSessionHasErrors('created_by');
+    }
+
+    public function test_purchase_list_ignores_sale_only_seller_filter(): void
+    {
+        $viewer = $this->user('admin');
+        $creatorA = $this->user('admin');
+        $creatorB = $this->user('admin');
+        $partner = $this->partner();
+        $codeA = 'MH-CREATOR-A-'.uniqid();
+        $codeB = 'MH-CREATOR-B-'.uniqid();
+        $this->document('purchase', $codeA, '2026-07-21', $creatorA, $partner);
+        $this->document('purchase', $codeB, '2026-07-21', $creatorB, $partner);
+
+        $response = $this->actingAs($viewer)->get(route('documents.index', [
+            'type' => 'purchase',
+            'created_by' => $creatorA->getKey(),
+        ]));
+
+        $response->assertOk()->assertSee($codeA)->assertSee($codeB);
+        $this->assertTrue($response->viewData('documents')->pluck('code')->contains($codeA));
+        $this->assertTrue($response->viewData('documents')->pluck('code')->contains($codeB));
+    }
+
     private function document(string $type, string $code, string $date, User $creator, Partner $partner): InventoryDocument
     {
         return InventoryDocument::query()->create([

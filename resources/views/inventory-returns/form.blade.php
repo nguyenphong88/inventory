@@ -56,8 +56,10 @@
             <section class="panel return-item-card">
                 <label class="return-item-toggle">
                     <input type="checkbox" data-return-toggle @checked($wasSelected) @disabled(! $selectable)>
-                    <strong>{{ $item->product->name }}</strong>
-                    <span class="muted">{{ $item->product->sku }} · {{ __('ui.inventory_returns.source_quantity', ['quantity' => $item->quantity]) }}</span>
+                    <span class="return-item-summary">
+                        <strong>{{ $item->product->name }}</strong>
+                        <span class="muted">{{ $item->product->sku }} · {{ __('ui.inventory_returns.source_quantity', ['quantity' => $item->quantity]) }}</span>
+                    </span>
                 </label>
                 @if(! $selectable)
                     <p class="muted">{{ __('ui.inventory_returns.no_eligible_serials') }}</p>
@@ -104,7 +106,7 @@
 </form>
 
 <style>
-.return-item-card{display:grid;gap:14px}.return-item-toggle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.return-item-toggle input{width:20px;height:20px}.return-item-card fieldset{border:0;padding:0;margin:0;display:grid;gap:12px}.return-serial-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.return-serial-grid label{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;overflow-wrap:anywhere}@media(max-width:700px){.return-serial-grid{grid-template-columns:1fr}.return-item-toggle{align-items:flex-start}.actions>*{width:100%}}
+.return-item-card{display:grid;gap:14px}.return-item-toggle{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:10px;min-height:44px;padding:5px 0;cursor:pointer}.return-item-toggle input[type=checkbox],.return-serial-grid input[type=checkbox]{width:16px;height:16px;min-width:16px;margin:2px 0 0;padding:0;flex:0 0 16px}.return-item-summary{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;min-width:0}.return-item-summary strong,.return-item-summary span{word-break:normal;overflow-wrap:break-word}.return-item-card fieldset{border:0;padding:0;margin:0;display:grid;gap:12px}.return-serial-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}.return-serial-grid label{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:9px;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;cursor:pointer}.return-serial-grid label>span{min-width:0;line-height:1.35;white-space:normal;word-break:normal;overflow-wrap:break-word}@media(max-width:700px){.return-serial-grid{grid-template-columns:minmax(0,1fr)}.return-item-summary{display:grid;gap:3px}.actions>*{width:100%}}
 </style>
 <script>
 document.querySelectorAll('[data-return-toggle]').forEach(toggle => {

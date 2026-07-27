@@ -3,10 +3,30 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.24',
+    'version' => '1.12.29',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.29' => [
+            $text('Ẩn nút quét QR/barcode bằng camera và các tùy chọn quét liên quan trên giao diện máy tính; chỉ hiển thị công cụ quét trong khung nhập serial trên thiết bị di động.'),
+        ],
+        '1.12.28' => [
+            $text('Giới hạn số lượng mỗi dòng tối đa 200 và đơn giá tối đa 999.999.999đ trên phiếu mua, bán và báo giá; cảnh báo ngay khi nhập và không để tổng tiền sai làm tràn giao diện.'),
+            $text('Đổi nhãn tiếng Anh khi tạo phiếu mới thành Create New, thu gọn vùng chọn serial trên phiếu trả hàng và giữ serial dài hiển thị rõ ràng.'),
+            $text('Cho phép nhấn vào thẻ tổng tồn kho theo loại sản phẩm để lọc danh sách theo đúng loại đã chọn, đồng thời giữ các bộ lọc liên quan.'),
+        ],
+        '1.12.27' => [
+            $text('Si&#7871;t an to&#224;n phi&#234;n &#273;&#259;ng nh&#7853;p nhi&#7873;u thi&#7871;t b&#7883;: m&#7885;i session kh&#225;c nhau &#273;&#7873;u ph&#7843;i qua c&#7843;nh b&#225;o, kh&#243;a giao d&#7883;ch khi nh&#7853;n phi&#234;n v&#224; v&#244; hi&#7879;u remember cookie c&#361; sau khi chuy&#7875;n quy&#7873;n &#273;&#259;ng nh&#7853;p.'),
+            $text('B&#7855;t bu&#7897;c URL HTTPS chu&#7849;n tr&#234;n hosting, th&#234;m HSTS, ng&#259;n gi&#7843; m&#7841;o proxy/host v&#224; s&#7917;a Safari iPhone t&#7921; ph&#243;ng to khi focus khung nh&#7853;p li&#7879;u.'),
+        ],
+        '1.12.26' => [
+            $text('B&#7893; sung nghi&#7879;p v&#7909; ghi nh&#7853;n ho&#224;n ti&#7873;n sau tr&#7843; h&#224;ng: nh&#224; cung c&#7845;p ho&#224;n ti&#7873;n &#273;&#432;&#7907;c ghi l&#224; phi&#7871;u thu, ho&#224;n ti&#7873;n cho kh&#225;ch &#273;&#432;&#7907;c ghi l&#224; phi&#7871;u chi, k&#232;m qu&#7929;, ng&#224;y, tham chi&#7871;u, ghi ch&#250; v&#224; nh&#7853;t k&#253; thao t&#225;c.'),
+            $text('Hi&#7875;n th&#7883; r&#245; tr&#7841;ng th&#225;i ch&#432;a ho&#224;n/&#273;&#227; ho&#224;n ti&#7873;n tr&#234;n phi&#7871;u tr&#7843; h&#224;ng v&#224; m&#7909;c K&#7871; to&#225;n; trang Th&#244;ng tin h&#7879; th&#7889;ng nay hi&#7875;n th&#7883; changelog c&#7911;a 6 phi&#234;n b&#7843;n g&#7847;n nh&#7845;t.'),
+        ],
+        '1.12.25' => [
+            $text('Chỉ hiển thị nút Xem phiếu trả hàng trên phiếu mua hoặc bán đã có chứng từ trả hàng được ghi nhận.'),
+            $text('Rút gọn tiêu đề Thống kê đơn bán và bổ sung bộ lọc danh sách phiếu theo từng người bán.'),
+        ],
         '1.12.24' => [
             $text('Liên kết an toàn phiếu khách trả với hồ sơ bảo hành, chặn nhập kho hai lần và tự hòa giải dữ liệu cũ khi toàn bộ serial khớp duy nhất.'),
             $text('Bổ sung trạng thái trả hàng, lịch sử và số lượng đã trả trên phiếu mua/bán, trang quản lý phiếu trả riêng và thông báo rõ nguyên nhân không đủ điều kiện.'),

@@ -22,7 +22,8 @@ class DocumentReturnStatusViewTest extends TestCase
                 ->get(route('documents.show', [$type, $fixture['documentId']]))
                 ->assertOk()
                 ->assertDontSee(__('ui.inventory_returns.return_status'))
-                ->assertDontSee(__('ui.inventory_returns.history_heading'));
+                ->assertDontSee(__('ui.inventory_returns.history_heading'))
+                ->assertDontSee(__('ui.inventory_returns.view_returns'));
         }
     }
 
@@ -37,6 +38,7 @@ class DocumentReturnStatusViewTest extends TestCase
                 ->assertOk()
                 ->assertSee(__('ui.inventory_returns.return_status'))
                 ->assertSee(__('ui.inventory_returns.history_heading'))
+                ->assertSee(__('ui.inventory_returns.view_returns'))
                 ->assertSee($returnCode);
         }
     }
@@ -53,6 +55,7 @@ class DocumentReturnStatusViewTest extends TestCase
                     ->get(route('documents.show', [$type, $fixture['documentId']]))
                     ->assertOk()
                     ->assertDontSee(__('ui.inventory_returns.return_status'))
+                    ->assertDontSee(__('ui.inventory_returns.view_returns'))
                     ->assertSee(__('ui.inventory_returns.history_heading'))
                     ->assertSee($returnCode);
             }

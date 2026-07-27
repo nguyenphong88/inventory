@@ -113,4 +113,9 @@ class InventoryReturn extends Model
     {
         return $this->hasMany(InventoryReturnItem::class);
     }
+
+    public function accountingTransactions(): HasMany
+    {
+        return $this->hasMany(AccountingTransaction::class);
+    }
 }

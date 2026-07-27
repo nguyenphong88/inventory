@@ -37,7 +37,9 @@
 .compact-mobile-detail dd{margin:0;min-width:0;overflow-wrap:break-word}
 .compact-mobile-detail-actions dd{display:block}
 .sales-user-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
-.sales-user-card{border:1px solid var(--border);border-radius:8px;background:var(--surface-2);padding:12px;display:grid;gap:5px}
+.sales-user-card{border:1px solid var(--border);border-radius:8px;background:var(--surface-2);padding:12px;display:grid;gap:5px;color:inherit;text-decoration:none;transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}
+.sales-user-card:hover,.sales-user-card:focus-visible{border-color:var(--primary);box-shadow:0 5px 16px rgba(15,23,42,.09);transform:translateY(-1px)}
+.sales-user-card.is-active{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 18%,transparent)}
 .sales-user-card span{color:var(--muted)}
 .sales-user-card strong{font-size:20px}
 .document-updated-at{display:block;margin-top:3px;color:var(--muted);font-size:11px;font-style:italic;line-height:1.35;white-space:normal}
@@ -115,12 +117,26 @@
     <section class="panel sales-user-stats">
         <h2>{{ __('ui.documents.sales_by_user') }}</h2>
         <div class="sales-user-grid">
+            @php
+                $sellerBaseQuery = request()->except(['page', 'created_by']);
+                $allSellerDocumentCount = $saleUserStats->sum('document_count');
+                $allSellerAmount = $saleUserStats->sum('total_amount');
+            @endphp
+            <a class="sales-user-card {{ empty($selectedSellerId) ? 'is-active' : '' }}"
+               href="{{ route('documents.index', ['type' => $type] + $sellerBaseQuery) }}"
+               @if(empty($selectedSellerId)) aria-current="page" @endif>
+                <span>{{ __('ui.documents.all_sellers') }}</span>
+                <strong>{{ __('ui.documents.orders_count', ['count' => number_format($allSellerDocumentCount, 0, ',', '.')]) }}</strong>
+                <small>{{ $money($allSellerAmount) }}</small>
+            </a>
             @foreach($saleUserStats as $stat)
-                <article class="sales-user-card">
+                <a class="sales-user-card {{ (int) $selectedSellerId === (int) $stat->user_id ? 'is-active' : '' }}"
+                   href="{{ route('documents.index', ['type' => $type] + $sellerBaseQuery + ['created_by' => $stat->user_id]) }}"
+                   @if((int) $selectedSellerId === (int) $stat->user_id) aria-current="page" @endif>
                     <span>{{ $stat->user_name ?: __('ui.documents.unknown_user') }}</span>
                     <strong>{{ __('ui.documents.orders_count', ['count' => number_format($stat->document_count, 0, ',', '.')]) }}</strong>
                     <small>{{ $money($stat->total_amount) }}</small>
-                </article>
+                </a>
             @endforeach
         </div>
     </section>

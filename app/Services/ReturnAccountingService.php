@@ -107,11 +107,12 @@ class ReturnAccountingService
         InventoryReturn|int $return,
         AccountingAccount|int $account,
         int $userId,
+        array $data = [],
     ): AccountingTransaction {
         $returnId = $return instanceof InventoryReturn ? $return->getKey() : $return;
         $accountId = $account instanceof AccountingAccount ? $account->getKey() : $account;
 
-        return DB::transaction(function () use ($returnId, $accountId, $userId): AccountingTransaction {
+        return DB::transaction(function () use ($returnId, $accountId, $userId, $data): AccountingTransaction {
             $return = InventoryReturn::query()->lockForUpdate()->findOrFail($returnId);
             if (! config('inventory.accounting_enabled')) {
                 $this->fail('Chức năng kế toán đang tắt, không thể ghi nhận hoàn tiền.');
@@ -119,12 +120,28 @@ class ReturnAccountingService
             if (! $return->isPosted()) {
                 $this->fail('Chỉ phiếu trả hàng đã ghi nhận mới được xử lý hoàn tiền.');
             }
+            $transactionDate = (string) ($data['transaction_date'] ?? today()->toDateString());
+            $reference = trim((string) ($data['reference'] ?? $return->code));
+            $reference = $reference !== '' ? $reference : $return->code;
+            $note = trim((string) ($data['note'] ?? ''));
+            $note = $note !== '' ? $note : null;
+            $expectedRefundDue = isset($data['expected_refund_due'])
+                ? (int) $data['expected_refund_due']
+                : null;
             $existing = AccountingTransaction::query()
                 ->where('inventory_return_id', $return->getKey())
                 ->where('source', 'return')
                 ->lockForUpdate()
                 ->first();
             if ($existing) {
+                if ((int) $existing->account_id !== (int) $accountId
+                    || $existing->transaction_date?->toDateString() !== $transactionDate
+                    || (string) $existing->reference !== $reference
+                    || ($existing->note ?: null) !== $note
+                    || ($expectedRefundDue !== null && (int) $existing->amount !== $expectedRefundDue)) {
+                    $this->fail('Khoản hoàn tiền đã được ghi nhận với thông tin khác; vui lòng tải lại phiếu.');
+                }
+
                 return $existing;
             }
             if ($return->financial_status !== 'refund_due') {
@@ -132,6 +149,9 @@ class ReturnAccountingService
             }
             if ((int) $return->refund_due < 1) {
                 $this->fail('Số tiền cần hoàn phải lớn hơn 0.');
+            }
+            if ($expectedRefundDue !== null && $expectedRefundDue !== (int) $return->refund_due) {
+                $this->fail('Số tiền chờ hoàn đã thay đổi; vui lòng tải lại phiếu trước khi ghi nhận.');
             }
 
             $account = AccountingAccount::query()->lockForUpdate()->findOrFail($accountId);
@@ -154,10 +174,10 @@ class ReturnAccountingService
                 'category' => $customerReturn
                     ? 'Hoàn tiền khách trả hàng'
                     : 'Nhận hoàn tiền trả nhà cung cấp',
-                'transaction_date' => today(),
+                'transaction_date' => $transactionDate,
                 'amount' => $refundAmount,
-                'reference' => $return->code,
-                'note' => 'Tự động ghi nhận từ phiếu trả hàng.',
+                'reference' => $reference,
+                'note' => $note,
             ]);
             $return->update([
                 'refund_due' => 0,
@@ -175,7 +195,13 @@ class ReturnAccountingService
                     'refund_due' => 0,
                     'financial_status' => 'settled',
                     'accounting_transaction_id' => $transaction->getKey(),
+                    'account_id' => $transaction->account_id,
+                    'direction' => $transaction->direction,
+                    'transaction_date' => $transaction->transaction_date?->toDateString(),
                     'amount' => (int) $transaction->amount,
+                    'reference' => $transaction->reference,
+                    'note' => $transaction->note,
+                    'created_by' => $userId,
                 ],
             );
 

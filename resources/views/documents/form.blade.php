@@ -622,10 +622,23 @@
         let subtotal = 0;
         let includedTaxTotal = 0;
         let grossTotal = 0;
+        let hasInvalidValue = false;
         rows.forEach(row => {
+            const quantityField = row.querySelector('[data-name="quantity"]');
+            const priceField = row.querySelector('[data-name="unit_price"]');
+            const quantityValid = localizeDocumentValue(quantityField);
+            const priceValid = localizeDocumentValue(priceField);
+            quantityField.toggleAttribute('aria-invalid', !quantityValid);
+            priceField.toggleAttribute('aria-invalid', !priceValid);
+            if (!quantityValid || !priceValid) {
+                hasInvalidValue = true;
+                const lineTotalNode = row.querySelector('.line-total-value');
+                if (lineTotalNode) lineTotalNode.textContent = '—';
+                return;
+            }
             const amounts = calculateLineAmounts(
-                row.querySelector('[data-name="quantity"]').value,
-                row.querySelector('[data-name="unit_price"]').value,
+                quantityField.value,
+                priceField.value,
                 row.querySelector('.vat-rate')?.value || 0,
             );
             subtotal += amounts.netLine;
@@ -645,7 +658,7 @@
         };
         Object.entries(totals).forEach(([id, value]) => {
             const node = document.getElementById(id);
-            if (node) node.textContent = Math.round(value).toLocaleString('vi-VN') + currencySuffix;
+            if (node) node.textContent = hasInvalidValue ? '—' : Math.round(value).toLocaleString('vi-VN') + currencySuffix;
         });
     };
     const syncShipmentMethod = row => { const select=row.querySelector('.shipment-method');const option=select?.selectedOptions[0];row.querySelector('.shipment-method-name').value=option?.dataset.name||'';row.querySelector('.shipment-staff-field').hidden=option?.dataset.staff!=='1';const contact=row.querySelector('[data-ship-name="contact_name"]');const phone=row.querySelector('[data-ship-name="contact_phone"]');if(!contact.value)contact.value=option?.dataset.contact||'';if(!phone.value)phone.value=option?.dataset.phone||''; };
@@ -1389,10 +1402,10 @@
         if (event.target.matches('.document-value-input')) localizeDocumentValue(event.target);
     }, true);
     documentForm.addEventListener('input', event => {
-        if (event.target.matches('.document-value-input')) event.target.setCustomValidity('');
+        if (event.target.matches('.document-value-input')) localizeDocumentValue(event.target);
     });
     documentForm.addEventListener('change', event => {
-        if (event.target.matches('.document-value-input')) event.target.setCustomValidity('');
+        if (event.target.matches('.document-value-input')) localizeDocumentValue(event.target);
     });
     documentForm.addEventListener('submit',event=>{syncDocumentDateFromDisplay();list.querySelectorAll('.serial-value').forEach(field=>field.value=unique(valuesOf(field.value)).join('\n'));refreshRows();refreshShipmentNames();document.getElementById('items-expected-count').value=list.children.length;const shipmentExpected=document.getElementById('shipments-expected-count');if(shipmentExpected)shipmentExpected.value=document.querySelectorAll('#shipment-list .shipment-row').length;const invalidCombo=[...document.querySelectorAll('.combo-search')].find(wrapper=>typeof wrapper.validateRequired==='function'&&!wrapper.validateRequired());if(invalidCombo){event.preventDefault();revealInvalidField(invalidCombo);beep();return;}[...documentForm.querySelectorAll('.document-value-input')].forEach(localizeDocumentValue);const nativeInvalid=documentForm.querySelector(':invalid');if(nativeInvalid){event.preventDefault();revealInvalidField(nativeInvalid);return;}const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();revealInvalidField(invalid[0]);beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
     document.querySelectorAll('.document-cancel-link').forEach(link=>link.addEventListener('click',event=>{const ids=pendingBatchIds();if(!ids.length)return;event.preventDefault();discardPendingBatches(ids).finally(()=>{window.location.href=link.href;});}));
