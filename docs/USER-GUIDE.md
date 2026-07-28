@@ -1,9 +1,9 @@
 # Inventory Management – Hướng dẫn sử dụng / User Guide
 
-Phiên bản áp dụng / Applicable version: **1.12.29**
+Phiên bản áp dụng / Applicable version: **1.12.37**
 
 Tài liệu đầy đủ có minh họa cho PC và mobile:
-[Inventory-Management-User-Guide-VI-EN-v1.12.29.docx](Inventory-Management-User-Guide-VI-EN-v1.12.29.docx)
+[Inventory-Management-User-Guide-VI-EN-v1.12.37.docx](Inventory-Management-User-Guide-VI-EN-v1.12.37.docx)
 
 The illustrated PC/mobile guide is available in the DOCX file linked above.
 
@@ -41,6 +41,13 @@ Chỉ dùng cho tồn đầu kỳ, kiểm kê thừa hoặc hàng bổ sung khô
 
 Khi có cảnh báo tài khoản đang hoạt động trên thiết bị khác, chỉ tiếp tục sau khi xác nhận đúng thiết bị/phiên. Chỉ dùng Ghi nhớ đăng nhập trên thiết bị cá nhân được bảo vệ và luôn dùng nút Đăng xuất khi kết thúc.
 
+### UI V2 và báo cáo
+
+- Chức năng mới phải dùng cùng cấu trúc UI V2: tiêu đề, nhóm thao tác, bộ lọc, panel, danh sách responsive và phân trang.
+- Báo cáo thu chi chỉ hiển thị khi Kế toán nội bộ được bật và tài khoản có quyền.
+- Trong Báo cáo tồn kho, nhấn thẻ loại sản phẩm để lọc loại đó cùng các loại con; dùng lựa chọn số dòng và phân trang cho chi tiết tồn kho.
+- Nút quét camera chỉ hiển thị trên mobile. Trường nhập và trường ngày dùng kích thước an toàn để Safari không tự phóng to.
+
 ## Critical workflows in English
 
 ### Purchase
@@ -59,9 +66,11 @@ Use Opening Stock only for initial balances, positive stocktake adjustments or s
 
 A supplier refund is a receipt into the selected account; a customer refund is a payment. Pending money remains visible in Accounting until settled. A void operation creates a reversal and retains the audit history.
 
-### Mobile scanning and sessions
+### Mobile scanning, UI V2 and sessions
 
 Camera scanning controls appear only on mobile. Desktop users type serials or use a hardware scanner. Confirm every scanned result and serial count. Do not bypass a cross-device login warning unless the active device/session has been verified.
+
+Income/Expense Report is available only when Internal Accounting is enabled and the account has permission. In Inventory Report, select a category summary card to filter the category and its descendants, then use the per-page selector and pagination.
 
 ## Quy tắc dữ liệu / Data rules
 
@@ -69,4 +78,4 @@ Camera scanning controls appear only on mobile. Desktop users type serials or us
 - Không xuất tồn không khả dụng / Never sell unavailable stock.
 - Không xóa chứng từ đã phát sinh nghiệp vụ sau / Do not delete posted documents with downstream records.
 - Giữ nguyên phiếu nguồn và dùng chứng từ liên kết để trả, hủy hoặc đảo / Preserve source documents and use linked return, void or reversal records.
-- DPM vẫn là chức năng thử nghiệm, không thuộc release `1.12.29` / DPM remains experimental and is excluded from release `1.12.29`.
+- DPM vẫn là chức năng thử nghiệm, không thuộc release `1.12.37` / DPM remains experimental and is excluded from release `1.12.37`.
