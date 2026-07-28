@@ -80,6 +80,7 @@ return [
         'warehouse_transfers' => 'Chuyển kho',
         'equipment' => 'Vật tư sử dụng',
         'inventory_report' => 'Báo cáo tồn kho',
+        'reports' => 'Báo cáo',
         'warranty' => 'Bảo hành',
         'warranty_management' => 'Quản lý bảo hành',
         'warranty_lookup' => 'Tra cứu bảo hành',

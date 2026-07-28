@@ -16,11 +16,18 @@ class ReportInventoryMobileFlowTest extends TestCase
     #[DataProvider('reportTypes')]
     public function test_shared_report_types_render_mobile_card_contract(string $type): void
     {
+        if ($type === 'cashflow') {
+            config(['inventory.accounting_enabled' => true]);
+        }
+
         $response = $this->actingAs($this->user($type))
             ->get(route('reports.index', ['type' => $type]));
 
         $response->assertOk();
-        $response->assertSee('class="report-page"', false);
+        $this->assertMatchesRegularExpression(
+            '/class="[^"]*\breport-page\b[^"]*"/',
+            $response->getContent(),
+        );
         $response->assertSee('class="report-responsive-table"', false);
 
         $template = file_get_contents(resource_path('views/reports/index.blade.php'));
@@ -31,6 +38,34 @@ class ReportInventoryMobileFlowTest extends TestCase
         $this->assertIsString($css);
         $this->assertStringContainsString('.report-page .report-responsive-table td::before', $css);
         $this->assertStringContainsString('@media(max-width:700px)', $css);
+    }
+
+    public function test_cashflow_report_is_hidden_and_rejected_when_accounting_is_disabled(): void
+    {
+        config(['inventory.accounting_enabled' => false]);
+        $user = $this->user('accounting-disabled');
+
+        $inventory = $this->actingAs($user)->get(route('reports.index', ['type' => 'inventory']));
+        $inventory->assertOk();
+        $inventory->assertDontSee(route('reports.index', ['type' => 'cashflow']), false);
+
+        $this->actingAs($user)
+            ->get(route('reports.index', ['type' => 'cashflow']))
+            ->assertNotFound();
+    }
+
+    public function test_inventory_detail_uses_requested_page_size(): void
+    {
+        $response = $this->actingAs($this->user('pagination'))
+            ->get(route('reports.index', ['type' => 'inventory', 'per_page' => 10]));
+
+        $response->assertOk();
+        $response->assertViewHas('data', function (array $data): bool {
+            return $data['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator
+                && $data['items']->perPage() === 10
+                && $data['items']->count() <= 10;
+        });
+        $response->assertSee('name="per_page"', false);
     }
 
     public function test_inventory_category_filter_uses_selected_subtree_only(): void
@@ -76,6 +111,9 @@ class ReportInventoryMobileFlowTest extends TestCase
             'category_id' => $root->id,
         ]));
         $rootResponse->assertOk();
+        $rootResponse->assertSee(
+            route('reports.index', ['type' => 'inventory', 'category_id' => $levelOne->id])
+        );
         foreach ($names as $name) {
             $rootResponse->assertSee($name);
         }

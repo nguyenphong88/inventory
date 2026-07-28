@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', __('ui.audit.activity_title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 
 @section('content')
 @php
@@ -25,31 +26,31 @@
     };
 @endphp
 
-<div class="topbar audit-topbar">
-    <div>
-        <h1>{{ __('ui.audit.activity_title') }}</h1>
-        <p class="muted">{{ __('ui.audit.activity_help') }}</p>
-    </div>
+<x-v2.page :title="__('ui.audit.activity_title')" :description="__('ui.audit.activity_help')" class="graphite-audit graphite-list-page">
+    <x-slot:actions>
     <form method="POST" action="{{ route('audit.activity.clear') }}" onsubmit="return confirm('{{ __('ui.audit.clear_activity_confirm') }}')">
         @csrf
         @method('DELETE')
         <button type="submit" class="danger-button">{{ __('ui.audit.clear_activity') }}</button>
     </form>
-</div>
+    </x-slot:actions>
 
-<section class="panel audit-panel responsive-card-table">
-    <form class="filters audit-filters" method="GET">
-        <label>{{ __('ui.audit.search_action') }}
+<x-v2.panel class="audit-panel responsive-card-table">
+    <x-v2.filter-bar class="audit-filters">
+        <x-v2.field :label="__('ui.audit.search_action')">
             <input name="action" value="{{ request('action') }}" placeholder="{{ __('ui.audit.search_action_placeholder') }}">
-        </label>
-        <button type="submit" class="primary">{{ __('ui.audit.filter') }}</button>
-        @if(request('action'))
-            <a class="button" href="{{ route('audit.activity') }}">{{ __('ui.audit.clear_filter') }}</a>
-        @endif
-    </form>
+        </x-v2.field>
+        <x-slot:actions>
+            <button type="submit" class="primary">{{ __('ui.audit.filter') }}</button>
+            @if(request('action'))
+                <a class="button" href="{{ route('audit.activity') }}">{{ __('ui.audit.clear_filter') }}</a>
+            @endif
+        </x-slot:actions>
+    </x-v2.filter-bar>
 
     <div class="list-tools">@include('partials.per-page')</div>
 
+    <x-v2.responsive-list :label="__('ui.audit.activity_title')">
     <table class="audit-table">
         <thead>
             <tr>
@@ -86,7 +87,9 @@
         @endforelse
         </tbody>
     </table>
+    </x-v2.responsive-list>
 
-    {{ $logs->links() }}
-</section>
+    <x-v2.pagination :paginator="$logs" />
+</x-v2.panel>
+</x-v2.page>
 @endsection

@@ -3,10 +3,47 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.29',
+    'version' => '1.12.37',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'changelog' => [
+        '1.12.37' => [
+            $text('Bổ sung nhãn Báo cáo song ngữ cho thanh danh mục của Trung tâm báo cáo, không còn hiển thị khóa dịch thô trên giao diện.'),
+            $text('Chuẩn hóa cỡ chữ trường nhập, trường ngày và danh sách chọn trên màn hình mobile để Safari không tự phóng to, áp dụng nhất quán cho toàn hệ thống UI V2.'),
+        ],
+        '1.12.36' => [
+            $text('Chuẩn hóa Trung tâm báo cáo theo component UI V2 dùng chung: tiêu đề, nhóm thao tác, bộ lọc, trường nhập, panel và danh sách responsive.'),
+            $text('Giữ nguyên toàn bộ nghiệp vụ Báo cáo tồn kho, Thu chi và Bảo hành; bổ sung kiểm thử contract để các thay đổi sau không quay lại bố cục giao diện cũ.'),
+        ],
+        '1.12.35' => [
+            $text('Ẩn hoàn toàn nút quét QR/barcode bằng camera trên giao diện máy tính tại Nhập tồn kho và Tra cứu bảo hành; chỉ hiển thị lại trên thiết bị mobile.'),
+            $text('Khóa selector camera theo từng module để không bị quy tắc nút của UI V2 ghi đè và làm xuất hiện ô trống gây lệch bố cục.'),
+        ],
+        '1.12.34' => [
+            $text('Hoàn thiện chuyển đổi UI V2 cho biểu mẫu Sản phẩm, Nhập sản phẩm, Nhập tồn kho và dữ liệu danh mục; chuẩn hóa bố cục, nút thao tác và cỡ chữ trên mobile.'),
+            $text('Đưa CSS responsive của danh sách Sản phẩm, dữ liệu danh mục và Tồn kho về stylesheet dùng chung; bổ sung kiểm thử contract để ngăn giao diện mới quay lại CSS nhúng riêng lẻ.'),
+            $text('Cho phép mọi phiếu mua, bán và báo giá tự mở rộng khi nội dung dài, tránh cắt bảng hoặc chữ ký; footer của phiếu ngắn vẫn được giữ ở cuối trang.'),
+            $text('Bổ sung stylesheet UI V2 cho trang chi tiết serial trong Tồn kho và tăng khả năng chống zoom tự động của trường nhập trên Safari iPhone.'),
+        ],
+        '1.12.33' => [
+            $text('S&#7917;a menu Thao t&#225;c tr&#234;n danh s&#225;ch phi&#7871;u mua, b&#225;n v&#224; b&#225;o gi&#225;: ch&#7881; m&#7903; m&#7897;t menu t&#7841;i m&#7897;t th&#7901;i &#273;i&#7875;m, kh&#244;ng c&#242;n ch&#7891;ng n&#250;t ho&#7863;c c&#7855;t menu &#7903; d&#242;ng cu&#7889;i.'),
+            $text('Kh&#244;i ph&#7909;c footer phi&#7871;u in/PDF v&#7873; cu&#7889;i trang khi c&#243; &#273;i&#7873;u kho&#7843;n ho&#7863;c th&#244;ng tin ph&#7909;, &#273;&#7891;ng th&#7901;i v&#7851;n cho ph&#233;p n&#7897;i dung d&#224;i ch&#7843;y sang trang ti&#7871;p theo.'),
+        ],
+        '1.12.32' => [
+            $text('Chuẩn hóa 17 màn hình còn dùng giao diện cũ sang UI V2, bao gồm sản phẩm, đối tác, kho, chứng từ, tài khoản, nhật ký và nội dung hệ thống.'),
+            $text('Bổ sung bộ component V2 dùng chung cho tiêu đề trang, panel, bộ lọc, trường nhập, nhóm thao tác, danh sách responsive, trạng thái rỗng và phân trang.'),
+            $text('Đưa CSS mobile riêng của Nhập tồn kho, danh sách phiếu và nhật ký đăng nhập về stylesheet dùng chung; khóa contract bằng kiểm thử để chức năng mới tiếp tục tuân theo UI V2.'),
+        ],
+        '1.12.31' => [
+            $text('Sửa lỗi phiên đăng nhập lần đầu bị nhận nhầm là thiết bị khác do Laravel đổi session ID sau khi xác thực; giữ nguyên cơ chế khóa một phiên và luồng phê duyệt đăng nhập an toàn.'),
+            $text('Đưa Kế toán, Báo cáo thu chi, Báo cáo VAT nội bộ và Danh sách VAT về cùng contract UI V2; chuẩn hóa bộ lọc, nút thao tác và bảng dạng thẻ trên mobile.'),
+            $text('Khống chế kích thước trường ngày, giờ dùng chung trong UI V2 để không tràn khung trên Safari iPhone và giữ nút lọc đúng tỷ lệ.'),
+        ],
+        '1.12.30' => [
+            $text('&#7848;n B&#225;o c&#225;o thu chi kh&#7887;i Trung t&#226;m b&#225;o c&#225;o v&#224; ch&#7863;n truy c&#7853;p tr&#7921;c ti&#7871;p khi ch&#7913;c n&#259;ng K&#7871; to&#225;n n&#7897;i b&#7897; ch&#432;a &#273;&#432;&#7907;c b&#7853;t.'),
+            $text('Cho ph&#233;p nh&#7845;n v&#224;o t&#7915;ng lo&#7841;i s&#7843;n ph&#7849;m trong t&#7893;ng t&#7891;n kho &#273;&#7875; l&#7885;c chi ti&#7871;t theo &#273;&#250;ng lo&#7841;i v&#224; to&#224;n b&#7897; danh m&#7909;c con.'),
+            $text('B&#7893; sung t&#249;y ch&#7885;n hi&#7875;n th&#7883; 10, 20, 50 ho&#7863;c 100 s&#7843;n ph&#7849;m v&#224; ph&#226;n trang cho ph&#7847;n Chi ti&#7871;t t&#7891;n kho; b&#7843;n in/PDF v&#7851;n gi&#7919; &#273;&#7847;y &#273;&#7911; d&#7919; li&#7879;u.'),
+        ],
         '1.12.29' => [
             $text('Ẩn nút quét QR/barcode bằng camera và các tùy chọn quét liên quan trên giao diện máy tính; chỉ hiển thị công cụ quét trong khung nhập serial trên thiết bị di động.'),
         ],

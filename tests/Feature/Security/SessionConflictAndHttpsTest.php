@@ -159,6 +159,19 @@ class SessionConflictAndHttpsTest extends TestCase
         $this->assertNotSame('old-remember-token', $user->fresh()->remember_token);
     }
 
+    public function test_direct_login_tracks_the_final_authenticated_session_id(): void
+    {
+        $user = $this->user();
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route($user->homeRouteName() ?? 'dashboard'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(session()->getId(), $user->fresh()->active_session_id);
+    }
+
     public function test_approved_takeover_rotates_old_remember_token(): void
     {
         $user = $this->user();

@@ -80,6 +80,7 @@ return [
         'warehouse_transfers' => 'Warehouse transfers',
         'equipment' => 'Equipment usage',
         'inventory_report' => 'Inventory report',
+        'reports' => 'Reports',
         'warranty' => 'Warranty',
         'warranty_management' => 'Warranty management',
         'warranty_lookup' => 'Warranty lookup',

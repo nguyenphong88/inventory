@@ -132,15 +132,15 @@ class PrintTemplateSettingsFlowTest extends TestCase
         $view = file_get_contents(resource_path('views/documents/print.blade.php'));
 
         $this->assertStringContainsString(
-            '<div class="sheet{{ $hasAdditionalContent ? \' sheet-flow\' : \'\' }}">',
+            '<div class="sheet sheet-flow">',
             $view,
         );
         $this->assertStringContainsString(
-            '.sheet.sheet-flow{height:auto;max-height:none;min-height:{{ $sheetHeightCss }}mm;overflow:visible;page-break-inside:auto;break-inside:auto}',
+            '.sheet.sheet-flow{display:flex;flex-direction:column;height:auto;max-height:none;min-height:{{ $sheetHeightCss }}mm;overflow:visible;page-break-inside:auto;break-inside:auto}',
             $view,
         );
         $this->assertStringContainsString(
-            '.sheet-flow .footer{position:static;margin-top:4mm}',
+            '.sheet-flow .footer{position:static;margin-top:auto;padding-top:2mm}',
             $view,
         );
         $this->assertStringContainsString(

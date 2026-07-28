@@ -55,7 +55,10 @@ class DocumentListingFlowTest extends TestCase
             $response = $this->actingAs($admin)->get(route('documents.index', $type));
 
             $response->assertOk()
-                ->assertSee('class="panel search-bar document-filter-bar"', false)
+                ->assertSee('v2-filter-bar', false)
+                ->assertSee('document-filter-bar', false)
+                ->assertSee('document-list-panel', false)
+                ->assertSee('name="document-action-menu"', false)
                 ->assertSee('data-filter-date-display', false)
                 ->assertSee('data-filter-date-picker', false);
             $this->assertSame(

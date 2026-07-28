@@ -1,32 +1,37 @@
 @extends('layouts.app')
 
 @section('title', $tax->exists ? __('ui.vat_taxes.edit_title') : __('ui.vat_taxes.create_title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 
 @section('content')
-<h1>@yield('title')</h1>
+<x-v2.page :title="trim($__env->yieldContent('title'))">
+    <x-slot:actions>
+        <a class="button" href="{{ route('vat-taxes.index') }}">{{ __('ui.common.back') }}</a>
+    </x-slot:actions>
 
-<form class="panel form-grid" method="POST" action="{{ $tax->exists ? route('vat-taxes.update', $tax) : route('vat-taxes.store') }}">
-    @csrf
-    @if($tax->exists)
-        @method('PUT')
-    @endif
+    <x-v2.panel as="form" class="v2-form" method="POST" action="{{ $tax->exists ? route('vat-taxes.update', $tax) : route('vat-taxes.store') }}">
+        @csrf
+        @if($tax->exists)
+            @method('PUT')
+        @endif
 
-    <label>
-        {{ __('ui.vat_taxes.name') }}
+        <div class="form-grid">
+        <x-v2.field :label="__('ui.vat_taxes.name')" :error="$errors->first('name')">
         <input name="name" value="{{ old('name', $tax->name) }}" placeholder="{{ __('ui.vat_taxes.name_placeholder') }}" required>
-    </label>
+        </x-v2.field>
 
-    <label>
-        {{ __('ui.vat_taxes.rate') }}
+        <x-v2.field :label="__('ui.vat_taxes.rate')" :error="$errors->first('rate')">
         <input type="number" name="rate" value="{{ old('rate', $tax->rate) }}" min="0.01" max="100" step="0.01" required>
-    </label>
+        </x-v2.field>
 
-    <label class="check full">
-        <input type="checkbox" name="active" value="1" @checked(old('active', $tax->exists ? $tax->active : true))>
-        {{ __('ui.vat_taxes.active_checkbox') }}
-    </label>
+        <x-v2.field full :error="$errors->first('active')">
+            <label class="check">
+                <input type="checkbox" name="active" value="1" @checked(old('active', $tax->exists ? $tax->active : true))>
+                {{ __('ui.vat_taxes.active_checkbox') }}
+            </label>
+        </x-v2.field>
 
-    <fieldset class="full">
+        <fieldset class="full">
         <legend>{{ __('ui.vat_taxes.default_categories') }}</legend>
         <div class="checkbox-grid">
             @foreach($categories as $category)
@@ -40,11 +45,14 @@
             @endforeach
         </div>
         <small>{{ __('ui.vat_taxes.default_categories_hint') }}</small>
-    </fieldset>
+        @error('category_ids')<p class="v2-field__error" role="alert">{{ $message }}</p>@enderror
+        </fieldset>
+        </div>
 
-    <div class="full actions">
-        <button class="primary">{{ __('ui.vat_taxes.save') }}</button>
-        <a class="button" href="{{ route('vat-taxes.index') }}">{{ __('ui.common.cancel') }}</a>
-    </div>
-</form>
+        <x-v2.action-group>
+            <a class="button" href="{{ route('vat-taxes.index') }}">{{ __('ui.common.cancel') }}</a>
+            <button class="primary">{{ __('ui.vat_taxes.save') }}</button>
+        </x-v2.action-group>
+    </x-v2.panel>
+</x-v2.page>
 @endsection

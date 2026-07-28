@@ -218,6 +218,7 @@ class ProductOpeningStockFlowTest extends TestCase
     {
         $source = file_get_contents(resource_path('views/products/opening-stock.blade.php'));
         $compiled = app('blade.compiler')->compileString($source);
+        $v2Css = file_get_contents(public_path('css/graphite-operations-v2.css'));
 
         $this->assertStringContainsString('opening-serial-camera', $compiled);
         $this->assertStringContainsString('Quét QR hoặc barcode bằng camera', $compiled);
@@ -230,7 +231,16 @@ class ProductOpeningStockFlowTest extends TestCase
         $this->assertStringContainsString('keepOpen:true', $compiled);
         $this->assertStringNotContainsString("if(existing.has(value)){\n            beep();", $source);
         $this->assertStringContainsString('openingScanners.forEach(scanner=>scanner.stop())', $compiled);
-        $this->assertStringContainsString('@media (max-width: 767px)', $compiled);
+        $this->assertStringContainsString('@media (max-width: 700px)', $v2Css);
+        $this->assertMatchesRegularExpression(
+            '/\.graphite-operations-v2 \.opening-serial-camera\s*\{\s*display:\s*none !important;/',
+            $v2Css,
+        );
+        $this->assertMatchesRegularExpression(
+            '/@media \(max-width:\s*700px\).*?\.graphite-operations-v2 \.opening-serial-camera\s*\{.*?display:\s*inline-grid !important;/s',
+            $v2Css,
+        );
+        $this->assertStringNotContainsString('<style', $source);
         $this->assertStringNotContainsString('navigator.mediaDevices.getUserMedia', $source);
     }
 

@@ -1,34 +1,7 @@
 @extends('layouts.app')
 @section('title', __('ui.audit.login_title'))
 
-@push('styles')
-<style>
-.login-log-table{table-layout:fixed}
-.login-log-table th:nth-child(1){width:18%}
-.login-log-table th:nth-child(2){width:18%}
-.login-log-table th:nth-child(3){width:14%}
-.login-log-table th:nth-child(4){width:14%}
-.login-log-table th:nth-child(5){width:36%}
-.login-log-device{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
-.login-log-device-raw{margin-top:8px;color:var(--muted);font-size:12px;line-height:1.45;word-break:break-word}
-.login-log-mobile-list{display:none}
-@media(max-width:700px){
-    .login-log-table-wrap{display:none}
-    .login-log-mobile-list{display:block;border-top:1px solid var(--border)}
-    .login-log-item{border-bottom:1px solid var(--border);padding:12px 0}
-    .login-log-summary{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center}
-    .login-log-expand{border:0;background:transparent;color:var(--muted);padding:0;font-size:13px}
-    .login-log-main{min-width:0}
-    .login-log-user{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .login-log-time{display:block;margin-top:3px;color:var(--muted);font-size:12px}
-    .login-log-detail{margin:10px 0 0 32px;display:grid;gap:8px}
-    .login-log-detail[hidden]{display:none}
-    .login-log-detail div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;border-top:1px solid var(--border);padding-top:8px}
-    .login-log-detail dt{margin:0;color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase}
-    .login-log-detail dd{margin:0;min-width:0;word-break:break-word}
-}
-</style>
-@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 
 @section('content')
 @php
@@ -48,8 +21,8 @@
     };
 @endphp
 
-<h1>{{ __('ui.audit.login_title') }}</h1>
-<section class="panel">
+<x-v2.page :title="__('ui.audit.login_title')" class="graphite-audit graphite-login-audit graphite-list-page">
+<x-v2.panel>
     <div class="list-tools">@include('partials.per-page')</div>
 
     <div class="login-log-table-wrap">
@@ -104,8 +77,9 @@
         @endforelse
     </div>
 
-    {{ $logs->links() }}
-</section>
+    <x-v2.pagination :paginator="$logs" />
+</x-v2.panel>
+</x-v2.page>
 @endsection
 
 @push('scripts')

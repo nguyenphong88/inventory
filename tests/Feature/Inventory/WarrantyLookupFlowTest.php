@@ -15,6 +15,7 @@ class WarrantyLookupFlowTest extends TestCase
     public function test_lookup_mobile_camera_submits_the_existing_serial_form(): void
     {
         $view = file_get_contents(resource_path('views/warranty/index.blade.php'));
+        $css = file_get_contents(public_path('css/graphite-catalog-v2.css'));
 
         $this->assertStringContainsString('id="warranty-lookup-form" method="GET"', $view);
         $this->assertStringContainsString('id="warranty-lookup-serial" name="serial"', $view);
@@ -23,6 +24,14 @@ class WarrantyLookupFlowTest extends TestCase
         $this->assertStringContainsString('input.form.requestSubmit();', $view);
         $this->assertStringContainsString("status: 'success'", $view);
         $this->assertStringContainsString('keepOpen: false', $view);
+        $this->assertMatchesRegularExpression(
+            '/\.graphite-warranty-lookup \.mobile-code-scan-trigger\s*\{\s*display:\s*none !important;/',
+            $css,
+        );
+        $this->assertMatchesRegularExpression(
+            '/@media\s*\(max-width:\s*700px\).*?\.graphite-warranty-lookup \.mobile-code-scan-trigger\s*\{\s*display:\s*inline-flex !important;/s',
+            $css,
+        );
     }
 
     public function test_received_serials_are_found_across_inventory_lifecycle(): void

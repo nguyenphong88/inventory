@@ -1,38 +1,6 @@
 @extends('layouts.app')
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/graphite-catalog-v2.css') }}?v={{ filemtime(public_path('css/graphite-catalog-v2.css')) }}">
-<style>
-.product-desktop-table table{table-layout:fixed}
-.product-desktop-table th:nth-child(1){width:24%}
-.product-desktop-table th:nth-child(2){width:13%}
-.product-desktop-table th:nth-child(3){width:16%}
-.product-desktop-table th:nth-child(4){width:12%}
-.product-desktop-table th:nth-child(5){width:10%}
-.product-desktop-table th:nth-child(6){width:12%}
-.product-desktop-table th:nth-child(7){width:13%}
-.product-name-cell{max-width:260px;vertical-align:middle}
-.product-name-with-image{display:flex;align-items:center;gap:10px;min-width:0}
-.product-name-with-image .text-clamp{min-width:0}
-.product-actions-cell{vertical-align:middle;text-align:left;padding-top:10px;padding-bottom:10px}
-.product-action-buttons{display:flex;align-items:center;justify-content:flex-start;gap:7px;min-height:40px}
-.product-action-buttons form{display:inline-flex;align-items:center;margin:0}
-.product-action-buttons .button,
-.product-action-buttons button{display:inline-flex;align-items:center;justify-content:center;min-width:54px;height:40px;padding:0 12px;line-height:1}
-.product-desktop-table th:nth-child(7),
-.product-desktop-table td:nth-child(7){text-align:left}
-.product-desktop-table td:nth-child(7){vertical-align:middle}
-.text-clamp{display:block;max-height:2.7em;line-height:1.35;overflow:hidden;word-break:normal;overflow-wrap:anywhere}
-.category-breadcrumb{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
-.category-chip{display:inline-flex;align-items:center;max-width:180px;padding:3px 7px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.category-chip.root{border-color:color-mix(in srgb,var(--primary) 45%,var(--border));background:color-mix(in srgb,var(--primary) 10%,var(--surface))}
-.category-separator{color:var(--muted);font-size:12px}
-@media(max-width:700px){
-    .product-name-cell{max-width:none}
-    .text-clamp{max-height:4.05em}
-    .category-chip{max-width:140px}
-    .category-breadcrumb{gap:4px}
-}
-</style>
 @endpush
 @section('title', __('ui.products.index.title'))
 @section('content')

@@ -1484,3 +1484,25 @@ form:has(.document-items-section) {
         font-size:16px!important;
     }
 }
+
+/* Giữ trường nhập ở ngưỡng Safari không tự phóng to, kể cả khi trình duyệt
+   báo sai pointer/hover hoặc đang chạy trong chế độ chia đôi màn hình. */
+@media(max-width:700px){
+    input:not([type]),
+    input[type="text"],
+    input[type="search"],
+    input[type="email"],
+    input[type="password"],
+    input[type="tel"],
+    input[type="url"],
+    input[type="number"],
+    input[type="date"],
+    input[type="time"],
+    input[type="datetime-local"],
+    input[type="month"],
+    input[type="week"],
+    select,
+    textarea {
+        font-size:16px!important;
+    }
+}

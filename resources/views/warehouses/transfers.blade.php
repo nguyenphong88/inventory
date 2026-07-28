@@ -1,22 +1,29 @@
 @extends('layouts.app')
 @section('title', __('ui.warehouse_transfer_page.title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
 @php
     $currentUser = auth()->user();
     $canCreateTransfer = $currentUser?->canDo('warehouse', 'create') || $currentUser?->canDo('warehouse', 'manage');
 @endphp
-<div class="topbar"><h1>{{ __('ui.warehouse_transfer_page.title') }}</h1><a class="button" href="{{ route('warehouses.index') }}">{{ __('ui.warehouse_transfer_page.manage_warehouses') }}</a></div>
+<x-v2.page :title="__('ui.warehouse_transfer_page.title')">
+<x-slot:actions><a class="button" href="{{ route('warehouses.index') }}">{{ __('ui.warehouse_transfer_page.manage_warehouses') }}</a></x-slot:actions>
 @if($warehouses->count()<2)<div class="alert error">{{ __('ui.warehouse_transfer_page.need_two_warehouses') }}</div>@endif
 @if($canCreateTransfer)
-<form class="panel stock-picker" method="POST" action="{{ route('warehouse-transfers.store') }}" id="transfer-form" novalidate>
+<x-v2.panel as="form" class="stock-picker" method="POST" action="{{ route('warehouse-transfers.store') }}" id="transfer-form" novalidate>
     @csrf
     <div class="form-grid"><label>{{ __('ui.warehouse_transfer_page.source_warehouse') }}<select name="from_warehouse_id" id="transfer-source" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}">{{ $warehouse->name }}</option>@endforeach</select></label><label>{{ __('ui.warehouse_transfer_page.target_warehouse') }}<select name="to_warehouse_id" id="transfer-target" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}">{{ $warehouse->name }}</option>@endforeach</select></label></div>
     <div class="picker-step"><label>{{ __('ui.warehouse_transfer_page.product_search') }}<input id="transfer-product-search" list="transfer-products" placeholder="{{ __('ui.warehouse_transfer_page.product_search_placeholder') }}" autocomplete="off"><datalist id="transfer-products"></datalist><input type="hidden" name="product_id" id="transfer-product-id" required></label><small id="transfer-product-help">{{ __('ui.warehouse_transfer_page.product_help') }}</small></div>
     <div class="picker-step"><div class="picker-heading"><label>{{ __('ui.warehouse_transfer_page.serial_search') }}<input id="transfer-serial-search" placeholder="{{ __('ui.warehouse_transfer_page.serial_filter') }}" autocomplete="off"></label><strong id="transfer-count">{{ __('ui.warehouse_transfer_page.selected_serials', ['count' => 0]) }}</strong></div><div id="transfer-serials" class="serial-choice-grid"><p class="muted">{{ __('ui.warehouse_transfer_page.choose_product_first') }}</p></div></div>
     <label>{{ __('ui.warehouse_transfer_page.note') }}<textarea name="note">{{ old('note') }}</textarea></label><button type="submit" class="primary" @disabled($warehouses->count()<2)>{{ __('ui.warehouse_transfer_page.submit') }}</button>
-</form>
+</x-v2.panel>
 @endif
-<section class="panel mobile-table"><div class="list-tools">@include('partials.per-page')</div><table><thead><tr><th>{{ __('ui.warehouse_transfer_page.date') }}</th><th>{{ __('ui.warehouse_transfer_page.product') }}</th><th>{{ __('ui.warehouse_transfer_page.from_warehouse') }}</th><th>{{ __('ui.warehouse_transfer_page.to_warehouse') }}</th><th>{{ __('ui.warehouse_transfer_page.quantity') }}</th><th>{{ __('ui.warehouse_transfer_page.creator') }}</th></tr></thead><tbody>@forelse($transfers as $transfer)<tr><td data-label="{{ __('ui.warehouse_transfer_page.date') }}">{{ $transfer->created_at->format('d/m/Y H:i') }}</td><td data-label="{{ __('ui.warehouse_transfer_page.product') }}">{{ $transfer->product->name }}</td><td data-label="{{ __('ui.warehouse_transfer_page.from_warehouse') }}">{{ $transfer->fromWarehouse->name }}</td><td data-label="{{ __('ui.warehouse_transfer_page.to_warehouse') }}">{{ $transfer->toWarehouse->name }}</td><td data-label="{{ __('ui.warehouse_transfer_page.quantity') }}" style="min-width:8ch;white-space:nowrap">{{ number_format((int) $transfer->quantity, 0, ',', '.') }}</td><td data-label="{{ __('ui.warehouse_transfer_page.creator') }}">{{ $transfer->creator->name }}</td></tr>@empty<tr><td colspan="6">{{ __('ui.warehouse_transfer_page.none') }}</td></tr>@endforelse</tbody></table>{{ $transfers->links() }}</section>
+<x-v2.panel>
+    <div class="list-tools">@include('partials.per-page')</div>
+    <x-v2.responsive-list :label="__('ui.warehouse_transfer_page.title')"><table><thead><tr><th>{{ __('ui.warehouse_transfer_page.date') }}</th><th>{{ __('ui.warehouse_transfer_page.product') }}</th><th>{{ __('ui.warehouse_transfer_page.from_warehouse') }}</th><th>{{ __('ui.warehouse_transfer_page.to_warehouse') }}</th><th>{{ __('ui.warehouse_transfer_page.quantity') }}</th><th>{{ __('ui.warehouse_transfer_page.creator') }}</th></tr></thead><tbody>@forelse($transfers as $transfer)<tr><td data-label="{{ __('ui.warehouse_transfer_page.date') }}">{{ $transfer->created_at->format('d/m/Y H:i') }}</td><td data-label="{{ __('ui.warehouse_transfer_page.product') }}">{{ $transfer->product->name }}</td><td data-label="{{ __('ui.warehouse_transfer_page.from_warehouse') }}">{{ $transfer->fromWarehouse->name }}</td><td data-label="{{ __('ui.warehouse_transfer_page.to_warehouse') }}">{{ $transfer->toWarehouse->name }}</td><td data-label="{{ __('ui.warehouse_transfer_page.quantity') }}" style="min-width:8ch;white-space:nowrap">{{ number_format((int) $transfer->quantity, 0, ',', '.') }}</td><td data-label="{{ __('ui.warehouse_transfer_page.creator') }}">{{ $transfer->creator->name }}</td></tr>@empty<tr><td colspan="6">{{ __('ui.warehouse_transfer_page.none') }}</td></tr>@endforelse</tbody></table></x-v2.responsive-list>
+    <x-v2.pagination :paginator="$transfers" />
+</x-v2.panel>
+</x-v2.page>
 @endsection
 @if($canCreateTransfer)
 @push('scripts')

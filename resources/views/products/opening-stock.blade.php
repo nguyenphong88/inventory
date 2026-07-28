@@ -1,49 +1,27 @@
 @extends('layouts.app')
 @section('title', __('ui.products.opening.title'))
-@push('styles')
-<style>
-    .opening-serial-entry { position: relative; }
-    .opening-serial-entry .opening-serials { width: 100%; }
-    .opening-serial-camera { display: none; }
-    @media (max-width: 767px) {
-        .opening-serial-camera {
-            position: absolute;
-            top: 8px;
-            right: 8px;
-            z-index: 1;
-            display: inline-grid;
-            width: 44px;
-            height: 44px;
-            padding: 0;
-            place-items: center;
-        }
-        .opening-serial-camera svg { width: 22px; height: 22px; }
-        .opening-serial-entry .opening-serials { padding-right: 58px; }
-    }
-</style>
-@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
-<div class="topbar">
-    <h1>{{ __('ui.products.opening.title') }}</h1>
-    <a class="button" href="{{ route('inventory.index') }}">{{ __('ui.products.opening.back_to_inventory') }}</a>
-</div>
+<x-v2.page :title="__('ui.products.opening.title')">
+    <x-slot:actions>
+        <a class="button" href="{{ route('inventory.index') }}">{{ __('ui.products.opening.back_to_inventory') }}</a>
+    </x-slot:actions>
 
-<section class="panel">
+<x-v2.panel>
     <p class="muted">{{ __('ui.products.opening.intro') }}</p>
     <p class="muted">{{ __('ui.products.opening.serial_help') }}</p>
-</section>
+</x-v2.panel>
 
-<form class="panel" method="POST" action="{{ route('products.opening-stock.store') }}" id="opening-stock-form" novalidate>
+<x-v2.panel as="form" method="POST" action="{{ route('products.opening-stock.store') }}" id="opening-stock-form" novalidate>
     @csrf
     <div id="opening-stock-rows"></div>
-    <div class="actions opening-stock-form-actions">
+    <x-v2.action-group align="start" class="actions opening-stock-form-actions">
         <button type="button" class="button" id="add-opening-row">{{ __('ui.products.opening.add_row') }}</button>
         <button type="submit" class="primary">{{ __('ui.products.opening.save') }}</button>
-    </div>
-</form>
+    </x-v2.action-group>
+</x-v2.panel>
 
-<section class="panel mobile-table">
-    <h2>{{ __('ui.products.opening.recent_title') }}</h2>
+<x-v2.panel class="mobile-table" :title="__('ui.products.opening.recent_title')">
     <table>
         <thead><tr><th>{{ __('ui.products.opening.date') }}</th><th>{{ __('ui.products.fields.name') }}</th><th>{{ __('ui.products.index.category_column') }}</th><th>{{ __('ui.products.opening.warehouse') }}</th><th>{{ __('ui.products.opening.condition') }}</th><th>{{ __('ui.products.opening.quantity') }}</th><th>{{ __('ui.products.opening.created_by') }}</th></tr></thead>
         <tbody>
@@ -62,7 +40,7 @@
             @endforelse
         </tbody>
     </table>
-</section>
+</x-v2.panel>
 
 <template id="opening-stock-template">
     <section class="document-item opening-stock-row">
@@ -145,6 +123,7 @@
         <label class="full opening-stock-note">{{ __('ui.products.opening.note') }}<input data-name="note" placeholder="{{ __('ui.products.opening.note_placeholder') }}"></label>
     </section>
 </template>
+</x-v2.page>
 @endsection
 
 @push('scripts')

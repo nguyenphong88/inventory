@@ -1,13 +1,13 @@
 @extends('layouts.app')
 @section('title', __('ui.products.import.title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
-<div class="topbar">
-    <h1>{{ __('ui.products.import.title') }}</h1>
-    <a class="button" href="{{ route('products.index') }}">{{ __('ui.common.back') }}</a>
-</div>
+<x-v2.page :title="__('ui.products.import.title')">
+    <x-slot:actions>
+        <a class="button" href="{{ route('products.index') }}">{{ __('ui.common.back') }}</a>
+    </x-slot:actions>
 
-<section class="panel">
-    <h2>{{ __('ui.products.import.guide_heading') }}</h2>
+<x-v2.panel :title="__('ui.products.import.guide_heading')">
     <p class="muted">
         {{ __('ui.products.import.guide_intro') }}
     </p>
@@ -16,23 +16,22 @@
             <li>{!! $item !!}</li>
         @endforeach
     </ul>
-</section>
+</x-v2.panel>
 
-<form class="panel" method="POST" enctype="multipart/form-data" action="{{ route('products.import.preview') }}">
+<x-v2.panel as="form" method="POST" enctype="multipart/form-data" action="{{ route('products.import.preview') }}">
     @csrf
-    <label>File CSV/XLSX
+    <x-v2.field label="File CSV/XLSX">
         <input type="file" name="file" accept=".csv,.xlsx,.xls" required>
-    </label>
-    <div class="actions">
+    </x-v2.field>
+    <x-v2.action-group align="start" class="actions">
         <button class="primary">{{ __('ui.products.import.upload_map') }}</button>
         <a class="button" href="{{ route('products.import.template') }}">{{ __('ui.products.import.download_template') }}</a>
-    </div>
-</form>
+    </x-v2.action-group>
+</x-v2.panel>
 
 @if($path)
-<form class="panel" method="POST" action="{{ route('products.import.store') }}">
+<x-v2.panel as="form" method="POST" action="{{ route('products.import.store') }}" :title="__('ui.products.import.map_heading')">
     @csrf
-    <h2>{{ __('ui.products.import.map_heading') }}</h2>
     <p class="muted">
         {{ __('ui.products.import.map_notice') }}
     </p>
@@ -73,9 +72,10 @@
             </tbody>
         </table>
     </div>
-    <div class="actions">
+    <x-v2.action-group align="start" class="actions">
         <button class="primary">{{ __('ui.products.import.start') }}</button>
-    </div>
-</form>
+    </x-v2.action-group>
+</x-v2.panel>
 @endif
+</x-v2.page>
 @endsection

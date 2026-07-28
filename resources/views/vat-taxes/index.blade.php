@@ -1,21 +1,23 @@
 @extends('layouts.app')
 
 @section('title', __('ui.vat_taxes.page_title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 
 @section('content')
 @php($currentUser = auth()->user())
 
-<div class="topbar">
+<div class="graphite-module graphite-operations-v2 graphite-vat-taxes graphite-list-page">
+<div class="topbar operations-heading">
     <div>
         <h1>{{ __('ui.vat_taxes.page_title') }}</h1>
-        <p>{{ __('ui.vat_taxes.description') }}</p>
+        <p class="muted">{{ __('ui.vat_taxes.description') }}</p>
     </div>
     @if($currentUser?->canDo('product_categories', 'create'))
-        <a class="button primary" href="{{ route('vat-taxes.create') }}">{{ __('ui.vat_taxes.create') }}</a>
+        <div class="actions"><a class="button primary" href="{{ route('vat-taxes.create') }}">{{ __('ui.vat_taxes.create') }}</a></div>
     @endif
 </div>
 
-<section class="panel">
+<section class="panel mobile-table vat-tax-list">
     <div class="list-tools">
         @include('partials.per-page')
     </div>
@@ -33,11 +35,11 @@
         <tbody>
             @forelse($taxes as $tax)
                 <tr>
-                    <td>{{ $tax->name }}</td>
-                    <td>{{ rtrim(rtrim(number_format((float) $tax->rate, 2, ',', '.'), '0'), ',') }}%</td>
-                    <td>{{ $tax->categories_count }}</td>
-                    <td>{{ $tax->active ? __('ui.vat_taxes.active') : __('ui.vat_taxes.inactive') }}</td>
-                    <td class="row-actions">
+                    <td data-label="{{ __('ui.vat_taxes.name') }}"><strong>{{ $tax->name }}</strong></td>
+                    <td data-label="{{ __('ui.vat_taxes.rate') }}">{{ rtrim(rtrim(number_format((float) $tax->rate, 2, ',', '.'), '0'), ',') }}%</td>
+                    <td data-label="{{ __('ui.vat_taxes.applied_categories') }}">{{ $tax->categories_count }}</td>
+                    <td data-label="{{ __('ui.vat_taxes.status') }}"><span class="status {{ $tax->active ? 'paid' : '' }}">{{ $tax->active ? __('ui.vat_taxes.active') : __('ui.vat_taxes.inactive') }}</span></td>
+                    <td class="row-actions" data-label="{{ __('ui.common.actions') }}">
                         @if($currentUser?->canDo('product_categories', 'edit'))
                             <a class="button" href="{{ route('vat-taxes.edit', $tax) }}">{{ __('ui.common.edit') }}</a>
                         @endif
@@ -60,4 +62,5 @@
 
     {{ $taxes->links() }}
 </section>
+</div>
 @endsection

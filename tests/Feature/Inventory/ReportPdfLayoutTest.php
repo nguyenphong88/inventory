@@ -14,6 +14,10 @@ class ReportPdfLayoutTest extends TestCase
     #[DataProvider('reportTypes')]
     public function test_report_pdf_types_render_as_a4_pdf(string $type): void
     {
+        if ($type === 'cashflow') {
+            config(['inventory.accounting_enabled' => true]);
+        }
+
         $user = User::query()->create([
             'name' => 'Report PDF User',
             'email' => 'report-pdf-'.$type.'-'.uniqid().'@example.test',

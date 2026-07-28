@@ -126,7 +126,19 @@ class AuthController extends Controller
             return redirect()->route('session-conflict.waiting');
         }
 
+        $claimedSessionId = $request->session()->getId();
         Auth::login($user, $request->boolean('remember'));
+        $authenticatedSessionId = $request->session()->getId();
+
+        if (! hash_equals($claimedSessionId, $authenticatedSessionId)) {
+            DB::transaction(function () use ($user, $claimedSessionId, $authenticatedSessionId): void {
+                $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
+
+                if (hash_equals((string) ($lockedUser->active_session_id ?? ''), $claimedSessionId)) {
+                    $lockedUser->forceFill(['active_session_id' => $authenticatedSessionId])->save();
+                }
+            }, 3);
+        }
 
         return redirect()->route($user->homeRouteName() ?? 'dashboard');
     }

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', __('ui.tax_reports.page_title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 
 @section('content')
 @php
@@ -9,15 +10,16 @@
     $input = $summary->get('purchase', ['net' => 0, 'tax' => 0, 'gross' => 0]);
 @endphp
 
-<div class="topbar">
+<div class="graphite-module graphite-operations-v2 graphite-reports graphite-tax-reports graphite-list-page">
+<div class="topbar operations-heading">
     <div>
         <h1>{{ __('ui.tax_reports.heading') }}</h1>
         <p class="muted">{{ __('ui.tax_reports.description') }}</p>
     </div>
-    <a class="button" href="{{ route('tax-reports.export', ['from' => $from, 'to' => $to]) }}">{{ __('ui.tax_reports.export_csv') }}</a>
+    <div class="actions"><a class="button" href="{{ route('tax-reports.export', ['from' => $from, 'to' => $to]) }}">{{ __('ui.tax_reports.export_csv') }}</a></div>
 </div>
 
-<form class="panel filter-inline" method="GET">
+<form class="panel filters tax-report-filters" method="GET">
     <label>
         {{ __('ui.reports.from_date') }}
         <input type="date" name="from" value="{{ $from }}">
@@ -26,7 +28,7 @@
         {{ __('ui.reports.to_date') }}
         <input type="date" name="to" value="{{ $to }}">
     </label>
-    <button class="primary">{{ __('ui.tax_reports.view_report') }}</button>
+    <div class="actions"><button class="primary">{{ __('ui.tax_reports.view_report') }}</button></div>
 </form>
 
 <div class="accounting-summary">
@@ -122,4 +124,5 @@
         <li>{{ __('ui.tax_reports.requirement_company_legal') }}</li>
     </ul>
 </section>
+</div>
 @endsection

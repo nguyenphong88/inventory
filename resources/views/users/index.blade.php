@@ -1,15 +1,17 @@
 @extends('layouts.app')
 @section('title', __('ui.users.index_title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
-<div class="topbar">
-    <h1>{{ __('ui.users.index_title') }}</h1>
+<x-v2.page :title="__('ui.users.index_title')" class="graphite-users graphite-list-page">
+    <x-slot:actions>
     @if(auth()->user()->canDo('users', 'create'))
         <a class="button primary" href="{{ route('users.create') }}">{{ __('ui.users.create_title') }}</a>
     @endif
-</div>
+    </x-slot:actions>
 
-<section class="panel mobile-table">
+<x-v2.panel>
     <div class="list-tools">@include('partials.per-page')</div>
+    <x-v2.responsive-list :label="__('ui.users.index_title')">
     <table>
         <thead>
             <tr>
@@ -47,6 +49,8 @@
         @endforeach
         </tbody>
     </table>
-    {{ $users->links() }}
-</section>
+    </x-v2.responsive-list>
+    <x-v2.pagination :paginator="$users" />
+</x-v2.panel>
+</x-v2.page>
 @endsection

@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', __('ui.trade_templates.title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @php
     $fontOptions = [
         'dejavu_sans' => __('ui.trade_templates.font_dejavu_sans'),
@@ -34,19 +35,16 @@
     ];
 @endphp
 @section('content')
-<div class="topbar">
-    <div>
-        <h1>{{ __('ui.trade_templates.heading') }}</h1>
-        <p class="muted">{{ __('ui.trade_templates.subtitle') }}</p>
-    </div>
-    <div class="actions">
+<x-v2.page :title="__('ui.trade_templates.heading')" :description="__('ui.trade_templates.subtitle')" class="graphite-templates">
+    <x-slot:actions>
+    <x-v2.action-group class="actions">
         <a class="button" href="{{ route('warranty-templates.edit') }}">{{ __('ui.trade_templates.warranty_templates') }}</a>
         <form method="POST" action="{{ route('templates.reset') }}" onsubmit="return confirm(@js(__('ui.trade_templates.reset_confirm')))">
             @csrf @method('DELETE')
             <button type="submit">{{ __('ui.trade_templates.restore_default') }}</button>
         </form>
-    </div>
-</div>
+    </x-v2.action-group>
+    </x-slot:actions>
 
 <form method="POST" enctype="multipart/form-data" action="{{ route('templates.update') }}" class="template-editor" id="template-form">
     @csrf @method('PUT')
@@ -161,6 +159,7 @@
         </div>
     </section>
 </form>
+</x-v2.page>
 @endsection
 
 @push('scripts')

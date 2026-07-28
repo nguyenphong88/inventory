@@ -1,14 +1,12 @@
 @extends('layouts.app')
 @section('title', __('ui.files_page.title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
 @php($currentUser = auth()->user())
 @php($canCreateFiles = $currentUser?->canDo('files', 'create'))
 @php($canDeleteFiles = $currentUser?->canDo('files', 'delete'))
-<div class="topbar">
-    <div>
-        <h1>{{ __('ui.files_page.title') }}</h1>
-        <p class="muted">{{ __('ui.files_page.subtitle') }}</p>
-    </div>
+<x-v2.page :title="__('ui.files_page.title')" :description="__('ui.files_page.subtitle')" class="graphite-files">
+    <x-slot:actions>
     @if($loginBackground && $canCreateFiles)
         <form method="POST" action="{{ route('files.background.clear') }}">
             @csrf
@@ -16,15 +14,18 @@
             <button>{{ __('ui.files_page.restore_login_background') }}</button>
         </form>
     @endif
-</div>
+    </x-slot:actions>
 
 @if($canCreateFiles)
-    <form class="panel" method="POST" enctype="multipart/form-data" action="{{ route('files.store') }}">
+    <x-v2.panel as="form" class="panel" method="POST" enctype="multipart/form-data" action="{{ route('files.store') }}">
         @csrf
-        <label>{{ __('ui.files_page.choose_file') }}<input type="file" name="files[]" multiple required accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.csv,.txt,.xlsx,.xls,.doc,.docx,.zip"></label>
-        <small>{{ __('ui.files_page.max_size') }}</small>
-        <div class="actions"><button class="primary">{{ __('ui.files_page.upload') }}</button></div>
-    </form>
+        <x-v2.field :label="__('ui.files_page.choose_file')" :hint="__('ui.files_page.max_size')">
+            <input type="file" name="files[]" multiple required accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.csv,.txt,.xlsx,.xls,.doc,.docx,.zip">
+        </x-v2.field>
+        <x-v2.action-group class="actions">
+            <button class="primary">{{ __('ui.files_page.upload') }}</button>
+        </x-v2.action-group>
+    </x-v2.panel>
 @endif
 
 <div class="list-tools">@include('partials.per-page')</div>
@@ -61,5 +62,6 @@
         <div class="panel">{{ __('ui.files_page.no_files') }}</div>
     @endforelse
 </section>
-{{ $files->links() }}
+<x-v2.pagination :paginator="$files" />
+</x-v2.page>
 @endsection

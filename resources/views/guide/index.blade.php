@@ -1,13 +1,11 @@
 @extends('layouts.app')
 @section('title', __('ui.guide.page_title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
-<div class="topbar">
-    <div>
-        <h1>{{ __('ui.guide.heading') }}</h1>
-        <p class="muted">{{ __('ui.guide.subtitle') }}</p>
-    </div>
-    <a class="button" href="#guide-toc">{{ __('ui.guide.table_of_contents') }}</a>
-</div>
+<x-v2.page :title="__('ui.guide.heading')" :description="__('ui.guide.subtitle')" class="graphite-guide">
+    <x-slot:actions>
+        <a class="button" href="#guide-toc">{{ __('ui.guide.table_of_contents') }}</a>
+    </x-slot:actions>
 
 @php
     $sections = __('ui.guide.sections');
@@ -69,4 +67,5 @@
         @endforeach
     </div>
 </div>
+</x-v2.page>
 @endsection

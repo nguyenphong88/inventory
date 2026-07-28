@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', $document->code)
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 
 @section('content')
 @php
@@ -44,8 +45,8 @@
         : __('ui.inventory_returns.origin_fully_returned');
 @endphp
 
-<div class="topbar">
-    <h1>{{ $title }} {{ $document->code }}</h1>
+<x-v2.page :title="$title . ' ' . $document->code">
+    <x-slot:actions>
     <div class="row-actions">
         @if($currentUser?->canDo($type, 'edit'))
             <a class="button primary" href="{{ route('documents.edit', [$type, $document]) }}">{{ __('ui.actions.edit') }}</a>
@@ -81,9 +82,10 @@
             </form>
         @endif
     </div>
-</div>
+    </x-slot:actions>
 
-<section class="panel form-grid">
+<x-v2.panel>
+<div class="form-grid">
     <div><strong>{{ __('ui.documents.partner') }}:</strong> {{ $document->partner->name }}</div>
     <div><strong>{{ __('ui.documents.date') }}:</strong> {{ $document->document_date->format('d/m/Y') }}</div>
     @if($type === 'quotation')
@@ -113,10 +115,11 @@
             <span class="status {{ $hasRemainingReturnable ? 'unpaid' : 'paid' }}">{{ $returnStatusLabel }}</span>
         </div>
     @endif
-</section>
+</div>
+</x-v2.panel>
 
 @if($type !== 'quotation' && $document->inventoryReturns->isNotEmpty())
-<section class="panel mobile-table">
+<x-v2.panel class="mobile-table">
     <div class="section-heading">
         <h2>{{ __('ui.inventory_returns.history_heading') }}</h2>
         <span>{{ __('ui.inventory_returns.records_count', ['count' => $document->inventoryReturns->count()]) }}</span>
@@ -141,10 +144,10 @@
         @endforeach
         </tbody>
     </table>
-</section>
+</x-v2.panel>
 @endif
 
-<section class="panel mobile-table">
+<x-v2.panel class="mobile-table">
     <table>
         <thead>
             <tr>
@@ -195,10 +198,10 @@
         - {{ __('ui.documents.tax_total') }}: <strong>{{ $money($document->tax_total) }}</strong>
         - {{ __('ui.documents.grand_total') }}: <strong>{{ $money($document->grand_total) }}</strong>
     </div>
-</section>
+</x-v2.panel>
 
 @if(config('inventory.shipping_enabled') && $document->shipments->isNotEmpty())
-    <section class="panel mobile-table">
+    <x-v2.panel class="mobile-table">
         <h2>{{ __('ui.documents.shipping') }}</h2>
         <table>
             <thead>
@@ -226,6 +229,7 @@
                 @endforeach
             </tbody>
         </table>
-    </section>
+    </x-v2.panel>
 @endif
+</x-v2.page>
 @endsection

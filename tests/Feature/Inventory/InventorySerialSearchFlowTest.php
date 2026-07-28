@@ -213,6 +213,7 @@ class InventorySerialSearchFlowTest extends TestCase
         $this->assertStringContainsString('Nhập', $html);
         $this->assertStringContainsString('Xuất', $html);
         $this->assertStringContainsString('Tồn', $html);
+        $this->assertStringContainsString('/css/inventory-v2.css?v=', $html);
         $this->assertStringContainsString(__('ui.inventory_page.purchase_warranty'), $html);
         $this->assertStringContainsString(__('ui.inventory_page.purchase_warranty_none'), $html);
     }

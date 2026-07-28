@@ -1,19 +1,23 @@
 @extends('layouts.app')
 @section('title', $product->exists ? __('ui.products.form.edit_title') : __('ui.products.form.create_title'))
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
-<div class="topbar">
-    <h1>@yield('title')</h1>
-    <a class="button" href="{{ route('products.index') }}">{{ __('ui.common.back') }}</a>
-</div>
-@if($product->exists && $assignedSerialCount > 0)
-    <div class="alert success">
-        <strong>{{ __('ui.products.form.assigned_serials', ['count' => $assignedSerialCount]) }}</strong>
-        {{ __('ui.products.form.available_serials_notice', ['count' => $availableSerialCount]) }}
-    </div>
-@endif
-<form class="panel form-grid" method="POST" enctype="multipart/form-data" action="{{ $product->exists ? route('products.update', $product) : route('products.store') }}">
+<x-v2.page :title="$product->exists ? __('ui.products.form.edit_title') : __('ui.products.form.create_title')">
+    <x-slot:actions>
+        <a class="button" href="{{ route('products.index') }}">{{ __('ui.common.back') }}</a>
+    </x-slot:actions>
+
+    @if($product->exists && $assignedSerialCount > 0)
+        <div class="alert success">
+            <strong>{{ __('ui.products.form.assigned_serials', ['count' => $assignedSerialCount]) }}</strong>
+            {{ __('ui.products.form.available_serials_notice', ['count' => $availableSerialCount]) }}
+        </div>
+    @endif
+
+<x-v2.panel as="form" class="v2-form" method="POST" enctype="multipart/form-data" action="{{ $product->exists ? route('products.update', $product) : route('products.store') }}">
     @csrf
     @if($product->exists)@method('PUT')@endif
+    <div class="form-grid">
     <label>{{ __('ui.products.fields.name') }}<input name="name" value="{{ old('name', $product->name) }}" required></label>
     <label>{{ __('ui.products.fields.sku') }}<input name="sku" value="{{ old('sku', $product->sku) }}" placeholder="{{ __('ui.products.form.auto_sku_placeholder') }}"></label>
     <label>{{ __('ui.products.fields.category') }}
@@ -49,6 +53,11 @@
     <div class="full alert info">
         {!! __('ui.products.form.opening_stock_notice') !!}
     </div>
-    <div class="full actions"><button class="primary">{{ __('ui.products.form.save') }}</button><a class="button" href="{{ route('products.index') }}">{{ __('ui.common.cancel') }}</a></div>
-</form>
+    </div>
+    <x-v2.action-group>
+        <a class="button" href="{{ route('products.index') }}">{{ __('ui.common.cancel') }}</a>
+        <button class="primary">{{ __('ui.products.form.save') }}</button>
+    </x-v2.action-group>
+</x-v2.panel>
+</x-v2.page>
 @endsection

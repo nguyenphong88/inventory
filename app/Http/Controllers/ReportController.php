@@ -11,6 +11,7 @@ use App\Models\Warehouse;
 use App\Models\WarrantyCase;
 use App\Services\PdfRenderer;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,22 +49,38 @@ class ReportController extends Controller
     private function reportPayload(Request $request, string $type): array
     {
         $filters = $this->filters($request);
+        $reportTypes = $this->reportTypes();
+        $data = match ($type) {
+            'cashflow' => $this->cashflowReport($filters),
+            'warranty' => $this->warrantyReport($filters),
+            default => $this->inventoryReport($filters),
+        };
+
+        if ($type === 'inventory' && $request->routeIs('reports.index')) {
+            $perPage = $this->perPage($request->integer('per_page'));
+            $page = max(1, $request->integer('page', 1));
+            $items = $data['items'];
+            $data['items'] = (new LengthAwarePaginator(
+                $items->forPage($page, $perPage)->values(),
+                $items->count(),
+                $perPage,
+                $page,
+                ['path' => $request->url(), 'pageName' => 'page']
+            ))->appends($request->except('page'));
+            $data['per_page'] = $perPage;
+        }
 
         return [
             'type' => $type,
-            'reportTypes' => $this->reportTypes(),
+            'reportTypes' => $reportTypes,
             'filters' => $filters,
-            'title' => $this->reportTypes()[$type],
+            'title' => $reportTypes[$type],
             'generatedAt' => now(),
             'warehouses' => Warehouse::query()->where('active', true)->orderByDesc('is_default')->orderBy('name')->get(),
             'categories' => ProductCategory::treeOptions()->pluck('tree_label', 'id'),
             'statusLabels' => $this->warrantyStatusLabels(),
             'serviceTypeLabels' => $this->serviceTypeLabels(),
-            'data' => match ($type) {
-                'cashflow' => $this->cashflowReport($filters),
-                'warranty' => $this->warrantyReport($filters),
-                default => $this->inventoryReport($filters),
-            },
+            'data' => $data,
         ];
     }
 
@@ -111,6 +128,7 @@ class ReportController extends Controller
 
             return [
                 'product' => $product,
+                'category_id' => $product->product_category_id,
                 'category' => $category,
                 'unit' => $product->unit?->name ?: '-',
                 'quantity' => $quantity,
@@ -121,9 +139,10 @@ class ReportController extends Controller
         })->sortByDesc('quantity')->values();
 
         $categoryTotals = $items
-            ->groupBy('category')
-            ->map(fn ($rows, $category) => [
-                'category' => $category,
+            ->groupBy(fn ($row) => $row['category_id'] ?: 'uncategorized')
+            ->map(fn ($rows) => [
+                'category_id' => $rows->first()['category_id'],
+                'category' => $rows->first()['category'],
                 'quantity' => (int) $rows->sum('quantity'),
                 'serial_count' => (int) $rows->sum('serial_count'),
                 'stock_value' => (int) $rows->sum('stock_value'),
@@ -264,6 +283,14 @@ class ReportController extends Controller
             abort(403, __('ui.errors.forbidden'));
         }
 
+        if ($type === 'cashflow') {
+            abort_unless(config('inventory.accounting_enabled'), 404);
+        }
+
+        if ($type === 'warranty') {
+            abort_unless(config('inventory.warranty_management_enabled'), 404);
+        }
+
         if ($user->canDo('reports', $action)) {
             return;
         }
@@ -273,13 +300,11 @@ class ReportController extends Controller
         }
 
         if ($type === 'cashflow') {
-            abort_unless(config('inventory.accounting_enabled'), 404);
             abort_unless($action === 'view' ? $user->canDo('accounting', 'view') : $user->canDo('accounting', 'export'), 403, __('ui.errors.forbidden'));
             return;
         }
 
         if ($type === 'warranty') {
-            abort_unless(config('inventory.warranty_management_enabled'), 404);
             abort_unless($action === 'view' ? $user->canDo('warranty_cases', 'view') : $user->canDo('warranty_cases', 'print'), 403, __('ui.errors.forbidden'));
             return;
         }
@@ -289,11 +314,22 @@ class ReportController extends Controller
 
     private function reportTypes(): array
     {
-        return [
+        $types = [
             'inventory' => __('ui.reports.inventory'),
             'cashflow' => __('ui.reports.cashflow'),
             'warranty' => __('ui.reports.warranty'),
         ];
+
+        if (! config('inventory.accounting_enabled')) {
+            unset($types['cashflow']);
+        }
+
+        return $types;
+    }
+
+    private function perPage(int $value): int
+    {
+        return in_array($value, [10, 20, 50, 100], true) ? $value : 20;
     }
 
     private function warrantyStatusLabels(): array

@@ -1,17 +1,10 @@
 @extends('layouts.app')
 @section('title', $user->exists ? __('ui.users.edit_title') : __('ui.users.create_title'))
-@section('content')
-<style>
-.permission-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-.permission-row{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface-2)}
-.permission-row legend{padding:0 6px;font-weight:700}
-.permission-options{display:grid;gap:8px;margin-top:8px}
-.permission-options .check{display:flex;align-items:center;gap:8px;min-height:32px}
-.permission-options input{width:16px;height:16px;min-width:16px}
-</style>
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 
-<h1>@yield('title')</h1>
-<form class="panel form-grid" method="POST" action="{{ $user->exists ? route('users.update', $user) : route('users.store') }}">
+@section('content')
+<x-v2.page :title="$user->exists ? __('ui.users.edit_title') : __('ui.users.create_title')" class="graphite-users graphite-form-page">
+<x-v2.panel as="form" body-class="form-grid" method="POST" action="{{ $user->exists ? route('users.update', $user) : route('users.store') }}">
     @csrf
     @if($user->exists) @method('PUT') @endif
 
@@ -84,7 +77,8 @@
         <button class="primary" type="submit">{{ __('ui.actions.save') }}</button>
         <a class="button" href="{{ route('users.index') }}">{{ __('ui.actions.cancel') }}</a>
     </div>
-</form>
+</x-v2.panel>
+</x-v2.page>
 @if(auth()->user()->isSuperAdmin())
 <script>
 (() => {

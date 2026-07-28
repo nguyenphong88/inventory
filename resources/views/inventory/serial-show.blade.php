@@ -2,6 +2,10 @@
 
 @section('title', __('ui.inventory_page.serial_detail_title', ['serial' => $serialNumber->serial]))
 
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/inventory-v2.css') }}?v={{ @filemtime(public_path('css/inventory-v2.css')) ?: config('inventory.version') }}">
+@endpush
+
 @section('content')
 @php
     $serialStatuses = [
