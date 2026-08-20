@@ -671,7 +671,7 @@
         <div class="header-title">
             <button type="button" class="icon-button menu-toggle" id="menu-toggle" aria-label="{{ __('ui.navigation.open_menu') }}" aria-controls="sidebar" aria-expanded="false"><x-nav-icon name="menu" /></button>
             <a class="icon-button back-button" id="back-button" href="{{ $backUrl ?? $homeUrl }}" aria-label="{{ __('ui.navigation.previous_feature') }}"><x-nav-icon name="back" /></a>
-            <strong>@yield('title')</strong>
+            <strong class="header-page-title" title="@yield('title')" aria-label="@yield('title')"><span class="header-page-title-text">@yield('title')</span></strong>
         </div>
         <form class="shell-search" id="global-search" role="search" data-search-url="{{ route('global-search') }}">
             <label class="sr-only" for="global-search-input">{{ __('ui.screen_copy.global_search_label') }}</label>
@@ -683,21 +683,26 @@
         <div class="header-tools">
             @php($nextLocale = app()->getLocale() === 'vi' ? 'en' : 'vi')
             <button type="button" class="icon-button mobile-search-toggle" id="mobile-search-toggle" aria-label="{{ __('ui.screen_copy.global_search_label') }}" aria-controls="global-search" aria-expanded="false"><x-nav-icon name="search" /></button>
-            <button type="button" class="theme-toggle" id="theme-toggle" aria-label="{{ __('ui.navigation.toggle_theme') }}" title="{{ __('ui.navigation.theme_title') }}">
-                <span class="theme-icon">&#9679;</span><span class="theme-label">{{ __('ui.navigation.dark') }}</span>
-            </button>
-            <form method="POST" action="{{ route('locale.update') }}" class="header-locale-form">
-                @csrf
-                <input type="hidden" name="locale" value="{{ $nextLocale }}">
-                <input type="hidden" name="return_to" value="{{ url()->full() }}">
-                <button type="submit" class="locale-toggle" lang="{{ $nextLocale }}" aria-label="{{ __('ui.navigation.switch_language_to', ['language' => $nextLocale === 'vi' ? __('ui.navigation.language_vietnamese') : __('ui.navigation.language_english')]) }}" title="{{ __('ui.navigation.switch_language_to', ['language' => $nextLocale === 'vi' ? __('ui.navigation.language_vietnamese') : __('ui.navigation.language_english')]) }}">{{ strtoupper($nextLocale) }}</button>
-            </form>
-            <button type="button" class="icon-button notification-sound-toggle" id="notification-sound-toggle"
-                    aria-pressed="true"
-                    aria-label="{{ __('ui.notifications.disable_sound') }}"
-                    title="{{ __('ui.notifications.sound_on') }}">
-                <span aria-hidden="true" id="notification-sound-icon">&#128266;</span>
-            </button>
+            <details class="header-utility-menu">
+                <summary aria-label="{{ __('ui.navigation.more_header_actions') }}" title="{{ __('ui.navigation.more_header_actions') }}"><span aria-hidden="true">&#8942;</span></summary>
+                <div class="header-utility-content">
+                    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="{{ __('ui.navigation.toggle_theme') }}" title="{{ __('ui.navigation.theme_title') }}">
+                        <span class="theme-icon">&#9679;</span><span class="theme-label">{{ __('ui.navigation.dark') }}</span>
+                    </button>
+                    <form method="POST" action="{{ route('locale.update') }}" class="header-locale-form">
+                        @csrf
+                        <input type="hidden" name="locale" value="{{ $nextLocale }}">
+                        <input type="hidden" name="return_to" value="{{ url()->full() }}">
+                        <button type="submit" class="locale-toggle" lang="{{ $nextLocale }}" aria-label="{{ __('ui.navigation.switch_language_to', ['language' => $nextLocale === 'vi' ? __('ui.navigation.language_vietnamese') : __('ui.navigation.language_english')]) }}" title="{{ __('ui.navigation.switch_language_to', ['language' => $nextLocale === 'vi' ? __('ui.navigation.language_vietnamese') : __('ui.navigation.language_english')]) }}">{{ strtoupper($nextLocale) }}</button>
+                    </form>
+                    <button type="button" class="icon-button notification-sound-toggle" id="notification-sound-toggle"
+                            aria-pressed="true"
+                            aria-label="{{ __('ui.notifications.disable_sound') }}"
+                            title="{{ __('ui.notifications.sound_on') }}">
+                        <span aria-hidden="true" id="notification-sound-icon">&#128266;</span>
+                    </button>
+                </div>
+            </details>
             <details class="notification">
                 <summary title="{{ __('ui.notifications.title') }}">{{ __('ui.notifications.title') }} <b>{{ $unreadNotificationCount }}</b></summary>
                 <div class="notification-menu">

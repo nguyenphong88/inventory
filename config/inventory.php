@@ -3,12 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.64',
+    'version' => '1.12.65',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'local_quick_login_enabled' => (bool) env('LOCAL_QUICK_LOGIN_ENABLED', false),
     'local_quick_login_password' => (string) env('LOCAL_QUICK_LOGIN_PASSWORD', ''),
     'changelog' => [
+        '1.12.65' => [
+            $text('Tối ưu tiêu đề trang trên điện thoại: thanh đầu trang giữ một hàng, tiêu đề dài chạy chậm chỉ khi thực sự bị tràn và vẫn giữ nguyên tên đầy đủ cho trợ năng.'),
+            $text('Tôn trọng giảm chuyển động, dừng tiêu đề khi rê chuột hoặc lấy focus; giữ tìm kiếm, thông báo và menu tiện ích thao tác rõ ràng trên màn hình hẹp, không thay đổi desktop.'),
+        ],
         '1.12.64' => [
             $text('Sửa vị trí nút mở Chat nội bộ trên điện thoại: bỏ các khoảng cách cứng cũ để dùng vùng chừa đáy được đo theo thanh điều hướng, tránh che thao tác khi màn hình thay đổi.'),
             $text('Giữ riêng lớp hiển thị của Trợ lý vận hành và không thay đổi bố cục Chat nội bộ trên desktop.'),

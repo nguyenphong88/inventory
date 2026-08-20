@@ -76,6 +76,49 @@
         window.visualViewport?.addEventListener('scroll', syncFloatingNavigationReserve, { passive: true });
         syncFloatingNavigationReserve();
     }
+    const headerPageTitle = document.querySelector('.header-page-title');
+    const headerTitleMedia = window.matchMedia?.('(max-width: 700px)');
+    const reducedMotionMedia = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let headerTitleFrame = null;
+    const syncHeaderTitleMarquee = () => {
+        if (!headerPageTitle) return;
+        const titleText = headerPageTitle.querySelector('.header-page-title-text');
+        const allowMotion = Boolean(headerTitleMedia?.matches) && !reducedMotionMedia?.matches;
+
+        headerPageTitle.classList.remove('is-overflowing');
+        headerPageTitle.style.removeProperty('--header-title-marquee-distance');
+        headerPageTitle.removeAttribute('tabindex');
+        if (!allowMotion || !titleText) return;
+
+        const overflowDistance = Math.ceil(titleText.scrollWidth - headerPageTitle.clientWidth);
+        if (overflowDistance <= 1) return;
+
+        headerPageTitle.style.setProperty('--header-title-marquee-distance', `${overflowDistance + 12}px`);
+        headerPageTitle.classList.add('is-overflowing');
+        headerPageTitle.setAttribute('tabindex', '0');
+    };
+    const scheduleHeaderTitleMarquee = () => {
+        if (headerTitleFrame !== null) cancelAnimationFrame(headerTitleFrame);
+        headerTitleFrame = requestAnimationFrame(() => {
+            headerTitleFrame = requestAnimationFrame(() => {
+                headerTitleFrame = null;
+                syncHeaderTitleMarquee();
+            });
+        });
+    };
+    if (headerPageTitle) {
+        if (window.ResizeObserver) {
+            const headerTitleObserver = new ResizeObserver(scheduleHeaderTitleMarquee);
+            headerTitleObserver.observe(headerPageTitle);
+            if (headerPageTitle.parentElement) headerTitleObserver.observe(headerPageTitle.parentElement);
+        }
+        window.addEventListener('resize', scheduleHeaderTitleMarquee, { passive: true });
+        window.addEventListener('orientationchange', scheduleHeaderTitleMarquee, { passive: true });
+        headerTitleMedia?.addEventListener?.('change', scheduleHeaderTitleMarquee);
+        reducedMotionMedia?.addEventListener?.('change', scheduleHeaderTitleMarquee);
+        document.fonts?.ready?.then(scheduleHeaderTitleMarquee).catch(() => {});
+        scheduleHeaderTitleMarquee();
+    }
     const floatingLayerCoordinator = (() => {
         let activeLayer = '';
         const set = (layer, open) => {

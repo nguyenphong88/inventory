@@ -58,6 +58,7 @@ return [
         'previous_feature' => 'Previous section',
         'toggle_theme' => 'Toggle theme',
         'theme_title' => 'Light/dark theme',
+        'more_header_actions' => 'More header options',
         'dark' => 'Dark',
         'switch_language_to' => 'Switch display language to :language',
         'language_english' => 'English',

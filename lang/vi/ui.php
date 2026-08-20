@@ -58,6 +58,7 @@ return [
         'previous_feature' => 'Về chức năng trước',
         'toggle_theme' => 'Đổi giao diện',
         'theme_title' => 'Giao diện sáng/tối',
+        'more_header_actions' => 'Thêm tùy chọn đầu trang',
         'dark' => 'Tối',
         'switch_language_to' => 'Chuyển ngôn ngữ hiển thị sang :language',
         'language_english' => 'Tiếng Anh',

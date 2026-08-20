@@ -1623,3 +1623,150 @@ body[data-floating-layer="menu"] .assistant-panel {
         font-size:16px!important;
     }
 }
+
+/* Giữ tiêu đề và điều khiển shell trên một hàng ở màn hình hẹp.
+   Các tiện ích phụ vẫn là điều khiển thật, nhưng nằm trong menu chạm 44px. */
+.inventory-v111 .app-shell-v1200 .header-utility-menu,
+.inventory-v111 .app-shell-v1200 .header-utility-content {
+    display: contents;
+}
+
+.inventory-v111 .app-shell-v1200 .header-utility-menu > summary {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .inventory-v111 .app-shell-v1200 .app-header {
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-title {
+        flex: 1 1 0;
+        min-width: 0;
+        gap: 4px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-title strong {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-tools {
+        flex: 0 0 auto;
+        min-width: 0;
+        gap: 2px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .icon-button,
+    .inventory-v111 .app-shell-v1200 .theme-toggle,
+    .inventory-v111 .app-shell-v1200 .locale-toggle,
+    .inventory-v111 .app-shell-v1200 .notification > summary,
+    .inventory-v111 .app-shell-v1200 .header-utility-menu > summary {
+        width: 44px;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-utility-menu {
+        position: relative;
+        display: block;
+        flex: 0 0 auto;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-utility-menu > summary {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+        border-radius: 10px;
+        background: var(--surface-2);
+        color: var(--text);
+        cursor: pointer;
+        font-size: 24px;
+        line-height: 1;
+        list-style: none;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-utility-menu > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-utility-content {
+        position: absolute;
+        z-index: 92;
+        top: calc(100% + 6px);
+        right: 0;
+        display: none;
+        grid-template-columns: repeat(3, 44px);
+        gap: 6px;
+        padding: 6px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        box-shadow: 0 14px 32px rgba(0, 0, 0, .2);
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-utility-menu[open] > .header-utility-content {
+        display: grid;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-utility-content .theme-toggle,
+    .inventory-v111 .app-shell-v1200 .header-utility-content .locale-toggle,
+    .inventory-v111 .app-shell-v1200 .header-utility-content .notification-sound-toggle {
+        padding-inline: 0;
+    }
+
+    .inventory-v111 .app-shell-v1200 .shell-search.mobile-open {
+        position: absolute;
+        z-index: 91;
+        top: calc(100% + 6px);
+        right: 0;
+        left: 0;
+        flex: none;
+        width: auto;
+        margin: 0;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-page-title-text {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-page-title.is-overflowing .header-page-title-text {
+        width: max-content;
+        min-width: 100%;
+        overflow: visible;
+        text-overflow: clip;
+        animation: header-page-title-marquee 11s ease-in-out 1.2s infinite alternate;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-page-title.is-overflowing:hover .header-page-title-text,
+    .inventory-v111 .app-shell-v1200 .header-page-title.is-overflowing:focus .header-page-title-text {
+        animation-play-state: paused;
+    }
+
+    .inventory-v111 .app-shell-v1200 .header-page-title:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+
+    @keyframes header-page-title-marquee {
+        0%, 12% { transform: translateX(0); }
+        88%, 100% { transform: translateX(calc(-1 * var(--header-title-marquee-distance))); }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .inventory-v111 .app-shell-v1200 .header-page-title.is-overflowing .header-page-title-text {
+        animation: none;
+    }
+}
