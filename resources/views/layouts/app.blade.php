@@ -683,9 +683,9 @@
         <div class="header-tools">
             @php($nextLocale = app()->getLocale() === 'vi' ? 'en' : 'vi')
             <button type="button" class="icon-button mobile-search-toggle" id="mobile-search-toggle" aria-label="{{ __('ui.screen_copy.global_search_label') }}" aria-controls="global-search" aria-expanded="false"><x-nav-icon name="search" /></button>
-            <details class="header-utility-menu">
-                <summary aria-label="{{ __('ui.navigation.more_header_actions') }}" title="{{ __('ui.navigation.more_header_actions') }}"><span aria-hidden="true">&#8942;</span></summary>
-                <div class="header-utility-content">
+            <div class="header-utility-menu" data-open="0">
+                <button type="button" class="header-utility-toggle" id="header-utility-toggle" aria-label="{{ __('ui.navigation.more_header_actions') }}" title="{{ __('ui.navigation.more_header_actions') }}" aria-controls="header-utility-content" aria-expanded="false"><span aria-hidden="true">&#8942;</span></button>
+                <div class="header-utility-content" id="header-utility-content">
                     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="{{ __('ui.navigation.toggle_theme') }}" title="{{ __('ui.navigation.theme_title') }}">
                         <span class="theme-icon">&#9679;</span><span class="theme-label">{{ __('ui.navigation.dark') }}</span>
                     </button>
@@ -702,7 +702,7 @@
                         <span aria-hidden="true" id="notification-sound-icon">&#128266;</span>
                     </button>
                 </div>
-            </details>
+            </div>
             <details class="notification">
                 <summary title="{{ __('ui.notifications.title') }}">{{ __('ui.notifications.title') }} <b>{{ $unreadNotificationCount }}</b></summary>
                 <div class="notification-menu">

@@ -11,6 +11,7 @@ use App\Models\SerialBatch;
 use App\Models\SerialNumber;
 use App\Models\StockMovement;
 use App\Models\Unit;
+use App\Models\VatTax;
 use App\Models\Warehouse;
 use App\Models\WarehouseTransfer;
 use App\Models\WarrantyCase;
@@ -47,11 +48,19 @@ class ProductController extends Controller
             $query->where(fn ($builder) => $builder->where('name', 'like', "%{$term}%")->orWhere('sku', 'like', "%{$term}%"));
         }
 
+        $categoryOptions = ProductCategory::treeOptions();
+        $unitOptions = Unit::query()->orderBy('name')->get(['id', 'name', 'serial_factor']);
+
         return view('products.index', [
             'products' => $query->orderBy('name')->paginate(Pagination::perPage($request))->withQueryString(),
             'suggestions' => Product::query()->orderBy('name')->get(['name', 'sku']),
-            'categories' => ProductCategory::treeOptions()->pluck('tree_label', 'id'),
-            'units' => Unit::query()->orderBy('name')->pluck('name', 'id'),
+            'categories' => $categoryOptions->pluck('tree_label', 'id'),
+            'units' => $unitOptions->pluck('name', 'id'),
+            'productCategoryOptions' => $categoryOptions,
+            'unitOptions' => $unitOptions,
+            'vatTaxes' => config('inventory.vat_enabled') ? VatTax::query()->where('active', true)->orderBy('rate')->get() : collect(),
+            'canQuickCreateCategory' => auth()->user()?->canDo('product_categories', 'create') ?? false,
+            'canQuickCreateUnit' => auth()->user()?->canDo('units', 'create') ?? false,
         ]);
     }
 

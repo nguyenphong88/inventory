@@ -3,12 +3,17 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.65',
+    'version' => '1.12.66',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'local_quick_login_enabled' => (bool) env('LOCAL_QUICK_LOGIN_ENABLED', false),
     'local_quick_login_password' => (string) env('LOCAL_QUICK_LOGIN_PASSWORD', ''),
     'changelog' => [
+        '1.12.66' => [
+            $text('Hoàn thiện thanh đầu trang trên điện thoại: tìm kiếm, thông báo và menu tiện ích rõ ràng; desktop giữ trực tiếp nút giao diện, ngôn ngữ và âm thanh.'),
+            $text('Cải thiện tiêu đề dài trên mobile chỉ chạy khi thực sự tràn, tôn trọng giảm chuyển động và vẫn giữ tên đầy đủ cho trợ năng.'),
+            $text('Nâng popup tạo Sản phẩm: Type và Unit gõ-lọc/chọn bằng bàn phím, tạo nhanh Category/Unit trong dialog top-layer, giữ bản nháp và focus an toàn khi lỗi hoặc đóng dialog.'),
+        ],
         '1.12.65' => [
             $text('Tối ưu tiêu đề trang trên điện thoại: thanh đầu trang giữ một hàng, tiêu đề dài chạy chậm chỉ khi thực sự bị tràn và vẫn giữ nguyên tên đầy đủ cho trợ năng.'),
             $text('Tôn trọng giảm chuyển động, dừng tiêu đề khi rê chuột hoặc lấy focus; giữ tìm kiếm, thông báo và menu tiện ích thao tác rõ ràng trên màn hình hẹp, không thay đổi desktop.'),

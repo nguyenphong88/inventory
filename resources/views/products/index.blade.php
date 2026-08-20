@@ -4,6 +4,9 @@
 <link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">
 @endpush
 @section('title', __('ui.products.index.title'))
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">
+@endpush
 @section('content')
 @php($currentUser = auth()->user())
 <x-v2.page class="graphite-catalog graphite-products" :title="__('ui.products.index.title')">
@@ -116,7 +119,13 @@
     <div class="product-pagination">{{ $products->links() }}</div>
 </x-v2.panel>
 
-@if($currentUser?->canDo('products', 'create'))
+<?php if ($currentUser?->canDo('products', 'create')): ?>
+<?php
+    $quickAutocompleteOptions = [
+        'category' => $productCategoryOptions->map(fn ($category) => ['id' => (int) $category->id, 'label' => (string) $category->tree_label])->values(),
+        'unit' => $unitOptions->map(fn ($unit) => ['id' => (int) $unit->id, 'label' => __('ui.products.form.unit_serial_factor', ['name' => $unit->name, 'factor' => $unit->serial_factor]), 'serial_factor' => (int) $unit->serial_factor])->values(),
+    ];
+?>
 <dialog id="product-create-dialog" class="app-dialog">
     <div class="dialog-header">
         <h2>{{ __('ui.products.form.create_title') }}</h2>
@@ -129,36 +138,68 @@
         <label>{{ __('ui.products.fields.sku') }}
             <input name="sku" maxlength="120" placeholder="{{ __('ui.products.form.auto_sku_placeholder') }}">
         </label>
-        <label>{{ __('ui.products.fields.category') }}
-            <select name="product_category_id" required>
-                <option value="">{{ __('ui.products.form.choose_category') }}</option>
-                @foreach($categories as $id => $name)
-                    <option value="{{ $id }}">{{ $name }}</option>
-                @endforeach
-            </select>
-        </label>
-        <label>{{ __('ui.products.fields.unit') }}
-            <select name="unit_id" required>
-                <option value="">{{ __('ui.products.form.choose_unit') }}</option>
-                @foreach($units as $id => $name)
-                    <option value="{{ $id }}">{{ $name }}</option>
-                @endforeach
-            </select>
-        </label>
+        <div class="product-prerequisite-field">
+            <label for="quick-product-category">{{ __('ui.products.fields.category') }}</label>
+            <div class="product-prerequisite-control product-autocomplete" data-product-autocomplete="category">
+                <input id="quick-product-category" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quick-product-category-options" autocomplete="off" placeholder="{{ __('ui.products.form.choose_category') }}" required>
+                <input type="hidden" name="product_category_id" value="">
+                <ul id="quick-product-category-options" role="listbox" hidden></ul>
+                @if($canQuickCreateCategory)<button type="button" class="button" data-quick-prerequisite-trigger="category" aria-haspopup="dialog">+ {{ __('ui.products.form.create_category') }}</button>@endif
+            </div>
+        </div>
+        <div class="product-prerequisite-field">
+            <label for="quick-product-unit">{{ __('ui.products.fields.unit') }}</label>
+            <div class="product-prerequisite-control product-autocomplete" data-product-autocomplete="unit">
+                <input id="quick-product-unit" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quick-product-unit-options" autocomplete="off" placeholder="{{ __('ui.products.form.choose_unit') }}" required>
+                <input type="hidden" name="unit_id" value="">
+                <ul id="quick-product-unit-options" role="listbox" hidden></ul>
+                @if($canQuickCreateUnit)<button type="button" class="button" data-quick-prerequisite-trigger="unit" aria-haspopup="dialog">+ {{ __('ui.products.form.create_unit') }}</button>@endif
+            </div>
+        </div>
         <label class="full">{{ __('product_images.field') }}
             <input type="file" name="image" accept="image/png,image/jpeg,image/webp">
             <small>{{ __('product_images.optional_help') }}</small>
         </label>
-        <div id="product-create-errors" class="full field-error"></div>
+        <div id="product-create-errors" class="full field-error" role="alert" aria-live="assertive"></div>
         <div class="full actions">
             <button type="button" id="cancel-product-create">{{ __('ui.common.cancel') }}</button>
             <button type="submit" class="primary">{{ __('ui.products.form.save') }}</button>
         </div>
     </form>
 </dialog>
-@endif
+<dialog class="product-prerequisite-modal quick-product-prerequisite-dialog" data-quick-prerequisite-modal aria-labelledby="quick-prerequisite-title">
+    <section class="product-prerequisite-modal__dialog">
+        <div class="product-prerequisite-modal__header"><h2 id="quick-prerequisite-title"></h2><button type="button" class="button" data-quick-prerequisite-close aria-label="{{ __('ui.common.close') }}">×</button></div>
+        <p data-quick-prerequisite-help></p>
+        <form data-quick-prerequisite-form>
+            <div class="product-prerequisite-modal__fields">
+                <label>{{ __('ui.products.form.quick_name') }}<input name="name" maxlength="255" required></label>
+                <label data-quick-prerequisite-parent hidden>{{ __('ui.master_data.fields.parent') }}<select name="parent_id"><option value="">—</option>@foreach($productCategoryOptions as $category)<option value="{{ $category->id }}">{{ $category->tree_label }}</option>@endforeach</select></label>
+                <label data-quick-prerequisite-vat hidden>{{ __('ui.master_data.fields.vat_tax') }}<select name="vat_tax_id"><option value="">—</option>@foreach($vatTaxes as $tax)<option value="{{ $tax->id }}">{{ $tax->name }} · {{ $tax->rate }}%</option>@endforeach</select></label>
+                <label data-quick-prerequisite-factor hidden>{{ __('ui.master_data.units_extra_label') }}<input type="number" name="serial_factor" value="1" min="1" max="1000" step="1"></label>
+                <p class="product-prerequisite-status" aria-live="polite"></p>
+                <x-v2.action-group><button type="button" class="button" data-quick-prerequisite-close>{{ __('ui.common.cancel') }}</button><button type="submit" class="primary" data-quick-prerequisite-submit>{{ __('ui.products.form.quick_create_confirm') }}</button></x-v2.action-group>
+            </div>
+        </form>
+    </section>
+</dialog>
+<?php endif; ?>
 </x-v2.page>
 @endsection
+
+<?php
+    $quickPrerequisiteCopy = [
+        'category' => ['title' => __('ui.products.form.create_category'), 'help' => __('ui.products.form.category_modal_help'), 'url' => route('master.store', 'categories')],
+        'unit' => ['title' => __('ui.products.form.create_unit'), 'help' => __('ui.products.form.unit_modal_help'), 'url' => route('master.store', 'units')],
+        'failed' => __('ui.products.form.quick_create_failed'),
+        'success' => __('ui.products.form.quick_create_success'),
+        'unitTemplate' => __('ui.products.form.unit_serial_factor'),
+        'chooseOption' => __('ui.products.form.autocomplete_choose_option'),
+        'noResults' => __('ui.products.form.autocomplete_no_results'),
+        'options' => $quickAutocompleteOptions ?? [],
+        'hasVatOptions' => ($vatTaxes ?? collect())->isNotEmpty(),
+    ];
+?>
 
 @push('scripts')
 <script>
@@ -219,6 +260,126 @@ document.querySelectorAll('[data-product-view]').forEach(button => button.addEve
         } finally {
             submit.disabled = false;
         }
+    });
+})();
+
+(() => {
+    const modal = document.querySelector('[data-quick-prerequisite-modal]');
+    if (!modal) return;
+    const quickForm = modal.querySelector('[data-quick-prerequisite-form]');
+    const parentDialog = document.getElementById('product-create-dialog');
+    const name = quickForm.elements.name;
+    const factor = modal.querySelector('[data-quick-prerequisite-factor]');
+    const parent = modal.querySelector('[data-quick-prerequisite-parent]');
+    const vat = modal.querySelector('[data-quick-prerequisite-vat]');
+    const status = modal.querySelector('.product-prerequisite-status');
+    const title = modal.querySelector('#quick-prerequisite-title');
+    const help = modal.querySelector('[data-quick-prerequisite-help]');
+    const copy = @json($quickPrerequisiteCopy);
+    const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const autocompletes = {};
+
+    document.querySelectorAll('#product-create-dialog [data-product-autocomplete]').forEach(root => {
+        const kind = root.dataset.productAutocomplete;
+        const input = root.querySelector('[role="combobox"]');
+        const hidden = root.querySelector('input[type="hidden"]');
+        const list = root.querySelector('[role="listbox"]');
+        let options = [...(copy.options[kind] || [])];
+        let matches = [];
+        let active = -1;
+        const closeList = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; };
+        const validity = () => input.setCustomValidity(hidden.value ? '' : copy.chooseOption);
+        const choose = option => {
+            hidden.value = String(option.id);
+            input.value = option.label;
+            validity();
+            hidden.dispatchEvent(new Event('change', {bubbles: true}));
+            closeList();
+        };
+        const render = () => {
+            const needle = normalize(input.value);
+            matches = options.filter(option => normalize(option.label).includes(needle));
+            list.replaceChildren();
+            if (!matches.length) {
+                const empty = document.createElement('li');
+                empty.setAttribute('role', 'option'); empty.setAttribute('aria-disabled', 'true'); empty.textContent = copy.noResults; list.append(empty);
+            } else {
+                matches.forEach((option, index) => {
+                    const item = document.createElement('li');
+                    item.id = `quick-${kind}-option-${option.id}`;
+                    item.setAttribute('role', 'option'); item.setAttribute('aria-selected', String(index === active)); item.textContent = option.label;
+                    item.addEventListener('mousedown', event => { event.preventDefault(); choose(option); input.focus(); });
+                    list.append(item);
+                });
+            }
+            list.hidden = false; input.setAttribute('aria-expanded', 'true');
+        };
+        const move = direction => { if (!matches.length) return; active = (active + direction + matches.length) % matches.length; render(); input.setAttribute('aria-activedescendant', `quick-${kind}-option-${matches[active].id}`); };
+        input.addEventListener('focus', () => { render(); validity(); });
+        input.addEventListener('input', () => { hidden.value = ''; validity(); active = -1; render(); });
+        input.addEventListener('keydown', event => {
+            if (event.key === 'ArrowDown') { event.preventDefault(); move(1); }
+            else if (event.key === 'ArrowUp') { event.preventDefault(); move(-1); }
+            else if (event.key === 'Enter' && active >= 0) { event.preventDefault(); choose(matches[active]); }
+            else if (event.key === 'Escape') { event.preventDefault(); closeList(); }
+        });
+        input.addEventListener('blur', () => window.setTimeout(closeList, 120));
+        validity();
+        autocompletes[kind] = {
+            add(data) {
+                const option = {id: Number(data.id), label: kind === 'unit' ? copy.unitTemplate.replace(':name', data.name).replace(':factor', data.serial_factor) : (data.tree_label || data.name)};
+                options = [...options.filter(item => Number(item.id) !== option.id), option];
+                choose(option);
+            },
+            input,
+        };
+    });
+
+    let current = null;
+    let returnFocus = null;
+    let focusAfterClose = null;
+    const restoreParent = () => {
+        if (parentDialog?.open) parentDialog.inert = false;
+        const target = focusAfterClose || returnFocus;
+        focusAfterClose = null;
+        if (typeof target?.focus === 'function') window.requestAnimationFrame(() => target.focus());
+    };
+    const close = focusTarget => {
+        focusAfterClose = focusTarget || returnFocus;
+        if (modal.open) modal.close();
+    };
+    modal.addEventListener('close', () => {
+        quickForm.reset(); quickForm.elements.serial_factor.value = '1'; status.textContent = '';
+        restoreParent();
+    });
+    document.querySelectorAll('#product-create-dialog [data-quick-prerequisite-trigger]').forEach(trigger => trigger.addEventListener('click', () => {
+        current = trigger.dataset.quickPrerequisiteTrigger; returnFocus = trigger;
+        title.textContent = copy[current].title; help.textContent = copy[current].help;
+        factor.hidden = current !== 'unit'; quickForm.elements.serial_factor.required = current === 'unit';
+        parent.hidden = current !== 'category'; vat.hidden = current !== 'category' || !copy.hasVatOptions;
+        if (parentDialog?.open) parentDialog.inert = true;
+        modal.showModal(); name.focus();
+    }));
+    modal.querySelectorAll('[data-quick-prerequisite-close]').forEach(button => button.addEventListener('click', close));
+    modal.addEventListener('click', event => { if (event.target === modal) close(); });
+    modal.addEventListener('cancel', event => { event.preventDefault(); close(); });
+    quickForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!current || !quickForm.checkValidity()) { quickForm.reportValidity(); return; }
+        const submit = modal.querySelector('[data-quick-prerequisite-submit]'); status.textContent = ''; submit.disabled = true;
+        try {
+            const response = await fetch(copy[current].url, {method: 'POST', credentials: 'same-origin', headers: {Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content}, body: new FormData(quickForm)});
+            const data = await response.json().catch(() => ({}));
+            if (response.status === 422) {
+                const message = Object.values(data.errors || {})[0]?.[0] || data.message || copy.failed;
+                status.textContent = message;
+                name.focus();
+                return;
+            }
+            if (!response.ok) throw new Error(Object.values(data.errors || {})[0]?.[0] || data.message || copy.failed);
+            const autocomplete = autocompletes[current]; if (!autocomplete) throw new Error(copy.failed);
+            autocomplete.add(data); status.textContent = copy.success; close(autocomplete.input);
+        } catch (error) { status.textContent = error.message; } finally { submit.disabled = false; }
     });
 })();
 </script>

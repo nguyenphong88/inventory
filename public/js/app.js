@@ -119,6 +119,31 @@
         document.fonts?.ready?.then(scheduleHeaderTitleMarquee).catch(() => {});
         scheduleHeaderTitleMarquee();
     }
+    const headerUtilityMenu = document.querySelector('.header-utility-menu');
+    const headerUtilityToggle = document.getElementById('header-utility-toggle');
+    const setHeaderUtilityMenuOpen = open => {
+        if (!headerUtilityMenu || !headerUtilityToggle) return;
+        const visible = Boolean(open && headerTitleMedia?.matches);
+        headerUtilityMenu.dataset.open = visible ? '1' : '0';
+        headerUtilityToggle.setAttribute('aria-expanded', visible ? 'true' : 'false');
+    };
+    if (headerUtilityMenu && headerUtilityToggle) {
+        headerUtilityToggle.addEventListener('click', () => {
+            setHeaderUtilityMenuOpen(headerUtilityMenu.dataset.open !== '1');
+        });
+        document.addEventListener('pointerdown', event => {
+            if (headerTitleMedia?.matches && headerUtilityMenu.dataset.open === '1' && !headerUtilityMenu.contains(event.target)) {
+                setHeaderUtilityMenuOpen(false);
+            }
+        }, true);
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !headerTitleMedia?.matches || headerUtilityMenu.dataset.open !== '1') return;
+            setHeaderUtilityMenuOpen(false);
+            headerUtilityToggle.focus();
+        });
+        headerTitleMedia?.addEventListener?.('change', () => setHeaderUtilityMenuOpen(false));
+        setHeaderUtilityMenuOpen(false);
+    }
     const floatingLayerCoordinator = (() => {
         let activeLayer = '';
         const set = (layer, open) => {
