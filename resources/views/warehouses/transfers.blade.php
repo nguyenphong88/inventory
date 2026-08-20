@@ -10,7 +10,7 @@
 <x-slot:actions><a class="button" href="{{ route('warehouses.index') }}">{{ __('ui.warehouse_transfer_page.manage_warehouses') }}</a></x-slot:actions>
 @if($warehouses->count()<2)<div class="alert error">{{ __('ui.warehouse_transfer_page.need_two_warehouses') }}</div>@endif
 @if($canCreateTransfer)
-<x-v2.panel as="form" class="stock-picker" method="POST" action="{{ route('warehouse-transfers.store') }}" id="transfer-form" novalidate>
+<x-v2.panel as="form" class="stock-picker v2-form" method="POST" action="{{ route('warehouse-transfers.store') }}" id="transfer-form" novalidate>
     @csrf
     <div class="form-grid"><label>{{ __('ui.warehouse_transfer_page.source_warehouse') }}<select name="from_warehouse_id" id="transfer-source" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}">{{ $warehouse->name }}</option>@endforeach</select></label><label>{{ __('ui.warehouse_transfer_page.target_warehouse') }}<select name="to_warehouse_id" id="transfer-target" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}">{{ $warehouse->name }}</option>@endforeach</select></label></div>
     <div class="picker-step"><label>{{ __('ui.warehouse_transfer_page.product_search') }}<input id="transfer-product-search" list="transfer-products" placeholder="{{ __('ui.warehouse_transfer_page.product_search_placeholder') }}" autocomplete="off"><datalist id="transfer-products"></datalist><input type="hidden" name="product_id" id="transfer-product-id" required></label><small id="transfer-product-help">{{ __('ui.warehouse_transfer_page.product_help') }}</small></div>
@@ -37,6 +37,7 @@
         'noAvailableProducts' => __('ui.warehouse_transfer_page.no_available_products'),
         'noAvailableSerials' => __('ui.warehouse_transfer_page.no_available_serials'),
         'validation' => __('ui.warehouse_transfer_page.validation'),
+        'quantityLimit' => __('ui.warehouse_transfer_page.quantity_limit'),
     ];
 @endphp
 <script>
@@ -56,7 +57,7 @@
     source.onchange=loadProducts; target.onchange=syncTargets;
     search.onchange=()=>{const product=products.find(item=>`${item.name} - ${item.sku}`===search.value);product?loadSerials(product):reset();};
     serialSearch.oninput=()=>serialBox.querySelectorAll('.serial-choice').forEach(item=>item.hidden=!item.dataset.value.includes(serialSearch.value.trim().toLowerCase()));
-    document.getElementById('transfer-form').onsubmit=event=>{const selected=serialBox.querySelectorAll('input:checked').length,quantity=Math.floor(selected/factor);if(!productId.value||!selected||selected%factor!==0||source.value===target.value){event.preventDefault();alert(messages.validation);return}if(quantity>200){event.preventDefault();alert('Số lượng chuyển mỗi lần không được vượt quá 200.');}};
+    document.getElementById('transfer-form').onsubmit=event=>{const selected=serialBox.querySelectorAll('input:checked').length,quantity=Math.floor(selected/factor);if(!productId.value||!selected||selected%factor!==0||source.value===target.value){event.preventDefault();alert(messages.validation);return}if(quantity>200){event.preventDefault();alert(messages.quantityLimit);}};
     loadProducts();
 })();
 </script>

@@ -15,14 +15,14 @@
 @endphp
 <div class="graphite-module graphite-operations-v2 graphite-system graphite-updates">
 <div class="topbar operations-heading">
-    <div class="operations-heading-copy"><span class="operations-kicker">Trung t&#226;m v&#7853;n h&#224;nh</span><h1>{{ __('ui.system_pages.updates_title') }}</h1><p class="muted">{{ __('ui.system_pages.current_version') }}: <strong>{{ $currentVersion }}</strong> · Ki&#7875;m tra g&#243;i, x&#225;c nh&#7853;n v&#224; c&#7853;p nh&#7853;t theo t&#7915;ng b&#432;&#7899;c.</p></div>
+    <div class="operations-heading-copy"><span class="operations-kicker">{{ __('ui.screen_copy.operations_center') }}</span><h1>{{ __('ui.system_pages.updates_title') }}</h1><p class="muted">{{ __('ui.system_pages.current_version') }}: <strong>{{ $currentVersion }}</strong> · {{ __('ui.screen_copy.updates_description') }}</p></div>
     <a class="button" href="{{ route('system.info') }}">{{ __('ui.system_pages.info_title') }}</a>
 </div>
 
-<ol class="update-stage-grid" aria-label="Quy tr&#236;nh c&#7853;p nh&#7853;t">
-    <li class="is-active"><span>1</span><div><strong>Ki&#7875;m tra g&#243;i</strong><small>ZIP, phi&#234;n b&#7843;n v&#224; checksum</small></div></li>
-    <li class="{{ $staged ? 'is-active' : '' }}"><span>2</span><div><strong>Xem tr&#432;&#7899;c thay &#273;&#7893;i</strong><small>T&#7879;p th&#234;m, s&#7917;a v&#224; x&#243;a</small></div></li>
-    <li><span>3</span><div><strong>Sao l&#432;u v&#224; &#225;p d&#7909;ng</strong><small>X&#225;c nh&#7853;n tr&#432;&#7899;c khi ch&#7841;y</small></div></li>
+<ol class="update-stage-grid" aria-label="{{ __('ui.system_pages.update_stages_label') }}">
+    <li class="is-active"><span>1</span><div><strong>{{ __('ui.system_pages.stage_inspect_title') }}</strong><small>{{ __('ui.system_pages.stage_inspect_help') }}</small></div></li>
+    <li class="{{ $staged ? 'is-active' : '' }}"><span>2</span><div><strong>{{ __('ui.system_pages.stage_preview_title') }}</strong><small>{{ __('ui.system_pages.stage_preview_help') }}</small></div></li>
+    <li><span>3</span><div><strong>{{ __('ui.system_pages.stage_apply_title') }}</strong><small>{{ __('ui.system_pages.stage_apply_help') }}</small></div></li>
 </ol>
 
 <section class="panel update-inspect-card">
@@ -96,14 +96,14 @@
     <h2>{{ __('ui.system_pages.update_history') }}</h2>
     <div class="table-wrap">
         <table>
-            <thead><tr><th>{{ __('ui.system_pages.time') }}</th><th>{{ __('ui.system_pages.version') }}</th><th>{{ __('ui.system_pages.status') }}</th><th>Backup</th></tr></thead>
+            <thead><tr><th>{{ __('ui.system_pages.time') }}</th><th>{{ __('ui.system_pages.version') }}</th><th>{{ __('ui.system_pages.status') }}</th><th>{{ __('ui.screen_copy.backup') }}</th></tr></thead>
             <tbody>
             @forelse($history as $item)
                 <tr>
                     <td data-label="{{ __('ui.system_pages.time') }}">{{ $item['completed_at'] ?? $item['failed_at'] ?? $item['started_at'] }}</td>
                     <td data-label="{{ __('ui.system_pages.version') }}">{{ $item['from_version'] }} -> {{ $item['to_version'] }}</td>
                     <td data-label="{{ __('ui.system_pages.status') }}"><span class="status {{ $item['status'] === 'completed' ? 'paid' : 'overdue' }}">{{ $item['status'] === 'completed' ? __('ui.system_pages.completed') : __('ui.system_pages.failed') }}</span>@if(!empty($item['error']))<small>{{ $item['error'] }}</small>@endif</td>
-                    <td data-label="Bản sao lưu"><code>{{ $item['backup'] ?? '-' }}</code></td>
+                    <td data-label="{{ __('ui.screen_copy.backup') }}"><code>{{ $item['backup'] ?? '-' }}</code></td>
                 </tr>
             @empty
                 <tr><td colspan="4">{{ __('ui.system_pages.no_updates') }}</td></tr>

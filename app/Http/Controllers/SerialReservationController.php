@@ -59,6 +59,11 @@ class SerialReservationController extends Controller
         if ($context === 'sale' && $request->filled('document_id')) {
             $document = InventoryDocument::query()->findOrFail($request->integer('document_id'));
             abort_unless($document->type === 'sale', 404);
+            abort_unless(
+                $request->user()?->canAccessDocumentRecord($document),
+                403,
+                __('ui.errors.forbidden')
+            );
             $action = 'edit';
         }
         abort_unless($request->user()?->canDo($module, $action), 403, __('ui.errors.forbidden'));

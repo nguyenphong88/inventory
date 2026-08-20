@@ -73,7 +73,7 @@ class UserController extends Controller
     {
         abort_if($user->exists && $user->isSuperAdmin() && ! $request->user()->isSuperAdmin(), 403);
 
-        $assignableRoles = ['admin', 'employee', 'accountant', 'technician', 'warranty'];
+        $assignableRoles = ['admin', 'sales', 'warehouse', 'accountant', 'warranty'];
         if ($request->user()->isSuperAdmin()) {
             array_unshift($assignableRoles, 'super_admin');
         }
@@ -85,6 +85,7 @@ class UserController extends Controller
             'role' => ['required', $roleRule],
             'active' => ['nullable', 'boolean'],
             'password' => [$user->exists ? 'nullable' : 'required', 'nullable', 'min:8', 'confirmed'],
+            'permissions_mode' => ['nullable', Rule::in(['profile', 'custom'])],
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string', Rule::in($allowedPermissionKeys)],
         ], [
@@ -105,7 +106,7 @@ class UserController extends Controller
             'permissions.*' => __('ui.users.permission_selected'),
         ]);
         $permissionRole = $data['role'];
-        $data['role'] = in_array($permissionRole, ['accountant', 'technician', 'warranty'], true)
+        $data['role'] = in_array($permissionRole, ['sales', 'warehouse', 'accountant', 'warranty'], true)
             ? 'employee'
             : $permissionRole;
 
@@ -131,6 +132,10 @@ class UserController extends Controller
             return back()->withErrors(['active' => __('ui.users.cannot_lock_self')])->withInput();
         }
 
+        $existingPermissionsMode = $user->exists && $user->hasCustomPermissions() ? 'custom' : 'profile';
+        $permissionsMode = $request->user()->isSuperAdmin()
+            ? $request->input('permissions_mode', $existingPermissionsMode)
+            : 'profile';
         $permissions = $this->normalizePermissions($request->input('permissions', []));
         unset($data['permissions']);
 
@@ -141,17 +146,19 @@ class UserController extends Controller
         $before = $user->exists ? $user->toArray() : null;
         $previousPermissionRole = $user->exists ? $user->permissionRole() : null;
 
-        DB::transaction(function () use ($data, $permissionRole, $permissions, $previousPermissionRole, $request, $user): void {
+        DB::transaction(function () use ($data, $permissionRole, $permissions, $permissionsMode, $previousPermissionRole, $request, $user): void {
             $user->fill($data)->save();
 
             if ($request->user()->isSuperAdmin()) {
                 $user->permissions()->delete();
-                $marker = config('permissions.custom_marker', ['module' => '__custom__', 'action' => 'permissions']);
-                UserPermission::query()->create([
-                    'user_id' => $user->id,
-                    'module' => $marker['module'],
-                    'action' => $marker['action'],
-                ]);
+                if ($permissionsMode === 'custom') {
+                    $marker = config('permissions.custom_marker', ['module' => '__custom__', 'action' => 'permissions']);
+                    UserPermission::query()->create([
+                        'user_id' => $user->id,
+                        'module' => $marker['module'],
+                        'action' => $marker['action'],
+                    ]);
+                }
                 if ($permissionRole !== $data['role']) {
                     UserPermission::query()->create([
                         'user_id' => $user->id,
@@ -159,13 +166,15 @@ class UserController extends Controller
                         'action' => $permissionRole,
                     ]);
                 }
-                foreach ($permissions as $permission) {
-                    [$module, $action] = explode('.', $permission, 2);
-                    UserPermission::query()->create([
-                        'user_id' => $user->id,
-                        'module' => $module,
-                        'action' => $action,
-                    ]);
+                if ($permissionsMode === 'custom') {
+                    foreach ($permissions as $permission) {
+                        [$module, $action] = explode('.', $permission, 2);
+                        UserPermission::query()->create([
+                            'user_id' => $user->id,
+                            'module' => $module,
+                            'action' => $action,
+                        ]);
+                    }
                 }
             } elseif ($previousPermissionRole !== $permissionRole) {
                 $user->permissions()->delete();
@@ -191,7 +200,7 @@ class UserController extends Controller
 
     private function formView(User $user): View
     {
-        $permissionRole = $user->exists ? $user->permissionRole() : 'employee';
+        $permissionRole = $user->exists ? $user->permissionRole() : 'sales';
         $permissionKeys = old('permissions');
         if ($permissionKeys === null) {
             $permissionKeys = $user->exists && $user->hasCustomPermissions()

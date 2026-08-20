@@ -2,9 +2,15 @@
 @php
     $editing = isset($document) && $document;
     $isQuotation = $type === 'quotation';
+    $warehouseOperationMode = (bool) ($warehouseOperationMode ?? false);
+    $canManageWarehouseFulfillment = (bool) ($canManageWarehouseFulfillment ?? false);
+    $warehouseCanProcess = (bool) ($warehouseCanProcess ?? false);
     $products = $products ?? collect();
     $categories = $categories ?? collect();
     $units = $units ?? collect();
+    $canQuickCreateProduct = auth()->user()?->canDo('products', 'create') ?? false;
+    $canQuickCreateCategory = auth()->user()?->canDo('product_categories', 'create') ?? false;
+    $canQuickCreateUnit = auth()->user()?->canDo('units', 'create') ?? false;
     $warranties = $warranties ?? collect();
     $vatTaxes = $vatTaxes ?? collect();
     $warehouses = $warehouses ?? collect();
@@ -18,11 +24,20 @@
     $title = __($titleKey);
     $initialItems = old('items');
     if ($initialItems === null && $editing) {
-        $initialItems = $document->items->map(function ($item) use ($type) {
+        $initialItems = $document->items->map(function ($item) use ($type, $warehouseOperationMode) {
             return [
+                'document_item_id' => $item->id,
                 'product_id' => $item->product_id,
                 'quantity' => $item->quantity,
-                'serials' => ($type === 'purchase' ? $item->sourceSerials : $item->soldSerials)->pluck('serial')->join("\n"),
+                'serials' => $warehouseOperationMode
+                    ? $item->fulfillmentSerials->pluck('serialNumber.serial')->filter()->join("\n")
+                    : ($type === 'purchase' ? $item->sourceSerials : $item->soldSerials)->pluck('serial')->join("\n"),
+                'fulfillment_claims' => $warehouseOperationMode
+                    ? $item->fulfillmentSerials->map(fn ($claim) => [
+                        'id' => (int) $claim->id,
+                        'serial' => (string) $claim->serialNumber?->serial,
+                    ])->values()
+                    : [],
                 'manufacturer_warranties' => $type === 'purchase' ? $item->sourceSerials->mapWithKeys(fn($serial) => [$serial->serial => ['provider' => $serial->manufacturer_warranty_provider, 'until' => $serial->manufacturer_warranty_until?->format('d/m/Y')]])->filter(fn($meta) => filled($meta['provider'] ?? null) || filled($meta['until'] ?? null))->toJson(JSON_UNESCAPED_UNICODE) : '',
                 'warranty_id' => $item->warranty_id,
                 'condition' => $item->condition,
@@ -67,14 +82,23 @@
         $documentDateInputValue = "{$documentDateParts[3]}-{$documentDateParts[2]}-{$documentDateParts[1]}";
     }
     $documentDateDisplayValue = implode('/', array_reverse(explode('-', $documentDateInputValue)));
+    $fulfillmentMode = $editing
+        ? ($document->fulfillment_mode ?? 'direct')
+        : config('inventory.sale_fulfillment_mode', 'direct');
     $frontConfig = [
         'type' => $type,
         'isQuotation' => $isQuotation,
+        'fulfillmentMode' => $fulfillmentMode,
+        'warehouseOperationMode' => $warehouseOperationMode,
+        'canManageWarehouseFulfillment' => $canManageWarehouseFulfillment,
+        'warehouseCanProcess' => $warehouseCanProcess,
+        'usedGoodsEnabled' => config('inventory.used_goods_enabled'),
         'vatEnabled' => config('inventory.vat_enabled'),
         'documentId' => $document->id ?? null,
         'initialItems' => $initialItems,
         'initialShipments' => $initialShipments,
         'optionsUrl' => url('/transaction-options'),
+        'availabilityUrl' => route('transaction-options.availability'),
         'partnerUrl' => route('partners.quick'),
         'productUrl' => route('products.quick'),
         'productImageFallback' => asset(config('inventory.store_logo', 'images/store-logo.png')),
@@ -85,28 +109,54 @@
         'serialReservationStatusUrl' => route('serial-reservations.status'),
         'serialReservationReleaseUrl' => route('serial-reservations.release'),
         'csrf' => csrf_token(),
+        'warehouseFulfillment' => $editing && $type === 'sale' && $fulfillmentMode === 'warehouse' ? [
+            'status' => $document->fulfillment_status,
+            'assignedTo' => $document->warehouse_assigned_to,
+            'currentUserId' => auth()->id(),
+            'claimUrl' => route('warehouse-fulfillment.claim', $document),
+            'scanUrl' => route('warehouse-fulfillment.scan', $document),
+            'syncItemUrl' => route('warehouse-fulfillment.items.serials.sync', [$document, '__ITEM__']),
+            'removeUrl' => route('warehouse-fulfillment.serials.destroy', [$document, '__CLAIM__']),
+            'fulfillUrl' => route('warehouse-fulfillment.fulfill', $document),
+            'releaseUrl' => route('warehouse-fulfillment.release', $document),
+            'showUrl' => route('documents.show', ['sale', $document]),
+        ] : null,
         'i18n' => __('ui.documents'),
         'serverErrors' => $errors->messages(),
     ];
 @endphp
 @section('title', $title)
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/documents-v2.css') }}?v={{ @filemtime(public_path('css/documents-v2.css')) ?: config('inventory.version') }}">
+@php
+    $documentsCssPath = public_path('css/documents-v2.css');
+@endphp
+<link rel="stylesheet" href="{{ asset('css/documents-v2.css') }}?v={{ is_file($documentsCssPath) ? substr(sha1_file($documentsCssPath), 0, 12) : config('inventory.version') }}">
+<style>
+    .quick-product-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+    .quick-product-prerequisite .dialog-body { min-width: min(100%, 520px); }
+    .quick-product-prerequisite-status { min-height: 1.25rem; margin: 0; }
+    @media (max-width: 480px) { .quick-product-choice { grid-template-columns: 1fr; } }
+</style>
 @endpush
 @section('content')
-<div class="topbar"><h1>{{ $title }}</h1><div class="actions"><button type="button" id="clear-document-draft">{{ __('ui.documents.clear_draft') }}</button><a class="button document-cancel-link" href="{{ route('documents.index', $type) }}">{{ __('ui.documents.back_to_list') }}</a></div></div>
-<form method="POST" action="{{ $editing ? route('documents.update', [$type, $document]) : route('documents.store', $type) }}" id="document-form" class="document-shell document-v2" novalidate>
+<div class="topbar"><h1>{{ $title }}</h1><div class="actions"><button type="button" id="clear-document-draft" @if($warehouseOperationMode) hidden disabled @endif>{{ __('ui.documents.clear_draft') }}</button><a class="button document-cancel-link" href="{{ route('documents.index', $type) }}">{{ __('ui.documents.back_to_list') }}</a></div></div>
+<form method="POST" action="{{ $editing ? route('documents.update', [$type, $document]) : route('documents.store', $type) }}" id="document-form" @class(['document-shell', 'document-v2', 'warehouse-operation-mode' => $warehouseOperationMode]) data-document-type="{{ $type }}" novalidate>
     @csrf @if($editing) @method('PUT') @endif
     <input type="hidden" name="_items_expected_count" id="items-expected-count" value="{{ count($initialItems) }}">
     <input type="hidden" name="_shipments_expected_count" id="shipments-expected-count" value="{{ count($initialShipments) }}">
     <input type="hidden" name="_serial_reservation_token" id="serial-reservation-token">
-    <section class="form-section document-header-band">
+    <section class="form-section document-header-band" @if($warehouseOperationMode) inert aria-disabled="true" @endif>
         <div class="section-heading"><h2>{{ __('ui.documents.document_info') }}</h2><button type="button" id="open-partner">+ {{ __('ui.documents.quick_partner') }}</button></div>
         <div class="form-grid document-header-grid">
-            <label @class(['document-header-field', 'has-error' => $errors->has('partner_id')])><span>{{ $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer') }}</span><select name="partner_id" id="partner-select" required><option value="">-- {{ __('ui.documents.select_partner') }} --</option>@foreach($partners as $partner)<option value="{{ $partner->id }}" @selected(old('partner_id',$document->partner_id??null)==$partner->id)>{{ $partner->name }} - {{ $partner->phone }}</option>@endforeach</select>@error('partner_id')<small class="field-error">{{ $message }}</small>@else<small aria-hidden="true">&nbsp;</small>@enderror</label>
-            <label @class(['document-header-field', 'has-error' => $errors->has('document_date')])><span>{{ __('ui.documents.document_date') }}</span><span class="document-date-input-pair"><input type="text" id="document-date-display" value="{{ $documentDateDisplayValue }}" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" required data-invalid-message="{{ app()->getLocale() === 'vi' ? 'Ngày lập phiếu phải đúng định dạng dd/mm/yyyy.' : 'Document date must use dd/mm/yyyy format.' }}"><input type="hidden" name="document_date" id="document-date" value="{{ $documentDateInputValue }}"><input type="date" id="document-date-picker" value="{{ $documentDateInputValue }}" aria-label="{{ __('ui.documents.document_date') }}"></span>@error('document_date')<small class="field-error">{{ $message }}</small>@else<small aria-hidden="true">&nbsp;</small>@enderror</label>
+            <label @class(['document-header-field', 'has-error' => $errors->has('partner_id')])><span>{{ $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer') }}</span><select name="partner_id" id="partner-select" data-assistant-target="document-partner" required><option value="">-- {{ __('ui.documents.select_partner') }} --</option>@foreach($partners as $partner)<option value="{{ $partner->id }}" @selected(old('partner_id',$document->partner_id??null)==$partner->id)>{{ $partner->name }} - {{ $partner->phone }}</option>@endforeach</select>@error('partner_id')<small class="field-error">{{ $message }}</small>@else<small aria-hidden="true">&nbsp;</small>@enderror</label>
+            <label @class(['document-header-field', 'has-error' => $errors->has('document_date')])><span>{{ __('ui.documents.document_date') }}</span><x-date-control wrapper-class="document-date-input-pair" id="document-date-picker" value="{{ $documentDateInputValue }}" aria-label="{{ __('ui.documents.document_date') }}"><x-slot:display><input type="text" id="document-date-display" data-assistant-target="document-date" value="{{ $documentDateDisplayValue }}" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" required data-invalid-message="{{ __('ui.documents.document_date_format_help') }}"><input type="hidden" name="document_date" id="document-date" value="{{ $documentDateInputValue }}"></x-slot:display></x-date-control>@error('document_date')<small class="field-error">{{ $message }}</small>@else<small aria-hidden="true">&nbsp;</small>@enderror</label>
             @if($type === 'sale')
-                <label class="document-header-field"><span>{{ __('ui.documents.salesperson') }}</span><select name="salesperson_id" id="salesperson-select">@foreach($users as $user)<option value="{{ $user->id }}" @selected((int) old('salesperson_id', $document->salesperson_id ?? auth()->id()) === (int) $user->id)>{{ $user->name }}</option>@endforeach</select><small>{{ __('ui.documents.salesperson_help') }}</small></label>
+                <label class="document-header-field"><span>{{ __('ui.documents.salesperson') }}</span><select name="salesperson_id" id="salesperson-select" data-assistant-target="document-salesperson">@foreach($users as $user)<option value="{{ $user->id }}" @selected((int) old('salesperson_id', $document->salesperson_id ?? auth()->id()) === (int) $user->id)>{{ $user->name }}</option>@endforeach</select><small>{{ __('ui.documents.salesperson_help') }}</small></label>
+                @if(config('inventory.sale_fulfillment_mode', 'direct') === 'warehouse')
+                    <label class="document-header-field fulfillment-mode-field"><span>{{ __('ui.warehouse_fulfillment.mode_label') }}</span><span class="fulfillment-mode-display">{{ __('ui.warehouse_fulfillment.warehouse_mode') }}</span><input type="hidden" name="fulfillment_mode" id="fulfillment-mode" value="{{ $fulfillmentMode }}"><small id="fulfillment-mode-help">{{ __('ui.warehouse_fulfillment.warehouse_mode_help') }}</small></label>
+                @else
+                    <input type="hidden" name="fulfillment_mode" id="fulfillment-mode" value="{{ $fulfillmentMode }}">
+                @endif
             @endif
             @if($isQuotation)
                 <input type="hidden" name="payment_method" value="paid"><input type="hidden" name="payment_status" value="paid">
@@ -114,14 +164,14 @@
                 <label class="document-header-field"><span>{{ __('ui.documents.validity') }}</span><input id="valid-until-preview" readonly><small aria-hidden="true">&nbsp;</small></label>
             @endif
             <label class="document-header-field"><span>{{ __('ui.documents.reference') }}</span><input name="reference" value="{{ old('reference',$document->reference??'') }}"><small aria-hidden="true">&nbsp;</small></label>
-            @if(!$isQuotation && config('inventory.warehouses_enabled'))<label class="document-header-field"><span>{{ $type==='purchase' ? __('ui.documents.warehouse_in') : __('ui.documents.warehouse_out') }}</span><select name="warehouse_id" id="warehouse-select" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected(old('warehouse_id',$document->warehouse_id??$warehouses->first()?->id)===$warehouse->id)>{{ $warehouse->name }}{{ $warehouse->is_default ? ' - ' . __('ui.documents.default_warehouse_suffix') : '' }}</option>@endforeach</select><small aria-hidden="true">&nbsp;</small></label>@else<input type="hidden" name="warehouse_id" id="warehouse-select" value="{{ $warehouses->firstWhere('is_default',true)?->id??$warehouses->first()?->id }}">@endif
+            @if(!$isQuotation && config('inventory.warehouses_enabled'))<label class="document-header-field"><span>{{ $type==='purchase' ? __('ui.documents.warehouse_in') : __('ui.documents.warehouse_out') }}</span><select name="warehouse_id" id="warehouse-select" data-assistant-target="document-warehouse" required>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected(old('warehouse_id',$document->warehouse_id??$warehouses->first()?->id)===$warehouse->id)>{{ $warehouse->name }}{{ $warehouse->is_default ? ' - ' . __('ui.documents.default_warehouse_suffix') : '' }}</option>@endforeach</select><small aria-hidden="true">&nbsp;</small></label>@else<input type="hidden" name="warehouse_id" id="warehouse-select" value="{{ $warehouses->firstWhere('is_default',true)?->id??$warehouses->first()?->id }}">@endif
         </div>
     </section>
 
     <div class="document-workspace">
         <main class="document-main-column">
             <section class="form-section document-items-section">
-                <div class="section-heading document-items-toolbar"><div><h2>{{ __('ui.documents.items_count', ['count' => '']) }}<span id="document-item-count">0</span></h2><small>{{ app()->getLocale() === 'vi' ? 'Nhập sản phẩm theo từng dòng; mở thông tin thêm khi cần serial, bảo hành hoặc VAT.' : 'Add products by line; expand additional information only for serial, warranty or VAT.' }}</small></div><button type="button" class="primary" id="add-item">+ {{ __('ui.documents.add_product') }}</button></div>
+                <div class="section-heading document-items-toolbar"><div><h2>{{ __('ui.documents.items_count', ['count' => '']) }}<span id="document-item-count">0</span></h2><small>{{ __('ui.documents.items_helper') }}</small></div><button type="button" class="primary" id="add-item" @if($warehouseOperationMode) hidden disabled @endif>+ {{ __('ui.documents.add_product') }}</button></div>
                 <div class="document-items-columns" aria-hidden="true">
                     <span>{{ __('ui.documents.product') }}</span>
                     <span>{{ __('ui.documents.quantity') }}</span>
@@ -132,19 +182,41 @@
                     <span></span>
                 </div>
                 <div id="document-items"></div>
+                @if($canManageWarehouseFulfillment)
+                <div id="warehouse-inline-workflow" class="warehouse-inline-workflow">
+                    <div class="warehouse-inline-status">
+                        <span>{{ __('ui.common.status') }}: <strong id="warehouse-inline-status">{{ __('ui.warehouse_fulfillment.status_'.$document->fulfillment_status) }}</strong></span>
+                        <span>{{ __('ui.warehouse_fulfillment.progress') }}: <strong id="warehouse-inline-progress">{{ $document->items->sum(fn ($item) => $item->fulfillmentSerials->count()) }}/{{ $document->items->sum(fn ($item) => (int) $item->quantity * max(1, (int) $item->product?->unit?->serial_factor)) }}</strong></span>
+                        <span>{{ __('ui.warehouse_fulfillment.assignee') }}: <strong>{{ $document->warehouseAssignee?->name ?: '-' }}</strong></span>
+                    </div>
+                    <p id="warehouse-inline-feedback" role="status" aria-live="polite"></p>
+                    @if(!$document->warehouse_assigned_to && $document->fulfillment_status === 'pending')
+                        <button type="button" class="primary" id="warehouse-inline-claim">{{ __('ui.warehouse_fulfillment.claim') }}</button>
+                    @endif
+                    @if($warehouseCanProcess)
+                        <div class="warehouse-inline-actions">
+                            <button type="button" class="primary" id="warehouse-inline-complete" @disabled($document->fulfillment_status !== 'ready')>{{ __('ui.warehouse_fulfillment.complete') }}</button>
+                        </div>
+                        <div class="warehouse-inline-cancel">
+                            <label><span>{{ __('ui.warehouse_fulfillment.return_reason') }}</span><textarea id="warehouse-inline-reason" maxlength="500"></textarea></label>
+                            <button type="button" class="danger-button" id="warehouse-inline-release">{{ __('ui.warehouse_fulfillment.return_to_sales') }}</button>
+                        </div>
+                    @endif
+                </div>
+                @endif
             </section>
 
             @if(!$isQuotation && config('inventory.shipping_enabled'))
-            <details class="form-section document-secondary-section" @if(count($initialShipments)) open @endif>
+            <details class="form-section document-secondary-section" @if(count($initialShipments)) open @endif @if($warehouseOperationMode) inert aria-disabled="true" @endif>
                 <summary><span><strong>{{ __('ui.documents.shipping') }}</strong><small>{{ __('ui.documents.shipping_help') }}</small></span><button type="button" id="add-shipment">+ {{ __('ui.documents.shipping_add') }}</button></summary>
                 <div id="shipment-list"></div>
             </details>
             @endif
         </main>
 
-        <aside class="document-summary-rail">
+        <aside class="document-summary-rail" @if($warehouseOperationMode) inert aria-disabled="true" @endif>
             <section class="form-section document-summary-card">
-                <h2>{{ app()->getLocale() === 'vi' ? 'Tóm tắt phiếu' : 'Document summary' }}</h2>
+                <h2>{{ __('ui.documents.document_summary') }}</h2>
                 <dl class="document-summary-lines">
                     <div><dt>{{ __('ui.documents.subtotal') }}</dt><dd id="document-subtotal">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</dd></div>
                     <div><dt>{{ __('ui.documents.tax_total') }}</dt><dd id="document-tax-total">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</dd></div>
@@ -165,44 +237,49 @@
             @endunless
 
             <section class="form-section document-note-card">
-                <label>{{ __('ui.documents.note') }}<textarea name="note" rows="5" placeholder="{{ app()->getLocale() === 'vi' ? 'Thông tin cần lưu ý trên phiếu…' : 'Notes for this document…' }}">{{ old('note',$document->note??'') }}</textarea></label>
+                <label>{{ __('ui.documents.note') }}<textarea name="note" rows="5" placeholder="{{ __('ui.documents.note_placeholder') }}">{{ old('note',$document->note??'') }}</textarea></label>
             </section>
         </aside>
     </div>
-    <footer class="document-action-bar">
+    <footer class="document-action-bar" @if($warehouseOperationMode) hidden @endif>
         <div class="document-action-total"><small>{{ __('ui.documents.estimated_total_after_vat') }}</small><strong id="document-total-action">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</strong></div>
         <div class="actions document-submit-actions"><a class="button document-cancel-link" href="{{ route('documents.index',$type) }}">{{ __('ui.documents.cancel') }}</a><button type="submit" name="action" value="print">{{ $editing ? __('ui.documents.update_print') : __('ui.documents.save_print') }}</button><button type="submit" class="primary" name="action" value="save">{{ $editing ? __('ui.documents.update_document') : __('ui.documents.save_document') }}</button></div>
     </footer>
-    <button type="button" class="primary document-floating-add-item is-toolbar-visible" id="floating-add-item">+ {{ __('ui.documents.add_product') }}</button>
+    <button type="button" class="primary document-floating-add-item is-toolbar-visible" id="floating-add-item" @if($warehouseOperationMode) hidden disabled @endif>+ {{ __('ui.documents.add_product') }}</button>
 </form>
 
 <dialog id="partner-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_partner_title') }}</h2><button type="button" id="close-partner" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-partner-form" class="dialog-body form-grid"><input type="hidden" name="role" value="{{ $type==='purchase'?'supplier':'customer' }}"><label>{{ __('ui.documents.partner_type') }}<select name="type" id="quick-type"><option value="individual">{{ __('ui.documents.individual') }}</option><option value="company">{{ __('ui.documents.company') }}</option></select></label><label>{{ __('ui.documents.name') }}<input name="name" required></label><label>{{ __('ui.documents.phone') }}<input name="phone" inputmode="numeric" maxlength="11" required></label><label class="full">{{ __('ui.documents.address') }}<textarea name="address" required></textarea></label><div class="company-only full business-lookup" data-lookup-url="{{ route('partners.business-lookup') }}" hidden><label>{{ __('ui.documents.tax_code') }}<div class="input-action"><input name="tax_code" inputmode="numeric"><button type="button" class="business-lookup-button">{{ __('ui.documents.lookup_tax_code') }}</button></div><small class="business-lookup-status"></small></label></div><label class="company-only" hidden>{{ __('ui.documents.representative') }}<input name="representative"></label><label class="company-only" hidden>{{ __('ui.documents.invoice_email') }}<input type="email" name="invoice_email"></label><label class="company-only" hidden>{{ __('ui.documents.tax_status') }}<input name="tax_status" readonly></label><label class="company-only" hidden>{{ __('ui.documents.tax_authority') }}<input name="tax_authority" readonly></label><input type="hidden" name="tax_lookup_source"><input type="hidden" name="tax_lookup_at"><div id="quick-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-partner">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_partner') }}</button></div></form></dialog>
-<dialog id="product-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_product_title') }}</h2><button type="button" id="close-product" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-product-form" class="dialog-body form-grid" enctype="multipart/form-data"><label>{{ __('ui.documents.product_name') }}<input name="name" required></label><label>{{ __('ui.documents.product_category') }}<select name="product_category_id" required><option value="">{{ __('ui.documents.select_category') }}</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label }}</option>@endforeach</select></label><label>{{ __('ui.documents.unit') }}<select name="unit_id" required><option value="">{{ __('ui.documents.select_unit') }}</option>@foreach($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></label><label>{{ __('ui.documents.sku') }}<input name="sku" maxlength="120" placeholder="{{ __('ui.documents.auto_sku_placeholder') }}"></label><label class="full">{{ __('product_images.field') }}<input type="file" name="image" accept="image/png,image/jpeg,image/webp"><small>{{ __('product_images.optional_help') }}</small></label><div id="quick-product-errors" class="full field-error"></div><div class="full actions"><button type="button" id="cancel-product">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_product') }}</button></div></form></dialog>
+@if($canQuickCreateProduct)
+<dialog id="product-dialog"><div class="dialog-header"><h2>{{ __('ui.documents.quick_product_title') }}</h2><button type="button" id="close-product" aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="quick-product-form" class="dialog-body form-grid" enctype="multipart/form-data"><label>{{ __('ui.documents.product_name') }}<input name="name" required></label><div class="quick-product-choice"><label>{{ __('ui.documents.product_category') }}<select id="quick-product-category" name="product_category_id" required><option value="">{{ __('ui.documents.select_category') }}</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label }}</option>@endforeach</select></label>@if($canQuickCreateCategory)<button type="button" class="button" data-open-product-prerequisite="category">{{ __('ui.documents.quick_category') }}</button>@endif</div><div class="quick-product-choice"><label>{{ __('ui.documents.unit') }}<select id="quick-product-unit" name="unit_id" required><option value="">{{ __('ui.documents.select_unit') }}</option>@foreach($units as $unit)<option value="{{ $unit->id }}">{{ $unit->name }}</option>@endforeach</select></label>@if($canQuickCreateUnit)<button type="button" class="button" data-open-product-prerequisite="unit">{{ __('ui.documents.quick_unit') }}</button>@endif</div><label>{{ __('ui.documents.sku') }}<input name="sku" maxlength="120" placeholder="{{ __('ui.documents.auto_sku_placeholder') }}"></label><label class="full">{{ __('product_images.field') }}<input type="file" name="image" accept="image/png,image/jpeg,image/webp"><small>{{ __('product_images.optional_help') }}</small></label><div id="quick-product-errors" class="full field-error" aria-live="polite"></div><div class="full actions"><button type="button" id="cancel-product">{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.documents.save_product') }}</button></div></form></dialog>
+@endif
+@if($canQuickCreateProduct && ($canQuickCreateCategory || $canQuickCreateUnit))
+<dialog id="product-prerequisite-dialog" class="quick-product-prerequisite"><div class="dialog-header"><h2 id="product-prerequisite-title"></h2><button type="button" data-close-product-prerequisite aria-label="{{ __('ui.common.close') }}">&times;</button></div><form id="product-prerequisite-form" class="dialog-body form-grid"><label>{{ __('ui.products.form.quick_name') }}<input name="name" maxlength="255" required></label><label data-prerequisite-parent hidden>{{ __('ui.master_data.parent_group') }}<select name="parent_id"><option value="">{{ __('ui.master_data.parent_none') }}</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label }}</option>@endforeach</select><small>{{ __('ui.master_data.parent_help') }}</small></label>@if(config('inventory.vat_enabled'))<label data-prerequisite-vat hidden>{{ __('ui.master_data.applied_vat') }}<select name="vat_tax_id"><option value="">{{ __('ui.master_data.not_applicable_vat') }}</option>@foreach($vatTaxes as $tax)<option value="{{ $tax->id }}">{{ $tax->display_name }}</option>@endforeach</select><small>{{ __('ui.master_data.vat_help') }}</small></label>@endif<label data-prerequisite-factor hidden>{{ __('ui.master_data.units_extra_label') }}<input type="number" name="serial_factor" value="1" min="1" max="1000" step="1" required></label><p class="full field-error quick-product-prerequisite-status" data-product-prerequisite-status aria-live="polite"></p><div class="full actions"><button type="button" data-close-product-prerequisite>{{ __('ui.documents.cancel') }}</button><button type="submit" class="primary">{{ __('ui.products.form.quick_create_confirm') }}</button></div></form></dialog>
+@endif
 
-<dialog id="serial-dialog" class="serial-dialog"><div class="dialog-header"><div><h2>{{ __('ui.documents.serial_dialog_title') }}</h2><small id="serial-dialog-product"></small></div><button type="button" id="serial-close" aria-label="{{ __('ui.common.close') }}">&times;</button></div><div class="dialog-body"><textarea id="serial-editor" placeholder="{{ __('ui.documents.serial_placeholder') }}"></textarea><div class="serial-camera-tools"><button type="button" id="serial-camera-open">{{ __('ui.documents.scan_camera') }}</button><span id="serial-camera-status" role="status" aria-live="polite"></span></div><div id="serial-camera-panel" class="serial-camera-panel" hidden><video id="serial-camera-video" playsinline muted></video><div id="serial-camera-focus" aria-hidden="true" style="position:absolute;left:12%;top:22%;width:76%;height:56%;border:3px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none"></div><canvas id="serial-camera-canvas" hidden></canvas><div id="serial-camera-controls" class="serial-camera-controls" hidden><label id="serial-camera-zoom-wrap" hidden>Thu phóng<input id="serial-camera-zoom" type="range" aria-label="Thu phóng camera"></label><button type="button" id="serial-camera-refocus" hidden>Lấy nét lại</button></div><button type="button" id="serial-camera-stop">{{ __('ui.documents.stop_camera') }}</button></div><div class="dialog-status"><strong id="serial-dialog-count">0/0 serial</strong><span id="serial-dialog-message">{{ __('ui.documents.serial_not_entered') }}</span></div><div id="serial-duplicates" class="serial-summary"></div><div id="serial-invalid" class="serial-summary"></div><div id="purchase-serial-generator" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.quick_serial_for_purchase') }}</h3><p class="muted">{{ __('ui.documents.quick_serial_help') }}</p><div class="form-grid"><label>{{ __('ui.documents.serial_count_to_create') }}<input id="purchase-serial-count" type="number" min="1" max="1000" value="1"></label><label>{{ __('ui.documents.label_type') }}<select id="purchase-serial-label-type"><option value="qr">QR + Serial</option><option value="barcode">Barcode + Serial</option></select></label></div><button type="button" class="button" id="purchase-serial-generate">{{ __('ui.documents.create_batch_fill_serial') }}</button><p class="muted" id="purchase-serial-print-link" hidden></p></div><div id="serial-options" class="serial-dialog-list"></div><div id="purchase-warranty-box" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</h3><p class="muted">{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</p><div id="purchase-warranty-list" class="opening-warranty-list"></div></div><div class="actions" style="margin-top:16px"><button type="button" id="serial-cancel">{{ __('ui.documents.cancel') }}</button><button type="button" class="primary" id="serial-apply">{{ __('ui.documents.apply_serial') }}</button></div></div></dialog>
+<dialog id="serial-dialog" class="serial-dialog"><div class="dialog-header"><div><h2>{{ __('ui.documents.serial_dialog_title') }}</h2><small id="serial-dialog-product"></small></div><button type="button" id="serial-close" aria-label="{{ __('ui.common.close') }}">&times;</button></div><div class="dialog-body"><textarea id="serial-editor" placeholder="{{ __('ui.documents.serial_placeholder') }}"></textarea><div class="serial-camera-tools"><button type="button" id="serial-camera-open">{{ __('ui.documents.scan_camera') }}</button><span id="serial-camera-status" role="status" aria-live="polite"></span></div><div id="serial-camera-panel" class="serial-camera-panel" hidden><video id="serial-camera-video" playsinline muted></video><div id="serial-camera-focus" aria-hidden="true" style="position:absolute;left:12%;top:22%;width:76%;height:56%;border:3px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none"></div><canvas id="serial-camera-canvas" hidden></canvas><div id="serial-camera-controls" class="serial-camera-controls" hidden><label id="serial-camera-zoom-wrap" hidden>{{ __('ui.documents.camera_zoom') }}<input id="serial-camera-zoom" type="range" aria-label="{{ __('ui.documents.camera_zoom') }}"></label><button type="button" id="serial-camera-refocus" hidden>{{ __('ui.documents.refocus_camera') }}</button></div><button type="button" id="serial-camera-stop">{{ __('ui.documents.stop_camera') }}</button></div><div class="dialog-status"><strong id="serial-dialog-count">0/0 serial</strong><span id="serial-dialog-message">{{ __('ui.documents.serial_not_entered') }}</span></div><div id="serial-duplicates" class="serial-summary"></div><div id="serial-invalid" class="serial-summary"></div><div id="purchase-serial-generator" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.quick_serial_for_purchase') }}</h3><p class="muted">{{ __('ui.documents.quick_serial_help') }}</p><div class="form-grid"><label>{{ __('ui.documents.serial_count_to_create') }}<input id="purchase-serial-count" type="number" min="1" max="1000" value="1"></label><label>{{ __('ui.documents.label_type') }}<select id="purchase-serial-label-type"><option value="qr">QR + Serial</option><option value="barcode">Barcode + Serial</option></select></label></div><button type="button" class="button" id="purchase-serial-generate">{{ __('ui.documents.create_batch_fill_serial') }}</button><p class="muted" id="purchase-serial-print-link" hidden></p></div><div id="serial-options" class="serial-dialog-list"></div><div id="purchase-warranty-box" class="opening-warranty-box" hidden><h3>{{ __('ui.documents.manufacturer_warranty_by_serial') }}</h3><p class="muted">{{ __('ui.documents.manufacturer_warranty_by_serial_help') }}</p><div id="purchase-warranty-list" class="opening-warranty-list"></div></div><div class="actions" style="margin-top:16px"><button type="button" id="serial-cancel">{{ __('ui.documents.cancel') }}</button><button type="button" class="primary" id="serial-apply">{{ __('ui.documents.apply_serial') }}</button></div></div></dialog>
 
 <template id="item-template"><section class="document-row">
-    <label class="product-field">{{ __('ui.documents.product') }}<div class="product-picker"><span class="product-row-thumbnail is-fallback"><img src="{{ asset(config('inventory.store_logo', 'images/store-logo.png')) }}" alt="{{ __('product_images.fallback_alt', ['name' => '']) }}"></span><div class="input-action"><select data-name="product_id" class="product-select" required><option value="" data-image-src="{{ asset(config('inventory.store_logo', 'images/store-logo.png')) }}" data-image-fallback="1">-- {{ __('ui.documents.select_product') }} --</option>@foreach($products as $product)@php $stockTotal = (int) ($product->stock_total ?? $product->stock_quantity ?? 0); $availableSerialCount = (int) ($product->available_serial_count ?? 0); $saleUnavailable = $type === 'sale' && $stockTotal <= 0 && $availableSerialCount <= 0; $productImagePath = trim((string) ($product->image_path ?? '')); @endphp<option value="{{ $product->id }}" @disabled($saleUnavailable) data-disabled="{{ $saleUnavailable ? '1' : '0' }}" data-image-src="{{ asset($productImagePath !== '' ? $productImagePath : config('inventory.store_logo', 'images/store-logo.png')) }}" data-image-fallback="{{ $productImagePath === '' ? '1' : '0' }}" data-image-alt="{{ $product->name }}">{{ $product->name }} - {{ $product->sku }}{{ $saleUnavailable ? ' (' . __('ui.documents.product_out_of_stock') . ')' : '' }}</option>@endforeach</select>@if($type !== 'sale')<button type="button" class="quick-product-button">+ {{ __('ui.documents.quick_new') }}</button>@endif</div></div><small class="product-info">{{ __('ui.documents.product_info_hint') }}</small></label>
-    <label class="quantity-field">{{ __('ui.documents.quantity') }}<input data-name="quantity" class="document-value-input" type="number" min="1" max="200" step="1" value="1" required data-required-message="{{ __('ui.documents.validation_item_quantity_required') }}" data-integer-message="{{ __('ui.documents.validation_item_quantity_integer') }}" data-min-message="{{ __('ui.documents.validation_item_quantity_min') }}" data-max-message="{{ __('ui.documents.validation_item_quantity_max') }}"></label>
+    <label class="product-field">{{ __('ui.documents.product') }}<div class="product-picker"><span class="product-row-thumbnail is-fallback"><img src="{{ asset(config('inventory.store_logo', 'images/store-logo.png')) }}" alt="{{ __('product_images.fallback_alt', ['name' => '']) }}"></span><div class="input-action"><select data-name="product_id" data-assistant-target="document-product" class="product-select" required><option value="" data-image-src="{{ asset(config('inventory.store_logo', 'images/store-logo.png')) }}" data-image-fallback="1">-- {{ __('ui.documents.select_product') }} --</option>@foreach($products as $product)@php $stockTotal = (int) ($product->stock_total ?? $product->stock_quantity ?? 0); $availableSerialCount = (int) ($product->available_serial_count ?? 0); $saleUnavailable = $type === 'sale' && $stockTotal <= 0 && $availableSerialCount <= 0; $productImagePath = trim((string) ($product->image_path ?? '')); @endphp<option value="{{ $product->id }}" @disabled($saleUnavailable) data-disabled="{{ $saleUnavailable ? '1' : '0' }}" data-image-src="{{ asset($productImagePath !== '' ? $productImagePath : config('inventory.store_logo', 'images/store-logo.png')) }}" data-image-fallback="{{ $productImagePath === '' ? '1' : '0' }}" data-image-alt="{{ $product->name }}">{{ $product->name }} - {{ $product->sku }}{{ $saleUnavailable ? ' (' . __('ui.documents.product_out_of_stock') . ')' : '' }}</option>@endforeach</select>@if($type !== 'sale' && $canQuickCreateProduct)<button type="button" class="quick-product-button">+ {{ __('ui.documents.quick_new') }}</button>@endif</div></div><small class="product-info">{{ __('ui.documents.product_info_hint') }}</small></label>
+    <label class="quantity-field">{{ __('ui.documents.quantity') }}<input data-name="quantity" data-assistant-target="document-quantity" class="document-value-input" type="number" min="1" max="200" step="1" value="1" required data-required-message="{{ __('ui.documents.validation_item_quantity_required') }}" data-integer-message="{{ __('ui.documents.validation_item_quantity_integer') }}" data-min-message="{{ __('ui.documents.validation_item_quantity_min') }}" data-max-message="{{ __('ui.documents.validation_item_quantity_max') }}"><small class="quantity-availability" aria-live="polite"></small></label>
     <div class="item-details full-row">
         @if(config('inventory.used_goods_enabled'))
             @if($type === 'purchase' || $isQuotation)
-                <label class="condition-field">{{ __('ui.documents.condition') }}<select data-name="condition" class="condition"><option value="new">{{ __('ui.documents.condition_new') }}</option><option value="used">{{ __('ui.documents.condition_used') }}</option></select></label>
+                <label class="condition-field">{{ __('ui.documents.condition') }}<select data-name="condition" data-assistant-target="document-condition" class="condition"><option value="new">{{ __('ui.documents.condition_new') }}</option><option value="used">{{ __('ui.documents.condition_used') }}</option></select></label>
             @else
-                <label class="condition-field">{{ __('ui.documents.condition') }}<span class="condition-display" role="status" aria-live="polite" title="{{ __('ui.documents.condition_by_serial') }}">{{ __('ui.documents.condition_by_serial') }}</span><input type="hidden" data-name="condition" class="condition" value="new"></label>
+                <label class="condition-field">{{ __('ui.documents.condition') }}<span class="condition-display" role="status" aria-live="polite" title="{{ __('ui.documents.condition_by_serial') }}">{{ __('ui.documents.condition_by_serial') }}</span><select class="warehouse-condition" data-assistant-target="document-condition" @hidden($fulfillmentMode !== 'warehouse')><option value="new">{{ __('ui.documents.condition_new') }}</option><option value="used">{{ __('ui.documents.condition_used') }}</option></select><input type="hidden" data-name="condition" class="condition" value="new"></label>
             @endif
         @else<input type="hidden" data-name="condition" class="condition" value="new">@endif
         <label class="price-field">{{ __('ui.documents.select_price') }}<select class="price-options"><option value="">{{ __('ui.documents.select_price') }}</option></select></label>
-        <label class="unit-price-field">{{ __('ui.documents.payment_unit_price') }}<input data-name="unit_price" class="money-input document-value-input" inputmode="numeric" value="0" data-max-money="999999999" required data-required-message="{{ __('ui.documents.validation_item_price_required') }}" data-integer-message="{{ __('ui.documents.validation_item_price_integer') }}" data-min-message="{{ __('ui.documents.validation_item_price_min') }}" data-max-message="{{ __('ui.documents.validation_item_price_max') }}">@if(config('inventory.vat_enabled'))<small>{{ __('ui.documents.vat_price_help') }}</small>@endif</label>
+        <label class="unit-price-field">{{ __('ui.documents.payment_unit_price') }}<input data-name="unit_price" data-assistant-target="document-unit-price" class="money-input document-value-input" inputmode="numeric" value="0" data-max-money="999999999" required data-required-message="{{ __('ui.documents.validation_item_price_required') }}" data-integer-message="{{ __('ui.documents.validation_item_price_integer') }}" data-min-message="{{ __('ui.documents.validation_item_price_min') }}" data-max-message="{{ __('ui.documents.validation_item_price_max') }}">@if(config('inventory.vat_enabled'))<small>{{ __('ui.documents.vat_price_help') }}</small>@endif</label>
     </div>
     <div class="line-total-cell"><span>{{ __('ui.documents.grand_total') }}</span><strong class="line-total-value">0{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</strong></div>
     <details class="document-advanced full-row">
-        <summary><span>{{ app()->getLocale() === 'vi' ? 'Thông tin thêm' : 'Additional information' }}</span><small>{{ app()->getLocale() === 'vi' ? 'Serial, bảo hành và thuế' : 'Serial, warranty and tax' }}</small></summary>
+        <summary><span>{{ __('ui.documents.additional_information') }}</span><small>{{ __('ui.documents.additional_information_help') }}</small></summary>
         <div class="document-advanced-grid">
             @if($isQuotation)
                 <input type="hidden" data-name="serials" class="serial-value" value="">
             @else
-                <label class="serial-field"><span class="document-field-label">Serial number</span><input type="hidden" data-name="serials" class="serial-value"><input type="hidden" data-name="manufacturer_warranties" class="serial-warranty-value"><input type="hidden" data-name="quick_serial_batch_ids" class="quick-serial-batches"><button type="button" class="serial-launch"><span>{{ __('ui.documents.serial_dialog_title') }}</span><span class="serial-count">0/0</span></button><span class="serial-summary document-field-help"></span>@if($type === 'purchase')<small class="document-field-help">{{ __('ui.documents.manufacturer_warranty_by_serial') }}</small>@endif</label>
+                <label class="serial-field"><span class="document-field-label">Serial number</span><input type="hidden" data-name="serials" class="serial-value"><input type="hidden" data-name="manufacturer_warranties" class="serial-warranty-value"><input type="hidden" data-name="quick_serial_batch_ids" class="quick-serial-batches"><button type="button" class="serial-launch" data-assistant-target="document-serials"><span>{{ __('ui.documents.serial_dialog_title') }}</span><span class="serial-count">0/0</span></button><span class="serial-summary document-field-help"></span>@if($type === 'purchase')<small class="document-field-help">{{ __('ui.documents.manufacturer_warranty_by_serial') }}</small>@endif</label>
             @endif
             <label class="source-warranty-field"><span class="document-field-label">{{ __(match ($type) { 'purchase' => 'ui.documents.purchase_warranty_label', 'sale' => 'ui.documents.sale_warranty_label', default => 'ui.documents.store_warranty' }) }}</span><select data-name="warranty_id"><option value="">{{ __('ui.documents.no_store_warranty') }}</option>@foreach($warranties as $warranty)<option value="{{ $warranty->id }}">{{ $warranty->name }}</option>@endforeach</select><small class="document-field-help" aria-hidden="true">&nbsp;</small></label>
             @if(config('inventory.used_goods_enabled'))
@@ -263,6 +340,9 @@
 (() => {
     const config = @json($frontConfig);
     const t = config.i18n || {};
+    const fulfillmentModeSelect = document.getElementById('fulfillment-mode');
+    const isWarehouseSale = () => config.type === 'sale'
+        && (fulfillmentModeSelect?.value || config.fulfillmentMode) === 'warehouse';
     const currencySuffix = @json(config('inventory.currency_suffix', __('ui.common.currency_suffix')));
     const list = document.getElementById('document-items');
     const template = document.getElementById('item-template');
@@ -337,31 +417,31 @@
         return data;
     };
     const reserveSerials = async serials => {
-        if (config.type !== 'sale') return;
+        if (config.type !== 'sale' || config.warehouseOperationMode) return;
         const selected=unique(serials);
         if(!selected.length)return;
         for(let offset=0;offset<selected.length;offset+=100)await reservationRequest(config.serialReservationUrl, selected.slice(offset,offset+100));
         reservationChannel?.postMessage({type:'claimed', token:reservationTabToken, serials:selected});
     };
     const releaseSerials = serials => {
-        if (config.type !== 'sale' || !serials.length) return Promise.resolve();
+        if (config.type !== 'sale' || config.warehouseOperationMode || !serials.length) return Promise.resolve();
         return reservationRequest(config.serialReservationReleaseUrl, unique(serials)).catch(() => {});
     };
     const markReservedOptions = async options => {
-        if (config.type !== 'sale') return;
+        if (config.type !== 'sale' || config.warehouseOperationMode) return;
         const buttons = [...options.querySelectorAll('[data-serial]')];
         for (let offset=0; offset<buttons.length; offset+=100) {
             const chunk=buttons.slice(offset,offset+100);
             try {
                 const response=await reservationRequest(config.serialReservationStatusUrl,chunk.map(button=>button.dataset.serial));
-                chunk.forEach(button=>{const state=response.serials?.[button.dataset.serial];if(state?.reserved&&!state.mine){button.disabled=true;button.setAttribute('aria-disabled','true');button.classList.add('selected-elsewhere');button.title=t.serial_reserved_other||'Serial đang được thao tác ở nơi khác';}});
+                chunk.forEach(button=>{const state=response.serials?.[button.dataset.serial];if(state?.reserved&&!state.mine){button.disabled=true;button.setAttribute('aria-disabled','true');button.classList.add('selected-elsewhere');button.title=t.serial_reserved_other;}});
             } catch (_) {}
         }
     };
     const allSelectedSerials = () => [...list.querySelectorAll('.serial-value')].flatMap(field => valuesOf(field.value));
     let reservationWarning = '';
     const renewReservations = async () => {
-        if (config.type !== 'sale' || formSubmitting || document.hidden) return;
+        if (config.type !== 'sale' || config.warehouseOperationMode || formSubmitting || document.hidden) return;
         const selected=unique(allSelectedSerials());
         if(!selected.length)return;
         try { await reserveSerials(selected); return; } catch (_) {}
@@ -379,7 +459,12 @@
     };
     setInterval(renewReservations, 20000);
     setInterval(async()=>{if(config.type==='sale'&&serialDialog.open&&activeRow){await loadProduct(activeRow,true);renderSerialDialog();}},10000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) renewReservations(); });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            renewReservations();
+            refreshProductAvailability?.();
+        }
+    });
     const valuesOf = value => String(value || '').split(/[\n,]+/).map(v => v.trim()).filter(Boolean);
     const unique = values => [...new Set(values)];
     const moneyValue = value => Number(String(value||'0').replace(/\D/g,''))||0;
@@ -403,6 +488,26 @@
     };
     const beep = () => window.inventoryDuplicateBeep?.();
     const escapeHtml = value => String(value).replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
+    const syncOpenComboViewport = wrapper => {
+        const openWrapper = wrapper || document.querySelector('.document-v2 .combo-search[data-open="1"]');
+        if (!openWrapper) return;
+        const viewport = window.visualViewport;
+        const viewportTop = viewport?.offsetTop || 0;
+        const viewportBottom = viewportTop + (viewport?.height || window.innerHeight);
+        const rect = openWrapper.getBoundingClientRect();
+        const mobileFlow = window.matchMedia('(max-width: 480px)').matches;
+        const availableHeight = mobileFlow
+            ? Math.max(120, Math.min(240, (viewport?.height || window.innerHeight) * .38))
+            : Math.max(96, Math.min(240, viewportBottom - rect.bottom - 12));
+        openWrapper.style.setProperty('--document-combo-max-height', `${Math.round(availableHeight)}px`);
+        if (mobileFlow
+            && openWrapper.contains(document.activeElement)
+            && (rect.top < viewportTop + 12 || rect.bottom + 112 > viewportBottom)) {
+            openWrapper.scrollIntoView({behavior: 'smooth', block: 'center'});
+        }
+    };
+    window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(() => syncOpenComboViewport()));
+    window.visualViewport?.addEventListener('scroll', () => requestAnimationFrame(() => syncOpenComboViewport()));
     const syncProductThumbnail = row => {
         const option = row.querySelector('.product-select')?.selectedOptions?.[0];
         const frame = row.querySelector('.product-row-thumbnail');
@@ -436,10 +541,16 @@
         input.className = 'combo-filter';
         input.placeholder = placeholder;
         input.autocomplete = 'off';
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-autocomplete', 'list');
+        input.setAttribute('aria-expanded', 'false');
         if (isRequired) input.setAttribute('aria-required', 'true');
         wrapper.insertBefore(input, select);
         const suggestions = document.createElement('div');
         suggestions.className = 'combo-suggestions';
+        suggestions.id = `${select.id || `document-combo-${document.querySelectorAll('.combo-search').length}`}-suggestions`;
+        suggestions.setAttribute('role', 'listbox');
+        input.setAttribute('aria-controls', suggestions.id);
         wrapper.appendChild(suggestions);
         const error = document.createElement('small');
         error.className = 'combo-error field-error';
@@ -459,7 +570,7 @@
                 clearError();
                 return true;
             }
-            const message = t.required_select || 'Vui lòng chọn thông tin bắt buộc.';
+            const message = t.required_select;
             wrapper.classList.add('is-invalid');
             input.setCustomValidity(message);
             error.textContent = message;
@@ -471,7 +582,10 @@
             }, 250);
             return false;
         };
-        const close = () => { wrapper.dataset.open = '0'; };
+        const close = () => {
+            wrapper.dataset.open = '0';
+            input.setAttribute('aria-expanded', 'false');
+        };
         const render = () => {
             const keyword = input.value.toLowerCase().trim();
             const options = [...select.options].filter(option => option.value && (!keyword || optionText(option).toLowerCase().includes(keyword))).slice(0, 10);
@@ -480,10 +594,13 @@
                     const disabled = isOptionDisabled(option);
                     const classes = disabled ? ' class="is-disabled"' : '';
                     const disabledAttr = disabled ? ' disabled aria-disabled="true"' : '';
-                    return `<button type="button" data-value="${escapeHtml(option.value)}"${classes}${disabledAttr}>${escapeHtml(optionText(option))}</button>`;
+                    return `<button type="button" role="option" data-value="${escapeHtml(option.value)}"${classes}${disabledAttr}>${escapeHtml(optionText(option))}</button>`;
                 }).join('')
-                : `<span>${escapeHtml(t.no_suggestion || 'No matching suggestions.')}</span>`;
+                : `<span role="status">${escapeHtml(t.no_suggestion || 'No matching suggestions.')}</span>`;
             wrapper.dataset.open = options.length || keyword ? '1' : '0';
+            wrapper.dataset.suggestionState = options.length ? 'results' : (keyword ? 'empty' : 'closed');
+            input.setAttribute('aria-expanded', wrapper.dataset.open === '1' ? 'true' : 'false');
+            if (wrapper.dataset.open === '1') requestAnimationFrame(() => syncOpenComboViewport(wrapper));
         };
         suggestions.addEventListener('click', event => {
             const button = event.target.closest('button[data-value]');
@@ -499,6 +616,37 @@
             render();
         });
         input.addEventListener('focus', render);
+        input.addEventListener('keydown', event => {
+            if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && wrapper.dataset.open !== '1') render();
+            const buttons = [...suggestions.querySelectorAll('button[data-value]:not(:disabled)')];
+            const activeIndex = buttons.findIndex(button => button.dataset.active === '1');
+            const setActive = index => {
+                buttons.forEach(button => button.removeAttribute('data-active'));
+                const button = buttons[index];
+                if (!button) return;
+                button.id ||= `${suggestions.id}-option-${index}`;
+                button.dataset.active = '1';
+                input.setAttribute('aria-activedescendant', button.id);
+                button.scrollIntoView({block: 'nearest'});
+            };
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                setActive(event.key === 'ArrowDown'
+                    ? Math.min(buttons.length - 1, activeIndex + 1)
+                    : Math.max(0, activeIndex - 1));
+                return;
+            }
+            if (event.key === 'Enter' && activeIndex >= 0) {
+                event.preventDefault();
+                buttons[activeIndex].click();
+                return;
+            }
+            if (event.key === 'Escape') {
+                close();
+                input.removeAttribute('aria-activedescendant');
+                input.blur();
+            }
+        });
         select.addEventListener('change', () => {
             syncLabel();
             if (select.value) clearError();
@@ -548,6 +696,51 @@
     const formatDate = value => normalizeDate(value);
     const isFutureDate = value => value && new Date(`${dateForCompare(value)}T23:59:59`) > new Date();
     const requiredFor = row => (parseInt(row.querySelector('[data-name="quantity"]').value || 0) || 0) * (parseInt(row.dataset.factor || 1) || 1);
+    const availabilityCondition = row => isWarehouseSale()
+        ? (row.querySelector('.warehouse-condition')?.value || 'new')
+        : 'total';
+    const availabilityForRow = row => {
+        if (config.type !== 'sale' || !row._availability) return null;
+        return Number(row._availability[availabilityCondition(row)] ?? 0);
+    };
+    const refreshAvailabilityState = () => {
+        if (config.type !== 'sale') return true;
+        const grouped = new Map();
+        [...list.children].forEach(row => {
+            const productId = row.querySelector('.product-select')?.value;
+            if (!productId) return;
+            const key = `${productId}:${availabilityCondition(row)}`;
+            grouped.set(key, (grouped.get(key) || 0) + (parseInt(row.querySelector('[data-name="quantity"]')?.value || 0) || 0));
+        });
+        let valid = true;
+        [...list.children].forEach(row => {
+            const productId = row.querySelector('.product-select')?.value;
+            const field = row.querySelector('[data-name="quantity"]');
+            const feedback = row.querySelector('.quantity-availability');
+            const available = availabilityForRow(row);
+            if (!productId || available === null || !field || !feedback) {
+                if (feedback) feedback.textContent = '';
+                return;
+            }
+            const condition = availabilityCondition(row);
+            const requested = grouped.get(`${productId}:${condition}`) || 0;
+            const conditionText = condition === 'total'
+                ? (t.product || 'product')
+                : (condition === 'used' ? (t.condition_used || 'Used') : (t.condition_new || 'New'));
+            const message = requested > available
+                ? ((available > 0 ? t.availability_exceeded : t.availability_out) || 'Insufficient available stock')
+                    .replace(':available', available)
+                    .replace(':condition', conditionText.toLowerCase())
+                : '';
+            field.setCustomValidity(message);
+            field.dataset.availabilityError = message;
+            feedback.textContent = message || (t.availability_condition || 'Allocatable: :available').replace(':available', available);
+            feedback.classList.toggle('field-error', !!message);
+            row.classList.toggle('has-availability-error', !!message);
+            valid = valid && !message;
+        });
+        return valid;
+    };
     const syncQuantityFromSerials = (row, values) => {
         if (!['sale','purchase'].includes(config.type) || !row || !values.length) return;
         const factor = parseInt(row.dataset.factor || 1) || 1;
@@ -590,7 +783,7 @@
             return;
         }
         const map = collectPurchaseWarrantyRows();
-        purchaseWarrantyList.innerHTML = values.map(serial => { const meta=map[serial]||{}; const provider=meta.provider ?? ''; const until=normalizeDate(meta.until ?? ''); return `<section class="opening-warranty-row" data-serial="${escapeHtml(serial)}"><strong>${escapeHtml(serial)}</strong><label>${escapeHtml(t.provider_or_distributor || 'Provider/NPP')}<input data-provider value="${escapeHtml(provider)}" placeholder="${escapeHtml(t.provider_placeholder || 'Leave blank if none')}"></label><label>${escapeHtml(t.warranty_until || 'Warranty until')}<div class="date-input-pair"><input data-until value="${escapeHtml(until)}" inputmode="numeric" placeholder="dd/mm/yyyy"><input data-until-picker type="date" value="${escapeHtml(dateToPickerValue(until))}"></div></label></section>`; }).join('');
+        purchaseWarrantyList.innerHTML = values.map(serial => { const meta=map[serial]||{}; const provider=meta.provider ?? ''; const until=normalizeDate(meta.until ?? ''); return `<section class="opening-warranty-row" data-serial="${escapeHtml(serial)}"><strong>${escapeHtml(serial)}</strong><label>${escapeHtml(t.provider_or_distributor || 'Provider/NPP')}<input data-provider value="${escapeHtml(provider)}" placeholder="${escapeHtml(t.provider_placeholder || 'Leave blank if none')}"></label><label>${escapeHtml(t.warranty_until || 'Warranty until')}<span class="date-control date-control--formatted date-input-pair"><input data-until value="${escapeHtml(until)}" inputmode="numeric" placeholder="dd/mm/yyyy"><input data-until-picker class="date-picker-native-target" type="date" value="${escapeHtml(dateToPickerValue(until))}"><svg class="date-picker-visual-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 2v3M17 2v3M3.5 9h17M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></label></section>`; }).join('');
         bindWarrantyDateInputs(purchaseWarrantyList);
     };
     const savePurchaseWarrantyRows = () => { if(!activeRow)return; const active=new Set(unique(valuesOf(serialEditor.value))), clean={}; Object.entries(collectPurchaseWarrantyRows()).forEach(([serial,meta])=>{ if(active.has(serial) && (meta.provider || meta.until)) clean[serial]=meta; }); const field=activeRow.querySelector('.serial-warranty-value'); if(field) field.value=JSON.stringify(clean); };
@@ -665,7 +858,7 @@
     const addShipment = (values = {}) => { if(!shipmentTemplate||!shipmentList)return;if(shipmentList.children.length>=1){shipmentList.firstElementChild?.scrollIntoView({behavior:'smooth',block:'center'});return;}const row=shipmentTemplate.content.firstElementChild.cloneNode(true);shipmentList.appendChild(row);Object.entries(values||{}).forEach(([key,value])=>{const field=row.querySelector(`[data-ship-name="${key}"]`);if(!field)return;if(field.type==='checkbox')field.checked=!!value;else field.value=key.includes('cost')||key==='charge_amount'?formatMoney(value):value;});row.querySelector('.shipment-method').addEventListener('change',()=>syncShipmentMethod(row));row.querySelectorAll('.shipment-money').forEach(input=>input.addEventListener('input',event=>{event.target.value=formatMoney(event.target.value);refreshTotal()}));row.querySelector('.remove-shipment').onclick=()=>{row.remove();refreshShipmentNames();refreshTotal();};syncShipmentMethod(row);refreshShipmentNames();refreshTotal(); };
     const serialState = (row, inputValue = null) => {
         const values = valuesOf(inputValue === null ? row.querySelector('.serial-value').value : inputValue);
-        syncQuantityFromSerials(row, values);
+        if (!config.warehouseOperationMode) syncQuantityFromSerials(row, values);
         const options = row._serialOptions || [];
         const records = values.map(value => options.find(item => item.serial === value)).filter(Boolean);
         const unknown = config.type === 'sale' ? unique(values.filter(value => !options.some(item => item.serial === value))) : [];
@@ -679,6 +872,14 @@
         let provider = row.querySelector('[data-name="manufacturer_warranty_provider"]')?.value || '';
         let until = row.querySelector('[data-name="manufacturer_warranty_until"]')?.value || '';
         if (config.type === 'sale') {
+            if (isWarehouseSale()) {
+                condition = row.querySelector('.warehouse-condition')?.value || condition || 'new';
+                if (conditionField) conditionField.value = condition;
+                const display = row.querySelector('.condition-display');
+                if (display) display.hidden = true;
+                const warehouseCondition = row.querySelector('.warehouse-condition');
+                if (warehouseCondition) warehouseCondition.hidden = false;
+            } else {
             const state = serialState(row);
             condition = state.conditions.length === 1 && !state.unknown.length ? state.conditions[0] : '';
             const record = state.records.find(item => item.condition === 'used' && isFutureDate(item.manufacturer_warranty_until)) || state.records[0];
@@ -694,16 +895,21 @@
                 display.title = conditionText;
                 display.setAttribute('aria-label', conditionText);
             }
+            const warehouseCondition = row.querySelector('.warehouse-condition');
+            if (warehouseCondition) warehouseCondition.hidden = true;
             const providerField = row.querySelector('[data-name="manufacturer_warranty_provider"]');
             const untilField = row.querySelector('[data-name="manufacturer_warranty_until"]');
             if (providerField) providerField.value = provider;
             if (untilField) untilField.value = formatDate(until);
+            }
         }
         const stateForWarranty = config.type === 'sale' ? serialState(row) : null;
         const saleHasUsedSerial = stateForWarranty ? stateForWarranty.records.some(item => (item.condition || 'new') === 'used') : false;
         const saleHasWarrantyInfo = stateForWarranty ? stateForWarranty.records.some(item => (item.condition || 'new') === 'used' && (item.manufacturer_warranty_provider || item.manufacturer_warranty_until)) : false;
         const manufacturer = row.querySelector('.manufacturer-field');
-        if (manufacturer) manufacturer.hidden = config.type === 'sale' ? !saleHasUsedSerial : condition !== 'used';
+        if (manufacturer) manufacturer.hidden = config.type === 'sale'
+            ? (isWarehouseSale() ? condition !== 'used' : !saleHasUsedSerial)
+            : condition !== 'used';
         const purchaseManufacturer = row.querySelector('.manufacturer-managed-field');
         const purchaseUsesManufacturerWarranty = config.type === 'purchase' && condition === 'used';
         if (purchaseManufacturer) purchaseManufacturer.hidden = !purchaseUsesManufacturerWarranty;
@@ -724,8 +930,10 @@
         const show = row.querySelector('[data-name="show_manufacturer_warranty"]');
         const printToggle = row.querySelector('.manufacturer-print-toggle');
         if (printToggle) {
-            if (condition !== 'used' || !saleHasUsedSerial) printToggle.checked = false;
-            if (show) show.value = condition === 'used' && saleHasUsedSerial && saleHasWarrantyInfo && printToggle.checked ? '1' : '0';
+            if (condition !== 'used' || (!isWarehouseSale() && !saleHasUsedSerial)) printToggle.checked = false;
+            if (show) show.value = isWarehouseSale()
+                ? (condition === 'used' && printToggle.checked ? '1' : '0')
+                : (condition === 'used' && saleHasUsedSerial && saleHasWarrantyInfo && printToggle.checked ? '1' : '0');
         } else if (show) {
             show.value = config.type === 'purchase' && condition === 'used' ? '1' : '0';
         }
@@ -752,17 +960,20 @@
             const values = state.values;
             const required = requiredFor(row);
             const ownDuplicates = new Set(values.filter((value,index) => values.indexOf(value) !== index));
-            const invalid = values.length !== required || ownDuplicates.size > 0 || values.some(value => duplicateSet.has(value)) || state.unknown.length > 0 || state.incompatible;
+            const invalid = !isWarehouseSale() && (values.length !== required || ownDuplicates.size > 0 || values.some(value => duplicateSet.has(value)) || state.unknown.length > 0 || state.incompatible);
             row.querySelector('.serial-launch').classList.toggle('invalid', invalid);
+            row.querySelector('.serial-field').hidden = isWarehouseSale() && !config.warehouseOperationMode;
             row.querySelector('.serial-count').textContent = `${unique(values).length}/${required}`;
             row.querySelector('.serial-summary').innerHTML = unique(values).slice(0,6).map(value => `<span class="serial-tag ${duplicateSet.has(value)||ownDuplicates.has(value)||state.unknown.includes(value)?'duplicate':''}">${escapeHtml(value)}</span>`).join('') + (unique(values).length > 6 ? `<span class="serial-tag">+${unique(values).length-6}</span>` : '');
         });
+        refreshAvailabilityState();
         refreshTotal();
     };
     const loadProduct = async (row, preserveSerials = false) => {
         const product = row.querySelector('.product-select');
         if (!preserveSerials) { const staleSerials=valuesOf(row.querySelector('.serial-value').value);if(staleSerials.length)releaseSerials(staleSerials);const staleBatchIds=batchIdsOf(row); if(staleBatchIds.length) discardPendingBatches(staleBatchIds); setBatchIds(row, []); row.querySelector('.serial-value').value = ''; row.dataset.vatTouched = ''; }
         row._serialOptions = [];
+        row._availability = null;
         row.querySelector('.price-options').innerHTML = `<option value="">${escapeHtml(t.select_price || 'Select saved price')}</option>`;
         row.dataset.factor = 1;
         row.querySelector('.product-info').textContent = t.product_info_hint || 'Choose a product to view information';
@@ -773,10 +984,17 @@
         row.dataset.factor = data.serial_factor;
         row.dataset.vatRate = data.vat_rate || 0;
         row.dataset.vatTaxId = data.vat_tax_id || '';
-        row.querySelector('.product-info').textContent = (t.product_info_line || ':sku - :unit - :factor serial/đơn vị')
+        row._availability = data.availability || null;
+        const infoTemplate = config.type === 'sale' && data.availability
+            ? (config.usedGoodsEnabled ? t.availability_info_line : t.availability_info_total)
+            : t.product_info_line;
+        row.querySelector('.product-info').textContent = (infoTemplate || ':sku - :unit - :factor serial/unit')
             .replace(':sku', data.sku)
             .replace(':unit', data.unit)
-            .replace(':factor', data.serial_factor);
+            .replace(':factor', data.serial_factor)
+            .replace(':new', data.availability?.new ?? 0)
+            .replace(':used', data.availability?.used ?? 0)
+            .replace(':total', data.availability?.total ?? 0);
         row._serialOptions = data.serials || [];
         const price = row.querySelector('.price-options');
         data.prices.forEach(item => {
@@ -789,12 +1007,65 @@
         price.onchange = () => { if(price.value) row.querySelector('[data-name="unit_price"]').value = formatMoney(price.value); refreshTotal(); };
         refreshRows();
     };
+    const refreshProductAvailability = async () => {
+        if (config.type !== 'sale' || !config.availabilityUrl) return;
+        const warehouse = document.getElementById('warehouse-select')?.value;
+        const productIds = unique(
+            [...document.querySelectorAll('.product-select option[value]')]
+                .map(option => option.value)
+                .filter(Boolean)
+        );
+        if (!warehouse || !productIds.length) return;
+        try {
+            const response = await fetch(config.availabilityUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': config.csrf,
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    warehouse,
+                    document: config.documentId || null,
+                    product_ids: productIds,
+                }),
+            });
+            if (!response.ok) throw new Error('availability');
+            const data = await response.json();
+            document.querySelectorAll('.product-select').forEach(select => {
+                [...select.options].forEach(option => {
+                    if (!option.value) return;
+                    const item = data.availability?.[option.value];
+                    if (!item) return;
+                    option.dataset.baseLabel ||= option.textContent.replace(/\s+·\s+.*$/u, '');
+                    const template = config.usedGoodsEnabled ? t.availability_option : t.availability_option_total;
+                    option.textContent = (template || ':product · Available: :total')
+                        .replace(':product', option.dataset.baseLabel)
+                        .replace(':new', item.new)
+                        .replace(':used', item.used)
+                        .replace(':total', item.total);
+                    option.disabled = item.total <= 0 && !option.selected;
+                });
+                const row = select.closest('.document-row');
+                if (row && select.value && data.availability?.[select.value]) {
+                    row._availability = data.availability[select.value];
+                }
+            });
+            refreshRows();
+        } catch (_) {
+            document.querySelectorAll('.quantity-availability').forEach(feedback => {
+                if (!feedback.textContent.trim()) feedback.textContent = t.availability_refresh_failed || '';
+            });
+        }
+    };
     const addRow = async (values = {}) => {
         const row = template.content.firstElementChild.cloneNode(true);
+        row.dataset.documentItemId = values.document_item_id || '';
+        row._fulfillmentClaims = Array.isArray(values.fulfillment_claims) ? values.fulfillment_claims : [];
         row.dataset.factor = 1;
         row.dataset.conditionTouched = values.condition ? '1' : '';
         list.appendChild(row);
-        row.querySelector('.remove-item').onclick = () => { if(list.children.length === 1) return; releaseSerials(valuesOf(row.querySelector('.serial-value').value));discardPendingBatches(batchIdsOf(row)); row.remove(); refreshNames(); refreshRows(); };
+        row.querySelector('.remove-item').onclick = () => { if(config.warehouseOperationMode || list.children.length === 1) return; releaseSerials(valuesOf(row.querySelector('.serial-value').value));discardPendingBatches(batchIdsOf(row)); row.remove(); refreshNames(); refreshRows(); };
         row.querySelector('.product-select').value = values.product_id || '';
         syncProductThumbnail(row);
         row.querySelector('[data-name="quantity"]').value = values.quantity || 1;
@@ -803,6 +1074,7 @@
         const quickSerialBatches = row.querySelector('.quick-serial-batches'); if (quickSerialBatches) quickSerialBatches.value = values.quick_serial_batch_ids || '';
         row.querySelector('[data-name="warranty_id"]').value = values.warranty_id || '';
         const conditionField = row.querySelector('[data-name="condition"]'); if (conditionField) conditionField.value = values.condition || 'new';
+        const warehouseCondition = row.querySelector('.warehouse-condition'); if (warehouseCondition) { warehouseCondition.value = values.condition || 'new'; warehouseCondition.onchange=()=>{if(conditionField)conditionField.value=warehouseCondition.value;row.dataset.conditionTouched='1';syncRowMetadata(row);mergeDuplicateProductRows();refreshRows();saveDraft();}; }
         row.querySelector('[data-name="unit_price"]').value = formatMoney(values.unit_price || 0);
         const vatTax=row.querySelector('.vat-tax');if(vatTax){vatTax.value=values.vat_tax_id||'';row.dataset.vatTouched=values.vat_tax_id!==undefined?'1':'';vatTax.onchange=()=>{row.dataset.vatTouched='1';syncRowMetadata(row);refreshRows();};}
         ['manufacturer_warranty_provider','manufacturer_warranty_until'].forEach(name => { const field=row.querySelector(`[data-name="${name}"]`); if(field) field.value=values[name]||''; });
@@ -817,9 +1089,26 @@
         row.querySelector('.product-select').onchange = async () => { syncProductThumbnail(row); await loadProduct(row); refreshRows(); saveDraft(); };
         const quickProductButton = row.querySelector('.quick-product-button');
         if (quickProductButton) quickProductButton.onclick = () => { quickProductTarget = row; document.getElementById('product-dialog').showModal(); };
-        if (!config.isQuotation) row.querySelector('.serial-launch').onclick = () => openSerial(row);
+        if (!config.isQuotation) row.querySelector('.serial-launch').onclick = () => {
+            if (!isWarehouseSale() || config.warehouseOperationMode) openSerial(row);
+        };
         refreshNames();
+        if (config.warehouseOperationMode) {
+            row.querySelectorAll('input,select,textarea,button').forEach(control => control.disabled = true);
+            row.querySelector('.serial-launch').disabled = !config.warehouseCanProcess;
+            row.querySelector('.serial-launch').hidden = false;
+            row.querySelector('.remove-item').hidden = true;
+            row.querySelector('.document-advanced').open = true;
+        }
         await loadProduct(row, true);
+        if (config.warehouseOperationMode) {
+            row.querySelectorAll('input,select,textarea,button').forEach(control => control.disabled = true);
+            row.querySelector('.serial-launch').disabled = !config.warehouseCanProcess;
+            row.querySelector('.serial-launch').hidden = false;
+            row.querySelector('.remove-item').hidden = true;
+            row.querySelector('.document-advanced').open = true;
+            renderWarehouseClaims(row, row._fulfillmentClaims || []);
+        }
     };
     const openSerial = row => {
         activeRow = row;
@@ -1217,6 +1506,7 @@
     const rowUnitPriceValue = row => moneyValue(row.querySelector('[data-name="unit_price"]')?.value || 0);
     const rowMergeCondition = row => {
         if (config.type === 'sale') {
+            if (isWarehouseSale()) return row.querySelector('.condition')?.value || 'new';
             const state = serialState(row);
             if (state.unknown.length || state.incompatible || state.conditions.length !== 1) return '';
             return state.conditions[0];
@@ -1229,7 +1519,9 @@
         if (config.type === 'purchase') {
             return row.dataset.conditionTouched === '1' && (rowSerialCount(row) > 0 || rowQuantityValue(row) > 1 || rowUnitPriceValue(row) > 0);
         }
-        if (config.type === 'sale') return rowSerialCount(row) > 0 && !!rowMergeCondition(row);
+        if (config.type === 'sale') return isWarehouseSale()
+            ? rowQuantityValue(row) > 0 && !!rowMergeCondition(row)
+            : rowSerialCount(row) > 0 && !!rowMergeCondition(row);
         return false;
     };
     const mergeDuplicateProductRows = () => {
@@ -1267,7 +1559,40 @@
         });
         refreshNames();
     };
-    serialApply.onclick=async()=>{if(serialApply.disabled)return;normalizeSerialEditor(true);const values=valuesOf(serialEditor.value);const previous=valuesOf(activeRow.querySelector('.serial-value').value);serialApply.disabled=true;try{await reserveSerials(values);await releaseSerials(previous.filter(value=>!values.includes(value)));syncQuantityFromSerials(activeRow,values);savePurchaseWarrantyRows();activeRow.dataset.conditionTouched='1';activeRow.querySelector('.serial-value').value=serialEditor.value;serialDialog.close();mergeDuplicateProductRows();refreshRows(true);saveDraft();}catch(error){beep();alert(error.message);await loadProduct(activeRow,true);renderSerialDialog();}finally{renderSerialDialog();}};
+    serialApply.onclick = async () => {
+        if (serialApply.disabled) return;
+        normalizeSerialEditor(true);
+        const values = valuesOf(serialEditor.value);
+        const previous = valuesOf(activeRow.querySelector('.serial-value').value);
+        serialApply.disabled = true;
+        try {
+            if (config.warehouseOperationMode) {
+                const url = config.warehouseFulfillment.syncItemUrl.replace('__ITEM__', String(activeRow.dataset.documentItemId));
+                const data = await warehouseRequest(url, 'POST', {serials: values});
+                applyWarehouseProgress(data.progress);
+                warehouseFeedback.textContent = data.message || '';
+                await loadProduct(activeRow, true);
+            } else {
+                await reserveSerials(values);
+                await releaseSerials(previous.filter(value => !values.includes(value)));
+                syncQuantityFromSerials(activeRow, values);
+                savePurchaseWarrantyRows();
+                activeRow.dataset.conditionTouched = '1';
+                activeRow.querySelector('.serial-value').value = serialEditor.value;
+                mergeDuplicateProductRows();
+                saveDraft();
+            }
+            serialDialog.close();
+            refreshRows(true);
+        } catch (error) {
+            beep();
+            alert(error.message);
+            await loadProduct(activeRow, true);
+            renderSerialDialog();
+        } finally {
+            renderSerialDialog();
+        }
+    };
     document.getElementById('serial-cancel').onclick=document.getElementById('serial-close').onclick=()=>serialDialog.close();
     const addItemButton = document.getElementById('add-item');
     const handleAddItem = () => {
@@ -1343,7 +1668,125 @@
             }
         });
     }
-    Promise.all((draft?.items?.length ? draft.items : config.initialItems).map(addRow)).then(()=>{refreshRows();refreshManufacturerChoice();});
+    const warehouseFeedback = document.getElementById('warehouse-inline-feedback');
+    const warehouseRequest = async (url, method = 'POST', payload = null) => {
+        const options = {
+            method,
+            headers: {
+                'X-CSRF-TOKEN': config.csrf,
+                'Accept': 'application/json',
+            },
+        };
+        if (payload) {
+            options.headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(payload);
+        }
+        const response = await fetch(url, options);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const message = Object.values(data.errors || {}).flat()[0] || data.message || t.generic_error;
+            throw new Error(message);
+        }
+        return data;
+    };
+    const renderWarehouseClaims = (row, claims = []) => {
+        row._fulfillmentClaims = claims;
+        const serialField = row.querySelector('.serial-value');
+        if (serialField) serialField.value = claims.map(claim => claim.serial).join('\n');
+        const summary = row.querySelector('.serial-summary');
+        if (!summary) return;
+        summary.replaceChildren();
+        summary.classList.add('warehouse-serial-tags');
+        if (!claims.length) {
+            summary.textContent = @json(__('ui.warehouse_fulfillment.no_serial_scanned'));
+            return;
+        }
+        claims.forEach(claim => {
+            const tag = document.createElement('span');
+            tag.className = 'serial-tag';
+            tag.append(document.createTextNode(claim.serial));
+            if (config.warehouseOperationMode) {
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.setAttribute('aria-label', @json(__('ui.common.delete')));
+                remove.textContent = '×';
+                remove.addEventListener('click', async () => {
+                    try {
+                        const data = await warehouseRequest(config.warehouseFulfillment.removeUrl.replace('__CLAIM__', String(claim.id)), 'DELETE');
+                        applyWarehouseProgress(data.progress);
+                        warehouseFeedback.textContent = data.message || '';
+                    } catch (error) {
+                        warehouseFeedback.textContent = error.message;
+                    }
+                });
+                tag.append(remove);
+            }
+            summary.append(tag);
+        });
+    };
+    const applyWarehouseProgress = progress => {
+        if (!progress) return;
+        const status = document.getElementById('warehouse-inline-status');
+        const total = document.getElementById('warehouse-inline-progress');
+        if (status) status.textContent = progress.status_text || progress.status || '';
+        if (total) total.textContent = `${progress.scanned}/${progress.required}`;
+        (progress.items || []).forEach(item => {
+            const row = [...list.children].find(candidate => Number(candidate.dataset.documentItemId) === Number(item.id));
+            if (row) renderWarehouseClaims(row, item.claims || []);
+        });
+        const complete = document.getElementById('warehouse-inline-complete');
+        if (complete) complete.disabled = progress.status !== 'ready';
+    };
+    const lockWarehouseCommercialFields = () => {
+        if (!config.warehouseOperationMode) return;
+        documentForm.querySelectorAll('input,select,textarea,button').forEach(control => {
+            if (control.closest('#warehouse-inline-workflow')) return;
+            control.disabled = true;
+        });
+        documentForm.querySelectorAll('.document-advanced').forEach(details => details.open = true);
+        documentForm.querySelectorAll('.serial-launch').forEach(control => {
+            control.disabled = false;
+            control.hidden = false;
+        });
+        documentForm.querySelectorAll('.remove-item').forEach(control => control.hidden = true);
+        documentForm.querySelectorAll('.document-row').forEach(row => renderWarehouseClaims(row, row._fulfillmentClaims || []));
+    };
+    Promise.all((draft?.items?.length ? draft.items : config.initialItems).map(addRow)).then(async()=>{
+        await refreshProductAvailability();
+        refreshRows();
+        refreshManufacturerChoice();
+        lockWarehouseCommercialFields();
+    });
+    document.getElementById('warehouse-inline-claim')?.addEventListener('click', async () => {
+        try {
+            await warehouseRequest(config.warehouseFulfillment.claimUrl);
+            window.location.reload();
+        } catch (error) {
+            warehouseFeedback.textContent = error.message;
+        }
+    });
+    document.getElementById('warehouse-inline-complete')?.addEventListener('click', async () => {
+        try {
+            const data = await warehouseRequest(config.warehouseFulfillment.fulfillUrl);
+            window.location.href = data.redirect || config.warehouseFulfillment.showUrl;
+        } catch (error) {
+            warehouseFeedback.textContent = error.message;
+        }
+    });
+    document.getElementById('warehouse-inline-release')?.addEventListener('click', async () => {
+        const reason = document.getElementById('warehouse-inline-reason')?.value.trim() || '';
+        if (!reason) {
+            warehouseFeedback.textContent = @json(__('ui.warehouse_fulfillment.return_reason'));
+            return;
+        }
+        try {
+            const data = await warehouseRequest(config.warehouseFulfillment.releaseUrl, 'POST', {reason});
+            window.location.href = data.redirect || config.warehouseFulfillment.showUrl;
+        } catch (error) {
+            warehouseFeedback.textContent = error.message;
+        }
+    });
+    setInterval(()=>{ if (!document.hidden) refreshProductAvailability(); }, 30000);
 
     const paymentFields=document.getElementById('payment-fields'),payment=document.getElementById('payment-method'),channelField=document.getElementById('payment-channel-field'),channel=document.getElementById('payment-channel'),debtDaysField=document.getElementById('debt-days-field'),debtDays=document.getElementById('debt-days'),due=document.getElementById('due-date-field'),dueDate=document.getElementById('due-date'),documentDate=document.getElementById('document-date'),documentDateDisplay=document.getElementById('document-date-display'),documentDatePicker=document.getElementById('document-date-picker'),paymentStatus=document.getElementById('payment-status');
     const parseVietnameseDate=value=>{const raw=String(value||'');const iso=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);const parts=iso?[Number(iso[3]),Number(iso[2]),Number(iso[1])]:raw.split('/').map(Number);if(parts.length!==3||!parts[0]||!parts[1]||!parts[2])return null;const date=new Date(parts[2],parts[1]-1,parts[0]);return date.getFullYear()===parts[2]&&date.getMonth()===parts[1]-1&&date.getDate()===parts[0]?date:null;};
@@ -1362,10 +1805,29 @@
     const quickTypeChanged=()=>document.querySelectorAll('.company-only').forEach(element=>{const company=quickType.value==='company';element.hidden=!company;element.querySelectorAll('input').forEach(input=>{if(['tax_code','representative'].includes(input.name))input.required=company;if(!company)input.value='';});});
     document.getElementById('open-partner').onclick=()=>partnerDialog.showModal();document.getElementById('close-partner').onclick=document.getElementById('cancel-partner').onclick=()=>partnerDialog.close();quickType.onchange=quickTypeChanged;quickTypeChanged();
     quick.onsubmit=async event=>{event.preventDefault();const response=await fetch(config.partnerUrl,{method:'POST',headers:{'X-CSRF-TOKEN':config.csrf,'Accept':'application/json'},body:new FormData(quick)});const data=await response.json();if(!response.ok){document.getElementById('quick-errors').textContent=Object.values(data.errors||{}).flat().join(' ');return}const partnerSelect=document.getElementById('partner-select');partnerSelect.add(new Option(`${data.name} - ${data.phone}`,data.id,true,true));partnerSelect.dispatchEvent(new Event('change',{bubbles:true}));partnerDialog.close();quick.reset();};
-    const productDialog=document.getElementById('product-dialog'),quickProduct=document.getElementById('quick-product-form');
-    document.getElementById('close-product').onclick=document.getElementById('cancel-product').onclick=()=>productDialog.close();
-    quickProduct.onsubmit=async event=>{event.preventDefault();const response=await fetch(config.productUrl,{method:'POST',headers:{'X-CSRF-TOKEN':config.csrf,'Accept':'application/json'},body:new FormData(quickProduct)});const data=await response.json();if(!response.ok){document.getElementById('quick-product-errors').textContent=Object.values(data.errors||{}).flat().join(' ');return}document.querySelectorAll('.product-select').forEach(select=>{const option=new Option(`${data.name} - ${data.sku}`,data.id,false,false);option.dataset.imageSrc=data.image_url||config.productImageFallback;option.dataset.imageFallback=(data.uses_default_image??data.image_fallback??!data.image_path)?'1':'0';option.dataset.imageAlt=data.name||'';select.add(option);});if(quickProductTarget){const productSelect=quickProductTarget.querySelector('.product-select');productSelect.value=data.id;productSelect.dispatchEvent(new Event('change',{bubbles:true}));}productDialog.close();quickProduct.reset();document.getElementById('quick-product-errors').textContent='';saveDraft();};
-    document.getElementById('warehouse-select')?.addEventListener('change',()=>[...list.children].forEach(row=>loadProduct(row,false)));
+    const productDialog=document.getElementById('product-dialog'),quickProduct=document.getElementById('quick-product-form'),productPrerequisiteDialog=document.getElementById('product-prerequisite-dialog'),productPrerequisiteForm=document.getElementById('product-prerequisite-form');
+    const quickProductError=document.getElementById('quick-product-errors');
+    const productPrerequisiteCopy={category:{title:@json(__('ui.products.form.create_category')),url:@json(route('master.store','categories'))},unit:{title:@json(__('ui.products.form.create_unit')),url:@json(route('master.store','units'))}};
+    let activeProductPrerequisite=null;
+    const responseData=async response=>await response.json().catch(()=>({}));
+    const validationMessage=data=>Object.values(data.errors||{}).flat().join(' ')||data.message||@json(__('ui.products.form.quick_create_failed'));
+    const closeProductPrerequisite=()=>{productPrerequisiteDialog?.close();activeProductPrerequisite=null;};
+    if(productDialog&&quickProduct){
+        document.getElementById('close-product').onclick=document.getElementById('cancel-product').onclick=()=>productDialog.close();
+        enhanceSelectSearch(document.getElementById('quick-product-category'),@json(__('ui.products.form.choose_category')));
+        enhanceSelectSearch(document.getElementById('quick-product-unit'),@json(__('ui.products.form.choose_unit')));
+        quickProduct.onsubmit=async event=>{event.preventDefault();if(![...quickProduct.querySelectorAll('.combo-search')].every(combo=>combo.validateRequired()))return;const response=await fetch(config.productUrl,{method:'POST',headers:{'X-CSRF-TOKEN':config.csrf,'Accept':'application/json'},body:new FormData(quickProduct)});const data=await responseData(response);if(!response.ok){quickProductError.textContent=validationMessage(data);return}document.querySelectorAll('.product-select').forEach(select=>{const option=new Option(`${data.name} - ${data.sku}`,data.id,false,false);option.dataset.imageSrc=data.image_url||config.productImageFallback;option.dataset.imageFallback=(data.uses_default_image??data.image_fallback??!data.image_path)?'1':'0';option.dataset.imageAlt=data.name||'';select.add(option);});if(quickProductTarget){const productSelect=quickProductTarget.querySelector('.product-select');productSelect.value=data.id;productSelect.dispatchEvent(new Event('change',{bubbles:true}));}productDialog.close();quickProduct.reset();quickProductError.textContent='';saveDraft();};
+    }
+    if(productPrerequisiteDialog&&productPrerequisiteForm){
+        const status=productPrerequisiteForm.querySelector('[data-product-prerequisite-status]'),title=document.getElementById('product-prerequisite-title'),parent=productPrerequisiteForm.querySelector('[data-prerequisite-parent]'),vat=productPrerequisiteForm.querySelector('[data-prerequisite-vat]'),factor=productPrerequisiteForm.querySelector('[data-prerequisite-factor]');
+        document.querySelectorAll('[data-open-product-prerequisite]').forEach(button=>button.addEventListener('click',()=>{activeProductPrerequisite=button.dataset.openProductPrerequisite;productPrerequisiteForm.reset();title.textContent=productPrerequisiteCopy[activeProductPrerequisite].title;parent.hidden=activeProductPrerequisite!=='category';if(vat)vat.hidden=activeProductPrerequisite!=='category';factor.hidden=activeProductPrerequisite!=='unit';status.textContent='';productPrerequisiteDialog.showModal();productPrerequisiteForm.elements.name.focus();}));
+        productPrerequisiteDialog.querySelectorAll('[data-close-product-prerequisite]').forEach(button=>button.addEventListener('click',closeProductPrerequisite));
+        productPrerequisiteForm.onsubmit=async event=>{event.preventDefault();if(!activeProductPrerequisite)return;const response=await fetch(productPrerequisiteCopy[activeProductPrerequisite].url,{method:'POST',headers:{'X-CSRF-TOKEN':config.csrf,'Accept':'application/json'},body:new FormData(productPrerequisiteForm)});const data=await responseData(response);if(!response.ok){status.textContent=validationMessage(data);return}const select=document.getElementById(activeProductPrerequisite==='category'?'quick-product-category':'quick-product-unit');const label=activeProductPrerequisite==='category'?(data.tree_label||data.name):data.name;select.add(new Option(label,data.id,true,true));if(activeProductPrerequisite==='category'){productPrerequisiteForm.elements.parent_id.add(new Option(label,data.id));}select.dispatchEvent(new Event('change',{bubbles:true}));closeProductPrerequisite();};
+    }
+    document.getElementById('warehouse-select')?.addEventListener('change',async()=>{
+        await refreshProductAvailability();
+        await Promise.all([...list.children].map(row=>loadProduct(row,false)));
+    });
     document.getElementById('add-shipment')?.addEventListener('click',event=>{event.stopPropagation();addShipment({show_on_print:true,stage:config.type==='purchase'?'purchase_inbound':'outgoing'});});
     (draft?.shipments?.length ? draft.shipments : (config.initialShipments||[])).slice(0,1).forEach(addShipment);
     refreshShipmentNames();
@@ -1397,6 +1859,20 @@
     if (firstServerError) requestAnimationFrame(()=>revealInvalidField(firstServerError));
     document.getElementById('document-form').addEventListener('input', saveDraft);
     document.getElementById('document-form').addEventListener('change', saveDraft);
+    fulfillmentModeSelect?.addEventListener('change', () => {
+        document.getElementById('fulfillment-mode-help').textContent = isWarehouseSale()
+            ? @json(__('ui.warehouse_fulfillment.warehouse_mode_help'))
+            : '';
+        [...list.children].forEach(row => {
+            if (isWarehouseSale()) {
+                releaseSerials(valuesOf(row.querySelector('.serial-value')?.value || ''));
+                row.querySelector('.serial-value').value = '';
+            }
+            syncRowMetadata(row);
+        });
+        refreshRows();
+        saveDraft();
+    });
     const documentForm = document.getElementById('document-form');
     documentForm.addEventListener('invalid', event => {
         if (event.target.matches('.document-value-input')) localizeDocumentValue(event.target);
@@ -1407,7 +1883,7 @@
     documentForm.addEventListener('change', event => {
         if (event.target.matches('.document-value-input')) localizeDocumentValue(event.target);
     });
-    documentForm.addEventListener('submit',event=>{syncDocumentDateFromDisplay();list.querySelectorAll('.serial-value').forEach(field=>field.value=unique(valuesOf(field.value)).join('\n'));refreshRows();refreshShipmentNames();document.getElementById('items-expected-count').value=list.children.length;const shipmentExpected=document.getElementById('shipments-expected-count');if(shipmentExpected)shipmentExpected.value=document.querySelectorAll('#shipment-list .shipment-row').length;const invalidCombo=[...document.querySelectorAll('.combo-search')].find(wrapper=>typeof wrapper.validateRequired==='function'&&!wrapper.validateRequired());if(invalidCombo){event.preventDefault();revealInvalidField(invalidCombo);beep();return;}[...documentForm.querySelectorAll('.document-value-input')].forEach(localizeDocumentValue);const nativeInvalid=documentForm.querySelector(':invalid');if(nativeInvalid){event.preventDefault();revealInvalidField(nativeInvalid);return;}const invalid=config.isQuotation?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();revealInvalidField(invalid[0]);beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
+    documentForm.addEventListener('submit',event=>{if(config.warehouseOperationMode){event.preventDefault();return;}syncDocumentDateFromDisplay();list.querySelectorAll('.serial-value').forEach(field=>field.value=unique(valuesOf(field.value)).join('\n'));refreshRows();refreshShipmentNames();document.getElementById('items-expected-count').value=list.children.length;const shipmentExpected=document.getElementById('shipments-expected-count');if(shipmentExpected)shipmentExpected.value=document.querySelectorAll('#shipment-list .shipment-row').length;const invalidCombo=[...document.querySelectorAll('.combo-search')].find(wrapper=>typeof wrapper.validateRequired==='function'&&!wrapper.validateRequired());if(invalidCombo){event.preventDefault();revealInvalidField(invalidCombo);beep();return;}[...documentForm.querySelectorAll('.document-value-input')].forEach(localizeDocumentValue);refreshAvailabilityState();const nativeInvalid=documentForm.querySelector(':invalid');if(nativeInvalid){event.preventDefault();revealInvalidField(nativeInvalid);return;}const invalid=config.isQuotation||isWarehouseSale()?[]:[...list.querySelectorAll('.serial-launch.invalid')];if(invalid.length){event.preventDefault();revealInvalidField(invalid[0]);beep();alert(config.type==='sale'?(t.serial_check_sale || 'Please check serials before saving.'):(t.serial_check_purchase || 'Please check quantity or duplicate serials before saving.'));return;}formSubmitting=true;document.querySelectorAll('.money-input').forEach(input=>input.value=moneyValue(input.value));localStorage.removeItem(draftKey);});
     document.querySelectorAll('.document-cancel-link').forEach(link=>link.addEventListener('click',event=>{const ids=pendingBatchIds();if(!ids.length)return;event.preventDefault();discardPendingBatches(ids).finally(()=>{window.location.href=link.href;});}));
     window.addEventListener('pagehide',()=>{if(!formSubmitting)releaseSerials(allSelectedSerials());});
     window.addEventListener('beforeunload',()=>{if(!formSubmitting)discardPendingBatches();});

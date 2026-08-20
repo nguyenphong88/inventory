@@ -13,7 +13,7 @@ class SystemNotificationService
     {
         $products = Product::query()->get();
         $alerts = [];
-        $receivable = InventoryDocument::query()->where('type', 'sale')->whereIn('payment_status', ['unpaid', 'overdue'])->whereDate('due_date', '<=', today())->count();
+        $receivable = InventoryDocument::query()->where('type', 'sale')->completedFulfillment()->whereIn('payment_status', ['unpaid', 'overdue'])->whereDate('due_date', '<=', today())->count();
         $payable = InventoryDocument::query()->where('type', 'purchase')->whereIn('payment_status', ['unpaid', 'overdue'])->whereDate('due_date', '<=', today())->count();
         $out = $products->filter(fn (Product $product) => $product->stock_quantity <= 0)->count();
         $low = $products->filter(fn (Product $product) => $product->stock_quantity > 0 && $product->stock_quantity <= config('inventory.low_stock_quantity'))->count();

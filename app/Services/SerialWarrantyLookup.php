@@ -16,6 +16,7 @@ final class SerialWarrantyLookup
     public const NONE = 'none';
     public const SOLD = 'sold';
     public const UNSOLD = 'unsold';
+    public const CUSTOMER_ASSET = 'customer_asset';
 
     public function forSerial(SerialNumber $serial, ?CarbonImmutable $today = null): SerialWarrantyData
     {
@@ -25,7 +26,9 @@ final class SerialWarrantyLookup
             $this->purchasePeriod($serial, $today),
             $this->manufacturerPeriod($serial, $today),
             $serial->sourceItem?->document?->type === 'purchase' ? $serial->sourceItem->document->partner?->name : null,
-            $serial->saleItem?->document ? self::SOLD : self::UNSOLD,
+            $serial->ownership === 'customer_asset'
+                ? self::CUSTOMER_ASSET
+                : ($serial->saleItem?->document ? self::SOLD : self::UNSOLD),
         );
     }
 

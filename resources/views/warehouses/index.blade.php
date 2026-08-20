@@ -7,7 +7,7 @@
     $canCreateWarehouse = $currentUser?->canDo('warehouse', 'create');
     $canEditWarehouse = $currentUser?->canDo('warehouse', 'edit');
 @endphp
-<x-v2.page :title="__('ui.warehouse_page.title')">
+<x-v2.page class="graphite-warehouse graphite-list-page" :title="__('ui.warehouse_page.title')">
     @if(config('inventory.warehouses_enabled') && $currentUser?->canDo('warehouse', 'create'))
         <x-slot:actions>
             <a class="button primary" href="{{ route('warehouse-transfers.index') }}">{{ __('ui.warehouse_page.transfer') }}</a>

@@ -23,6 +23,8 @@
         'available' => __('ui.inventory_page.serial_status_available'),
         'sold' => __('ui.inventory_page.serial_status_sold'),
         'in_use' => __('ui.inventory_page.serial_status_in_use'),
+        'quarantine' => __('ui.inventory_page.zone_quarantine'),
+        'defective' => __('ui.inventory_page.zone_defective'),
     ];
 @endphp
 
@@ -59,10 +61,12 @@
     <form class="filters" method="GET">
         <input type="hidden" name="warehouse_id" value="{{ $warehouseId }}">
         <label>{{ __('ui.reports.from_date') }}
-            <input type="date" name="from" value="{{ request('from') }}">
+            <x-date-control name="from" value="{{ old('from', request('from')) }}" aria-label="{{ __('ui.reports.from_date') }}" />
+            @error('from')<small class="field-error">{{ $message }}</small>@enderror
         </label>
         <label>{{ __('ui.reports.to_date') }}
-            <input type="date" name="to" value="{{ request('to') }}">
+            <x-date-control name="to" value="{{ old('to', request('to')) }}" aria-label="{{ __('ui.reports.to_date') }}" />
+            @error('to')<small class="field-error">{{ $message }}</small>@enderror
         </label>
         <label>{{ __('ui.inventory_page.movement_type') }}
             <select name="type">
@@ -136,6 +140,7 @@
                 <th>Serial</th>
                 @if(config('inventory.used_goods_enabled'))<th>{{ __('ui.inventory_page.item_condition') }}</th>@endif
                 <th>{{ __('ui.inventory_page.status') }}</th>
+                <th>{{ __('ui.inventory_page.zone') }}</th>
                 <th>{{ __('ui.inventory_page.received_date') }}</th>
                 @if(config('inventory.used_goods_enabled'))<th>{{ __('ui.inventory_page.manufacturer_warranty') }}</th>@endif
             </tr>
@@ -150,6 +155,15 @@
                         </td>
                     @endif
                     <td data-label="{{ __('ui.inventory_page.status') }}">{{ $serialStatuses[$serial->status] ?? $serial->status }}</td>
+                    <td data-label="{{ __('ui.inventory_page.zone') }}">
+                        @if($serial->inventoryZone?->code === 'defective')
+                            <span class="status overdue">{{ $serial->inventoryZone->name }} · {{ __('ui.inventory_page.not_saleable') }}</span>
+                        @elseif($serial->inventoryZone?->code === 'quarantine')
+                            <span class="status unpaid">{{ $serial->inventoryZone->name }} · {{ __('ui.inventory_page.awaiting_inspection') }}</span>
+                        @else
+                            {{ $serial->inventoryZone?->name ?: ($serial->status === 'available' ? __('ui.inventory_page.saleable_zone') : '-') }}
+                        @endif
+                    </td>
                     <td data-label="{{ __('ui.inventory_page.received_date') }}">{{ $serial->received_at?->format('d/m/Y') }}</td>
                     @if(config('inventory.used_goods_enabled'))
                         <td data-label="{{ __('ui.inventory_page.manufacturer_warranty') }}">
@@ -158,7 +172,7 @@
                     @endif
                 </tr>
             @empty
-                <tr><td colspan="{{ config('inventory.used_goods_enabled') ? 5 : 3 }}">{{ __('ui.inventory_page.no_serials') }}</td></tr>
+                <tr><td colspan="{{ config('inventory.used_goods_enabled') ? 6 : 4 }}">{{ __('ui.inventory_page.no_serials') }}</td></tr>
             @endforelse
         </tbody>
     </table>

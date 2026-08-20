@@ -140,7 +140,7 @@ class AuthController extends Controller
             }, 3);
         }
 
-        return redirect()->route($user->homeRouteName() ?? 'dashboard');
+        return $this->redirectAfterLogin($request, $user);
     }
 
     public function logout(Request $request): RedirectResponse
@@ -169,6 +169,55 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    private function redirectAfterLogin(Request $request, User $user): RedirectResponse
+    {
+        $intended = $request->session()->pull('url.intended');
+        $allowedRoutes = [
+            'dashboard' => ['dashboard', 'view'],
+            'products.index' => ['products', 'view'],
+            'partners.index' => ['partners', 'view'],
+            'documents.purchase.index' => ['purchase', 'view'],
+            'documents.sale.index' => ['sale', 'view'],
+            'documents.quotation.index' => ['quotation', 'view'],
+            'inventory.index' => ['inventory', 'view'],
+            'warranty-cases.index' => ['warranty_cases', 'view'],
+            'accounting.index' => ['accounting', 'view'],
+            'settings.edit' => ['settings', 'view'],
+            'users.index' => ['users', 'view'],
+            'guide.index' => null,
+        ];
+
+        if (is_string($intended) && $intended !== '') {
+            foreach ($allowedRoutes as $routeName => $permission) {
+                if ($this->sameInternalDestination($intended, route($routeName))
+                    && ($permission === null || $user->canDo($permission[0], $permission[1]))) {
+                    return redirect()->to($intended);
+                }
+            }
+        }
+
+        return redirect()->route($user->homeRouteName() ?? 'dashboard');
+    }
+
+    private function sameInternalDestination(string $intended, string $expected): bool
+    {
+        $target = parse_url($intended);
+        $candidate = parse_url($expected);
+        if ($target === false || $candidate === false) {
+            return false;
+        }
+
+        if (isset($target['host'])
+            && (strcasecmp((string) $target['host'], (string) ($candidate['host'] ?? '')) !== 0
+                || strcasecmp((string) ($target['scheme'] ?? ''), (string) ($candidate['scheme'] ?? '')) !== 0
+                || (int) ($target['port'] ?? 0) !== (int) ($candidate['port'] ?? 0))) {
+            return false;
+        }
+
+        return rtrim((string) ($target['path'] ?? ''), '/')
+            === rtrim((string) ($candidate['path'] ?? ''), '/');
     }
 
     private function loginThrottleKey(Request $request): string

@@ -34,10 +34,12 @@ class User extends Authenticatable
         return match ($this->permissionRole()) {
             'super_admin' => __('ui.users.role_super_admin'),
             'admin' => __('ui.users.role_admin'),
+            'sales' => __('ui.users.role_sales'),
+            'warehouse' => __('ui.users.role_warehouse'),
             'accountant' => __('ui.users.role_accountant'),
             'technician' => __('ui.users.role_technician'),
             'warranty' => __('ui.users.role_warranty'),
-            default => __('ui.users.role_employee'),
+            default => __('ui.users.role_sales'),
         };
     }
 
@@ -78,6 +80,20 @@ class User extends Authenticatable
         );
     }
 
+    public function hasCustomizedPermissionSet(): bool
+    {
+        if (! $this->hasCustomPermissions() || $this->isSuperAdmin()) {
+            return false;
+        }
+
+        $assigned = $this->permissionKeys();
+        $defaults = config('permissions.role_defaults.'.$this->permissionRole(), []);
+        sort($assigned);
+        sort($defaults);
+
+        return $assigned !== $defaults;
+    }
+
     public function permissionRole(): string
     {
         if (! $this->exists) {
@@ -103,6 +119,10 @@ class User extends Authenticatable
             return false;
         }
 
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
         if (! $this->relationLoaded('permissions')) {
             $this->load('permissions');
         }
@@ -117,6 +137,31 @@ class User extends Authenticatable
         return $this->permissions->contains(
             fn (UserPermission $permission): bool => $permission->module === $module && $permission->action === $action
         );
+    }
+
+    public function isSalesProfile(): bool
+    {
+        if ($this->isAdmin()) {
+            return false;
+        }
+
+        $permissionRole = $this->permissionRole();
+
+        return $permissionRole === 'sales'
+            || ($permissionRole === 'employee' && ! $this->hasCustomPermissions());
+    }
+
+    public function canAccessDocumentRecord(InventoryDocument $document): bool
+    {
+        if (! $this->isSalesProfile() || ! in_array($document->type, ['sale', 'quotation'], true)) {
+            return true;
+        }
+
+        $ownerId = $document->type === 'sale'
+            ? ($document->salesperson_id ?: $document->created_by)
+            : $document->created_by;
+
+        return (int) $ownerId === (int) $this->id;
     }
 
     private function isInternalPermissionMarker(UserPermission $permission): bool
@@ -152,6 +197,6 @@ class User extends Authenticatable
             }
         }
 
-        return null;
+        return 'guide.index';
     }
 }

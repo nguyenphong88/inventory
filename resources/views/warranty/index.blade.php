@@ -3,22 +3,23 @@
 @section('title', __('ui.warranty_lookup.title'))
 @push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
-<div class="graphite-module graphite-operations-v2 graphite-warranty-lookup">
-<h1>{{ __('ui.warranty_lookup.title') }}</h1>
+<x-v2.page class="graphite-warranty-lookup" :title="__('ui.warranty_lookup.title')">
 
-<form class="panel filters" id="warranty-lookup-form" method="GET">
-    <label>{{ __('ui.warranty_lookup.serial') }}
+<x-v2.filter-bar id="warranty-lookup-form" method="GET">
+    <x-v2.field :label="__('ui.warranty_lookup.serial')" for="warranty-lookup-serial">
         <span class="mobile-code-input-row">
-            <input id="warranty-lookup-serial" name="serial" value="{{ request('serial') }}" placeholder="{{ __('ui.warranty_lookup.serial_placeholder') }}" required autofocus>
-            <button type="button" class="mobile-code-scan-trigger" id="warranty-lookup-camera" aria-label="Quét QR hoặc barcode chứa serial" title="Quét QR / barcode"></button>
+            <input id="warranty-lookup-serial" data-assistant-target="warranty.lookup.serial" name="serial" value="{{ request('serial') }}" placeholder="{{ __('ui.warranty_lookup.serial_placeholder') }}" required autofocus>
+            <button type="button" class="mobile-code-scan-trigger" id="warranty-lookup-camera" aria-label="{{ __('ui.warranty_lookup.scan_serial_aria') }}" title="{{ __('ui.screen_copy.scan_qr_barcode') }}"></button>
         </span>
-    </label>
-    <button class="primary" type="submit">{{ __('ui.actions.lookup') }}</button>
-    <a class="button" href="{{ route('warranty.index') }}">{{ __('ui.actions.clear_filter') }}</a>
-</form>
+    </x-v2.field>
+    <x-slot:actions>
+        <button class="primary" type="submit">{{ __('ui.actions.lookup') }}</button>
+        <a class="button" href="{{ route('warranty.index') }}">{{ __('ui.actions.clear_filter') }}</a>
+    </x-slot:actions>
+</x-v2.filter-bar>
 
 @if($searched)
-    <section class="panel">
+    <x-v2.panel>
         @forelse($results as $serial)
             @php
                 $sale = $serial->saleItem?->document;
@@ -27,6 +28,7 @@
                 $active = $expires?->isFuture() ?? false;
                 $contract = $warranties->get($serial->id);
                 $sold = $contract?->saleStatus === \App\Services\SerialWarrantyLookup::SOLD;
+                $customerAsset = $contract?->saleStatus === \App\Services\SerialWarrantyLookup::CUSTOMER_ASSET;
                 $periodText = function ($period, bool $showStart = false) {
                     if (!$period || $period->status === \App\Services\SerialWarrantyLookup::NONE) return __('ui.warranty_lookup.warranty_none');
                     if ($period->status === \App\Services\SerialWarrantyLookup::EXPIRED) return __('ui.warranty_lookup.warranty_expired_on', ['end' => $period->endsAt?->format('d/m/Y')]);
@@ -38,9 +40,14 @@
                 <h2>{{ $serial->product?->name ?: __('ui.warranty_lookup.missing_product') }}</h2>
                 <div class="form-grid">
                     <p>{{ __('ui.warranty_lookup.serial') }}: <strong>{{ $serial->serial }}</strong></p>
+                    @if($serial->manufacturer_serial)<p>{{ __('ui.warranty_lookup.manufacturer_serial') }}: <strong>{{ $serial->manufacturer_serial }}</strong></p>@endif
                     <p>{{ __('ui.warranty_lookup.category') }}: <strong>{{ $serial->product?->category?->display_name ?: '-' }}</strong></p>
                     <p>{{ __('ui.warranty_lookup.condition') }}: <strong>{{ $serial->condition === 'used' ? __('ui.conditions.used') : __('ui.conditions.new') }}</strong></p>
-                    <p>{{ __('ui.warranty_lookup.sale_status') }}: <strong class="{{ $sold ? 'positive' : '' }}">{{ $sold ? __('ui.warranty_lookup.sold') : __('ui.warranty_lookup.unsold') }}</strong></p>
+                    @if($customerAsset)
+                        <p>{{ __('ui.warranty_lookup.asset_type') }}: <strong>{{ __('ui.warranty_lookup.customer_owned_asset') }}</strong></p>
+                    @else
+                        <p>{{ __('ui.warranty_lookup.sale_status') }}: <strong class="{{ $sold ? 'positive' : '' }}">{{ $sold ? __('ui.warranty_lookup.sold') : __('ui.warranty_lookup.unsold') }}</strong></p>
+                    @endif
                     @if($sold)
                     <p>{{ __('ui.warranty_lookup.sale_document') }}: <strong>{{ $sale?->code ?: '-' }}</strong></p>
                     <p>{{ __('ui.warranty_lookup.original_buyer') }}: <strong>{{ $sale?->partner?->name ?: '-' }}</strong></p>
@@ -50,17 +57,19 @@
                     <p>{{ __('ui.warranty_lookup.expires_at') }}: <strong>{{ $expires?->format('d/m/Y') ?: '-' }}</strong></p>
                     <p>{{ __('ui.warranty_lookup.status') }}: <strong class="{{ $expires ? ($active ? 'positive' : 'negative') : '' }}">{{ !$expires ? __('ui.warranty_lookup.warranty_none') : ($active ? __('ui.warranty_lookup.active') : __('ui.warranty_lookup.expired')) }}</strong></p>
                     @endif
+                    @unless($customerAsset)
                     <p class="full">{{ __('ui.warranty_lookup.supplier') }}: <strong>{{ $contract?->supplierName ?: __('ui.warranty_lookup.supplier_none') }}</strong></p>
                     <p class="full">{{ __('ui.warranty_lookup.purchase_warranty') }}: <strong>{{ $periodText($contract?->purchase, true) }}</strong></p>
+                    @endunless
                     <p class="full">{{ __('ui.warranty_lookup.provider_warranty') }}: <strong>{{ $periodText($contract?->manufacturer) }}@if($contract?->manufacturer?->provider) · {{ __('ui.warranty_lookup.provider', ['provider' => $contract->manufacturer->provider]) }}@endif</strong></p>
                 </div>
             </article>
         @empty
             <p>{{ __('ui.warranty_lookup.empty') }}</p>
         @endforelse
-    </section>
+    </x-v2.panel>
 @endif
-</div>
+</x-v2.page>
 @endsection
 
 @push('scripts')
@@ -68,12 +77,12 @@
 window.InventoryMobileCodeScanner?.attach({
     trigger: document.getElementById('warranty-lookup-camera'),
     input: document.getElementById('warranty-lookup-serial'),
-    title: 'Quét serial bảo hành',
+    title: @json(__('ui.warranty_lookup.scan_serial')),
     onScan: value => {
         const input = document.getElementById('warranty-lookup-serial');
         input.value = value;
         input.form.requestSubmit();
-        return {accepted: true, status: 'success', message: `Đang tra cứu serial ${value}…`, keepOpen: false};
+        return {accepted: true, status: 'success', message: @json(__('ui.warranty_lookup.lookup_in_progress', ['serial' => ':serial'])).replace(':serial', value), keepOpen: false};
     },
 });
 </script>

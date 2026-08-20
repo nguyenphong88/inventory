@@ -6,22 +6,17 @@
 @section('content')
 @php($currentUser = auth()->user())
 
-<div class="graphite-module graphite-operations-v2 graphite-vat-taxes graphite-list-page">
-<div class="topbar operations-heading">
-    <div>
-        <h1>{{ __('ui.vat_taxes.page_title') }}</h1>
-        <p class="muted">{{ __('ui.vat_taxes.description') }}</p>
-    </div>
+<x-v2.page class="graphite-vat-taxes graphite-list-page" :title="__('ui.vat_taxes.page_title')" :description="__('ui.vat_taxes.description')">
     @if($currentUser?->canDo('product_categories', 'create'))
-        <div class="actions"><a class="button primary" href="{{ route('vat-taxes.create') }}">{{ __('ui.vat_taxes.create') }}</a></div>
+        <x-slot:actions><x-v2.action-group><a class="button primary" href="{{ route('vat-taxes.create') }}">{{ __('ui.vat_taxes.create') }}</a></x-v2.action-group></x-slot:actions>
     @endif
-</div>
 
-<section class="panel mobile-table vat-tax-list">
+<x-v2.panel class="vat-tax-list">
     <div class="list-tools">
         @include('partials.per-page')
     </div>
 
+    <x-v2.responsive-list :label="__('ui.vat_taxes.page_title')">
     <table>
         <thead>
             <tr>
@@ -41,13 +36,13 @@
                     <td data-label="{{ __('ui.vat_taxes.status') }}"><span class="status {{ $tax->active ? 'paid' : '' }}">{{ $tax->active ? __('ui.vat_taxes.active') : __('ui.vat_taxes.inactive') }}</span></td>
                     <td class="row-actions" data-label="{{ __('ui.common.actions') }}">
                         @if($currentUser?->canDo('product_categories', 'edit'))
-                            <a class="button" href="{{ route('vat-taxes.edit', $tax) }}">{{ __('ui.common.edit') }}</a>
+                            <a class="button vat-tax-icon-button edit" href="{{ route('vat-taxes.edit', $tax) }}" aria-label="{{ __('ui.common.edit') }} {{ $tax->name }}" title="{{ __('ui.common.edit') }}"><span aria-hidden="true">&#9998;</span><span class="vat-tax-action-label">{{ __('ui.common.edit') }}</span></a>
                         @endif
                         @if($currentUser?->canDo('product_categories', 'delete'))
                             <form method="POST" action="{{ route('vat-taxes.destroy', $tax) }}" onsubmit="return confirm('{{ __('ui.vat_taxes.delete_confirm') }}')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="danger-button">{{ __('ui.common.delete') }}</button>
+                                <button type="submit" class="danger-button vat-tax-icon-button delete" aria-label="{{ __('ui.common.delete') }} {{ $tax->name }}" title="{{ __('ui.common.delete') }}"><span aria-hidden="true">&#128465;</span><span class="vat-tax-action-label">{{ __('ui.common.delete') }}</span></button>
                             </form>
                         @endif
                     </td>
@@ -59,8 +54,9 @@
             @endforelse
         </tbody>
     </table>
+    </x-v2.responsive-list>
 
     {{ $taxes->links() }}
-</section>
-</div>
+</x-v2.panel>
+</x-v2.page>
 @endsection

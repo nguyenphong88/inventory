@@ -13,6 +13,7 @@ use App\Support\Pagination;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
@@ -47,7 +48,7 @@ class MasterDataController extends Controller
         return view('master-data.form', $this->formPayload($entity, $meta, new $model()));
     }
 
-    public function store(Request $request, string $entity): RedirectResponse
+    public function store(Request $request, string $entity): RedirectResponse|JsonResponse
     {
         [$model] = $this->resolve($entity);
         $this->authorizeEntity($entity, 'create');
@@ -59,6 +60,16 @@ class MasterDataController extends Controller
             throw ValidationException::withMessages(['name' => __('ui.master_data.save_failed')]);
         }
         ActivityLogger::record($entity . '.created', $item, null, $item->toArray());
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => (int) $item->getKey(),
+                'name' => (string) $item->name,
+                'parent_id' => $entity === 'categories' ? (int) ($item->parent_id ?: 0) : null,
+                'tree_label' => $entity === 'categories' ? $item->load('parent')->tree_label : null,
+                'serial_factor' => $entity === 'units' ? (int) $item->serial_factor : null,
+            ], 201);
+        }
 
         return redirect()->route('master.index', $entity)->with('success', __('ui.master_data.created'));
     }

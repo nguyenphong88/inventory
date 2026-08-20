@@ -4,11 +4,32 @@ return [
     'role_defaults' => [
         'super_admin' => ['*'],
         'admin' => ['*'],
+        // Giữ tương thích tài khoản tạo trước khi tách hồ sơ Kinh doanh/Thủ kho.
         'employee' => [
             'products.view', 'partners.view',
             'sale.view', 'sale.create', 'sale.print',
             'quotation.view', 'quotation.create', 'quotation.print',
             'inventory.view', 'warranty_cases.view', 'warranty_cases.create',
+        ],
+        'sales' => [
+            'dashboard.view', 'products.view',
+            'partners.view', 'partners.create', 'partners.edit',
+            'sale.view', 'sale.create', 'sale.edit', 'sale.print',
+            'quotation.view', 'quotation.create', 'quotation.edit', 'quotation.print',
+            'inventory.view',
+        ],
+        'warehouse' => [
+            'dashboard.view', 'products.view',
+            'product_categories.view', 'product_categories.create', 'product_categories.edit',
+            'units.view', 'units.create', 'units.edit',
+            'warranties.view', 'warranties.create', 'warranties.edit',
+            'products.import', 'products.opening_stock', 'products.serial_tools',
+            'purchase.view', 'purchase.print',
+            'sale.view', 'sale.print',
+            'inventory.view', 'inventory.edit', 'inventory.export',
+            'inventory.view_quarantine', 'inventory.inspect', 'inventory.manage_defective',
+            'warehouse.view', 'warehouse.create', 'warehouse.edit', 'warehouse.manage',
+            'equipment.view', 'equipment.create', 'equipment.edit',
         ],
         'accountant' => [
             'dashboard.view', 'partners.view', 'purchase.view', 'purchase.print',
@@ -16,6 +37,7 @@ return [
             'inventory.view', 'reports.view', 'reports.print', 'reports.export',
             'accounting.view', 'accounting.create', 'accounting.edit', 'accounting.export',
         ],
+        // Hồ sơ cũ không còn cho tạo mới nhưng vẫn phải giữ đúng quyền sau nâng cấp.
         'technician' => [
             'dashboard.view', 'products.view', 'inventory.view',
             'equipment.view', 'equipment.create', 'equipment.edit',
@@ -39,10 +61,15 @@ return [
         'export' => 'ui.users.permission_export',
         'import' => 'ui.users.permission_import',
         'manage' => 'ui.users.permission_manage',
+        'opening_stock' => 'ui.users.permission_opening_stock',
+        'serial_tools' => 'ui.users.permission_serial_tools',
+        'view_quarantine' => 'ui.users.permission_view_quarantine',
+        'inspect' => 'ui.users.permission_inspect',
+        'manage_defective' => 'ui.users.permission_manage_defective',
     ],
     'modules' => [
         'dashboard' => ['label' => 'ui.permissions.dashboard', 'actions' => ['view']],
-        'products' => ['label' => 'ui.permissions.products', 'actions' => ['view', 'create', 'edit', 'delete', 'import']],
+        'products' => ['label' => 'ui.permissions.products', 'actions' => ['view', 'create', 'edit', 'delete', 'import', 'opening_stock', 'serial_tools']],
         'product_categories' => ['label' => 'ui.permissions.product_categories', 'actions' => ['view', 'create', 'edit', 'delete']],
         'units' => ['label' => 'ui.permissions.units', 'actions' => ['view', 'create', 'edit', 'delete']],
         'warranties' => ['label' => 'ui.permissions.warranties', 'actions' => ['view', 'create', 'edit', 'delete']],
@@ -51,7 +78,7 @@ return [
         'purchase' => ['label' => 'ui.permissions.purchase', 'actions' => ['view', 'create', 'edit', 'delete', 'print']],
         'sale' => ['label' => 'ui.permissions.sale', 'actions' => ['view', 'create', 'edit', 'delete', 'print']],
         'quotation' => ['label' => 'ui.permissions.quotation', 'actions' => ['view', 'create', 'edit', 'delete', 'print']],
-        'inventory' => ['label' => 'ui.permissions.inventory', 'actions' => ['view', 'edit', 'export']],
+        'inventory' => ['label' => 'ui.permissions.inventory', 'actions' => ['view', 'edit', 'export', 'view_quarantine', 'inspect', 'manage_defective']],
         'warehouse' => ['label' => 'ui.permissions.warehouse', 'actions' => ['view', 'create', 'edit', 'delete', 'manage']],
         'shipping' => ['label' => 'ui.permissions.shipping', 'actions' => ['view', 'create', 'edit', 'delete']],
         'equipment' => ['label' => 'ui.permissions.equipment', 'actions' => ['view', 'create', 'edit', 'delete']],

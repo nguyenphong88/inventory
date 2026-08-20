@@ -6,10 +6,14 @@
 @section('content')
 @php
     $formatPayload = static function ($payload): string {
+        if (is_array($payload)) {
+            return json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+
         $decoded = json_decode((string) $payload, true);
 
         if (! is_array($decoded) || $decoded === []) {
-            return '-';
+            return '';
         }
 
         return json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -76,7 +80,11 @@
                 <td data-label="{{ __('ui.audit.detail') }}">
                     <details class="audit-detail">
                         <summary>{{ __('ui.audit.details') }}</summary>
-                        <pre>{{ $formatPayload($log->after) }}</pre>
+                        @php($before = $formatPayload($log->before))
+                        @php($after = $formatPayload($log->after))
+                        @if($before !== '')<strong>{{ __('ui.audit.before') }}</strong><pre>{{ $before }}</pre>@endif
+                        @if($after !== '')<strong>{{ __('ui.audit.after') }}</strong><pre>{{ $after }}</pre>@endif
+                        @if($before === '' && $after === '')<span>{{ $log->reason ?: __('ui.audit.no_data') }}</span>@endif
                     </details>
                 </td>
             </tr>

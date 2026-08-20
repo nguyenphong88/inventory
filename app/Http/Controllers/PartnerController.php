@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Partner;
 use App\Services\ActivityLogger;
 use App\Support\Pagination;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,10 +17,35 @@ class PartnerController extends Controller
 {
     public function index(Request $request): View
     {
+        $viewer = $request->user();
+        $returnOffset = DB::table('inventory_returns')
+            ->join('documents', 'documents.id', '=', 'inventory_returns.original_document_id')
+            ->join('inventory_return_items', 'inventory_return_items.inventory_return_id', '=', 'inventory_returns.id')
+            ->selectRaw('COALESCE(SUM(inventory_return_items.gross_amount), 0)')
+            ->whereColumn('documents.partner_id', 'partners.id')
+            ->where('inventory_returns.type', 'customer_return')
+            ->where('inventory_returns.status', 'posted')
+            ->whereNotNull('inventory_return_items.commercial_confirmed_at')
+            ->when($viewer?->isSalesProfile(), fn ($returns) => $returns
+                ->where(fn ($owned) => $owned
+                    ->where('documents.salesperson_id', $viewer->getKey())
+                    ->orWhere(fn ($legacy) => $legacy
+                        ->whereNull('documents.salesperson_id')
+                        ->where('documents.created_by', $viewer->getKey()))));
+
         $query = Partner::query()->withSum(
-            ['documents as sales_revenue' => fn ($builder) => $builder->where('type', 'sale')],
+            ['documents as sales_revenue' => fn ($builder) => $builder
+                ->where('type', 'sale')
+                ->completedFulfillment()
+                ->when($viewer?->isSalesProfile(), fn ($documents) => $documents->where(
+                    fn ($owned) => $owned
+                        ->where('salesperson_id', $viewer->getKey())
+                        ->orWhere(fn ($legacy) => $legacy
+                            ->whereNull('salesperson_id')
+                            ->where('created_by', $viewer->getKey()))
+                ))],
             'grand_total'
-        );
+        )->selectSub($returnOffset, 'confirmed_return_offset');
 
         if (in_array($request->query('role'), ['customer', 'supplier'], true)) {
             $query->whereIn('role', [$request->query('role'), 'both']);
@@ -32,8 +58,13 @@ class PartnerController extends Controller
                 ->orWhere('address', 'like', "%{$term}%"));
         }
 
+        $partners = $query->orderBy('name')->paginate(Pagination::perPage($request))->withQueryString();
+        $partners->getCollection()->each(function (Partner $partner): void {
+            $partner->sales_revenue = (int) $partner->sales_revenue - (int) $partner->confirmed_return_offset;
+        });
+
         return view('partners.index', [
-            'partners' => $query->orderBy('name')->paginate(Pagination::perPage($request))->withQueryString(),
+            'partners' => $partners,
             'suggestions' => Partner::query()->orderBy('name')->get(['name', 'phone']),
         ]);
     }

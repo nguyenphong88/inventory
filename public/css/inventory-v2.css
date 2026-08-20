@@ -330,3 +330,141 @@
         grid-column: auto;
     }
 }
+.graphite-inventory.is-sales-restricted .inventory-master-value,
+.graphite-inventory.is-sales-restricted .inventory-mobile-detail-link,
+.graphite-inventory.is-sales-restricted .inventory-context-head > .button,
+.graphite-inventory.is-sales-restricted [data-inventory-tab="movements"],
+.graphite-inventory.is-sales-restricted [data-inventory-panel="movements"],
+.graphite-inventory.is-sales-restricted .inventory-context-more {
+    display: none !important;
+}
+
+/* Keep the inventory overview focused on the stock decisions made on this page. */
+.graphite-inventory .inventory-kpi-strip {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.graphite-inventory .inventory-scope-label {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 7px;
+    margin: -2px 2px 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.graphite-inventory .inventory-scope-label strong {
+    color: var(--text);
+    font-size: 13px;
+}
+
+.graphite-inventory .inventory-scope-label small {
+    padding-left: 7px;
+    border-left: 1px solid var(--gm-border);
+}
+
+.graphite-inventory .inventory-category-strip {
+    padding: 0;
+}
+
+.graphite-inventory .inventory-category-disclosure > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 62px;
+    padding: 12px 16px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.graphite-inventory .inventory-category-disclosure > summary::-webkit-details-marker {
+    display: none;
+}
+
+.graphite-inventory .inventory-category-disclosure > summary > span {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.graphite-inventory .inventory-category-disclosure > summary strong {
+    font-size: 1rem;
+}
+
+.graphite-inventory .inventory-category-disclosure > summary small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.graphite-inventory .inventory-category-disclosure > summary > b {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: auto;
+    color: var(--gm-accent);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.graphite-inventory .inventory-category-disclosure > summary > b::after {
+    content: "⌄";
+    color: var(--muted);
+    font-size: 16px;
+    transition: transform .16s ease;
+}
+
+.graphite-inventory .inventory-category-disclosure[open] > summary {
+    border-bottom: 1px solid var(--gm-border);
+}
+
+.graphite-inventory .inventory-category-disclosure[open] > summary > b::after {
+    transform: rotate(180deg);
+}
+
+.graphite-inventory .inventory-category-expanded {
+    display: grid;
+    gap: 11px;
+    padding: 13px 16px 16px;
+}
+
+.graphite-inventory .inventory-category-heading p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+@media (max-width: 700px) {
+    .graphite-inventory .inventory-kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .graphite-inventory .inventory-scope-label {
+        margin: 0 2px;
+    }
+
+    .graphite-inventory .inventory-category-strip {
+        padding: 0;
+    }
+
+    .graphite-inventory .inventory-category-disclosure > summary {
+        min-height: 58px;
+        padding: 11px 13px;
+    }
+
+    .graphite-inventory .inventory-category-expanded {
+        padding: 12px 13px 13px;
+    }
+}
+
+@media (max-width: 430px) {
+    .graphite-inventory .inventory-kpi-strip {
+        grid-template-columns: 1fr;
+    }
+
+    .graphite-inventory .inventory-scope-label small {
+        width: 100%;
+        padding-left: 0;
+        border-left: 0;
+    }
+}

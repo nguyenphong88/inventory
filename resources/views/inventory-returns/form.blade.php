@@ -29,7 +29,7 @@
 
     <div class="form-grid">
         <label>{{ __('ui.inventory_returns.return_date') }}
-            <input type="date" name="return_date" value="{{ old('return_date', now()->toDateString()) }}" required>
+            <x-date-control name="return_date" value="{{ old('return_date', now()->toDateString()) }}" required aria-label="{{ __('ui.inventory_returns.return_date') }}" />
         </label>
         <label>{{ __('ui.inventory_returns.reason') }}
             <input name="reason" maxlength="255" value="{{ old('reason') }}" required>
@@ -37,6 +37,19 @@
         <label class="full">{{ __('ui.inventory_returns.note') }}
             <textarea name="note" rows="3" maxlength="5000">{{ old('note') }}</textarea>
         </label>
+        @unless($supplierReturn)
+            <label>{{ __('ui.inventory_returns.return_shipping_agreement') }}
+                <select name="return_shipping_bearer" required>
+                    <option value="store" @selected(old('return_shipping_bearer', 'store') === 'store')>{{ __('ui.inventory_returns.return_shipping_store_bears') }}</option>
+                    <option value="customer" @selected(old('return_shipping_bearer') === 'customer')>{{ __('ui.inventory_returns.return_shipping_customer_bears') }}</option>
+                </select>
+                <small class="muted">{{ __('ui.inventory_returns.return_shipping_agreement_help') }}</small>
+            </label>
+            <label>{{ __('ui.inventory_returns.return_shipping_cost') }}
+                <input type="number" name="return_shipping_amount" min="0" step="1" inputmode="numeric" value="{{ old('return_shipping_amount', 0) }}">
+                <small class="muted">{{ __('ui.inventory_returns.return_shipping_cost_help') }}</small>
+            </label>
+        @endunless
     </div>
 
     <h2>{{ __('ui.inventory_returns.choose_items') }}</h2>
@@ -76,20 +89,11 @@
                                 </label>
                             @endforeach
                         </div>
-                    @elseif(! $usesSerials)
-                        <label>{{ __('ui.inventory_returns.quantity') }}
-                            <input type="number" name="items[{{ $index }}][quantity]" min="1" max="{{ min(200, (int) $item->quantity) }}" value="{{ $oldItem['quantity'] ?? 1 }}">
-                        </label>
+                    @else
+                        <p class="field-error">{{ __('ui.inventory_returns.legacy_item_view_only') }}</p>
                     @endif
                     @unless($supplierReturn)
-                        <label>{{ __('ui.inventory_returns.disposition') }}
-                            <select name="items[{{ $index }}][disposition]">
-                                <option value="restock" @selected(($oldItem['disposition'] ?? 'restock') === 'restock')>{{ __('ui.inventory_returns.restock') }}</option>
-                                @if($serials->isNotEmpty())
-                                    <option value="quarantine" @selected(($oldItem['disposition'] ?? '') === 'quarantine')>{{ __('ui.inventory_returns.quarantine') }}</option>
-                                @endif
-                            </select>
-                        </label>
+                        <p class="muted">{{ __('ui.inventory_returns.customer_return_quarantine_notice') }}</p>
                     @endunless
                     <label>{{ __('ui.inventory_returns.item_note') }}
                         <input name="items[{{ $index }}][note]" maxlength="1000" value="{{ $oldItem['note'] ?? '' }}">

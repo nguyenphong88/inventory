@@ -985,6 +985,11 @@
     top: 12px;
 }
 
+.graphite-inventory .inventory-context-panel[aria-busy="true"] {
+    opacity: .58;
+    pointer-events: none;
+}
+
 .graphite-inventory .inventory-context-head .button {
     flex: 0 0 auto;
 }

@@ -1,5 +1,8 @@
 @extends('layouts.app')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-catalog-v2.css') }}?v={{ filemtime(public_path('css/graphite-catalog-v2.css')) }}">@endpush
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/graphite-catalog-v2.css') }}?v={{ filemtime(public_path('css/graphite-catalog-v2.css')) }}">
+@endpush
 @section('title', __('ui.partners_page.title'))
 @section('content')
 @php
@@ -11,50 +14,50 @@
     ];
 @endphp
 @php($pagePartners = $partners->getCollection())
-<div class="graphite-module graphite-partners">
-<div class="topbar partner-topbar">
-    <h1>{{ request('role') === 'customer' ? __('ui.partners_page.customers') : (request('role') === 'supplier' ? __('ui.partners_page.suppliers') : __('ui.partners_page.title')) }}</h1>
+<x-v2.page class="graphite-partners graphite-list-page" :title="request('role') === 'customer' ? __('ui.partners_page.customers') : (request('role') === 'supplier' ? __('ui.partners_page.suppliers') : __('ui.partners_page.title'))">
     @if($currentUser?->canDo('partners', 'create'))
-        <div class="partner-header-actions">
+        <x-slot:actions>
+        <x-v2.action-group>
             <a class="button primary" href="{{ route('partners.create') }}"><span aria-hidden="true">+</span> {{ __('ui.partners_page.create') }}</a>
-        </div>
+        </x-v2.action-group>
+        </x-slot:actions>
     @endif
-</div>
 
-<section class="panel partner-browser">
-    <nav class="partner-role-tabs" aria-label="Lọc vai trò đối tác">
+<x-v2.panel class="partner-browser" body-class="partner-browser__body">
+    <nav class="partner-role-tabs" aria-label="{{ __('ui.screen_copy.partner_role_filter') }}">
         <a class="{{ !request('role') ? 'is-active' : '' }}" href="{{ route('partners.index') }}">{{ __('ui.common.all') }}</a>
         <a class="{{ request('role') === 'customer' ? 'is-active' : '' }}" href="{{ route('partners.index', ['role' => 'customer']) }}">{{ __('ui.partners_page.customers') }}</a>
         <a class="{{ request('role') === 'supplier' ? 'is-active' : '' }}" href="{{ route('partners.index', ['role' => 'supplier']) }}">{{ __('ui.partners_page.suppliers') }}</a>
     </nav>
-    <form class="partner-search" method="GET">
+    <x-v2.filter-bar class="partner-search" method="GET">
         @if(request('role'))<input type="hidden" name="role" value="{{ request('role') }}">@endif
-        <label class="sr-only" for="partner-search-input">{{ __('ui.partners_page.search') }}</label>
-        <div class="partner-search-input">
+        <x-v2.field :label="__('ui.partners_page.search')" for="partner-search-input">
             <input id="partner-search-input" name="q" value="{{ request('q') }}" list="partner-suggestions" placeholder="{{ __('ui.partners_page.search_placeholder') }}" autocomplete="off">
-            <button class="partner-search-button" type="submit" aria-label="{{ __('ui.partners_page.search') }}" title="{{ __('ui.partners_page.search') }}">&#8981;</button>
-        </div>
+        </x-v2.field>
         <datalist id="partner-suggestions">
             @foreach($suggestions as $item)
                 <option value="{{ $item->name }}">{{ $item->phone }}</option>
                 <option value="{{ $item->phone }}">{{ $item->name }}</option>
             @endforeach
         </datalist>
+        <x-slot:actions>
+            <button class="primary" type="submit">{{ __('ui.partners_page.search') }}</button>
         @if(request('q'))
             <a class="button partner-reset" href="{{ route('partners.index', request('role') ? ['role' => request('role')] : []) }}">{{ __('ui.actions.reload') }}</a>
         @endif
-    </form>
+        </x-slot:actions>
+    </x-v2.filter-bar>
 
     <div class="partner-workspace-v2">
     <aside class="partner-overview-v2">
-        <div><h2>Tổng quan đối tác</h2><small>Dữ liệu trên trang hiện tại</small></div>
-        <div class="partner-overview-grid"><div><span>Tổng kết quả</span><strong>{{ $partners->total() }}</strong></div><div><span>Đang hiển thị</span><strong>{{ $pagePartners->count() }}</strong></div><div><span>{{ __('ui.partners_page.customers') }}</span><strong>{{ $pagePartners->whereIn('role', ['customer', 'both'])->count() }}</strong></div><div><span>{{ __('ui.partners_page.suppliers') }}</span><strong>{{ $pagePartners->whereIn('role', ['supplier', 'both'])->count() }}</strong></div></div>
+        <div><h2>{{ __('ui.screen_copy.partner_overview') }}</h2><small>{{ __('ui.screen_copy.data_on_current_page') }}</small></div>
+        <div class="partner-overview-grid"><div><span>{{ __('ui.screen_copy.total_results') }}</span><strong>{{ $partners->total() }}</strong></div><div><span>{{ __('ui.screen_copy.currently_shown') }}</span><strong>{{ $pagePartners->count() }}</strong></div><div><span>{{ __('ui.partners_page.customers') }}</span><strong>{{ $pagePartners->whereIn('role', ['customer', 'both'])->count() }}</strong></div><div><span>{{ __('ui.partners_page.suppliers') }}</span><strong>{{ $pagePartners->whereIn('role', ['supplier', 'both'])->count() }}</strong></div></div>
         <div class="partner-role-bars"><span><i style="--partner-width:{{ max(8, round($pagePartners->whereIn('role', ['customer', 'both'])->count() / max(1, $pagePartners->count()) * 100)) }}%"></i>{{ __('ui.partners_page.customers') }}</span><span><i style="--partner-width:{{ max(8, round($pagePartners->whereIn('role', ['supplier', 'both'])->count() / max(1, $pagePartners->count()) * 100)) }}%"></i>{{ __('ui.partners_page.suppliers') }}</span></div>
     </aside>
     <div class="partner-results-v2">
     <div class="list-tools">@include('partials.per-page')</div>
 
-    <div class="partner-desktop-table">
+    <div class="partner-desktop-table v2-table-frame">
         <table>
             <thead>
                 <tr>
@@ -99,23 +102,23 @@
     <div class="partner-mobile-list">
         @forelse($partners as $partner)
             <article class="partner-mobile-item">
-                <div class="partner-mobile-summary">
+                <div class="partner-mobile-summary v2-mobile-row">
                     <button type="button" class="partner-expand" aria-expanded="false" aria-controls="partner-detail-{{ $partner->id }}" title="{{ __('ui.actions.view') }}">+</button>
                     <div class="partner-mobile-id">{{ $partner->id }}</div>
                     @if($currentUser?->canDo('partners', 'edit'))
-                        <a class="partner-mobile-name" href="{{ route('partners.edit', $partner) }}">{{ $partner->name }}</a>
+                        <a class="partner-mobile-name v2-mobile-row__identity" href="{{ route('partners.edit', $partner) }}">{{ $partner->name }}</a>
                     @else
-                        <span class="partner-mobile-name">{{ $partner->name }}</span>
+                        <span class="partner-mobile-name v2-mobile-row__identity">{{ $partner->name }}</span>
                     @endif
-                    <div class="partner-mobile-actions">
+                    <div class="partner-mobile-actions v2-mobile-row__actions">
                         @if($currentUser?->canDo('partners', 'edit'))
-                            <a class="partner-icon-button edit" href="{{ route('partners.edit', $partner) }}" aria-label="{{ __('ui.partners_page.edit_partner', ['name' => $partner->name]) }}" title="{{ __('ui.actions.edit') }}">{{ __('ui.actions.edit') }}</a>
+                            <a class="partner-icon-button edit" href="{{ route('partners.edit', $partner) }}" aria-label="{{ __('ui.partners_page.edit_partner', ['name' => $partner->name]) }}" title="{{ __('ui.actions.edit') }}"><span aria-hidden="true">&#9998;</span></a>
                         @endif
                         @if($currentUser?->canDo('partners', 'delete'))
                             <form method="POST" action="{{ route('partners.destroy', $partner) }}" onsubmit="return confirm(@js(__('ui.partners_page.delete_confirm')))">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="partner-icon-button delete" aria-label="{{ __('ui.partners_page.delete_partner', ['name' => $partner->name]) }}" title="{{ __('ui.actions.delete') }}">{{ __('ui.actions.delete') }}</button>
+                                <button type="submit" class="partner-icon-button delete" aria-label="{{ __('ui.partners_page.delete_partner', ['name' => $partner->name]) }}" title="{{ __('ui.actions.delete') }}"><span aria-hidden="true">&#128465;</span></button>
                             </form>
                         @endif
                     </div>
@@ -143,8 +146,8 @@
     <div class="partner-pagination">{{ $partners->links() }}</div>
     </div>
     </div>
-</section>
-</div>
+</x-v2.panel>
+</x-v2.page>
 @endsection
 
 @push('scripts')

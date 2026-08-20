@@ -18,6 +18,7 @@
         } catch (_) {}
     };
     const notificationI18n = window.inventoryNotificationI18n || {};
+    const uiI18n = window.inventoryUiI18n || {};
     const soundPreferenceKey = 'inventory-notification-sound';
     const notificationEventKey = 'inventory-notification-event';
     const notificationTabId = (() => {
@@ -30,6 +31,66 @@
         } catch (_) { return Math.random().toString(36).slice(2); }
     })();
     const baseDocumentTitle = document.title;
+    const syncFloatingNavigationReserve = () => {
+        const root = document.documentElement;
+        const navigation = document.querySelector('.mobile-bottom-nav');
+        const chatToggle = document.getElementById('chat-toggle');
+        const isMobile = window.matchMedia?.('(max-width: 700px)').matches;
+        const visualViewport = window.visualViewport;
+
+        if (!isMobile || !navigation) {
+            root.style.removeProperty('--ui-mobile-nav-reserve');
+            root.style.removeProperty('--ui-chat-control-height');
+            root.style.removeProperty('--ui-visual-viewport-height');
+            return;
+        }
+
+        const viewportHeight = Math.floor(visualViewport?.height || window.innerHeight);
+        if (viewportHeight > 0) {
+            root.style.setProperty('--ui-visual-viewport-height', `${viewportHeight}px`);
+        }
+
+        const navigationRect = navigation.getBoundingClientRect();
+        if (navigationRect.height > 0) {
+            const viewportBottom = Math.floor((visualViewport?.offsetTop || 0) + (visualViewport?.height || window.innerHeight));
+            const reserve = Math.ceil(Math.max(0, viewportBottom - navigationRect.top));
+            root.style.setProperty('--ui-mobile-nav-reserve', `${reserve}px`);
+        }
+
+        const chatHeight = Math.ceil(chatToggle?.getBoundingClientRect().height || 0);
+        if (chatHeight > 0) {
+            root.style.setProperty('--ui-chat-control-height', `${chatHeight}px`);
+        }
+    };
+    const mobileBottomNavigation = document.querySelector('.mobile-bottom-nav');
+    const chatToggleControl = document.getElementById('chat-toggle');
+    if (mobileBottomNavigation) {
+        if (window.ResizeObserver) {
+            const floatingNavigationObserver = new ResizeObserver(syncFloatingNavigationReserve);
+            floatingNavigationObserver.observe(mobileBottomNavigation);
+            if (chatToggleControl) floatingNavigationObserver.observe(chatToggleControl);
+        }
+        window.addEventListener('resize', syncFloatingNavigationReserve, { passive: true });
+        window.addEventListener('orientationchange', syncFloatingNavigationReserve, { passive: true });
+        window.visualViewport?.addEventListener('resize', syncFloatingNavigationReserve, { passive: true });
+        window.visualViewport?.addEventListener('scroll', syncFloatingNavigationReserve, { passive: true });
+        syncFloatingNavigationReserve();
+    }
+    const floatingLayerCoordinator = (() => {
+        let activeLayer = '';
+        const set = (layer, open) => {
+            const nextLayer = open ? layer : (activeLayer === layer ? '' : activeLayer);
+            if (nextLayer === activeLayer) return activeLayer;
+            activeLayer = nextLayer;
+            document.body.dataset.floatingLayer = activeLayer;
+            window.dispatchEvent(new CustomEvent('inventory:floating-layer', {
+                detail: { layer: activeLayer, open: Boolean(activeLayer) },
+            }));
+            return activeLayer;
+        };
+        return { set, active: () => activeLayer };
+    })();
+    window.inventoryFloatingLayer = floatingLayerCoordinator;
     let notificationSoundEnabled = localStorage.getItem(soundPreferenceKey) !== '0';
     let notificationAudioContext = null;
     let notificationAudioReady = false;
@@ -39,8 +100,8 @@
     const updateSoundButton = () => {
         if (!soundButton) return;
         soundButton.setAttribute('aria-pressed', notificationSoundEnabled ? 'true' : 'false');
-        soundButton.setAttribute('aria-label', notificationSoundEnabled ? (notificationI18n.disableSound || 'Tắt âm thanh thông báo') : (notificationI18n.enableSound || 'Bật âm thanh thông báo'));
-        soundButton.title = notificationSoundEnabled ? (notificationI18n.soundOn || 'Đang bật âm thanh thông báo') : (notificationI18n.soundOff || 'Đã tắt âm thanh thông báo');
+        soundButton.setAttribute('aria-label', notificationSoundEnabled ? notificationI18n.disableSound : notificationI18n.enableSound);
+        soundButton.title = notificationSoundEnabled ? notificationI18n.soundOn : notificationI18n.soundOff;
         if (soundIcon) soundIcon.innerHTML = notificationSoundEnabled ? '&#128266;' : '&#128263;';
     };
     const unlockNotificationAudio = async () => {
@@ -101,7 +162,7 @@
     window.inventoryNotify = (key, label) => {
         if (!key || !claimNotification(String(key))) return;
         playNotificationTone();
-        startTitleBlink(String(label || notificationI18n.chat || 'Thông báo mới'));
+        startTitleBlink(String(label || notificationI18n.chat));
     };
     soundButton?.addEventListener('click', async () => {
         notificationSoundEnabled = !notificationSoundEnabled;
@@ -124,7 +185,9 @@
     const themeButton = document.getElementById('theme-toggle');
     const updateThemeLabel = () => {
         if (!themeButton) return;
-        themeButton.querySelector('.theme-label').textContent = root.dataset.theme === 'dark' ? 'Sáng' : 'Tối';
+        themeButton.querySelector('.theme-label').textContent = root.dataset.theme === 'dark'
+            ? uiI18n.themeLight
+            : uiI18n.themeDark;
     };
     themeButton?.addEventListener('click', () => {
         root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -148,6 +211,7 @@
         document.body.classList.toggle('menu-open', active);
         menuToggles.forEach(button => button.setAttribute('aria-expanded', active ? 'true' : 'false'));
         sidebar?.setAttribute('aria-hidden', active || desktopSidebar() ? 'false' : 'true');
+        window.inventoryFloatingLayer?.set('menu', active);
     };
     let menuReturnFocus = menuToggle;
     menuToggles.forEach(button => button.addEventListener('click', () => {
@@ -163,8 +227,9 @@
         const active = Boolean(desktopSidebar() && (collapsed || autoCompact));
         document.body.classList.toggle('sidebar-collapsed', active);
         sidebarCollapseButton?.setAttribute('aria-expanded', active ? 'false' : 'true');
-        sidebarCollapseButton?.setAttribute('aria-label', active ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng');
-        sidebarCollapseButton?.setAttribute('title', active ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng');
+        const label = active ? uiI18n.expandNavigation : uiI18n.collapseNavigation;
+        sidebarCollapseButton?.setAttribute('aria-label', label);
+        sidebarCollapseButton?.setAttribute('title', label);
         document.querySelectorAll('.sidebar nav > a, .sidebar nav > details > summary').forEach(item => {
             const label = item.querySelector('span:not(.nav-chevron)')?.textContent?.trim();
             if (label) item.title = active ? label : '';
@@ -194,7 +259,7 @@
     });
     document.querySelectorAll('input[name="phone"],input[name="customer_phone"]').forEach(input => {
         input.setAttribute('inputmode','numeric'); input.setAttribute('minlength','10'); input.setAttribute('maxlength','11'); input.setAttribute('pattern','(0[0-9]{9}|84[0-9]{9})');
-        input.addEventListener('invalid',()=>input.setCustomValidity(input.validity.patternMismatch||input.validity.tooShort?'Số điện thoại phải gồm 10 số bắt đầu bằng 0 hoặc 11 số bắt đầu bằng 84.':''));
+        input.addEventListener('invalid',()=>input.setCustomValidity(input.validity.patternMismatch||input.validity.tooShort?uiI18n.phoneNumberInvalid:''));
         input.addEventListener('input',()=>input.setCustomValidity(''));
     });
     const navGroups = [...document.querySelectorAll('.sidebar nav details[data-nav-group]')];
@@ -234,6 +299,13 @@
             group.open = true;
         });
     });
+    const activeMobilePanel = document.querySelector('.mobile-nav-panel a[aria-current="page"]')?.closest('.mobile-nav-panel');
+    if (activeMobilePanel) {
+        const activeMobileTile = document.querySelector(`[data-nav-panel="${activeMobilePanel.dataset.panel}"]`);
+        activeMobileTile?.classList.add('active');
+        activeMobileTile?.setAttribute('aria-expanded', 'true');
+        activeMobileTile?.insertAdjacentElement('afterend', activeMobilePanel);
+    }
     const globalSearch = document.getElementById('global-search');
     const globalSearchInput = document.getElementById('global-search-input');
     const globalSearchResults = document.getElementById('global-search-results');
@@ -243,7 +315,9 @@
         const active = Boolean(open && narrowShellMedia.matches);
         globalSearch.classList.toggle('mobile-open', active);
         mobileSearchToggle.setAttribute('aria-expanded', active ? 'true' : 'false');
-        mobileSearchToggle.setAttribute('aria-label', active ? 'Đóng tìm kiếm toàn hệ thống' : 'Mở tìm kiếm toàn hệ thống');
+        mobileSearchToggle.setAttribute('aria-label', active
+            ? uiI18n.closeGlobalSearch
+            : uiI18n.openGlobalSearch);
         if (active) window.requestAnimationFrame(() => globalSearchInput?.focus());
     };
     mobileSearchToggle?.addEventListener('click', () => setMobileSearch(!globalSearch?.classList.contains('mobile-open')));
@@ -265,13 +339,13 @@
             links.forEach((link, itemIndex) => link.classList.toggle('is-active', itemIndex === activeSearchIndex));
             links[activeSearchIndex].scrollIntoView({block: 'nearest'});
         };
-        const renderSearchResults = results => {
+        const renderSearchResults = (results, message = null) => {
             globalSearchResults.replaceChildren();
             const values = Array.isArray(results) ? results : [];
             if (!values.length) {
                 const empty = document.createElement('p');
                 empty.className = 'shell-search-empty';
-                empty.textContent = 'Không tìm thấy chức năng, sản phẩm hoặc serial phù hợp.';
+                empty.textContent = message || uiI18n.globalSearchEmpty;
                 globalSearchResults.append(empty);
             } else {
                 values.forEach(result => {
@@ -296,6 +370,7 @@
             if (term.length < 2) return closeSearch();
             searchRequest?.abort();
             searchRequest = new AbortController();
+            globalSearchResults.setAttribute('aria-busy', 'true');
             try {
                 const endpoint = new URL(globalSearch.dataset.searchUrl, location.origin);
                 endpoint.searchParams.set('q', term);
@@ -304,7 +379,9 @@
                 const payload = await response.json();
                 renderSearchResults(payload.results);
             } catch (error) {
-                if (error.name !== 'AbortError') closeSearch();
+                if (error.name !== 'AbortError') renderSearchResults([], uiI18n.globalSearchError);
+            } finally {
+                globalSearchResults.removeAttribute('aria-busy');
             }
         };
         globalSearch.addEventListener('submit', event => {
@@ -328,12 +405,12 @@
         window.InventoryMobileCodeScanner?.attach({
             trigger: document.getElementById('global-search-camera'),
             input: globalSearchInput,
-            title: 'Quét mã để tìm kiếm',
+            title: uiI18n.scanCodeSearch,
             onScan: value => {
                 globalSearchInput.value = value;
                 globalSearchInput.dispatchEvent(new Event('input', {bubbles: true}));
                 globalSearchInput.focus();
-                return {accepted: true, status: 'success', message: `Đang tìm “${value}”…`, keepOpen: false};
+                return {accepted: true, status: 'success', message: uiI18n.searchingCode.replace(':value', value), keepOpen: false};
             },
         });
     }
@@ -343,15 +420,22 @@
         const scopePath = (() => {
             try { return new URL(scope, location.origin).pathname.replace(/\/+$/, '') || ''; } catch (_) { return ''; }
         })();
-        const storageKey = 'inventory-workspace-tabs-v5:' + scope;
+        const userScope = String(workspaceTabs.dataset.userId || 'guest');
+        const legacyStorageKey = 'inventory-workspace-tabs-v5:' + scope;
+        const storageKey = 'inventory-workspace-tabs-v6:' + scope + ':user:' + userScope;
         const closedStorageKey = storageKey + ':closed';
         const legacyScopedKey = 'inventory-workspace-tabs-v2:' + scope;
         const legacyKey = 'inventory-workspace-tabs-v1';
+        try {
+            [legacyStorageKey, legacyStorageKey + ':closed', legacyScopedKey, legacyScopedKey + ':closed', legacyKey]
+                .forEach(key => localStorage.removeItem(key));
+        } catch (_) {}
         const list = document.getElementById('workspace-tabs-list');
         const row = document.getElementById('workspace-tabs-row');
         const clearButton = document.getElementById('workspace-tabs-clear');
         const mobileToggle = document.getElementById('workspace-tabs-mobile-toggle');
         const countBadge = document.getElementById('workspace-tabs-count');
+        const mobileTabsMedia = window.matchMedia('(max-width: 700px)');
         const maxTabs = 10;
         const rawPath = value => {
             try {
@@ -409,9 +493,20 @@
             return `${base}${path}${parsed.query}` || '/';
         }
         const tabKey = value => {
-            return parseTab(value).path;
+            const parsed = parseTab(value);
+            return `${parsed.path}${parsed.query}`;
         };
         const currentKey = tabKey(currentUrl);
+        const currentPath = parseTab(currentUrl).path;
+        const allowedNavigationPaths = [...new Set(
+            [...document.querySelectorAll('#sidebar a[href], .mobile-bottom-nav a[href]')]
+                .map(anchor => parseTab(anchor.href).path)
+        )];
+        const isAllowedStoredTab = item => {
+            const path = parseTab(item.url).path;
+            if (path === currentPath) return true;
+            return allowedNavigationPaths.some(base => path === base || (base !== '/' && path.startsWith(base + '/')));
+        };
         const shouldTrack = !excluded.some(path => currentKey.includes(path));
         const cleanTitle = value => String(value || '')
             .replace(/\s+/g, ' ')
@@ -422,12 +517,24 @@
             || cleanTitle(document.querySelector('.header-title strong')?.textContent)
             || cleanTitle(document.querySelector('h1')?.textContent)
             || cleanTitle(document.title)
-            || 'Trang đang mở';
+            || uiI18n.currentPage;
+        const localizedTitlesByPath = new Map();
+        [...document.querySelectorAll('#sidebar a[href], .mobile-bottom-nav a[href]')].forEach(anchor => {
+            const path = parseTab(anchor.href).path;
+            const title = cleanTitle(anchor.querySelector('span:last-child')?.textContent || anchor.textContent);
+
+            if (title && !localizedTitlesByPath.has(path)) localizedTitlesByPath.set(path, title);
+        });
+        localizedTitlesByPath.set(currentPath, getTitle());
+        const localizedTitleForUrl = (url, fallback) => localizedTitlesByPath.get(parseTab(url).path)
+            || cleanTitle(fallback)
+            || uiI18n.currentPage;
         const uniqueStoredTabs = tabs => {
             const seen = new Set();
             return (tabs || [])
                 .filter(item => item?.url && item?.title)
-                .map(item => ({...item, url: tabUrl(item.url), title: cleanTitle(item.title) || 'Trang đang mở'}))
+                .map(item => ({...item, url: tabUrl(item.url), title: localizedTitleForUrl(item.url, item.title)}))
+                .filter(isAllowedStoredTab)
                 .filter(item => {
                     const key = tabKey(item.url);
                     if (seen.has(key)) return false;
@@ -473,6 +580,22 @@
             closed.delete(tabKey(value));
             saveClosedTabs(closed);
         };
+        const navigateToWorkspaceTab = value => {
+            const target = tabUrl(value);
+            const targetKey = tabKey(target);
+            forgetClosedTab(target);
+            if (targetKey === currentKey) return {url: target, navigated: false};
+            location.assign(target);
+            return {url: target, navigated: true};
+        };
+        window.inventoryWorkspace = Object.freeze({
+            navigateTo: navigateToWorkspaceTab,
+            reopen: value => {
+                const target = tabUrl(value);
+                forgetClosedTab(target);
+                return target;
+            },
+        });
         const renderTabs = tabs => {
             if (!list) return;
             const uniqueTabs = uniqueStoredTabs(tabs);
@@ -483,7 +606,7 @@
                 const title = escapeAttr(tab.title);
                 return `<div class="workspace-tab${active}" role="listitem" data-url="${url}">
                     <a href="${url}" title="${title}">${title}</a>
-                    <button type="button" class="workspace-tab-close" data-close-tab="${url}" aria-label="Đóng tab ${title}">&times;</button>
+                    <button type="button" class="workspace-tab-close" data-close-tab="${url}" aria-label="${escapeAttr(uiI18n.closeTab.replace(':title', tab.title))}">&times;</button>
                 </div>`;
             }).join('');
             saveTabs(uniqueTabs);
@@ -553,6 +676,10 @@
             if (!anchor || anchor.closest('.workspace-tabs')) return;
             forgetClosedTab(anchor.dataset.workspaceTarget || anchor.href);
         }, true);
+        window.addEventListener('inventory:workspace-reopen', event => {
+            const targetUrl = event.detail?.url;
+            if (typeof targetUrl === 'string' && targetUrl !== '') window.inventoryWorkspace.reopen(targetUrl);
+        });
         window.addEventListener('pageshow', event => {
             if (redirectIfCurrentTabWasClosed()) return;
             if (event.persisted) {
@@ -560,13 +687,34 @@
                 renderTabs(tabs);
             }
         });
-        mobileToggle?.addEventListener('click', () => {
-            const open = workspaceTabs.dataset.open !== '1';
+        const setMobileTabsOpen = open => {
+            if (!row || !mobileTabsMedia.matches) return;
             workspaceTabs.dataset.open = open ? '1' : '0';
-            mobileToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            row.hidden = !open && window.matchMedia('(max-width: 700px)').matches;
+            mobileToggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+            row.hidden = !open;
+        };
+        const closeMobileTabsWhenOutside = event => {
+            if (!mobileTabsMedia.matches || workspaceTabs.dataset.open !== '1' || workspaceTabs.contains(event.target)) return;
+            setMobileTabsOpen(false);
+        };
+        mobileToggle?.addEventListener('click', () => setMobileTabsOpen(workspaceTabs.dataset.open !== '1'));
+        document.addEventListener('pointerdown', closeMobileTabsWhenOutside, true);
+        document.addEventListener('focusin', closeMobileTabsWhenOutside, true);
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !mobileTabsMedia.matches || workspaceTabs.dataset.open !== '1') return;
+            setMobileTabsOpen(false);
+            mobileToggle?.focus();
         });
-        if (window.matchMedia('(max-width: 700px)').matches && row) row.hidden = true;
+        window.addEventListener('resize', () => {
+            if (!mobileTabsMedia.matches) {
+                row && (row.hidden = false);
+                workspaceTabs.dataset.open = '0';
+                mobileToggle?.setAttribute('aria-expanded', 'false');
+            } else {
+                setMobileTabsOpen(false);
+            }
+        });
+        if (mobileTabsMedia.matches && row) row.hidden = true;
     }
     document.querySelectorAll('.business-lookup').forEach(box => {
         const form = box.closest('form');
@@ -576,11 +724,11 @@
         button?.addEventListener('click', async () => {
             const taxCode = String(field('tax_code')?.value || '').trim();
             if (!/^\d{10}(-?\d{3})?$/.test(taxCode)) {
-                status.textContent = 'Mã số thuế phải gồm 10 số hoặc mã chi nhánh 13 số.';
+                status.textContent = uiI18n.taxCodeInvalid;
                 status.className = 'business-lookup-status field-error';
                 return;
             }
-            button.disabled = true; status.textContent = 'Đang tra cứu...'; status.className = 'business-lookup-status';
+            button.disabled = true; status.textContent = uiI18n.taxLookupLoading; status.className = 'business-lookup-status';
             try {
                 const response = await fetch(box.dataset.lookupUrl, {method:'POST',headers:{'X-CSRF-TOKEN':window.sessionConflictConfig.csrf,'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({tax_code:taxCode})});
                 const data = await response.json();
@@ -589,11 +737,11 @@
                 if (field('tax_code')) field('tax_code').value = data.tax_code || taxCode;
                 if (field('tax_lookup_source')) field('tax_lookup_source').value = data.source || '';
                 if (field('tax_lookup_at')) field('tax_lookup_at').value = new Date().toISOString();
-                status.innerHTML = `Đã lấy dữ liệu từ ${data.source || 'dịch vụ tra cứu'}. <a href="${data.official_url}" target="_blank" rel="noopener">Đối chiếu tại Cục Thuế</a>`;
+                status.innerHTML = `${uiI18n.taxLookupSource.replace(':source', data.source || uiI18n.taxLookupSourceFallback)} <a href="${data.official_url}" target="_blank" rel="noopener">${uiI18n.taxLookupOfficial}</a>`;
                 status.className = 'business-lookup-status positive';
             } catch (error) {
                 const official = error.official_url || 'https://tracuunnt.gdt.gov.vn/tcnnt/mstdn.jsp';
-                status.innerHTML = `${error.message || 'Không thể tra cứu tự động.'} <a href="${official}" target="_blank" rel="noopener">Tra cứu tại Cục Thuế</a>`;
+                status.innerHTML = `${error.message || uiI18n.taxLookupFailed} <a href="${official}" target="_blank" rel="noopener">${uiI18n.taxLookupOfficial}</a>`;
                 status.className = 'business-lookup-status field-error';
             } finally { button.disabled = false; }
         });
@@ -601,16 +749,21 @@
     document.querySelectorAll('[data-nav-panel]').forEach(button => button.addEventListener('click', () => {
         const name = button.dataset.navPanel;
         const wasActive = button.classList.contains('active');
-        document.querySelectorAll('[data-nav-panel]').forEach(item => item.classList.remove('active'));
+        document.querySelectorAll('[data-nav-panel]').forEach(item => {
+            item.classList.remove('active');
+            item.setAttribute('aria-expanded', 'false');
+        });
         document.querySelectorAll('.mobile-nav-panel').forEach(panel => panel.classList.remove('active'));
         if (!wasActive) {
             const panel = document.querySelector(`.mobile-nav-panel[data-panel="${name}"]`);
             button.classList.add('active');
+            button.setAttribute('aria-expanded', 'true');
             panel?.classList.add('active');
             button.insertAdjacentElement('afterend', panel);
         }
     }));
     const chatConfig = window.internalChatConfig;
+    const chatI18n = window.internalChatI18n || {};
     const chatRoot = document.getElementById('internal-chat');
     if (chatRoot && chatConfig?.enabled) {
         const toggle = document.getElementById('chat-toggle');
@@ -627,7 +780,7 @@
         const jumpLatest = document.createElement('button');
         jumpLatest.type = 'button';
         jumpLatest.className = 'chat-jump-latest';
-        jumpLatest.textContent = 'Tin mới nhất';
+        jumpLatest.textContent = chatI18n.latest_messages;
         jumpLatest.hidden = true;
         messagesBox.insertAdjacentElement('afterend', jumpLatest);
         let users = [], conversations = [], activeConversation = null, lastMessageId = 0, pollTimer = null, previousUnread = null, userReadingHistory = false;
@@ -645,17 +798,24 @@
         };
         messagesBox.addEventListener('scroll', refreshJumpLatest, {passive: true});
         jumpLatest.addEventListener('click', scrollToLatest);
-        const setOpen = open => {
+        const setOpen = (open, coordinate = true) => {
             chatRoot.dataset.open = open ? '1' : '0';
             if (openControl) openControl.checked = open;
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
             localStorage.setItem('inventory-chat-open', open ? '1' : '0');
+            if (coordinate) window.inventoryFloatingLayer?.set('chat', open);
             if (open && activeConversation) loadMessages(false, true);
         };
+        window.addEventListener('inventory:floating-layer', event => {
+            const state = event.detail || {};
+            if (state.open && state.layer !== 'chat' && chatRoot.dataset.open === '1') {
+                setOpen(false, false);
+            }
+        });
         const setUnread = (count, notify = false, eventSignature = '') => {
             const total = Number(count || 0);
             if (notify && previousUnread !== null && total > previousUnread) {
-                window.inventoryNotify?.(`chat:${eventSignature || total}`, notificationI18n.chat || 'Chat nội bộ');
+                window.inventoryNotify?.(`chat:${eventSignature || total}`, notificationI18n.chat);
             }
             previousUnread = total;
             unreadBadge.hidden = total <= 0;
@@ -668,9 +828,9 @@
         const responseMessage = async response => {
             try {
                 const data = await response.json();
-                return data.message || data.error || `Chat lỗi ${response.status}.`;
+                return data.message || data.error || chatI18n.chat_error.replace(':status', response.status);
             } catch (_) {
-                return `Chat lỗi ${response.status}.`;
+                return chatI18n.chat_error.replace(':status', response.status);
             }
         };
         const renderList = () => {
@@ -694,13 +854,13 @@
             list.innerHTML = rows.length ? rows.map(item => {
                 const badge = item.unread > 0 ? `<b>${item.unread > 99 ? '99+' : item.unread}</b>` : '';
                 return `<button type="button" class="chat-list-item ${activeConversation?.id === item.id && item.type === 'conversation' ? 'active' : ''}" data-type="${item.type}" data-id="${item.id}"><span>${escapeHtml(item.name)}<small>${escapeHtml(item.role || item.last_message_at || '')}</small></span>${badge}</button>`;
-            }).join('') : '<p class="muted">Không có người dùng phù hợp.</p>';
+            }).join('') : `<p class="muted">${escapeHtml(chatI18n.no_user)}</p>`;
         };
         const appendMessages = (messages, forceScroll = false) => {
             const shouldStick = forceScroll || !lastMessageId || (!userReadingHistory && isNearLatest());
             const oldBottom = messagesBox.scrollHeight - messagesBox.scrollTop;
             if (!messages.length && !lastMessageId) {
-                messagesBox.innerHTML = '<p class="muted">Chưa có tin nhắn. Hãy gửi lời chào đầu tiên.</p>';
+                messagesBox.innerHTML = `<p class="muted">${escapeHtml(chatI18n.no_messages)}</p>`;
                 refreshJumpLatest();
                 return;
             }
@@ -732,12 +892,12 @@
                 const messages = data.messages || [];
                 appendMessages(messages, forceScroll || (!onlyNew && !userReadingHistory));
                 const newestIncoming = onlyNew ? [...messages].reverse().find(message => !message.mine) : null;
-                if (newestIncoming) window.inventoryNotify?.(`chat-message:${newestIncoming.id}`, notificationI18n.chat || 'Chat nội bộ');
+                if (newestIncoming) window.inventoryNotify?.(`chat-message:${newestIncoming.id}`, notificationI18n.chat);
                 setUnread(data.unread, false);
                 conversations = conversations.map(item => item.id === activeConversation.id ? {...item, unread:0} : item);
                 renderList();
             } catch (_) {
-                showChatError('Không kết nối được Chat nội bộ. Vui lòng tải lại trang hoặc kiểm tra cập nhật hệ thống.');
+                showChatError(chatI18n.connection_failed);
             }
         };
         const activateConversation = async conversation => {
@@ -746,7 +906,7 @@
             userReadingHistory = false;
             input.disabled = false;
             send.disabled = false;
-            messagesBox.innerHTML = '<p class="muted">Đang tải tin nhắn...</p>';
+            messagesBox.innerHTML = `<p class="muted">${escapeHtml(chatI18n.loading_messages)}</p>`;
             renderList();
             await loadMessages(false, true);
         };
@@ -765,7 +925,7 @@
                 setUnread(data.unread, previousUnread !== null, newest);
                 renderList();
             } catch (_) {
-                showChatError('Không kết nối được Chat nội bộ. Vui lòng tải lại trang hoặc kiểm tra cập nhật hệ thống.');
+                showChatError(chatI18n.connection_failed);
             }
         };
         list.addEventListener('click', async event => {
@@ -788,7 +948,7 @@
                 conversations = [conversation, ...conversations.filter(item => item.id !== conversation.id)];
                 activateConversation(conversation);
             } catch (_) {
-                showChatError('Không tạo được cuộc trò chuyện. Vui lòng thử lại.');
+                showChatError(chatI18n.conversation_failed);
             }
         });
         form.addEventListener('submit', async event => {
@@ -803,7 +963,7 @@
                 appendMessages([data.message], true);
                 conversations = data.conversations || conversations;
                 renderList();
-            } catch (_) { input.value = body; showChatError('Không gửi được tin nhắn. Vui lòng thử lại.'); }
+            } catch (_) { input.value = body; showChatError(chatI18n.send_failed); }
         });
         document.querySelectorAll('.chat-emoji [data-emoji]').forEach(button => button.addEventListener('click', () => {
             input.value += button.dataset.emoji;
@@ -813,6 +973,12 @@
         openControl?.addEventListener('change', () => setOpen(openControl.checked));
         toggle.addEventListener('click', () => setTimeout(() => setOpen(openControl ? openControl.checked : chatRoot.dataset.open !== '1'), 0));
         hide.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); setOpen(false); });
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || chatRoot.dataset.open !== '1') return;
+            event.preventDefault();
+            setOpen(false);
+            toggle.focus();
+        });
         bootstrap().then(() => setOpen(localStorage.getItem('inventory-chat-open') === '1'));
         pollTimer = setInterval(async () => {
             await bootstrap();
@@ -841,7 +1007,7 @@
         };
         const showConflict = data => {
             if (conflictDialog.open && conflictId === data.id) return;
-            window.inventoryNotify?.(`login:${data.id}`, notificationI18n.newLogin || 'Yêu cầu đăng nhập mới');
+            window.inventoryNotify?.(`login:${data.id}`, notificationI18n.newLogin);
             resolving=false;conflictDialog.querySelectorAll('button').forEach(button => button.disabled = false);conflictId=data.id;remaining=Math.max(0,Math.ceil(Number(data.remaining??20)));document.getElementById('conflict-ip').textContent=data.ip;document.getElementById('conflict-countdown').textContent=remaining;conflictDialog.showModal();clearInterval(countdownTimer);countdownTimer=setInterval(()=>{remaining=Math.max(0,remaining-1);document.getElementById('conflict-countdown').textContent=remaining;if(remaining<=0)resolveConflict('approve')},1000);
         };
         document.getElementById('conflict-approve').onclick=()=>resolveConflict('approve');document.getElementById('conflict-reject').onclick=()=>resolveConflict('reject');

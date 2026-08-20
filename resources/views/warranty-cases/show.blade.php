@@ -41,7 +41,7 @@
         'lost' => __('ui.shipping_page.lost'),
     ];
 @endphp
-<div class="graphite-module graphite-operations-v2 graphite-warranty graphite-warranty-show">
+<div class="graphite-module graphite-operations-v2 graphite-warranty graphite-warranty-show" data-assistant-target="warranty.case.progress" data-assistant-context-key="warranty_case_id" data-assistant-context-value="{{ $case->id }}">
 <div class="topbar">
     <div>
         <h1>{{ $case->code }}</h1>
@@ -81,20 +81,37 @@
             </dl>
             <div class="warranty-case-items">
                 @foreach($case->items as $item)
-                    <article class="warranty-case-item">
+                    <article class="warranty-case-item" data-assistant-target="warranty.case.item" data-assistant-context-key="warranty_case_item_id" data-assistant-context-value="{{ $item->id }}">
                         <x-product-thumbnail :product="$item->product" :size="48" class="warranty-item-thumbnail" />
-                        <h3>Sản phẩm {{ $loop->iteration }}: {{ $item->product?->name }}</h3>
+                        <h3>{{ __('ui.warranty_show.item_number', ['number' => $loop->iteration]) }}: {{ $item->product?->name }}</h3>
                         <dl class="detail-grid">
-                            <div><dt>{{ __('ui.warranty_show.serial') }}</dt><dd>{{ $item->serial_text }}</dd></div>
+                            <div><dt>{{ __('ui.warranty_show.internal_tracking_code') }}</dt><dd>{{ $item->serialNumber?->serial ?: $item->serial_text }}</dd></div>
+                            @if($item->serialNumber?->manufacturer_serial)
+                                <div><dt>{{ __('ui.warranty_show.manufacturer_serial') }}</dt><dd>{{ $item->serialNumber->manufacturer_serial }}</dd></div>
+                            @endif
                             <div><dt>{{ __('ui.warranty_show.product') }}</dt><dd>{{ $item->product?->name }} · {{ $item->category?->display_name ?: $item->product?->category?->display_name }}</dd></div>
                             <div><dt>{{ __('ui.warranty_show.eligibility') }}</dt><dd>{{ $eligibilityLabels[$item->eligibility] ?? $item->eligibility }}</dd></div>
                             <div><dt>{{ __('ui.warranty_show.warranty_until') }}</dt><dd>{{ $item->warranty_expires_at?->format('d/m/Y') ?: '-' }}@if($item->warranty_name) · {{ $item->warranty_name }}@endif</dd></div>
                             <div class="full"><dt>{{ __('ui.warranty_show.symptoms') }}</dt><dd>{{ $item->symptoms ?: '-' }}</dd></div>
                             <div class="full"><dt>{{ __('ui.warranty_show.condition') }}</dt><dd>{{ $item->physical_condition ?: '-' }}</dd></div>
                             <div><dt>{{ __('ui.warranty_show.accessories') }}</dt><dd>{{ $item->accessories ?: '-' }}</dd></div>
-                            <div><dt>Kết quả riêng</dt><dd>{{ $item->resolution ?: '-' }}@if($item->replacementSerial) · Serial thay: {{ $item->replacementSerial->serial }}@endif</dd></div>
-                            @if($item->diagnosis || $item->resolution_note)<div class="full"><dt>Chẩn đoán / ghi chú xử lý</dt><dd>{{ $item->diagnosis ?: '-' }} · {{ $item->resolution_note ?: '-' }}</dd></div>@endif
+                            <div><dt>{{ __('ui.warranty_show.item_resolution') }}</dt><dd>{{ $item->resolution ?: '-' }}@if($item->replacementSerial) · {{ __('ui.warranty_show.replacement_serial_label') }}: {{ $item->replacementSerial->serial }}@endif</dd></div>
+                            @if($item->diagnosis || $item->resolution_note)<div class="full"><dt>{{ __('ui.warranty_show.diagnosis_resolution_note') }}</dt><dd>{{ $item->diagnosis ?: '-' }} · {{ $item->resolution_note ?: '-' }}</dd></div>@endif
                         </dl>
+                        <div class="warranty-item-actions" data-assistant-target="warranty.case.alias">
+                            @if($canPrintWarranty && $item->serialNumber)
+                                <a class="button" target="_blank" href="{{ route('warranty-cases.label', [$case, $item]) }}">{{ __('ui.warranty_show.print_serial_label') }}</a>
+                            @endif
+                            @if($canEditWarranty && $item->serialNumber?->ownership === 'customer_asset' && !$item->serialNumber->manufacturer_serial)
+                                <form method="POST" action="{{ route('warranty-cases.manufacturer-serial', [$case, $item]) }}">
+                                    @csrf
+                                    <label>{{ __('ui.warranty_show.manufacturer_serial') }}
+                                        <input name="manufacturer_serial" maxlength="255" required autocomplete="off">
+                                    </label>
+                                    <button type="submit">{{ __('ui.warranty_show.add_manufacturer_serial') }}</button>
+                                </form>
+                            @endif
+                        </div>
                     </article>
                 @endforeach
             </div>
@@ -161,7 +178,7 @@
         @if($canEditWarranty && !in_array($case->status, ['returned', 'refunded', 'rejected']))
             <section class="panel warranty-action">
                 <h2>{{ $case->service_type === 'warranty' ? __('ui.warranty_show.process_warranty') : __('ui.warranty_show.process_service') }}</h2>
-                <form method="POST" enctype="multipart/form-data" action="{{ route('warranty-cases.transition', $case) }}" class="form-grid">
+                <form method="POST" enctype="multipart/form-data" action="{{ route('warranty-cases.transition', $case) }}" class="form-grid" data-assistant-target="warranty.case.progress">
                     @csrf
                     @method('PATCH')
                     <label class="full">{{ __('ui.warranty_show.next_step') }}<select name="status" id="next-status" required><option value="">{{ __('ui.warranty_show.choose_step') }}</option>@foreach($nextStatuses as $status)<option value="{{ $status }}">{{ $status === 'rejected' && $case->service_type === 'repair_service' ? __('ui.warranty_cases.status_repair_rejected') : ($statuses[$status] ?? $status) }}</option>@endforeach</select></label>
@@ -195,19 +212,19 @@
                     </fieldset>
 
                     <fieldset class="full conditional-field warranty-item-results" data-status="inspecting repairing ready_return rejected provider_rejected">
-                        <legend>Kết quả riêng từng sản phẩm</legend>
+                        <legend>{{ __('ui.warranty_show.item_results') }}</legend>
                         @foreach($case->items as $item)
                             <section class="warranty-item-result">
-                                <strong>Sản phẩm {{ $loop->iteration }}: {{ $item->product?->name }} · {{ $item->serial_text }}</strong>
-                                <label>Chẩn đoán<textarea name="item_updates[{{ $item->id }}][diagnosis]">{{ $item->diagnosis }}</textarea></label>
-                                <label>Kết quả<select name="item_updates[{{ $item->id }}][resolution]"><option value="">Chưa xác định</option><option value="repaired">{{ __('ui.warranty_show.repaired') }}</option>@if($case->service_type === 'warranty')<option value="replaced">{{ __('ui.warranty_show.customer_replaced') }}</option><option value="refunded">{{ __('ui.warranty_show.customer_refunded_result') }}</option>@endif<option value="returned_unchanged">{{ __('ui.warranty_show.returned_unchanged') }}</option>@if($case->service_type === 'repair_service')<option value="service_completed">{{ __('ui.warranty_show.service_completed') }}</option>@endif</select></label>
+                                <strong>{{ __('ui.warranty_show.item_number', ['number' => $loop->iteration]) }}: {{ $item->product?->name }} · {{ $item->serial_text }}</strong>
+                                <label>{{ __('ui.warranty_show.diagnosis_label') }}<textarea name="item_updates[{{ $item->id }}][diagnosis]">{{ $item->diagnosis }}</textarea></label>
+                                <label>{{ __('ui.warranty_show.result_label') }}<select name="item_updates[{{ $item->id }}][resolution]"><option value="">{{ __('ui.warranty_show.unknown') }}</option><option value="repaired">{{ __('ui.warranty_show.repaired') }}</option>@if($case->service_type === 'warranty')<option value="replaced">{{ __('ui.warranty_show.customer_replaced') }}</option><option value="refunded">{{ __('ui.warranty_show.customer_refunded_result') }}</option>@endif<option value="returned_unchanged">{{ __('ui.warranty_show.returned_unchanged') }}</option>@if($case->service_type === 'repair_service')<option value="service_completed">{{ __('ui.warranty_show.service_completed') }}</option>@endif</select></label>
                                 @if($case->service_type === 'warranty')<label>{{ __('ui.warranty_show.replacement_serial') }}<select name="item_replacements[{{ $item->id }}]"><option value="">{{ __('ui.warranty_show.choose_replacement_serial') }}</option>@foreach($replacementSerialsByProduct->get($item->product_id, collect()) as $serial)<option value="{{ $serial->id }}">{{ $serial->serial }} · {{ $serial->warehouse?->name }}</option>@endforeach</select></label>@endif
-                                <label>Ghi chú xử lý<textarea name="item_updates[{{ $item->id }}][resolution_note]">{{ $item->resolution_note }}</textarea></label>
+                                <label>{{ __('ui.warranty_show.resolution_note_label') }}<textarea name="item_updates[{{ $item->id }}][resolution_note]">{{ $item->resolution_note }}</textarea></label>
                             </section>
                         @endforeach
                     </fieldset>
 
-                    <label class="conditional-field" data-status="inspecting sent_provider repairing awaiting_replacement ready_return">{{ __('ui.warranty_show.expected_return_date') }}<input type="date" name="expected_return_date" value="{{ $case->expected_return_date?->toDateString() }}"></label>
+                    <label class="conditional-field" data-status="inspecting sent_provider repairing awaiting_replacement ready_return">{{ __('ui.warranty_show.expected_return_date') }}<x-date-control name="expected_return_date" value="{{ $case->expected_return_date?->toDateString() }}" /></label>
                     <label class="full">{{ __('ui.warranty_show.update_note') }}<textarea name="note"></textarea></label>
                     <label class="full">{{ __('ui.warranty_show.upload_files') }}<input type="file" name="attachments[]" multiple accept="image/*,video/mp4,video/quicktime,video/webm,application/pdf"></label>
                     <label>{{ __('ui.warranty_show.external_provider') }}<select name="external_provider"><option value="external">{{ __('ui.warranty_show.other_link') }}</option><option value="dropbox">{{ __('ui.warranty_show.dropbox') }}</option><option value="box">{{ __('ui.warranty_show.box') }}</option></select></label>

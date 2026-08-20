@@ -29,11 +29,15 @@ class InventoryReturn extends Model
         'return_date',
         'reason',
         'note',
+        'return_shipping_bearer',
+        'return_shipping_amount',
         'commercial_total',
         'debt_offset',
         'refund_due',
         'financial_status',
         'posted_at',
+        'commercial_confirmed_at',
+        'commercial_confirmed_by',
         'voided_at',
         'voided_by',
         'void_reason',
@@ -44,9 +48,11 @@ class InventoryReturn extends Model
         'posted_at' => 'datetime',
         'voided_at' => 'datetime',
         'commercial_total' => 'int',
+        'return_shipping_amount' => 'int',
         'debt_offset' => 'int',
         'refund_due' => 'int',
         'warranty_case_snapshot' => 'array',
+        'commercial_confirmed_at' => 'datetime',
     ];
 
     public static function types(): array
@@ -79,6 +85,13 @@ class InventoryReturn extends Model
         return $this->status === self::STATUS_VOIDED;
     }
 
+    public function isCommerciallyConfirmed(): bool
+    {
+        return $this->type === self::TYPE_CUSTOMER
+            && $this->isPosted()
+            && $this->commercial_confirmed_at !== null;
+    }
+
     public function originalDocument(): BelongsTo
     {
         return $this->belongsTo(InventoryDocument::class, 'original_document_id');
@@ -102,6 +115,11 @@ class InventoryReturn extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function commercialConfirmer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'commercial_confirmed_by');
     }
 
     public function voider(): BelongsTo

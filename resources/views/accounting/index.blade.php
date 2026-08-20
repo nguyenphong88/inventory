@@ -8,11 +8,10 @@
 @php($canEditAccounting = $currentUser?->canDo('accounting', 'edit'))
 @php($canDeleteAccounting = $currentUser?->canDo('accounting', 'delete'))
 @php($openDebtTotal = $debts->sum(fn ($debt) => max(0, $debt->grand_total - $debt->paid_amount)))
-<div class="graphite-module graphite-operations-v2 graphite-accounting graphite-list-page">
-<div class="topbar">
-    <div><h1>{{ __('ui.accounting_page.heading') }}</h1><span class="muted">{{ __('ui.accounting_page.subtitle') }}</span></div>
-    <div class="actions"><a class="button" href="{{ route('reports.index', ['type' => 'cashflow', 'from' => $from, 'to' => $to]) }}">{{ __('ui.accounting_page.cashflow_report') }}</a></div>
-</div>
+<x-v2.page class="graphite-accounting graphite-list-page" :title="__('ui.accounting_page.heading')" :description="__('ui.accounting_page.subtitle')">
+    <x-slot:actions>
+        <x-v2.action-group><a class="button" href="{{ route('reports.index', ['type' => 'cashflow', 'from' => $from, 'to' => $to]) }}">{{ __('ui.accounting_page.cashflow_report') }}</a></x-v2.action-group>
+    </x-slot:actions>
 
 <div class="accounting-summary">
     <section class="metric-card"><span class="accounting-metric-icon" aria-hidden="true">↗</span><span>{{ __('ui.accounting_page.period_receipts') }}</span><strong>{{ $money($receiptTotal) }}</strong></section>
@@ -63,7 +62,7 @@
             @csrf
             <label>{{ __('ui.accounting_page.transaction_type') }}<select name="direction"><option value="receipt">{{ __('ui.accounting_page.receipt') }}</option><option value="payment">{{ __('ui.accounting_page.payment') }}</option></select></label>
             <label>{{ __('ui.accounting_page.account') }}<select name="account_id" required>@foreach($accounts->where('active', true) as $account)<option value="{{ $account->id }}">{{ $account->name }}</option>@endforeach</select></label>
-            <label>{{ __('ui.accounting_page.transaction_date') }}<input type="date" name="transaction_date" value="{{ today()->toDateString() }}" required></label>
+            <label>{{ __('ui.accounting_page.transaction_date') }}<x-date-control name="transaction_date" value="{{ today()->toDateString() }}" required /></label>
             <label>{{ __('ui.accounting_page.amount') }}<input class="money-input" inputmode="numeric" name="amount" required></label>
             <label>{{ __('ui.accounting_page.category') }}<input name="category" list="account-categories" placeholder="{{ config('inventory.shipping_enabled') ? __('ui.accounting_page.shipping_cost_example') : __('ui.accounting_page.other_cost_example') }}" required><datalist id="account-categories"><option value="{{ __('ui.accounting_page.other_receipt') }}">@if(config('inventory.shipping_enabled'))<option value="{{ __('ui.accounting_page.shipping_cost') }}">@endif<option value="{{ __('ui.accounting_page.utility_cost') }}"><option value="{{ __('ui.accounting_page.salary_cost') }}"><option value="{{ __('ui.accounting_page.other_cost') }}"></datalist></label>
             <label>{{ __('ui.accounting_page.partner') }}<select name="partner_id"><option value="">{{ __('ui.common.unassigned') }}</option>@foreach($partners as $partner)<option value="{{ $partner->id }}">{{ $partner->name }}</option>@endforeach</select></label>
@@ -93,7 +92,7 @@
                             @csrf
                             <input type="hidden" name="expected_refund_due" value="{{ $return->refund_due }}">
                             <label>{{ __('ui.inventory_returns.refund_amount') }}<input value="{{ $money($return->refund_due) }}" disabled></label>
-                            <label>{{ __('ui.inventory_returns.refund_transaction_date') }}<input type="date" name="transaction_date" value="{{ today()->toDateString() }}" required></label>
+                            <label>{{ __('ui.inventory_returns.refund_transaction_date') }}<x-date-control name="transaction_date" value="{{ today()->toDateString() }}" required /></label>
                             <label>{{ __('ui.inventory_returns.refund_channel_account') }}<select name="account_id" required>@foreach($accounts->where('active', true) as $account)<option value="{{ $account->id }}">{{ $account->type === 'bank' ? __('ui.accounting_page.bank') : __('ui.accounting_page.cash') }} · {{ $account->name }}</option>@endforeach</select></label>
                             <label>{{ __('ui.inventory_returns.refund_reference') }}<input name="reference" maxlength="100" value="{{ $return->code }}"></label>
                             <label class="full">{{ __('ui.inventory_returns.refund_note') }}<input name="note" maxlength="1000"></label>
@@ -121,7 +120,7 @@
                     <form method="POST" action="{{ route('accounting.debts.settle', $debt) }}" class="form-grid compact-form">
                         @csrf
                         <label>{{ __('ui.accounting_page.account') }}<select name="account_id" required>@foreach($accounts->where('active', true) as $account)<option value="{{ $account->id }}">{{ $account->name }}</option>@endforeach</select></label>
-                        <label>{{ $debt->type === 'sale' ? __('ui.accounting_page.receipt_date') : __('ui.accounting_page.payment_date') }}<input type="date" name="transaction_date" value="{{ today()->toDateString() }}" required></label>
+                        <label>{{ $debt->type === 'sale' ? __('ui.accounting_page.receipt_date') : __('ui.accounting_page.payment_date') }}<x-date-control name="transaction_date" value="{{ today()->toDateString() }}" required /></label>
                         <label>{{ __('ui.accounting_page.amount') }}<input class="money-input" inputmode="numeric" name="amount" value="{{ $remaining }}" required></label>
                         <label>{{ __('ui.accounting_page.reference') }}<input name="reference" value="{{ $debt->code }}"></label>
                         <label class="full">{{ __('ui.accounting_page.note') }}<input name="note"></label>
@@ -137,7 +136,7 @@
 </div>
 
 <section class="panel mobile-table accounting-table">
-    <div class="section-heading"><h2>{{ __('ui.accounting_page.ledger') }}</h2><form method="GET" class="filter-inline"><input type="date" name="from" value="{{ $from }}"><input type="date" name="to" value="{{ $to }}"><button>{{ __('ui.actions.filter') }}</button></form></div>
+    <div class="section-heading"><h2>{{ __('ui.accounting_page.ledger') }}</h2><form method="GET" class="filter-inline"><x-date-control name="from" value="{{ $from }}" /><x-date-control name="to" value="{{ $to }}" /><button>{{ __('ui.actions.filter') }}</button></form></div>
     <div class="list-tools">@include('partials.per-page')</div>
     <div class="table-wrap">
         <table>
@@ -173,6 +172,6 @@
     </div>
     {{ $transactions->links() }}
 </section>
-</div>
+</x-v2.page>
 @endsection
 @push('scripts')<script>document.querySelectorAll('form').forEach(form=>form.addEventListener('submit',()=>form.querySelectorAll('.money-input').forEach(input=>input.value=String(input.value||'').replace(/\D/g,''))));document.querySelectorAll('.money-input').forEach(input=>{const format=()=>{const value=String(input.value||'').replace(/\D/g,'');input.value=value?Number(value).toLocaleString('vi-VN'):'';};input.addEventListener('input',format);format();});</script>@endpush

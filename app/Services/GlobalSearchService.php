@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Models\InventoryDocument;
 use App\Models\SerialNumber;
 use App\Models\User;
+use App\Models\Warehouse;
 use Illuminate\Support\Str;
 
 class GlobalSearchService
@@ -19,8 +21,23 @@ class GlobalSearchService
         $results = $this->menuResults($term, $user);
         $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
 
+        foreach ($this->documentResults($term, $user) as $document) {
+            $results[] = [
+                'kind' => 'document',
+                'label' => $document->code,
+                'meta' => __('ui.screen_copy.global_search_document_meta', [
+                    'type' => __('ui.documents.'.$document->type.'_heading'),
+                ]),
+                'url' => route('documents.show', [$document->type, $document]),
+            ];
+        }
+
         if ($user->canDo('products', 'view')) {
             Product::query()
+                ->when($user->isSalesProfile(), fn ($query) => $query->whereRaw(
+                    '(SELECT COALESCE(SUM(quantity_delta), 0) FROM stock_movements WHERE stock_movements.product_id = products.id AND stock_movements.warehouse_id = ?) > 0',
+                    [Warehouse::defaultId()]
+                ))
                 ->where(fn ($query) => $query->where('name', 'like', $like)->orWhere('sku', 'like', $like))
                 ->orderBy('name')
                 ->limit(6)
@@ -31,13 +48,15 @@ class GlobalSearchService
                         'label' => $product->name,
                         'meta' => 'Sản phẩm · SKU: '.$product->sku,
                         'url' => $user->canDo('inventory', 'view')
-                            ? route('inventory.show', $product)
+                            ? ($user->isSalesProfile()
+                                ? route('inventory.index', ['q' => $product->sku])
+                                : route('inventory.show', $product))
                             : route('products.index', ['q' => $product->sku]),
                     ];
                 });
         }
 
-        if ($user->canDo('inventory', 'view')) {
+        if ($user->canDo('inventory', 'view') && ! $user->isSalesProfile()) {
             SerialNumber::query()
                 ->with('product:id,name,sku')
                 ->where('serial', 'like', $like)
@@ -55,6 +74,42 @@ class GlobalSearchService
         }
 
         return array_slice($results, 0, 14);
+    }
+
+    private function documentResults(string $term, User $user)
+    {
+        $types = collect(['purchase', 'sale', 'quotation'])
+            ->filter(fn (string $type): bool => $user->canDo($type, 'view'))
+            ->values();
+        if ($types->isEmpty()) {
+            return collect();
+        }
+
+        $normalized = $this->normalize($term);
+        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $normalized);
+        $exact = $escaped;
+        $prefix = $escaped.'%';
+        $contains = '%'.$escaped.'%';
+
+        return InventoryDocument::query()
+            ->whereIn('type', $types)
+            ->when($user->isSalesProfile(), function ($query) use ($user): void {
+                $query->where(function ($owned) use ($user): void {
+                    $owned->where(function ($sale) use ($user): void {
+                        $sale->where('type', 'sale')
+                            ->whereRaw('COALESCE(salesperson_id, created_by) = ?', [$user->id]);
+                    })->orWhere(function ($other) use ($user): void {
+                        $other->where('type', '!=', 'sale')->where('created_by', $user->id);
+                    });
+                });
+            })
+            ->whereRaw('LOWER(code) LIKE ?', [$contains])
+            ->orderByRaw('CASE WHEN LOWER(code) = ? THEN 0 WHEN LOWER(code) LIKE ? THEN 1 ELSE 2 END', [$exact, $prefix])
+            ->orderBy('code')
+            ->limit(6)
+            ->get(['id', 'type', 'code', 'created_by', 'salesperson_id'])
+            ->filter(fn (InventoryDocument $document): bool => $user->canAccessDocumentRecord($document))
+            ->values();
     }
 
     private function menuResults(string $term, User $user): array
@@ -78,14 +133,14 @@ class GlobalSearchService
             ['Quản lý kho', 'danh sách kho hàng', 'warehouses.index', [], config('inventory.warehouses_enabled') && $user->canDo('warehouse', 'view')],
             ['Tồn kho', 'kho hàng sản phẩm serial', 'inventory.index', [], $user->canDo('inventory', 'view')],
             ['Bổ sung thông tin nguồn mua', 'metadata bảo hành serial còn tồn', 'inventory.serial.metadata.index', [], $user->canDo('inventory', 'edit')],
-            ['Nhập tồn kho', 'tồn đầu kỳ opening stock', 'products.opening-stock', [], $user->canDo('products', 'create')],
+            ['Nhập tồn kho', 'tồn đầu kỳ opening stock', 'products.opening-stock', [], $user->canDo('products', 'opening_stock') || $user->canDo('products', 'create')],
             ['Chuyển kho', 'điều chuyển tồn kho serial', 'warehouse-transfers.index', [], config('inventory.warehouses_enabled') && $user->canDo('warehouse', 'view')],
             ['Vật tư sử dụng', 'thiết bị vật tư nội bộ', 'equipment.index', [], config('inventory.equipment_usage_enabled') && $user->canDo('equipment', 'view')],
-            ['Báo cáo tồn kho', 'thống kê kho sản phẩm serial', 'reports.index', ['type' => 'inventory'], $user->canDo('reports', 'view') || $user->canDo('inventory', 'view')],
+            ['Báo cáo tồn kho', 'thống kê kho sản phẩm serial', 'reports.index', ['type' => 'inventory'], ! $user->isSalesProfile() && ($user->canDo('reports', 'view') || $user->canDo('inventory', 'view'))],
             ['Quản lý bảo hành', 'tiếp nhận sửa chữa dịch vụ', 'warranty-cases.index', [], config('inventory.warranty_management_enabled') && $user->canDo('warranty_cases', 'view')],
             ['Tra cứu bảo hành', 'kiểm tra lịch sử serial', 'warranty.index', [], config('inventory.warranty_management_enabled') && $user->canDo('warranty_cases', 'view')],
             ['Báo cáo bảo hành', 'thống kê sửa chữa dịch vụ', 'reports.index', ['type' => 'warranty'], config('inventory.warranty_management_enabled') && ($user->canDo('reports', 'view') || $user->canDo('warranty_cases', 'view'))],
-            ['Công cụ tạo Serial / QR / Barcode', 'tạo mã tem serial qr barcode', 'serials.index', [], $user->canDo('products', 'create')],
+            ['Công cụ tạo Serial / QR / Barcode', 'tạo mã tem serial qr barcode', 'serials.index', [], $user->canDo('products', 'serial_tools') || $user->canDo('products', 'create')],
             ['Nhập sản phẩm từ tệp', 'import excel danh sách sản phẩm', 'products.import', [], $user->canDo('products', 'import')],
             ['Quản lý tệp', 'file tài liệu đính kèm', 'files.index', [], $user->canDo('files', 'view')],
             ['Tổng quan kế toán', 'kế toán thu chi', 'accounting.index', [], config('inventory.accounting_enabled') && $user->canDo('accounting', 'view')],

@@ -30,6 +30,7 @@ class AccountingController extends Controller
         $period = AccountingTransaction::query()->whereBetween('transaction_date', [$from, $to]);
         $debts = InventoryDocument::query()->with('partner')
             ->whereIn('type', ['sale', 'purchase'])
+            ->completedFulfillment()
             ->where('payment_method', 'debt')
             ->orderByRaw('due_date IS NULL, due_date')
             ->get()

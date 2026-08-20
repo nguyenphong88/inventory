@@ -40,6 +40,10 @@
     align-items: start;
 }
 
+.document-v2[data-document-type="sale"] .document-header-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .document-v2 .document-header-grid > label {
     display: grid;
     grid-template-rows: minmax(38px, auto) var(--doc-control-height) minmax(20px, auto);
@@ -1001,5 +1005,181 @@
         min-width: 0;
         padding-inline: 8px;
         text-align: center;
+    }
+}
+.fulfillment-mode-display{
+    display:flex;
+    align-items:center;
+    min-height:44px;
+    padding:10px 12px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:var(--surface-soft);
+    font-weight:700;
+}
+
+.quantity-availability{
+    display:block;
+    min-height:18px;
+    margin-top:5px;
+    color:var(--muted);
+    font-size:11px;
+    line-height:1.35;
+}
+
+.quantity-availability.field-error{
+    color:var(--danger);
+    font-weight:700;
+}
+
+.document-row.has-availability-error{
+    border-color:color-mix(in srgb, var(--danger) 58%, var(--border));
+    box-shadow:0 0 0 2px color-mix(in srgb, var(--danger) 13%, transparent);
+}
+.warehouse-inline-workflow {
+    display: grid;
+    gap: 14px;
+    margin: 18px 16px 8px;
+    padding: 16px;
+    border: 1px solid var(--document-accent, #d58a45);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--surface-2) 92%, var(--document-accent, #d58a45));
+}
+
+.warehouse-inline-status,
+.warehouse-inline-scan,
+.warehouse-inline-actions {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.warehouse-inline-status {
+    justify-content: space-between;
+}
+
+.warehouse-inline-scan input {
+    flex: 1 1 320px;
+}
+
+.warehouse-inline-actions label {
+    flex: 1 1 360px;
+}
+
+.warehouse-inline-actions textarea {
+    min-height: 44px;
+}
+
+.warehouse-inline-cancel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid color-mix(in srgb, var(--danger) 34%, var(--border));
+}
+
+.warehouse-inline-cancel label {
+    min-width: 0;
+}
+
+.warehouse-inline-cancel textarea {
+    min-height: 52px;
+}
+
+.warehouse-inline-cancel .danger {
+    min-height: 44px;
+}
+
+.warehouse-operation-mode .document-header-band,
+.warehouse-operation-mode .document-summary-rail,
+.warehouse-operation-mode .document-secondary-section,
+.warehouse-operation-mode .document-row {
+    opacity: .88;
+}
+
+.warehouse-operation-mode :disabled {
+    opacity: 1;
+}
+
+.warehouse-operation-mode .combo-search,
+.warehouse-operation-mode input:disabled,
+.warehouse-operation-mode select:disabled,
+.warehouse-operation-mode textarea:disabled {
+    cursor: default;
+}
+
+.warehouse-operation-mode .warehouse-serial-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.warehouse-operation-mode .warehouse-serial-tags .serial-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 9px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+}
+
+.warehouse-operation-mode .warehouse-serial-tags .serial-tag button {
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0;
+}
+
+@media (max-width: 480px) {
+    .document-v2[data-document-type] .document-header-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .document-v2 input,
+    .document-v2 select,
+    .document-v2 textarea,
+    .document-v2 .combo-filter {
+        font-size: 16px !important;
+    }
+
+    .document-v2 .document-header-grid > label > .combo-search {
+        height: auto !important;
+        min-height: var(--doc-control-height);
+    }
+
+    .document-v2 .document-header-grid .combo-suggestions {
+        position: static;
+        inset: auto;
+        z-index: auto;
+        width: 100%;
+        margin-top: 4px;
+        max-height: var(--document-combo-max-height, min(240px, 38dvh));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}
+
+@media (max-width: 700px) {
+    .warehouse-inline-status,
+    .warehouse-inline-scan,
+    .warehouse-inline-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .warehouse-inline-scan input,
+    .warehouse-inline-actions label {
+        flex-basis: auto;
+        width: 100%;
+    }
+
+    .warehouse-inline-cancel {
+        grid-template-columns: 1fr;
+    }
+
+    .warehouse-inline-cancel .danger {
+        width: 100%;
     }
 }

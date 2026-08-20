@@ -17,6 +17,7 @@ use App\Services\ActivityLogger;
 use App\Services\InventoryService;
 use App\Services\PdfRenderer;
 use App\Services\ShipmentService;
+use App\Services\SalesRevenueService;
 use App\Services\VietnameseNumber;
 use App\Support\Pagination;
 use Carbon\Carbon;
@@ -52,9 +53,19 @@ class DocumentController extends Controller
     {
         $type = $this->validType($type);
         $this->authorizeDocumentAction($type, 'view');
+        $user = auth()->user();
+        $restrictToOwnDocuments = $user?->isSalesProfile() ?? false;
         $query = InventoryDocument::query()
             ->with(['partner', 'creator', 'warehouse'])
             ->where('type', $type);
+        if ($type === 'sale') {
+            $query->with(['items', 'commerciallyConfirmedCustomerReturns.items']);
+        }
+        if ($restrictToOwnDocuments) {
+            $type === 'sale'
+                ? $query->whereRaw('COALESCE(salesperson_id, created_by) = ?', [$user->id])
+                : $query->where('created_by', $user->id);
+        }
         if ($term = trim((string) $request->query('q'))) {
             $query->where(fn ($builder) => $builder->where('code', 'like', "%{$term}%")
                 ->orWhere('reference', 'like', "%{$term}%")
@@ -76,21 +87,38 @@ class DocumentController extends Controller
         if ($type === 'sale') {
             $sellerFilter = $request->validate([
                 'created_by' => ['nullable', 'integer', 'exists:users,id'],
+                'fulfillment_status' => ['nullable', 'in:pending,picking,ready,returned,fulfilled'],
             ]);
-            $selectedSellerId = isset($sellerFilter['created_by'])
+            $selectedSellerId = ! $restrictToOwnDocuments && isset($sellerFilter['created_by'])
                 ? (int) $sellerFilter['created_by']
                 : null;
-            $saleUserStats = (clone $query)
-                ->leftJoin('users', 'users.id', '=', DB::raw('COALESCE(documents.salesperson_id, documents.created_by)'))
-                ->selectRaw('COALESCE(documents.salesperson_id, documents.created_by) as user_id')
-                ->selectRaw('COALESCE(users.name, ?) as user_name', [__('ui.documents.unknown_user')])
-                ->selectRaw('COUNT(*) as document_count')
-                ->selectRaw('COALESCE(SUM(documents.grand_total),0) as total_amount')
-                ->groupBy(DB::raw('COALESCE(documents.salesperson_id, documents.created_by)'), 'users.name')
-                ->orderByDesc('document_count')
-                ->get();
+            if (! $restrictToOwnDocuments) {
+                $saleUserStats = (clone $query)
+                    ->completedFulfillment()
+                    ->leftJoin('users', 'users.id', '=', DB::raw('COALESCE(documents.salesperson_id, documents.created_by)'))
+                    ->selectRaw('COALESCE(documents.salesperson_id, documents.created_by) as user_id')
+                    ->selectRaw('COALESCE(users.name, ?) as user_name', [__('ui.documents.unknown_user')])
+                    ->selectRaw('COUNT(*) as document_count')
+                    ->selectRaw('COALESCE(SUM(documents.grand_total),0) as total_amount')
+                    ->groupBy(DB::raw('COALESCE(documents.salesperson_id, documents.created_by)'), 'users.name')
+                    ->orderByDesc('document_count')
+                    ->get();
+                $returnOffsets = app(SalesRevenueService::class)
+                    ->confirmedReturnQuery()
+                    ->selectRaw('COALESCE(documents.salesperson_id, documents.created_by) as user_id')
+                    ->selectRaw('COALESCE(SUM(inventory_return_items.gross_amount), 0) as total_amount')
+                    ->groupBy(DB::raw('COALESCE(documents.salesperson_id, documents.created_by)'))
+                    ->pluck('total_amount', 'user_id');
+                $saleUserStats->each(function ($stat) use ($returnOffsets): void {
+                    $stat->total_amount = (int) $stat->total_amount - (int) ($returnOffsets[$stat->user_id] ?? 0);
+                });
+            }
             if ($selectedSellerId) {
                 $query->whereRaw('COALESCE(documents.salesperson_id, documents.created_by) = ?', [$selectedSellerId]);
+            }
+            if ($fulfillmentStatus = $sellerFilter['fulfillment_status'] ?? null) {
+                $query->where('fulfillment_mode', 'warehouse')
+                    ->where('fulfillment_status', $fulfillmentStatus);
             }
         }
         $documents = $query
@@ -99,14 +127,22 @@ class DocumentController extends Controller
             ->orderByDesc('id')
             ->paginate(Pagination::perPage($request))
             ->withQueryString();
-        $suggestions = InventoryDocument::query()->with('partner')->where('type', $type)->latest('id')->limit(100)->get();
+        $suggestions = InventoryDocument::query()
+            ->with('partner')
+            ->where('type', $type)
+            ->when($restrictToOwnDocuments && $type === 'sale', fn ($builder) => $builder->whereRaw('COALESCE(salesperson_id, created_by) = ?', [$user->id]))
+            ->when($restrictToOwnDocuments && $type !== 'sale', fn ($builder) => $builder->where('created_by', $user->id))
+            ->latest('id')
+            ->limit(100)
+            ->get();
 
-        return view('documents.index', compact('type', 'documents', 'suggestions', 'saleUserStats', 'selectedSellerId'));
+        return view('documents.index', compact('type', 'documents', 'suggestions', 'saleUserStats', 'selectedSellerId', 'restrictToOwnDocuments'));
     }
 
     public function create(string $type): View
     {
         $type = $this->validType($type);
+        $this->abortWarehouseProfileBusinessMutation($type, auth()->user());
         $this->authorizeDocumentAction($type, 'create');
         return view('documents.form', $this->formPayload($type));
     }
@@ -129,6 +165,7 @@ class DocumentController extends Controller
             ->where('serial', trim($data['serial']))
             ->where('warehouse_id', $warehouseId)
             ->where('status', 'available')
+            ->whereDoesntHave('fulfillmentClaims')
             ->first();
 
         if (! $serial) {
@@ -149,13 +186,43 @@ class DocumentController extends Controller
     public function edit(string $type, InventoryDocument $document): View
     {
         $this->guardDocument($type, $document);
-        $this->authorizeDocumentAction($type, 'edit');
-        return view('documents.form', $this->formPayload($type, $this->loadDocument($document)));
+        $user = auth()->user();
+        $warehouseSale = $type === 'sale' && $document->fulfillment_mode === 'warehouse';
+        $warehouseProfile = ! $user?->isAdmin() && $user?->permissionRole() === 'warehouse';
+        $canEditBusiness = ! $warehouseProfile && ($user?->canDo($type, 'edit') ?? false);
+        $canManageWarehouse = $warehouseSale && ($user?->canDo('warehouse', 'manage') ?? false);
+        abort_unless($canEditBusiness || $canManageWarehouse, 403, __('ui.errors.forbidden'));
+
+        $warehouseOperationMode = $canManageWarehouse && (
+            ! $canEditBusiness
+            || (
+                (int) $document->warehouse_assigned_to === (int) $user?->id
+                && in_array($document->fulfillment_status, ['picking', 'ready'], true)
+            )
+        );
+        $warehouseCanProcess = $canManageWarehouse
+            && (int) $document->warehouse_assigned_to === (int) $user?->id
+            && in_array($document->fulfillment_status, ['picking', 'ready'], true);
+        if (! $warehouseOperationMode) {
+            abort_if(
+                $warehouseSale && ! in_array($document->fulfillment_status, ['pending', 'returned'], true),
+                409,
+                __('ui.warehouse_fulfillment.edit_locked')
+            );
+        }
+
+        return view('documents.form', [
+            ...$this->formPayload($type, $this->loadDocument($document)),
+            'warehouseOperationMode' => $warehouseOperationMode,
+            'canManageWarehouseFulfillment' => $canManageWarehouse,
+            'warehouseCanProcess' => $warehouseCanProcess,
+        ]);
     }
 
     public function store(Request $request, string $type, InventoryService $inventory): RedirectResponse
     {
         $type = $this->validType($type);
+        $this->abortWarehouseProfileBusinessMutation($type, $request->user());
         $this->authorizeDocumentAction($type, 'create');
         $document = $this->persistDocument($request, $type, $inventory);
 
@@ -165,6 +232,7 @@ class DocumentController extends Controller
     public function update(Request $request, string $type, InventoryDocument $document, InventoryService $inventory): RedirectResponse
     {
         $this->guardDocument($type, $document);
+        $this->abortWarehouseProfileBusinessMutation($type, $request->user());
         $this->authorizeDocumentAction($type, 'edit');
         $document = $this->persistDocument($request, $type, $inventory, $document);
 
@@ -174,14 +242,27 @@ class DocumentController extends Controller
     public function show(string $type, InventoryDocument $document): View
     {
         $this->guardDocument($type, $document);
-        $this->authorizeDocumentAction($type, 'view');
-        return view('documents.show', ['document' => $this->loadDocument($document), 'type' => $type]);
+        $user = auth()->user();
+        $canViewBusiness = $user?->canDo($type, 'view') ?? false;
+        $canViewWarehouse = $type === 'sale'
+            && $document->fulfillment_mode === 'warehouse'
+            && ($user?->canDo('warehouse', 'view') ?? false);
+        $canManageWarehouse = $canViewWarehouse
+            && ($user?->canDo('warehouse', 'manage') ?? false);
+        abort_unless($canViewBusiness || $canViewWarehouse, 403, __('ui.errors.forbidden'));
+
+        return view('documents.show', [
+            'document' => $this->loadDocument($document),
+            'type' => $type,
+            'warehouseOnlyView' => ! $canViewBusiness && $canViewWarehouse && ! $canManageWarehouse,
+        ]);
     }
 
     public function print(string $type, InventoryDocument $document, VietnameseNumber $words): View
     {
         $this->guardDocument($type, $document);
         $this->authorizeDocumentAction($type, 'print');
+        $this->assertCustomerPrintReady($document);
         return view('documents.print', $this->printPayload($type, $document, $words, true));
     }
 
@@ -189,6 +270,7 @@ class DocumentController extends Controller
     {
         $this->guardDocument($type, $document);
         $this->authorizeDocumentAction($type, 'print');
+        $this->assertCustomerPrintReady($document);
         try {
             $html = view('documents.print', $this->printPayload($type, $document, $words, false))->render();
             return $pdf->inline($html, strtolower($document->code) . '.pdf');
@@ -201,8 +283,13 @@ class DocumentController extends Controller
     public function updatePayment(Request $request, string $type, InventoryDocument $document): RedirectResponse
     {
         $this->guardDocument($type, $document);
+        $this->abortWarehouseProfileBusinessMutation($type, $request->user());
         $this->authorizeDocumentAction($type, 'edit');
         abort_if($type === 'quotation', 404);
+        $this->assertWarehouseFulfillmentCompleted(
+            $document,
+            __('ui.warehouse_fulfillment.payment_pending')
+        );
         if (config('inventory.accounting_enabled')) {
             return redirect()->route('accounting.index', ['document' => $document->id])
                 ->with('success', __('ui.documents.accounting_required'));
@@ -222,6 +309,7 @@ class DocumentController extends Controller
     public function destroy(string $type, InventoryDocument $document, InventoryService $inventory): RedirectResponse
     {
         $this->guardDocument($type, $document);
+        $this->abortWarehouseProfileBusinessMutation($type, auth()->user());
         $this->authorizeDocumentAction($type, 'delete');
         if ($document->inventoryReturns()->exists()) {
             throw ValidationException::withMessages([
@@ -233,9 +321,21 @@ class DocumentController extends Controller
         return redirect()->route('documents.index', $type)->with('success', $type === 'quotation' ? __('ui.documents.quotation_deleted') : __('ui.documents.document_deleted'));
     }
 
-    private function validatedDocument(Request $request, string $type): array
+    private function validatedDocument(
+        Request $request,
+        string $type,
+        ?InventoryDocument $document = null
+    ): array
     {
         $this->normalizeDateInputs($request);
+        if ($type === 'sale') {
+            $request->merge([
+                'fulfillment_mode' => $document?->fulfillment_mode
+                    ?? config('inventory.sale_fulfillment_mode', 'direct'),
+            ]);
+        }
+        $warehouseSale = $type === 'sale'
+            && $request->input('fulfillment_mode', 'direct') === 'warehouse';
         if (
             $type !== 'quotation'
             && config('inventory.accounting_enabled')
@@ -249,6 +349,7 @@ class DocumentController extends Controller
             '_items_expected_count' => ['nullable', 'integer', 'min:0', 'max:1000'],
             '_shipments_expected_count' => ['nullable', 'integer', 'min:0', 'max:1'],
             '_serial_reservation_token' => ['nullable', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'fulfillment_mode' => [$type === 'sale' ? 'required' : 'exclude', 'in:direct,warehouse'],
             'partner_id' => ['required', 'exists:partners,id'],
             'salesperson_id' => [$type === 'sale' ? 'nullable' : 'exclude', 'exists:users,id'],
             'warehouse_id' => ['nullable', 'exists:warehouses,id'],
@@ -281,11 +382,11 @@ class DocumentController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:1000'],
             'items.*.product_id' => ['required', 'exists:products,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:200'],
-            'items.*.serials' => [$type === 'quotation' ? 'nullable' : 'required'],
+            'items.*.serials' => [$type === 'quotation' || $warehouseSale ? 'nullable' : 'required'],
             'items.*.quick_serial_batch_ids' => ['nullable', 'string', 'max:255'],
             'items.*.unit_price' => ['required', 'integer', 'min:0', 'max:999999999'],
             'items.*.warranty_id' => ['nullable', 'exists:warranties,id'],
-            'items.*.condition' => ['nullable', 'in:new,used'],
+            'items.*.condition' => [$warehouseSale ? 'required' : 'nullable', 'in:new,used'],
             'items.*.manufacturer_warranty_provider' => ['nullable', 'string', 'max:255'],
             'items.*.manufacturer_warranty_until' => ['nullable', 'date_format:d/m/Y'],
             'items.*.manufacturer_warranties' => ['nullable', 'string'],
@@ -347,6 +448,9 @@ class DocumentController extends Controller
         }
 
         $data['type'] = $type;
+        if ($type === 'sale' && (auth()->user()?->isSalesProfile() ?? false)) {
+            $data['salesperson_id'] = auth()->id();
+        }
         $data['warehouse_id'] = config('inventory.warehouses_enabled')
             ? (int) ($data['warehouse_id'] ?? Warehouse::defaultId())
             : Warehouse::defaultId();
@@ -409,7 +513,7 @@ class DocumentController extends Controller
     private function persistDocument(Request $request, string $type, InventoryService $inventory, ?InventoryDocument $document = null): InventoryDocument
     {
         try {
-            $data = $this->validatedDocument($request, $type);
+            $data = $this->validatedDocument($request, $type, $document);
 
             return $document
                 ? $inventory->updateDocument($document, $data, (int) $request->user()->getKey())
@@ -561,6 +665,11 @@ class DocumentController extends Controller
     private function afterSave(Request $request, string $type, InventoryDocument $document, string $message): RedirectResponse
     {
         if ($request->input('action') === 'print') {
+            if ($document->fulfillment_mode === 'warehouse'
+                && $document->fulfillment_status !== 'fulfilled') {
+                return redirect()->route('documents.show', [$type, $document])
+                    ->with('success', __('ui.warehouse_fulfillment.saved_pending'));
+            }
             return redirect()->route('documents.print', [$type, $document]);
         }
 
@@ -588,7 +697,9 @@ class DocumentController extends Controller
             'vatTaxes' => config('inventory.vat_enabled') ? VatTax::query()->where('active', true)->orderBy('rate')->get() : collect(),
             'warehouses' => Warehouse::query()->where('active',true)->orderByDesc('is_default')->orderBy('name')->get(),
             'shippingMethods' => config('inventory.shipping_enabled') ? ShippingMethod::query()->where('active', true)->orderBy('name')->get() : collect(),
-            'users' => User::query()->orderBy('name')->get(),
+            'users' => (auth()->user()?->isSalesProfile() ?? false)
+                ? User::query()->whereKey(auth()->id())->get()
+                : User::query()->orderBy('name')->get(),
         ];
     }
 
@@ -600,6 +711,8 @@ class DocumentController extends Controller
                 'creator',
                 'salesperson',
                 'warehouse',
+                'warehouseAssignee',
+                'fulfiller',
                 'shipments.method',
                 'shipments.staff',
                 'items.product.unit',
@@ -608,6 +721,7 @@ class DocumentController extends Controller
                 'items.vatTax',
                 'items.sourceSerials',
                 'items.soldSerials',
+                'items.fulfillmentSerials.serialNumber',
                 'inventoryReturns' => fn ($query) => $query->latest('return_date')->latest('id'),
                 'inventoryReturns.items.serialNumber',
             ])
@@ -618,11 +732,48 @@ class DocumentController extends Controller
     {
         $this->validType($type);
         abort_unless($document->type === $type, 404);
+        abort_unless(
+            auth()->user()?->canAccessDocumentRecord($document),
+            403,
+            __('ui.errors.forbidden')
+        );
+    }
+
+    private function assertCustomerPrintReady(InventoryDocument $document): void
+    {
+        $this->assertWarehouseFulfillmentCompleted(
+            $document,
+            __('ui.warehouse_fulfillment.print_pending')
+        );
+    }
+
+    private function assertWarehouseFulfillmentCompleted(
+        InventoryDocument $document,
+        string $message
+    ): void {
+        abort_if(
+            $document->type === 'sale'
+                && $document->fulfillment_mode === 'warehouse'
+                && $document->fulfillment_status !== 'fulfilled',
+            409,
+            $message
+        );
     }
 
     private function authorizeDocumentAction(string $type, string $action): void
     {
         abort_unless(auth()->user()?->canDo($type, $action), 403, __('ui.errors.forbidden'));
+    }
+
+    private function abortWarehouseProfileBusinessMutation(string $type, ?User $user): void
+    {
+        abort_if(
+            $type === 'sale'
+            && ! $user?->isAdmin()
+            && $user?->permissionRole() === 'warehouse',
+            403,
+            __('ui.errors.forbidden')
+        );
     }
 
     private function validType(string $type): string

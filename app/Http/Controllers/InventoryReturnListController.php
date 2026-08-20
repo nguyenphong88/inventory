@@ -39,6 +39,10 @@ class InventoryReturnListController extends Controller
             ->withCount('items')
             ->withSum('items as quantity_total', 'quantity')
             ->whereIn('type', $allowedTypes)
+            ->when($user?->isSalesProfile(), fn ($query) => $query
+                ->where('type', InventoryReturn::TYPE_CUSTOMER)
+                ->whereHas('originalDocument', fn ($document) => $document
+                    ->whereRaw('COALESCE(salesperson_id, created_by) = ?', [$user->id])))
             ->when($requestedType, fn ($query, $type) => $query->where('type', $type))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->whereDate('return_date', '>=', $date))

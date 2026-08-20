@@ -10,23 +10,19 @@
     $input = $summary->get('purchase', ['net' => 0, 'tax' => 0, 'gross' => 0]);
 @endphp
 
-<div class="graphite-module graphite-operations-v2 graphite-reports graphite-tax-reports graphite-list-page">
-<div class="topbar operations-heading">
-    <div>
-        <h1>{{ __('ui.tax_reports.heading') }}</h1>
-        <p class="muted">{{ __('ui.tax_reports.description') }}</p>
-    </div>
-    <div class="actions"><a class="button" href="{{ route('tax-reports.export', ['from' => $from, 'to' => $to]) }}">{{ __('ui.tax_reports.export_csv') }}</a></div>
-</div>
+<x-v2.page class="graphite-reports graphite-tax-reports graphite-list-page" :title="__('ui.tax_reports.heading')" :description="__('ui.tax_reports.description')">
+    <x-slot:actions>
+        <x-v2.action-group><a class="button" href="{{ route('tax-reports.export', ['from' => $from, 'to' => $to]) }}">{{ __('ui.tax_reports.export_csv') }}</a></x-v2.action-group>
+    </x-slot:actions>
 
 <form class="panel filters tax-report-filters" method="GET">
     <label>
         {{ __('ui.reports.from_date') }}
-        <input type="date" name="from" value="{{ $from }}">
+        <x-date-control name="from" value="{{ $from }}" />
     </label>
     <label>
         {{ __('ui.reports.to_date') }}
-        <input type="date" name="to" value="{{ $to }}">
+        <x-date-control name="to" value="{{ $to }}" />
     </label>
     <div class="actions"><button class="primary">{{ __('ui.tax_reports.view_report') }}</button></div>
 </form>
@@ -124,5 +120,5 @@
         <li>{{ __('ui.tax_reports.requirement_company_legal') }}</li>
     </ul>
 </section>
-</div>
+</x-v2.page>
 @endsection

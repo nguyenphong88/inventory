@@ -64,7 +64,7 @@
         @media print{.no-print{display:none}}
     </style>
 </head>
-<body>
+<body data-assistant-target="warranty.print.document">
 <div class="page">
     <div class="content">
         <table class="store-header">
@@ -115,8 +115,8 @@
                 </tr>
             @endif
             @foreach($case->items as $item)
-                <tr><th colspan="4">Sản phẩm {{ $loop->iteration }}</th></tr>
-                <tr><th>{{ __('ui.warranty_print.product') }}</th><td>{{ $item->product?->name }} · {{ $item->category?->display_name ?: $item->product?->category?->display_name }}</td><th>{{ __('ui.warranty_print.serial') }}</th><td>{{ $item->serial_text }}</td></tr>
+                <tr><th colspan="4">{{ __('ui.warranty_print.item_number', ['number' => $loop->iteration]) }}</th></tr>
+                <tr><th>{{ __('ui.warranty_print.product') }}</th><td>{{ $item->product?->name }} · {{ $item->category?->display_name ?: $item->product?->category?->display_name }}</td><th>{{ __('ui.warranty_print.internal_tracking_code') }}</th><td>{{ $item->serialNumber?->serial ?: $item->serial_text }}@if($item->serialNumber?->manufacturer_serial)<br><small>{{ __('ui.warranty_print.manufacturer_serial') }}: {{ $item->serialNumber->manufacturer_serial }}</small>@endif</td></tr>
                 <tr><th>{{ __('ui.warranty_print.symptoms') }}</th><td colspan="3">{{ $item->symptoms ?: '-' }}</td></tr>
                 <tr><th>{{ __('ui.warranty_print.physical_condition') }}</th><td colspan="3">{{ $item->physical_condition ?: '-' }}</td></tr>
                 <tr><th>{{ __('ui.warranty_print.accessories') }}</th><td colspan="3">{{ $item->accessories ?: '-' }}</td></tr>

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\DocumentItem;
 use App\Models\InventoryDocument;
+use App\Models\InventoryZone;
 use App\Models\Product;
 use App\Models\ProductPrice;
 use App\Models\SerialBatch;
@@ -23,8 +24,12 @@ class InventoryService
     public function createDocument(array $data, int $userId): InventoryDocument
     {
         return DB::transaction(function () use ($data, $userId): InventoryDocument {
+            $warehouseSale = $data['type'] === 'sale'
+                && ($data['fulfillment_mode'] ?? 'direct') === 'warehouse';
             $document = InventoryDocument::query()->create([
                 ...$this->headerData($data),
+                'fulfillment_mode' => $warehouseSale ? 'warehouse' : 'direct',
+                'fulfillment_status' => $warehouseSale ? 'pending' : 'not_required',
                 'created_by' => $userId,
                 'code' => $this->nextCode($data['type']),
                 'subtotal' => 0,
@@ -32,13 +37,17 @@ class InventoryService
                 'grand_total' => 0,
             ]);
 
-            $this->writeItems($document, $data, $userId);
+            $warehouseSale
+                ? $this->writePendingWarehouseSaleItems($document, $data)
+                : $this->writeItems($document, $data, $userId);
             app(ShipmentService::class)->replaceForDocument($document, $data['shipments'] ?? []);
-            app(AccountingService::class)->syncDocument($document->fresh(), $userId);
+            if (! $warehouseSale) {
+                app(AccountingService::class)->syncDocument($document->fresh(), $userId);
+            }
             ActivityLogger::record($data['type'] . '.created', $document, null, $document->fresh()->toArray());
 
             return $document->fresh(['items', 'partner']);
-        });
+        }, 3);
     }
 
     public function updateDocument(InventoryDocument $document, array $data, int $userId): InventoryDocument
@@ -47,6 +56,12 @@ class InventoryService
             $document = InventoryDocument::query()->lockForUpdate()->findOrFail($document->getKey());
             $document->load(['items.sourceSerials', 'items.soldSerials']);
             $before = $document->toArray();
+            if ($document->fulfillment_mode === 'warehouse'
+                && ! in_array($document->fulfillment_status, ['pending', 'returned'], true)) {
+                throw ValidationException::withMessages([
+                    'document' => __('ui.warehouse_fulfillment.edit_locked'),
+                ]);
+            }
 
             if ($document->type === 'sale') {
                 $warrantyCases = $this->lockedSaleWarrantyCases($document);
@@ -62,16 +77,28 @@ class InventoryService
             }
 
             $this->reverseDocument($document, false);
+            $warehouseSale = $data['type'] === 'sale'
+                && ($data['fulfillment_mode'] ?? 'direct') === 'warehouse';
             $document->update([
                 ...$this->headerData($data),
+                'fulfillment_mode' => $warehouseSale ? 'warehouse' : 'direct',
+                'fulfillment_status' => $warehouseSale ? 'pending' : 'not_required',
+                'warehouse_assigned_to' => null,
+                'warehouse_started_at' => null,
+                'fulfilled_at' => null,
+                'fulfilled_by' => null,
                 'subtotal' => 0,
                 'tax_total' => 0,
                 'grand_total' => 0,
             ]);
 
-            $this->writeItems($document, $data, $userId);
+            $warehouseSale
+                ? $this->writePendingWarehouseSaleItems($document, $data)
+                : $this->writeItems($document, $data, $userId);
             app(ShipmentService::class)->replaceForDocument($document, $data['shipments'] ?? []);
-            app(AccountingService::class)->syncDocument($document->fresh(), $userId);
+            if (! $warehouseSale) {
+                app(AccountingService::class)->syncDocument($document->fresh(), $userId);
+            }
             ActivityLogger::record('document.updated', $document, $before, $document->fresh()->toArray());
 
             return $document->fresh(['items', 'partner']);
@@ -84,6 +111,12 @@ class InventoryService
             $document = InventoryDocument::query()->lockForUpdate()->findOrFail($document->getKey());
             $document->load(['items.sourceSerials', 'items.soldSerials']);
             $before = $document->toArray();
+            if ($document->fulfillment_mode === 'warehouse'
+                && ! in_array($document->fulfillment_status, ['pending', 'returned'], true)) {
+                throw ValidationException::withMessages([
+                    'document' => __('ui.warehouse_fulfillment.delete_locked'),
+                ]);
+            }
 
             $this->reverseDocument($document, true);
             $document->delete();
@@ -94,6 +127,15 @@ class InventoryService
     private function writeItems(InventoryDocument $document, array $data, int $userId): void
     {
         $subtotal = $taxTotal = $grandTotal = 0;
+        if ($document->type === 'sale') {
+            $productIds = collect($data['items'])
+                ->pluck('product_id')
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+            Product::query()->whereKey($productIds)->orderBy('id')->lockForUpdate()->get();
+        }
         $reservationToken = null;
         $reservedSerials = [];
         if ($document->type === 'sale') {
@@ -123,6 +165,16 @@ class InventoryService
             $this->validateSerialCount($serials, $requiredSerials, $index);
 
             if ($document->type === 'sale') {
+                $this->assertDirectSaleCapacity(
+                    $document,
+                    $product,
+                    $condition = config('inventory.used_goods_enabled')
+                        ? ($payload['condition'] ?? 'new')
+                        : 'new',
+                    (int) $payload['quantity'],
+                    $requiredSerials,
+                    $index,
+                );
                 $metadata = $this->saleSerialMetadata($product, $serials, $index, (int) $document->warehouse_id);
                 $reservationToken = app(SerialReservationService::class)->claimForCommit(
                     $serials,
@@ -209,6 +261,86 @@ class InventoryService
         if ($reservationToken) {
             app(SerialReservationService::class)->release($reservedSerials, $userId, $reservationToken);
         }
+    }
+
+    private function writePendingWarehouseSaleItems(InventoryDocument $document, array $data): void
+    {
+        $productIds = collect($data['items'])
+            ->pluck('product_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->sort()
+            ->values();
+        Product::query()->whereKey($productIds)->orderBy('id')->lockForUpdate()->get();
+
+        $subtotal = $taxTotal = $grandTotal = 0;
+        foreach ($data['items'] as $index => $payload) {
+            $product = Product::query()->with(['unit', 'category.vatTax'])->findOrFail($payload['product_id']);
+            $condition = config('inventory.used_goods_enabled')
+                ? ($payload['condition'] ?? 'new')
+                : 'new';
+            $quantity = (int) $payload['quantity'];
+            $factor = $this->serialFactorForProduct($product, $index);
+
+            $availableSerials = SerialNumber::query()
+                ->where('product_id', $product->getKey())
+                ->sellable((int) $document->warehouse_id)
+                ->where('condition', $condition)
+                ->lockForUpdate()
+                ->count();
+            $reservedQuantity = DocumentItem::query()
+                ->join('documents', 'documents.id', '=', 'document_items.document_id')
+                ->where('documents.type', 'sale')
+                ->where('documents.fulfillment_mode', 'warehouse')
+                ->whereIn('documents.fulfillment_status', ['pending', 'picking', 'ready'])
+                ->where('documents.warehouse_id', $document->warehouse_id)
+                ->where('document_items.product_id', $product->getKey())
+                ->where('document_items.condition', $condition)
+                ->sum('document_items.quantity');
+            $availableQuantity = intdiv((int) $availableSerials, $factor) - (int) $reservedQuantity;
+            if ($availableQuantity < $quantity) {
+                throw ValidationException::withMessages([
+                    "items.$index.quantity" => __('ui.warehouse_fulfillment.insufficient_stock', [
+                        'product' => $product->name,
+                        'available' => max(0, $availableQuantity),
+                    ]),
+                ]);
+            }
+
+            $vatTax = $this->resolveVatTax($product, $condition, $payload);
+            $vatRate = (float) ($vatTax?->rate ?? 0);
+            $grossUnitPrice = (int) $payload['unit_price'];
+            $netUnitPrice = $vatRate > 0 ? (int) round($grossUnitPrice / (1 + $vatRate / 100)) : $grossUnitPrice;
+            $lineGross = $grossUnitPrice * $quantity;
+            $lineNet = $netUnitPrice * $quantity;
+            $taxAmount = $lineGross - $lineNet;
+            $this->ensureLineTotalWithinLimit($lineGross);
+
+            $document->items()->create([
+                ...$payload,
+                'condition' => $condition,
+                'gross_unit_price' => $grossUnitPrice,
+                'net_unit_price' => $netUnitPrice,
+                'vat_tax_id' => $vatTax?->getKey(),
+                'vat_name' => $vatTax?->name,
+                'vat_rate' => $vatRate,
+                'tax_amount' => $taxAmount,
+                'line_total' => $lineGross,
+            ]);
+            $subtotal += $lineNet;
+            $taxTotal += $taxAmount;
+            $grandTotal += $lineGross;
+        }
+
+        if (config('inventory.shipping_enabled')) {
+            $grandTotal += (int) $document->shipping_cost;
+        }
+        $this->ensureDocumentTotalWithinLimit($subtotal, $taxTotal, $grandTotal);
+        $document->update([
+            'subtotal' => $subtotal,
+            'tax_total' => $taxTotal,
+            'grand_total' => $grandTotal,
+        ]);
     }
 
     private function writeQuotationItem(InventoryDocument $document, Product $product, array $payload): array
@@ -301,9 +433,12 @@ class InventoryService
             }
 
             $soldSerials = $document->items->flatMap->soldSerials;
+            $sellableZone = InventoryZone::ensureSystemZones((int) $document->warehouse_id)[InventoryZone::SELLABLE];
             SerialNumber::query()->whereKey($soldSerials->pluck('id'))->update([
                 'sale_document_item_id' => null,
+                'inventory_zone_id' => $sellableZone->getKey(),
                 'status' => 'available',
+                'disposition' => null,
                 'sold_at' => null,
             ]);
         }
@@ -428,6 +563,7 @@ class InventoryService
             'salesperson_id',
             'warehouse_id',
             'type',
+            'fulfillment_mode',
             'document_date',
             'payment_method',
             'payment_channel',
@@ -478,8 +614,8 @@ class InventoryService
         $records = SerialNumber::query()
             ->where('product_id', $product->getKey())
             ->whereIn('serial', $serials)
-            ->where('status', 'available')
-            ->when($warehouseId, fn ($query) => $query->where('warehouse_id', $warehouseId))
+            ->sellable($warehouseId)
+            ->whereDoesntHave('activeFulfillmentClaims')
             ->lockForUpdate()
             ->get();
 
@@ -516,6 +652,41 @@ class InventoryService
             'manufacturer_warranty_provider' => $validWarranty?->manufacturer_warranty_provider,
             'manufacturer_warranty_until' => $validWarranty?->manufacturer_warranty_until?->toDateString(),
         ];
+    }
+
+    private function assertDirectSaleCapacity(
+        InventoryDocument $document,
+        Product $product,
+        string $condition,
+        int $quantity,
+        int $requiredSerials,
+        int $index,
+    ): void {
+        $availableSerials = SerialNumber::query()
+            ->where('product_id', $product->getKey())
+            ->sellable((int) $document->warehouse_id)
+            ->where('condition', $condition)
+            ->count();
+        $reservedQuantity = DocumentItem::query()
+            ->join('documents', 'documents.id', '=', 'document_items.document_id')
+            ->where('documents.type', 'sale')
+            ->where('documents.fulfillment_mode', 'warehouse')
+            ->whereIn('documents.fulfillment_status', ['pending', 'picking', 'ready'])
+            ->where('documents.warehouse_id', $document->warehouse_id)
+            ->where('document_items.product_id', $product->getKey())
+            ->where('document_items.condition', $condition)
+            ->sum('document_items.quantity');
+        $factor = max(1, intdiv($requiredSerials, max(1, $quantity)));
+        $availableQuantity = intdiv((int) $availableSerials, $factor) - (int) $reservedQuantity;
+
+        if ($reservedQuantity > 0 && $availableQuantity < $quantity) {
+            throw ValidationException::withMessages([
+                "items.$index.quantity" => __('ui.warehouse_fulfillment.insufficient_stock', [
+                    'product' => $product->name,
+                    'available' => max(0, $availableQuantity),
+                ]),
+            ]);
+        }
     }
 
     protected function receiveSerials(DocumentItem $item, Product $product, array $serials, array $payload, int $userId): void
@@ -691,12 +862,14 @@ class InventoryService
         $warehouseId = (int) $item->document()->value('warehouse_id');
         $updated = SerialNumber::query()
             ->where('product_id', $item->product_id)
-            ->where('warehouse_id', $warehouseId)
-            ->where('status', 'available')
+            ->sellable($warehouseId)
+            ->whereDoesntHave('activeFulfillmentClaims')
             ->whereIn('serial', $serials)
             ->update([
                 'sale_document_item_id' => $item->getKey(),
+                'inventory_zone_id' => null,
                 'status' => 'sold',
+                'disposition' => null,
                 'sold_at' => now(),
             ]);
 

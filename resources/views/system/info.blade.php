@@ -14,7 +14,7 @@
     <article class="system-tile"><span class="system-tile-icon" aria-hidden="true">§</span><small>{{ __('ui.system_pages.license') }}</small><strong><a href="{{ route('system.license') }}" target="_blank">MIT License</a></strong></article>
 </section>
 <section class="panel system-release-center">
-    <div class="operations-section-heading"><div><span class="operations-kicker">Nh&#7853;t k&#253;</span><h2>L&#7883;ch s&#7917; phi&#234;n b&#7843;n</h2></div><small>{{ count($changelog) }} phi&#234;n b&#7843;n</small></div>
+    <div class="operations-section-heading"><div><span class="operations-kicker">{{ __('ui.screen_copy.release_log') }}</span><h2>{{ __('ui.screen_copy.release_history') }}</h2></div><small>{{ __('ui.screen_copy.release_count', ['count' => count($changelog)]) }}</small></div>
     <div class="system-release-grid">
         @foreach($changelog as $release=>$changes)
             <article class="system-release-card"><h3>{{ __('ui.system_pages.release_heading', ['version' => $release]) }}</h3><ul>@foreach($changes as $change)<li>{{ $change }}</li>@endforeach</ul></article>

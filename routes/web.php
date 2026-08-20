@@ -6,6 +6,8 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InventoryReturnController;
 use App\Http\Controllers\InventoryReturnListController;
+use App\Http\Controllers\LocalePreferenceController;
+use App\Http\Controllers\InventoryDispositionController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\ProductController;
@@ -25,6 +27,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SessionConflictController;
 use App\Http\Controllers\WarehouseController;
 use App\Http\Controllers\WarehouseTransferController;
+use App\Http\Controllers\WarehouseFulfillmentController;
 use App\Http\Controllers\EquipmentUsageController;
 use App\Http\Controllers\WarehouseStockOptionController;
 use App\Http\Controllers\VatTaxController;
@@ -41,6 +44,7 @@ use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\InternalChatController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\GlobalSearchController;
+use App\Http\Controllers\AssistantController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -52,9 +56,21 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware(['auth','current.session','protect.employee.deletes'])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('/locale', [LocalePreferenceController::class, 'update'])->name('locale.update');
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('global-search', GlobalSearchController::class)->middleware('throttle:90,1')->name('global-search');
     Route::get('huong-dan-su-dung', UserGuideController::class)->name('guide.index');
+    Route::get('assistant/setup', [AssistantController::class, 'setup'])->name('assistant.setup');
+    Route::prefix('assistant')->name('assistant.')->middleware('throttle:60,1')->group(function (): void {
+        Route::get('intents', [AssistantController::class, 'intents'])->name('intents');
+        Route::get('readiness', [AssistantController::class, 'readiness'])->name('readiness');
+        Route::post('sessions', [AssistantController::class, 'start'])->name('sessions.start');
+        Route::post('sessions/start-context', [AssistantController::class, 'startWithContext'])->name('sessions.start-context');
+        Route::get('sessions/{assistantSession}', [AssistantController::class, 'show'])->name('sessions.show');
+        Route::patch('sessions/{assistantSession}', [AssistantController::class, 'move'])->name('sessions.move');
+        Route::put('sessions/{assistantSession}/context', [AssistantController::class, 'context'])->name('sessions.context');
+        Route::delete('sessions/{assistantSession}', [AssistantController::class, 'cancel'])->name('sessions.cancel');
+    });
     Route::prefix('internal-chat')->name('chat.')->group(function (): void {
         Route::get('bootstrap', [InternalChatController::class, 'bootstrap'])->name('bootstrap');
         Route::post('conversations', [InternalChatController::class, 'conversation'])->name('conversations');
@@ -76,8 +92,8 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::get('products/{product}/edit', [ProductController::class, 'edit'])->middleware('permission:products,edit')->name('products.edit');
     Route::put('products/{product}', [ProductController::class, 'update'])->middleware('permission:products,edit')->name('products.update');
     Route::patch('products/{product}', [ProductController::class, 'update'])->middleware('permission:products,edit');
-    Route::get('products-opening-stock', [ProductController::class, 'openingStock'])->middleware('permission:products,create')->name('products.opening-stock');
-    Route::post('products-opening-stock', [ProductController::class, 'storeOpeningStock'])->middleware('permission:products,create')->name('products.opening-stock.store');
+    Route::get('products-opening-stock', [ProductController::class, 'openingStock'])->middleware('permission:products,opening_stock')->name('products.opening-stock');
+    Route::post('products-opening-stock', [ProductController::class, 'storeOpeningStock'])->middleware('permission:products,opening_stock')->name('products.opening-stock.store');
     Route::post('products-quick', [ProductController::class, 'quickStore'])->middleware('permission:products,create')->name('products.quick');
     Route::get('products-import', [ProductImportController::class,'index'])->middleware('permission:products,import')->name('products.import');
     Route::post('products-import/preview', [ProductImportController::class,'preview'])->middleware('permission:products,import')->name('products.import.preview');
@@ -135,6 +151,11 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::post('inventory-returns/{return}/void', [InventoryReturnController::class, 'void'])
         ->name('inventory-returns.void');
     Route::get('inventory', [InventoryController::class, 'index'])->middleware('permission:inventory,view')->name('inventory.index');
+    Route::get('inventory-dispositions', [InventoryDispositionController::class, 'index'])->name('inventory.dispositions.index');
+    Route::get('inventory-dispositions/terminal/{terminalDisposition}', [InventoryDispositionController::class, 'showTerminal'])->name('inventory.dispositions.terminal.show');
+    Route::post('inventory-dispositions/{serialNumber}/inspect', [InventoryDispositionController::class, 'inspect'])->name('inventory.dispositions.inspect');
+    Route::post('inventory-dispositions/{serialNumber}/return-to-quarantine', [InventoryDispositionController::class, 'returnToQuarantine'])->name('inventory.dispositions.return-to-quarantine');
+    Route::post('inventory-dispositions/{serialNumber}/finalize', [InventoryDispositionController::class, 'finalizeDefective'])->name('inventory.dispositions.finalize');
     Route::get('inventory/serials/{serialNumber}', [InventoryController::class, 'serialShow'])->middleware('permission:inventory,view')->name('inventory.serial.show');
     Route::get('serial-metadata', [SerialMetadataController::class, 'index'])->middleware('permission:inventory,edit')->name('inventory.serial.metadata.index');
     Route::patch('inventory/purchases/{purchase}/serial-metadata', [SerialMetadataController::class, 'bulkUpdate'])->middleware('permission:inventory,edit')->name('inventory.serial.metadata.bulk-update');
@@ -142,12 +163,13 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports/{type}/print', [ReportController::class, 'print'])->whereIn('type', ['inventory', 'cashflow', 'warranty'])->name('reports.print');
     Route::get('reports/{type}/pdf', [ReportController::class, 'pdf'])->whereIn('type', ['inventory', 'cashflow', 'warranty'])->name('reports.pdf');
+    Route::post('transaction-options/availability', [TransactionOptionController::class, 'availability'])->name('transaction-options.availability');
     Route::get('transaction-options/{product}', [TransactionOptionController::class, 'show'])->name('transaction.options');
-    Route::get('serial-tools', [SerialToolController::class, 'index'])->middleware('permission:products,create')->name('serials.index');
-    Route::post('serial-tools', [SerialToolController::class, 'store'])->middleware('permission:products,create')->name('serials.store');
+    Route::get('serial-tools', [SerialToolController::class, 'index'])->middleware('permission:products,serial_tools')->name('serials.index');
+    Route::post('serial-tools', [SerialToolController::class, 'store'])->middleware('permission:products,serial_tools')->name('serials.store');
     Route::post('serial-tools/quick-purchase', [SerialToolController::class, 'quickPurchase'])->middleware('permission:purchase,create')->name('serials.quick-purchase');
     Route::delete('serial-tools/quick-purchase', [SerialToolController::class, 'discardQuickPurchase'])->middleware('permission:purchase,create')->name('serials.quick-purchase.discard');
-    Route::get('serial-tools/{batch}/print', [SerialToolController::class, 'print'])->middleware('permission:products,create')->name('serials.print');
+    Route::get('serial-tools/{batch}/print', [SerialToolController::class, 'print'])->middleware('permission:products,serial_tools')->name('serials.print');
     Route::get('warranty', [WarrantyController::class, 'index'])->middleware('permission:warranty_cases,view')->name('warranty.index');
     Route::get('warranty-management', [WarrantyCaseController::class, 'index'])->middleware('permission:warranty_cases,view')->name('warranty-cases.index');
     Route::get('warranty-management/create', [WarrantyCaseController::class, 'create'])->middleware('permission:warranty_cases,create')->name('warranty-cases.create');
@@ -158,6 +180,8 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::patch('warranty-management/{warrantyCase}', [WarrantyCaseController::class, 'transition'])->middleware('permission:warranty_cases,edit')->name('warranty-cases.transition');
     Route::delete('warranty-management/{warrantyCase}', [WarrantyCaseController::class, 'destroy'])->middleware('permission:warranty_cases,delete')->name('warranty-cases.destroy');
     Route::get('warranty-management/{warrantyCase}/print/{document}', [WarrantyCaseController::class, 'print'])->middleware('permission:warranty_cases,print')->name('warranty-cases.print');
+    Route::get('warranty-management/{warrantyCase}/items/{item}/label', [WarrantyCaseController::class, 'label'])->middleware('permission:warranty_cases,print')->name('warranty-cases.label');
+    Route::post('warranty-management/{warrantyCase}/items/{item}/manufacturer-serial', [WarrantyCaseController::class, 'manufacturerSerial'])->middleware('permission:warranty_cases,edit')->name('warranty-cases.manufacturer-serial');
     Route::get('warranty-management/{warrantyCase}/pdf/{document}', [WarrantyCaseController::class, 'pdf'])->middleware('permission:warranty_cases,print')->name('warranty-cases.pdf');
     Route::get('prices', [ProductPriceController::class, 'index'])->middleware('permission:prices,view')->name('prices.index');
     Route::post('prices', [ProductPriceController::class, 'store'])->middleware('permission:prices,create')->name('prices.store');
@@ -204,6 +228,14 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
         Route::post('accounting/debts/{document}', [AccountingController::class, 'settle'])->name('accounting.debts.settle');
         Route::post('inventory-returns/{return}/settle-refund', [InventoryReturnController::class, 'settleRefund'])
             ->name('inventory-returns.settle-refund');
+    });
+    Route::middleware('permission:warehouse,manage')->group(function (): void {
+        Route::post('warehouse-fulfillment/{document}/claim', [WarehouseFulfillmentController::class, 'claim'])->name('warehouse-fulfillment.claim');
+        Route::post('warehouse-fulfillment/{document}/scan', [WarehouseFulfillmentController::class, 'scan'])->name('warehouse-fulfillment.scan');
+        Route::post('warehouse-fulfillment/{document}/items/{item}/serials', [WarehouseFulfillmentController::class, 'syncItemSerials'])->name('warehouse-fulfillment.items.serials.sync');
+        Route::delete('warehouse-fulfillment/{document}/serials/{claim}', [WarehouseFulfillmentController::class, 'removeSerial'])->name('warehouse-fulfillment.serials.destroy');
+        Route::post('warehouse-fulfillment/{document}/fulfill', [WarehouseFulfillmentController::class, 'fulfill'])->name('warehouse-fulfillment.fulfill');
+        Route::post('warehouse-fulfillment/{document}/release', [WarehouseFulfillmentController::class, 'release'])->name('warehouse-fulfillment.release');
     });
     Route::put('accounting/accounts/{account}', [AccountingController::class, 'updateAccount'])->middleware('permission:accounting,edit')->name('accounting.accounts.update');
     Route::delete('accounting/transactions/{transaction}', [AccountingController::class, 'destroyTransaction'])->middleware('permission:accounting,delete')->name('accounting.transactions.destroy');

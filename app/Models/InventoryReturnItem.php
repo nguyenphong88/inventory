@@ -23,6 +23,8 @@ class InventoryReturnItem extends Model
         'net_amount',
         'tax_amount',
         'gross_amount',
+        'commercial_confirmed_at',
+        'commercial_confirmed_by',
         'serial_claim_key',
         'previous_sold_at',
         'note',
@@ -36,6 +38,7 @@ class InventoryReturnItem extends Model
         'gross_amount' => 'int',
         'serial_number_id' => 'int',
         'previous_sold_at' => 'datetime',
+        'commercial_confirmed_at' => 'datetime',
     ];
 
     public static function dispositions(): array

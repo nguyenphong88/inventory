@@ -38,7 +38,7 @@
 <div class="topbar"><h1>{{ __('ui.shipping_page.title') }}</h1><span class="muted">{{ __('ui.shipping_page.subtitle') }}</span></div>
 
 <div class="shipping-kpi-grid">
-    <section><span>Tổng vận chuyển</span><strong>{{ $shipments->total() }}</strong></section>
+    <section><span>{{ __('ui.screen_copy.shipping_total') }}</span><strong>{{ $shipments->total() }}</strong></section>
     <section><span>{{ __('ui.shipping_page.pending') }}</span><strong>{{ $shipmentPage->where('status', 'pending')->count() }}</strong></section>
     <section><span>{{ __('ui.shipping_page.shipping') }}</span><strong>{{ $shipmentPage->where('status', 'shipping')->count() }}</strong></section>
     <section><span>{{ __('ui.shipping_page.received') }}</span><strong>{{ $shipmentPage->where('status', 'received')->count() }}</strong></section>
@@ -111,8 +111,8 @@
 </section>
 
 <section class="panel mobile-table">
-    <div class="shipping-section-heading"><div><h2>{{ __('ui.shipping_page.recent_shipments') }}</h2><small>{{ $shipments->total() }} bản ghi</small></div></div>
-    <div class="shipping-pipeline" aria-label="Tiến trình vận chuyển"><span><i>1</i>{{ __('ui.shipping_page.pending') }}</span><span><i>2</i>{{ __('ui.shipping_page.shipping') }}</span><span><i>3</i>{{ __('ui.shipping_page.received') }}</span></div>
+    <div class="shipping-section-heading"><div><h2>{{ __('ui.shipping_page.recent_shipments') }}</h2><small>{{ __('ui.shipping_page.records_count', ['count' => $shipments->total()]) }}</small></div></div>
+    <div class="shipping-pipeline" aria-label="{{ __('ui.shipping_page.pipeline') }}"><span><i>1</i>{{ __('ui.shipping_page.pending') }}</span><span><i>2</i>{{ __('ui.shipping_page.shipping') }}</span><span><i>3</i>{{ __('ui.shipping_page.received') }}</span></div>
     <div class="list-tools">@include('partials.per-page')</div>
     <table><thead><tr><th>{{ __('ui.shipping_page.linked_record') }}</th><th>{{ __('ui.shipping_page.stage') }}</th><th>{{ __('ui.shipping_page.method') }}</th><th>{{ __('ui.shipping_page.tracking_code') }}</th><th>{{ __('ui.shipping_page.store_cost') }}</th><th>{{ __('ui.shipping_page.charge_back') }}</th><th>{{ __('ui.shipping_page.status') }}</th></tr></thead><tbody>
     @forelse($shipments as $shipment)

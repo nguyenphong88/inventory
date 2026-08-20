@@ -4,6 +4,9 @@
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/inventory-v2.css') }}?v={{ @filemtime(public_path('css/inventory-v2.css')) ?: config('inventory.version') }}">
+<style>
+.graphite-serial-page .serial-location-context dd{display:grid;gap:8px}.graphite-serial-page .serial-location-context .status{width:max-content;max-width:100%}.graphite-serial-page .serial-location-context small{color:var(--muted);font-weight:500}.graphite-serial-page .serial-location-context .button{width:max-content;max-width:100%}
+</style>
 @endpush
 
 @section('content')
@@ -15,8 +18,21 @@
         'reserved' => __('ui.inventory_page.serial_status_reserved'),
         'returned_supplier' => __('ui.inventory_page.serial_status_returned_supplier'),
         'quarantine' => __('ui.inventory_page.serial_status_quarantine'),
+        'defective' => __('ui.inventory_page.zone_defective'),
+        'liquidated' => __('ui.inventory_dispositions.liquidation'),
+        'scrapped' => __('ui.inventory_dispositions.scrap'),
         'void' => __('ui.inventory_page.serial_status_void'),
     ];
+    $dispositionLabels = [
+        'repair' => __('ui.inventory_dispositions.directions.repair'),
+        'supplier_warranty' => __('ui.inventory_dispositions.directions.supplier_warranty'),
+        'liquidation' => __('ui.inventory_dispositions.directions.liquidation'),
+        'scrap' => __('ui.inventory_dispositions.directions.scrap'),
+    ];
+    $zoneCode = $serialNumber->inventoryZone?->code;
+    $zoneName = $serialNumber->inventoryZone?->name ?: ($serialNumber->status === 'available' ? __('ui.inventory_page.saleable_zone') : __('ui.inventory_page.unassigned_zone'));
+    $isControlledZone = in_array($zoneCode, ['quarantine', 'defective'], true);
+    $canViewControlledZones = auth()->user()?->canDo('inventory', 'view_quarantine') || auth()->user()?->canDo('inventory', 'manage_defective');
     $movementTypes = [
         'opening' => __('ui.inventory_page.movement_opening'),
         'purchase' => __('ui.inventory_page.movement_purchase'),
@@ -30,6 +46,9 @@
         'supplier_return_void' => __('ui.inventory_page.movement_supplier_return_void'),
         'customer_return' => __('ui.inventory_page.movement_customer_return'),
         'customer_return_void' => __('ui.inventory_page.movement_customer_return_void'),
+        'defective_supplier_return' => __('ui.inventory_returns.supplier_return'),
+        'liquidation' => __('ui.inventory_dispositions.liquidation'),
+        'scrap' => __('ui.inventory_dispositions.scrap'),
     ];
     $serialIn = ($serialNumber->received_at ? 1 : 0) + (int) $serialReturnMovements->where('quantity_delta', '>', 0)->sum('quantity_delta');
     $serialOut = ($serialNumber->saleItem ? 1 : 0) + abs((int) $serialReturnMovements->where('quantity_delta', '<', 0)->sum('quantity_delta'));
@@ -48,10 +67,10 @@
     </div>
 </div>
 
-<div class="metrics serial-ledger-summary" aria-label="Tổng hợp nhập xuất tồn serial">
-    <div><span>Nhập</span><strong class="positive">+{{ $serialIn }}</strong></div>
-    <div><span>Xuất</span><strong class="{{ $serialOut ? 'negative' : '' }}">{{ $serialOut ? '-'.$serialOut : '0' }}</strong></div>
-    <div><span>Tồn</span><strong>{{ $serialBalance }}</strong></div>
+<div class="metrics serial-ledger-summary" aria-label="{{ __('ui.inventory_page.serial_stock_summary') }}">
+    <div><span>{{ __('ui.inventory_page.stock_in') }}</span><strong class="positive">+{{ $serialIn }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.stock_out') }}</span><strong class="{{ $serialOut ? 'negative' : '' }}">{{ $serialOut ? '-'.$serialOut : '0' }}</strong></div>
+    <div><span>{{ __('ui.inventory_page.stock_on_hand') }}</span><strong>{{ $serialBalance }}</strong></div>
 </div>
 
 <section class="panel serial-context-panel">
@@ -67,6 +86,21 @@
         <div><dt>SKU</dt><dd>{{ $serialNumber->product?->sku ?: '-' }}</dd></div>
         <div><dt>{{ __('ui.inventory_page.category') }}</dt><dd>{{ $serialNumber->product?->category?->display_name ?: __('ui.inventory_page.uncategorized') }}</dd></div>
         <div><dt>{{ __('ui.inventory_page.warehouse') }}</dt><dd>{{ $serialNumber->warehouse?->name ?: '-' }}</dd></div>
+        <div class="serial-context-wide serial-location-context">
+            <dt>{{ __('ui.inventory_page.physical_stock_location') }}</dt>
+            <dd>
+                <strong>{{ $serialNumber->warehouse?->name ?: '-' }} → {{ $zoneName }}</strong>
+                @if($zoneCode === 'defective')
+                    <span class="status overdue">{{ __('ui.inventory_dispositions.defective_title') }} · {{ __('ui.inventory_page.not_saleable') }}</span>
+                    <small>{{ __('ui.inventory_page.processing_direction') }}: {{ $dispositionLabels[$serialNumber->disposition] ?? __('ui.inventory_page.unknown_processing_direction') }}.</small>
+                @elseif($zoneCode === 'quarantine')
+                    <span class="status unpaid">{{ __('ui.inventory_dispositions.inspection_title') }} · {{ __('ui.inventory_page.not_saleable') }}</span>
+                @endif
+                @if($isControlledZone && $canViewControlledZones)
+                    <a class="button" href="{{ route('inventory.dispositions.index', ['warehouse_id' => $serialNumber->warehouse_id, 'zone' => $zoneCode]) }}">{{ __('ui.inventory_page.open_zone', ['zone' => $zoneCode === 'defective' ? __('ui.inventory_dispositions.defective_title') : __('ui.inventory_dispositions.inspection_title')]) }}</a>
+                @endif
+            </dd>
+        </div>
         <div><dt>{{ __('ui.inventory_page.status') }}</dt><dd>{{ $serialStatuses[$serialNumber->status] ?? $serialNumber->status }}</dd></div>
         <div><dt>{{ __('ui.inventory_page.item_condition') }}</dt><dd>{{ $serialNumber->condition === 'used' ? __('ui.products.conditions.used') : __('ui.products.conditions.new') }}</dd></div>
         <div><dt>{{ __('ui.inventory_page.received_date') }}</dt><dd>{{ $serialNumber->received_at?->format('d/m/Y H:i') ?: '-' }}</dd></div>
@@ -171,6 +205,8 @@
                     <td data-label="{{ __('ui.inventory_page.reference') }}">
                         @if($movement->inventoryReturnItem?->inventoryReturn)
                             <a href="{{ route('inventory-returns.show', $movement->inventoryReturnItem->inventoryReturn) }}">{{ $movement->reference ?: $movement->inventoryReturnItem->inventoryReturn->code }}</a>
+                        @elseif($movement->serialStateTransition?->terminalDisposition)
+                            <a href="{{ route('inventory.dispositions.terminal.show', $movement->serialStateTransition->terminalDisposition) }}">{{ $movement->reference ?: $movement->serialStateTransition->terminalDisposition->code }}</a>
                         @else
                             {{ $movement->reference ?: '-' }}
                         @endif

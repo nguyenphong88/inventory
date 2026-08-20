@@ -11,6 +11,10 @@
         default => __('ui.documents.sale_heading'),
     };
     $partnerLabel = $type === 'purchase' ? __('ui.documents.supplier') : __('ui.documents.customer');
+    $showFulfillmentUi = $type === 'sale'
+        && config('inventory.sale_fulfillment_mode', 'direct') === 'warehouse';
+    $currentUser = auth()->user();
+    $warehouseProfile = !$currentUser?->isAdmin() && $currentUser?->permissionRole() === 'warehouse';
     $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
     $dateDisplay = static function ($value): string {
         $value = (string) $value;
@@ -26,34 +30,37 @@
 @section('content')
 <x-v2.page :title="$heading">
 <x-slot:actions>
+    @if($currentUser?->canDo($type, 'create') && !($type === 'sale' && $warehouseProfile))
     <a class="button primary" href="{{ route('documents.create', $type) }}">+ {{ $type === 'quotation' ? __('ui.documents.create_quotation') : __('ui.documents.create_document') }}</a>
+    @endif
 </x-slot:actions>
 
 <x-v2.filter-bar class="document-filter-bar" method="GET">
-    <label>{{ __('ui.documents.from_date') }}
-        <span class="date-input-pair filter-date-pair">
-            <input data-filter-date-display inputmode="numeric" placeholder="dd/mm/yyyy" value="{{ $dateDisplay(request('date_from')) }}">
-            <input data-filter-date-picker type="date" name="date_from" value="{{ request('date_from') }}" aria-label="{{ __('ui.documents.from_date') }}">
-        </span>
-    </label>
-    <label>{{ __('ui.documents.to_date') }}
-        <span class="date-input-pair filter-date-pair">
-            <input data-filter-date-display inputmode="numeric" placeholder="dd/mm/yyyy" value="{{ $dateDisplay(request('date_to')) }}">
-            <input data-filter-date-picker type="date" name="date_to" value="{{ request('date_to') }}" aria-label="{{ __('ui.documents.to_date') }}">
-        </span>
-    </label>
-    <label>{{ __('ui.documents.search_document') }}
-        <input name="q" value="{{ request('q') }}" list="document-suggestions" placeholder="{{ __('ui.documents.search_placeholder') }}" autocomplete="off">
+    <x-v2.field :label="__('ui.documents.from_date')" for="document-date-from">
+        <x-date-control wrapper-class="date-input-pair filter-date-pair" data-filter-date-picker name="date_from" value="{{ request('date_from') }}" aria-label="{{ __('ui.documents.from_date') }}">
+            <x-slot:display><input id="document-date-from" data-filter-date-display inputmode="numeric" placeholder="dd/mm/yyyy" value="{{ $dateDisplay(request('date_from')) }}"></x-slot:display>
+        </x-date-control>
+    </x-v2.field>
+    <x-v2.field :label="__('ui.documents.to_date')" for="document-date-to">
+        <x-date-control wrapper-class="date-input-pair filter-date-pair" data-filter-date-picker name="date_to" value="{{ request('date_to') }}" aria-label="{{ __('ui.documents.to_date') }}">
+            <x-slot:display><input id="document-date-to" data-filter-date-display inputmode="numeric" placeholder="dd/mm/yyyy" value="{{ $dateDisplay(request('date_to')) }}"></x-slot:display>
+        </x-date-control>
+    </x-v2.field>
+    <x-v2.field :label="__('ui.documents.search_document')" for="document-search">
+        <input id="document-search" name="q" value="{{ request('q') }}" list="document-suggestions" placeholder="{{ __('ui.documents.search_placeholder') }}" autocomplete="off">
         <datalist id="document-suggestions">
             @foreach($suggestions as $item)
                 <option value="{{ $item->code }}">{{ $item->partner?->name }}</option>
                 <option value="{{ $item->partner?->name }}">{{ $item->code }}</option>
             @endforeach
         </datalist>
-    </label>
+    </x-v2.field>
+    @if($showFulfillmentUi)
+        <x-v2.field :label="__('ui.warehouse_fulfillment.internal_status')" for="document-fulfillment-status"><select id="document-fulfillment-status" name="fulfillment_status"><option value="">{{ __('ui.common.all') }}</option>@foreach(['pending','picking','ready','returned','fulfilled'] as $fulfillmentStatus)<option value="{{ $fulfillmentStatus }}" @selected(request('fulfillment_status') === $fulfillmentStatus)>{{ __('ui.warehouse_fulfillment.status_'.$fulfillmentStatus) }}</option>@endforeach</select></x-v2.field>
+    @endif
     <x-slot:actions>
         <button class="primary">{{ __('ui.documents.search') }}</button>
-        @if(request('q') || request('status') || request('date_from') || request('date_to'))
+        @if(request('q') || request('status') || ($showFulfillmentUi && request('fulfillment_status')) || request('date_from') || request('date_to'))
             <a class="button" href="{{ route('documents.index', $type) }}">{{ __('ui.documents.clear_filter') }}</a>
         @endif
     </x-slot:actions>
@@ -87,10 +94,10 @@
     </x-v2.panel>
 @endif
 
-<x-v2.panel class="compact-browser document-list-panel">
-    <div class="list-tools">@include('partials.per-page')</div>
+<x-v2.panel class="compact-browser document-list-panel v2-table-panel">
+    <div class="list-tools v2-list-tools">@include('partials.per-page')</div>
 
-    <div class="compact-desktop-table">
+    <div class="compact-desktop-table v2-table-frame">
         <table>
             <thead>
                 <tr>
@@ -99,6 +106,7 @@
                     <th>{{ $partnerLabel }}</th>
                     @if($type !== 'quotation' && config('inventory.warehouses_enabled'))<th>{{ __('ui.documents.warehouse') }}</th>@endif
                     <th>{{ $type === 'quotation' ? __('ui.documents.validity') : __('ui.documents.payment') }}</th>
+                    @if($showFulfillmentUi)<th>{{ __('ui.warehouse_fulfillment.internal_status') }}</th>@endif
                     <th>{{ __('ui.documents.total_amount') }}</th>
                     <th>{{ __('ui.documents.creator') }}</th>
                     <th>{{ __('ui.actions.actions') }}</th>
@@ -127,7 +135,23 @@
                     <td>{{ $document->partner?->name }}</td>
                     @if($type !== 'quotation' && config('inventory.warehouses_enabled'))<td>{{ $document->warehouse?->name ?: '-' }}</td>@endif
                     <td><span class="status {{ $statusClass }}">{{ $statusText }}</span></td>
-                    <td>{{ $money($document->grand_total) }}</td>
+                    @if($showFulfillmentUi)
+                        <td>
+                            @if($document->fulfillment_mode === 'warehouse')
+                                <span class="status fulfillment-{{ $document->fulfillment_status }}">
+                                    {{ __('ui.warehouse_fulfillment.status_'.$document->fulfillment_status) }}
+                                </span>
+                            @else
+                                {{ __('ui.warehouse_fulfillment.direct_mode') }}
+                            @endif
+                        </td>
+                    @endif
+                    <td>
+                        {{ $money($document->grand_total) }}
+                        @if($type === 'sale')
+                            <small class="document-commercial-status">{{ match($document->commercialSaleStatus()) { 'returned_full' => __('ui.documents.commercial_status_returned_full'), 'returned_partial' => __('ui.documents.commercial_status_returned_partial'), default => __('ui.documents.commercial_status_sold') } }}</small>
+                        @endif
+                    </td>
                     <td>{{ $document->creator?->name }}</td>
                     <td class="row-actions document-actions">
                         <details class="action-menu" name="document-action-menu">
@@ -139,7 +163,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="8">{{ __('ui.documents.empty') }}</td></tr>
+                <tr><td colspan="{{ 8 + ($showFulfillmentUi ? 1 : 0) }}">{{ __('ui.documents.empty') }}</td></tr>
             @endforelse
             </tbody>
         </table>
@@ -168,23 +192,35 @@
                         <small class="document-updated-at">{{ __('ui.documents.latest_update', ['time' => $document->updated_at?->format('d/m/Y H:i:s')]) }}</small>
                     </div>
                     <span class="status {{ $statusClass }}">{{ $statusText }}</span>
+                    <details class="action-menu mobile-action-menu compact-mobile-action" name="document-action-menu">
+                        <summary aria-label="{{ __('ui.actions.actions') }}">&#8942;</summary>
+                        <div class="action-menu-panel">
+                            @include('documents.partials.actions', ['document' => $document, 'type' => $type])
+                        </div>
+                    </details>
                 </div>
                 <dl class="compact-mobile-detail" id="document-detail-{{ $document->id }}" hidden>
                     <div><dt>{{ $partnerLabel }}</dt><dd>{{ $document->partner?->name ?: '-' }}</dd></div>
                     @if($type !== 'quotation' && config('inventory.warehouses_enabled'))<div><dt>{{ __('ui.documents.warehouse') }}</dt><dd>{{ $document->warehouse?->name ?: '-' }}</dd></div>@endif
+                    @if($showFulfillmentUi)
+                        <div>
+                            <dt>{{ __('ui.warehouse_fulfillment.internal_status') }}</dt>
+                            <dd>
+                                @if($document->fulfillment_mode === 'warehouse')
+                                    <span class="status fulfillment-{{ $document->fulfillment_status }}">
+                                        {{ __('ui.warehouse_fulfillment.status_'.$document->fulfillment_status) }}
+                                    </span>
+                                @else
+                                    {{ __('ui.warehouse_fulfillment.direct_mode') }}
+                                @endif
+                            </dd>
+                        </div>
+                    @endif
                     <div><dt>{{ __('ui.documents.total_amount') }}</dt><dd>{{ $money($document->grand_total) }}</dd></div>
+                    @if($type === 'sale')
+                        <div><dt>{{ __('ui.documents.commercial_status') }}</dt><dd>{{ match($document->commercialSaleStatus()) { 'returned_full' => __('ui.documents.commercial_status_returned_full'), 'returned_partial' => __('ui.documents.commercial_status_returned_partial'), default => __('ui.documents.commercial_status_sold') } }}</dd></div>
+                    @endif
                     <div><dt>{{ __('ui.documents.creator') }}</dt><dd>{{ $document->creator?->name ?: '-' }}</dd></div>
-                    <div class="compact-mobile-detail-actions">
-                        <dt>{{ __('ui.actions.actions') }}</dt>
-                        <dd>
-                            <details class="action-menu mobile-action-menu" name="document-action-menu">
-                                <summary>{{ __('ui.actions.actions') }}</summary>
-                                <div class="action-menu-panel">
-                                    @include('documents.partials.actions', ['document' => $document, 'type' => $type])
-                                </div>
-                            </details>
-                        </dd>
-                    </div>
                 </dl>
             </article>
         @empty

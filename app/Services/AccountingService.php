@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AccountingAccount;
 use App\Models\AccountingTransaction;
 use App\Models\InventoryDocument;
+use App\Models\InventoryReturn;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -101,6 +102,10 @@ class AccountingService
     {
         $returned = (int) $document->inventoryReturns()
             ->where('status', 'posted')
+            ->where(function ($returns): void {
+                $returns->where('type', '!=', InventoryReturn::TYPE_CUSTOMER)
+                    ->orWhereNotNull('commercial_confirmed_at');
+            })
             ->sum('commercial_total');
 
         return max(0, $this->basePayableTotal($document) - $returned);

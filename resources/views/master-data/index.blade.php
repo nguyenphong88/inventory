@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @push('styles')
+<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/graphite-catalog-v2.css') }}?v={{ filemtime(public_path('css/graphite-catalog-v2.css')) }}">
 @endpush
 
@@ -11,13 +12,12 @@
     $module = ['categories' => 'product_categories', 'units' => 'units', 'warranties' => 'warranties'][$entity] ?? null;
     $currentUser = auth()->user();
 @endphp
-<div class="graphite-module graphite-catalog graphite-master-data">
-<div class="topbar">
-    <h1>{{ $meta['title'] }}</h1>
-    @if($module && $currentUser?->canDo($module, 'create'))<a class="button primary" href="{{ route('master.create', $entity) }}">{{ __('ui.actions.create') }}</a>@endif
-</div>
+<x-v2.page class="graphite-catalog graphite-master-data graphite-list-page" :title="$meta['title']">
+    @if($module && $currentUser?->canDo($module, 'create'))
+        <x-slot:actions><x-v2.action-group><a class="button primary" href="{{ route('master.create', $entity) }}">{{ __('ui.actions.create') }}</a></x-v2.action-group></x-slot:actions>
+    @endif
 
-<section class="panel master-browser">
+<x-v2.panel class="master-browser">
     <div class="list-tools">@include('partials.per-page')</div>
 
     <div class="master-desktop-table">
@@ -80,22 +80,22 @@
     <div class="master-mobile-list">
         @forelse($items as $item)
             <article class="master-mobile-item">
-                <div class="master-mobile-summary">
+                <div class="master-mobile-summary v2-mobile-row">
                     <button type="button" class="master-expand" aria-expanded="false" aria-controls="master-detail-{{ $entity }}-{{ $item->id }}">▸</button>
                     <div class="master-mobile-id">{{ $item->id }}</div>
-                    <div class="master-mobile-name">
+                    <div class="master-mobile-name v2-mobile-row__identity">
                         @if($entity === 'categories')
                             @include('partials.category-breadcrumb', ['category' => $item])
                         @else
                             <span>{{ $item->name }}</span>
                         @endif
                     </div>
-                    <div class="master-mobile-actions">
-                        @if($module && $currentUser?->canDo($module, 'edit'))<a class="button" href="{{ route('master.edit', [$entity, $item->id]) }}">{{ __('ui.actions.edit') }}</a>@endif
+                    <div class="master-mobile-actions v2-mobile-row__actions">
+                        @if($module && $currentUser?->canDo($module, 'edit'))<a class="button master-icon-button edit" href="{{ route('master.edit', [$entity, $item->id]) }}" aria-label="{{ __('ui.actions.edit') }} {{ $item->name }}" title="{{ __('ui.actions.edit') }}"><span aria-hidden="true">&#9998;</span></a>@endif
                         @if($module && $currentUser?->canDo($module, 'delete'))
                             <form method="POST" action="{{ route('master.destroy', [$entity, $item->id]) }}" onsubmit="return confirm('{{ __('ui.master_data.delete_confirm') }}')">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="danger-button">{{ __('ui.actions.delete') }}</button>
+                                <button type="submit" class="danger-button master-icon-button delete" aria-label="{{ __('ui.actions.delete') }} {{ $item->name }}" title="{{ __('ui.actions.delete') }}"><span aria-hidden="true">&#128465;</span></button>
                             </form>
                         @endif
                     </div>
@@ -139,8 +139,8 @@
     </div>
 
     @if(method_exists($items, 'links')){{ $items->links() }}@endif
-</section>
-</div>
+</x-v2.panel>
+</x-v2.page>
 @endsection
 
 @push('scripts')

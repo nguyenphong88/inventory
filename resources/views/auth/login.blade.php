@@ -18,13 +18,52 @@
         @csrf
         <img src="{{ asset(config('inventory.store_logo', 'images/store-logo.png')) }}" alt="Logo">
         <h1>{{ config('inventory.store_name', 'Inventory') }}</h1>
-        <label>Email<input name="email" type="email" value="{{ old('email') }}" required autofocus></label>
-        <label>{{ __('ui.auth_pages.password') }}<input name="password" type="password" required></label>
+        @php
+            $showLocalQuickLogin = (bool) config('inventory.local_quick_login_enabled')
+                && in_array(request()->getHost(), ['localhost', '127.0.0.1'], true)
+                && config('inventory.local_quick_login_password') !== '';
+        @endphp
+        @if($showLocalQuickLogin)
+            <label>
+                {{ __('ui.auth_pages.local_quick_login') }}
+                <select id="local-quick-login">
+                    <option value="">{{ __('ui.auth_pages.choose_local_account') }}</option>
+                    <option value="admin@inventory.local">Super Admin</option>
+                    <option value="manager@inventory.local">Admin</option>
+                    <option value="warehouse@inventory.local">{{ __('ui.auth_pages.local_role_warehouse') }}</option>
+                    <option value="accounting@inventory.local">{{ __('ui.auth_pages.local_role_accounting') }}</option>
+                    <option value="sales@inventory.local">{{ __('ui.auth_pages.local_role_sales') }}</option>
+                    <option value="warranty@inventory.local">{{ __('ui.auth_pages.local_role_warranty') }}</option>
+                </select>
+            </label>
+        @endif
+        <label>Email<input id="login-email" name="email" type="email" value="{{ old('email') }}" required autofocus></label>
+        <label>{{ __('ui.auth_pages.password') }}<input id="login-password" name="password" type="password" required></label>
         <label class="check"><input type="checkbox" name="remember" value="1"> {{ __('ui.auth_pages.remember') }}</label>
         @error('email')
             <div class="field-error">{{ $message }}</div>
         @enderror
         <button type="submit" class="primary">{{ __('ui.auth_pages.login_button') }}</button>
     </form>
+    @if($showLocalQuickLogin)
+        <script>
+            (() => {
+                const accountSelect = document.getElementById('local-quick-login');
+                const emailInput = document.getElementById('login-email');
+                const passwordInput = document.getElementById('login-password');
+                const localPassword = {{ Illuminate\Support\Js::from((string) config('inventory.local_quick_login_password')) }};
+
+                accountSelect?.addEventListener('change', () => {
+                    if (!accountSelect.value) {
+                        return;
+                    }
+
+                    emailInput.value = accountSelect.value;
+                    passwordInput.value = localPassword;
+                    passwordInput.focus();
+                });
+            })();
+        </script>
+    @endif
 </body>
 </html>

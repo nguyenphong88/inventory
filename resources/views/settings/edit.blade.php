@@ -12,7 +12,7 @@
 
 <div class="graphite-module graphite-operations-v2 graphite-settings">
 <div class="topbar"><h1>{{ __('ui.settings.title') }}</h1></div>
-<form class="panel form-grid" method="POST" enctype="multipart/form-data" action="{{ route('settings.update') }}">
+<form class="panel form-grid v2-form settings-form" method="POST" enctype="multipart/form-data" action="{{ route('settings.update') }}">
     @csrf
     @method('PUT')
 
@@ -27,13 +27,6 @@
     </label>
     <label class="full">{{ __('ui.settings.store_footer') }}
         <input name="store_footer" value="{{ old('store_footer', $settings['store_footer'] ?? '') }}">
-    </label>
-    <label>{{ __('ui.settings.language') }}
-        <select name="app_locale">
-            <option value="en" @selected(old('app_locale', $settings['app_locale'] ?? config('app.locale')) === 'en')>{{ __('ui.settings.language_en') }}</option>
-            <option value="vi" @selected(old('app_locale', $settings['app_locale'] ?? config('app.locale')) === 'vi')>{{ __('ui.settings.language_vi') }}</option>
-        </select>
-        <small>{{ __('ui.settings.language_help') }}</small>
     </label>
     <label>{{ __('ui.settings.currency_code') }}
         <input name="currency_code" value="{{ old('currency_code', $settings['currency_code'] ?? config('inventory.currency', 'VND')) }}" maxlength="10" required>
@@ -65,19 +58,27 @@
         </label>
     @endif
 
-    <label class="check setting-check">
+    <label class="check setting-check full">
         <input type="checkbox" name="vat_enabled" value="1" @checked(($settings['vat_enabled'] ?? '0') === '1')>
         <span><strong>{{ __('ui.settings.enable_vat') }}</strong></span>
     </label>
-    <label class="check setting-check">
+    <label class="check setting-check full">
         <input type="checkbox" name="used_new_enabled" value="1" @checked(($settings['used_new_enabled'] ?? '0') === '1')>
         <span><strong>{{ __('ui.settings.enable_used_new') }}</strong></span>
     </label>
-    <label class="check setting-check">
+    <label class="check setting-check full">
         <input type="checkbox" name="warehouses_enabled" value="1" @checked(($settings['warehouses_enabled'] ?? '0') === '1')>
         <span><strong>{{ __('ui.settings.enable_warehouses') }}</strong></span>
     </label>
-    <label class="check setting-check">
+    <label class="check setting-check full">
+        <input type="checkbox" name="warehouse_fulfillment_enabled" value="1"
+            @checked(old('warehouse_fulfillment_enabled', ($settings['sale_fulfillment_mode'] ?? 'direct') === 'warehouse'))>
+        <span>
+            <strong>{{ __('ui.settings.sale_fulfillment_mode') }}</strong>
+            <small>{{ __('ui.settings.sale_fulfillment_mode_help') }}</small>
+        </span>
+    </label>
+    <label class="check setting-check full">
         <input type="checkbox" name="equipment_usage_enabled" value="1" @checked(($settings['equipment_usage_enabled'] ?? '0') === '1')>
         <span><strong>{{ __('ui.settings.enable_equipment') }}</strong></span>
     </label>

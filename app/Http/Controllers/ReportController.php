@@ -291,6 +291,10 @@ class ReportController extends Controller
             abort_unless(config('inventory.warranty_management_enabled'), 404);
         }
 
+        if ($type === 'inventory' && $user->isSalesProfile()) {
+            abort(403, __('ui.errors.forbidden'));
+        }
+
         if ($user->canDo('reports', $action)) {
             return;
         }

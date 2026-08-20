@@ -3,10 +3,141 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.37',
+    'version' => '1.12.63',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
+    'local_quick_login_enabled' => (bool) env('LOCAL_QUICK_LOGIN_ENABLED', false),
+    'local_quick_login_password' => (string) env('LOCAL_QUICK_LOGIN_PASSWORD', ''),
     'changelog' => [
+        '1.12.63' => [
+            $text('Bổ sung quản lý khu tồn và định đoạt serial sau hậu kiểm; serial đã tiêu hủy, thanh lý hoặc trả nhà cung cấp không còn được bán, đồng thời lưu lịch sử xử lý an toàn.'),
+            $text('Bổ sung tài sản khách hàng cho bảo hành/dịch vụ, tra cứu theo mã chuẩn và nhãn QR/barcode; giữ quyền riêng tư và phạm vi truy cập theo vai trò.'),
+            $text('Mở rộng tìm kiếm toàn cục theo mã phiếu, chuẩn hóa hiển thị Việt/Anh và cho phép Trợ lý vận hành bắt đầu phiên mới mà chỉ xóa ngữ cảnh Trợ lý.'),
+            $text('Sửa migration idempotent cho hosting để nhận đủ trạng thái serial và sự kiện kho hậu kiểm; cải thiện thông báo quét mã trên thiết bị di động.'),
+        ],
+        '1.12.62' => [
+            $text('Sửa lỗi 500 khi Xóa toàn bộ dữ liệu trên MySQL bằng thứ tự xóa con trước cha theo khóa ngoại; xóa bảng giữ số lượng trả hàng trước document_items và không tắt ràng buộc khóa ngoại toàn cục.'),
+            $text('Mở rộng phạm vi dọn sạch tới xác nhận trả hàng, kế toán, hậu kiểm/kết thúc serial, giữ chỗ và xử lý kho, Trợ lý vận hành, chat nội bộ, quyền người dùng, cache, hàng đợi và cấu hình VAT; các bảng không tồn tại trên hosting cũ được bỏ qua an toàn.'),
+            $text('Chỉ giữ lại tài khoản Super Admin đang thao tác, phiên đăng nhập hiện tại và lịch sử migration; tái tạo chính xác kho mặc định, ba khu tồn kho, thiết lập hệ thống, mẫu phiếu, phương thức giao hàng và tài khoản kế toán nền.'),
+            $text('Ghi đúng một bản audit tổng hợp cho mỗi trạng thái sau reset, hỗ trợ chạy lại reset nhiều lần mà không trùng dữ liệu bootstrap và vẫn đăng nhập, mở Dashboard cùng trang Thông tin hệ thống bình thường.'),
+        ],
+        '1.12.61' => [
+            $text('Khôi phục Dashboard sau khi nâng cấp không đầy đủ lên 1.12.60: đồng bộ controller, dịch vụ doanh thu và giao diện; tự bỏ qua phần bù trừ hàng trả khi lược đồ thương mại chưa sẵn sàng để người dùng vẫn đăng nhập và truy cập hệ thống.'),
+            $text('Bổ sung đầy đủ dependency runtime còn thiếu cho chứng từ, đối tác và kế toán: thống kê chỉ tính phiếu bán đã hoàn tất xuất kho, doanh thu trừ đúng hàng khách trả đã được kho xác nhận và các thao tác chứng từ tuân thủ quyền cùng trạng thái xử lý kho.'),
+            $text('Thêm migration sửa chữa idempotent cho hosting đã áp dụng dở patch 1.12.60: phục hồi bảng Trợ lý vận hành, cột xác nhận thương mại, bảng xử lý kết thúc serial, khóa ngoại, chỉ mục và các giá trị trạng thái cần thiết mà không xóa dữ liệu nghiệp vụ.'),
+            $text('Giữ quy trình cứu hộ thủ công tối thiểu chỉ để mở lại Dashboard, sau đó cho phép áp dụng patch chuẩn 1.12.60 → 1.12.61 qua trình cập nhật trong ứng dụng để hoàn tất migration và đồng bộ toàn bộ mã nguồn liên quan.'),
+        ],
+        '1.12.60' => [
+            $text('Bổ sung Trợ lý vận hành theo ngữ cảnh và quyền hiệu lực: hướng dẫn từng bước cho thiết lập, tồn kho, bán hàng và bảo hành; phiên đang làm được lưu an toàn, khôi phục đúng tab và không tự thực hiện thao tác ghi dữ liệu.'),
+            $text('Cho phép đổi nhanh ngôn ngữ English/Tiếng Việt tại thanh tiêu đề theo từng phiên đăng nhập, giữ nguyên đường dẫn, tham số lọc và tab đang mở; đồng thời đồng bộ nhãn báo cáo, workspace và giao diện liên quan.'),
+            $text('Hoàn thiện hậu kiểm hàng khách trả theo serial: hàng trả vào khu cách ly, chỉ ghi nhận tác động thương mại sau khi kho xác nhận, hàng lỗi có trạng thái kết thúc và lịch sử xử lý truy vết được.'),
+            $text('Cải thiện biểu mẫu sản phẩm và chứng từ: Danh mục và Đơn vị dùng ô tìm kiếm gợi ý có hỗ trợ bàn phím, thêm nhanh bằng popup gọn, giữ dữ liệu đang nhập khi đóng popup và kiểm tra quyền thao tác.'),
+            $text('Tăng khả năng phục hồi bảo trì hệ thống: dọn dữ liệu phiên Trợ lý cùng các bảng phụ thuộc theo thứ tự an toàn, phát hiện lược đồ thiếu trước khi chạy và trả lỗi rõ ràng thay vì làm dở thao tác.'),
+        ],
+        '1.12.59' => [
+            $text('Bổ sung khu vực và trạng thái xử lý theo từng serial: hàng hoàn được cách ly để hậu kiểm, hàng đạt mới trở lại khu có thể bán, hàng lỗi được quản lý riêng và mọi chuyển trạng thái đều có lịch sử kiểm toán.'),
+            $text('Siết điều kiện xuất bán và trả hàng theo serial, bảo đảm chỉ hàng thuộc kho cửa hàng, đúng khu có thể bán, còn hiệu lực và không bị giữ chỗ mới được xuất; tài sản khách gửi bảo hành không phát sinh tồn kho hoặc luân chuyển hàng hóa.'),
+            $text('Chuẩn hóa tài sản khách hàng cho bảo hành và sửa chữa bằng mã quản lý INT-*, hỗ trợ serial hãng làm bí danh không trùng, tra cứu, in nhãn mã vạch/QR và giới hạn dữ liệu theo quyền truy cập.'),
+            $text('Bổ sung backfill tài sản bảo hành và migration chữa chế độ quyền cũ: tài khoản khớp chính xác preset lịch sử được nhận quyền mặc định hiện hành, trong khi quyền tùy chỉnh thực sự, vai trò và trạng thái tài khoản vẫn được giữ nguyên.'),
+        ],
+        '1.12.58' => [
+            $text('Sửa bộ lọc ngày trên Bảng điều khiển: giá trị hiển thị theo định dạng dd/mm/yyyy và luôn đồng bộ với giá trị ngày gốc của trình duyệt.'),
+            $text('Mở rộng vùng chạm native của ô lịch phủ toàn bộ khung điều khiển, giữ biểu tượng SVG không chặn thao tác và cân đối bố cục ở màn hình dọc, ngang trên thiết bị di động.'),
+        ],
+        '1.12.57' => [
+            $text('Chuẩn hóa bộ chọn ngày dùng chung trên Kế toán, Bảng điều khiển, Thiết bị, Báo cáo, metadata serial, báo cáo thuế, chứng từ, tồn kho, trả hàng và bảo hành; vùng nhấn native 44 × 44 px mở lịch trực tiếp, biểu tượng SVG không chặn thao tác và hiển thị rõ ở giao diện sáng hoặc tối.'),
+            $text('Bổ sung kiểm tra ngày từ/đến bằng tiếng Việt cho bộ lọc tồn kho và trả hàng, giữ hợp đồng ngày động cho bảo hành theo serial trên chứng từ, đồng thời điều chỉnh thao tác bảo hành trên mobile để không bị nút chat che khuất.'),
+        ],
+        '1.12.56' => [
+            $text('Chuẩn hóa bộ chọn ngày trên bộ lọc phiếu Mua, Bán và biểu mẫu phiếu Mua, Bán, Báo giá: vùng nhấn 44 × 44 px thuộc trực tiếp về điều khiển ngày gốc của trình duyệt nên popup được neo đúng vào ô nhập và nằm trong vùng nhìn thấy.'),
+            $text('Loại bỏ nút trung gian và cách gọi showPicker; biểu tượng lịch SVG chỉ dùng để hiển thị, không chặn thao tác chạm, đồng thời giữ tương phản rõ trên giao diện sáng và tối.'),
+        ],
+        '1.12.55' => [
+            $text('Sửa danh sách chọn khách hàng hoặc nhà cung cấp trên biểu mẫu chứng từ: ở thiết bị di động danh sách nằm trong luồng nội dung nên không bị cắt hoặc che biểu mẫu, trong khi giao diện desktop vẫn giữ kiểu nổi để thao tác nhanh.'),
+            $text('Thay nút lịch bằng biểu tượng SVG tương phản rõ trên giao diện sáng và tối, có nhãn hỗ trợ truy cập và mở bộ chọn ngày gốc của trình duyệt khi người dùng nhấn.'),
+        ],
+        '1.12.54' => [
+            $text('Sửa bố cục biểu mẫu chứng từ trên thiết bị di động: các trường được xếp thành một cột đúng thứ tự, kích thước điều khiển tối thiểu 16px để iOS không tự phóng to khi nhập liệu.'),
+            $text('Ổn định ô chọn khách hàng trên mobile theo vùng nhìn thấy của visualViewport: danh sách gợi ý không che toàn bộ biểu mẫu, vẫn cuộn tới các trường phía dưới, hỗ trợ Escape, trạng thái ARIA và giữ đúng tiêu điểm khi bàn phím ảo thay đổi kích thước màn hình.'),
+        ],
+        '1.12.53' => [
+            $text('Sửa phân trang PDF phiếu mua, phiếu bán và báo giá khi một mặt hàng có danh sách serial dài: chia serial thành các dòng tiếp nối có thể sang trang, không tạo trang trắng hoặc dồn toàn bộ mặt hàng sang trang sau; số lượng, đơn giá và thành tiền chỉ hiển thị một lần và tổng tiền giữ nguyên chính xác.'),
+        ],
+        '1.12.52' => [
+            $text('Chuẩn hóa toàn bộ cơ chế tài khoản và phân quyền theo sáu nhóm nghiệp vụ; tài khoản mới nhận đúng quyền mặc định, tài khoản cũ và bộ quyền tùy chỉnh rỗng được giữ nguyên an toàn qua migration nâng cấp.'),
+            $text('Bảo vệ workspace sau khi quyền thay đổi: URL cũ không làm người dùng mắc kẹt tại trang 403, menu và thao tác trái quyền được ẩn, đăng xuất và điều hướng dự phòng vẫn luôn khả dụng.'),
+            $text('Lọc nội dung Hướng dẫn sử dụng theo quyền hiệu lực của từng tài khoản; Super Admin xem đầy đủ, các nhóm Kinh doanh, Thủ kho, Kế toán, Bảo hành và bộ quyền tùy chỉnh chỉ thấy đúng chương và bước được phép.'),
+            $text('Chuẩn hóa thao tác trên phiếu mua, bán và báo giá: phiếu thường hoặc đang chờ/trả lại vẫn cho phép sửa, xóa đúng quyền; phiếu đã xuất kho chỉ còn thao tác xem, in và PDF để không làm sai lệch tồn kho hoặc serial.'),
+            $text('Ổn định footer chung của PDF mua vào, bán ra và báo giá với nội dung ngắn hoặc nhiều dòng; giữ khoảng cách, chữ ký và chân trang A4 không chồng lấn hoặc bị cắt.'),
+            $text('Hiển thị rõ nhãn Hàng cũ/Hàng mới trong Tồn kho và các luồng liên quan, đồng thời bổ sung kiểm thử hồi quy cho phân quyền, chứng từ, PDF và giao diện tồn kho.'),
+        ],
+        '1.12.51' => [
+            $text('Hoàn thiện quy trình bán và chờ kho xuất ngay trên phiếu bán: thủ kho nhận xử lý, chọn đúng serial còn tồn theo tình trạng hàng, thay thế lựa chọn nguyên tử, hủy phiếu riêng biệt và xác nhận xuất kho an toàn.'),
+            $text('Chuẩn hóa Dashboard theo quyền và bổ sung bộ lọc nhanh tuần này, tháng này; các nhóm chức năng rỗng hoặc không được cấp quyền được ẩn đồng nhất trên desktop và mobile.'),
+            $text('Khắc phục tình trạng tài khoản bị mắc kẹt tại trang 403 sau khi quyền thay đổi: URL cũ trên trình duyệt được chuyển về trang hợp lệ kèm cảnh báo, trong khi API và thao tác ghi trái quyền vẫn bị chặn.'),
+        ],
+        '1.12.50' => [
+            $text('Khôi phục đầy đủ quyền mặc định cho tài khoản Thủ kho chưa được tùy chỉnh, khắc phục lỗi 403 ngay sau đăng nhập và giữ nguyên các bộ quyền đã được Super Admin điều chỉnh riêng.'),
+            $text('Giới hạn kết quả tìm kiếm serial, nút quản lý kho và chuyển kho theo đúng quyền truy cập; nhân viên kinh doanh chỉ xem doanh thu bán hàng của chính mình theo từng đối tác.'),
+        ],
+        '1.12.49' => [
+            $text('Cố định footer tại chân trang A4 trên phiếu mua vào, bán ra và báo giá; không còn bị kéo lên sát khu vực chữ ký khi nội dung phiếu ngắn.'),
+        ],
+        '1.12.48' => [
+            $text('B&#7893; sung cho nh&#243;m Th&#7911; kho quy&#7873;n xem, t&#7841;o v&#224; s&#7917;a Lo&#7841;i s&#7843;n ph&#7849;m, &#272;&#417;n v&#7883; t&#237;nh/h&#7879; s&#7889; serial v&#224; Th&#7901;i gian b&#7843;o h&#224;nh; kh&#244;ng c&#7845;p quy&#7873;n x&#243;a.'),
+            $text('B&#7893; sung cho Th&#7911; kho quy&#7873;n Import s&#7843;n ph&#7849;m, Nh&#7853;p t&#7891;n kho v&#224; C&#244;ng c&#7909; t&#7841;o Serial / QR / Barcode.'),
+            $text('T&#225;ch quy&#7873;n Nh&#7853;p t&#7891;n kho v&#224; T&#7841;o Serial kh&#7887;i quy&#7873;n T&#7841;o s&#7843;n ph&#7849;m, gi&#250;p Th&#7911; kho d&#249;ng &#273;&#250;ng c&#244;ng c&#7909; nghi&#7879;p v&#7909; m&#224; kh&#244;ng th&#7875; t&#7921; t&#7841;o s&#7843;n ph&#7849;m m&#7899;i.'),
+            $text('L&#224;m n&#7893;i b&#7853;t t&#224;i kho&#7843;n c&#243; b&#7897; quy&#7873;n t&#249;y ch&#7881;nh b&#7857;ng ch&#7919; m&#224;u, in nghi&#234;ng trong danh s&#225;ch t&#224;i kho&#7843;n.'),
+        ],
+        '1.12.47' => [
+            $text('Gi&#7899;i h&#7841;n t&#224;i kho&#7843;n Kinh doanh trong m&#7909;c T&#7891;n kho: ch&#7881; hi&#7875;n th&#7883; s&#7843;n ph&#7849;m v&#224; serial c&#242;n kh&#7843; d&#7909;ng, kh&#244;ng hi&#7875;n th&#7883; h&#224;ng &#273;&#227; b&#225;n, gi&#225; tr&#7883; t&#7891;n, gi&#225; v&#7889;n ho&#7863;c l&#7883;ch s&#7917; nh&#7853;p xu&#7845;t.'),
+            $text('Ch&#7863;n truy c&#7853;p tr&#7921;c ti&#7871;p c&#7911;a t&#224;i kho&#7843;n Kinh doanh t&#7899;i chi ti&#7871;t s&#7843;n ph&#7849;m, chi ti&#7871;t serial v&#224; B&#225;o c&#225;o t&#7891;n kho &#273;&#7875; kh&#244;ng l&#7897; m&#227; phi&#7871;u, &#273;&#7889;i t&#225;c, gi&#225; v&#7889;n ho&#7863;c ng&#432;&#7901;i thao t&#225;c.'),
+            $text('L&#7885;c t&#236;m ki&#7871;m to&#224;n h&#7879; th&#7889;ng theo quy&#7873;n Kinh doanh, kh&#244;ng tr&#7843; v&#7873; serial &#273;&#227; xu&#7845;t ho&#7863;c s&#7843;n ph&#7849;m kh&#244;ng c&#242;n t&#7891;n.'),
+        ],
+        '1.12.46' => [
+            $text('B&#7893; sung quy&#7873;n xem v&#224; in phi&#7871;u Mua v&#224;o cho nh&#243;m Th&#7911; kho, kh&#244;ng c&#7845;p quy&#7873;n t&#7841;o, s&#7917;a ho&#7863;c x&#243;a d&#7919; li&#7879;u mua h&#224;ng.'),
+            $text('Kh&#243;a c&#7913;ng to&#224;n b&#7897; tr&#432;&#7901;ng th&#432;&#417;ng m&#7841;i tr&#234;n phi&#7871;u B&#225;n v&#224; ch&#7901; kho xu&#7845;t; Th&#7911; kho ch&#7881; &#273;&#432;&#7907;c thao t&#225;c serial v&#224; quy tr&#236;nh xu&#7845;t kho, k&#7875; c&#7843; khi t&#224;i kho&#7843;n b&#7883; c&#7845;p nh&#7847;m quy&#7873;n s&#7917;a phi&#7871;u.'),
+            $text('S&#7917;a l&#7895;i t&#7843;i d&#7919; li&#7879;u s&#7843;n ph&#7849;m l&#224;m gi&#225;n &#273;o&#7841;n kh&#243;a giao di&#7879;n v&#224; lo&#7841;i b&#7887; chu&#7895;i popup kh&#244;ng c&#243; quy&#7873;n khi Th&#7911; kho m&#7903; phi&#7871;u.'),
+        ],
+        '1.12.45' => [
+            $text('Siết phân quyền theo chủ sở hữu: tài khoản Kinh doanh chỉ được xem, sửa, in và thao tác trên phiếu bán hoặc báo giá do chính mình phụ trách.'),
+            $text('Chặn các đường truy cập gián tiếp qua URL, API lựa chọn serial, giữ serial theo tab và phiếu khách trả hàng; Admin và Super Admin vẫn quản lý toàn bộ phiếu.'),
+            $text('Giới hạn thống kê bán hàng trên Bảng điều khiển theo đúng nhân viên đang đăng nhập, không làm lộ doanh số hoặc giao dịch của nhân viên khác.'),
+        ],
+        '1.12.44' => [
+            $text('Đổi nhãn “Bảo hành cửa hàng” thành “Thời gian bảo hành” tại menu Sản phẩm, biểu mẫu chứng từ và cấu hình phân quyền để thể hiện đúng ý nghĩa nghiệp vụ.'),
+            $text('Đồng bộ nhãn tiếng Anh tương ứng thành “Warranty period” và “Warranty periods”.'),
+        ],
+        '1.12.43' => [
+            $text('Chuẩn hóa sáu nhóm tài khoản gồm Super Admin, Admin, Thủ kho, Kế toán, Kinh doanh và Bảo hành; loại bỏ lựa chọn nhóm Nhân viên và Kỹ thuật viên khỏi biểu mẫu tài khoản.'),
+            $text('Bổ sung bộ quyền mặc định riêng cho Thủ kho và Kinh doanh, trong đó Thủ kho được xử lý xuất kho nhưng không được sửa dữ liệu thương mại, còn Kinh doanh được lập và sửa phiếu bán, báo giá nhưng không có quyền phá hủy dữ liệu.'),
+            $text('Đồng bộ nhãn nhóm tài khoản song ngữ và giữ khả năng tùy chỉnh thêm hoặc bớt từng quyền bởi Super Admin.'),
+        ],
+        '1.12.42' => [
+            $text('Tích hợp toàn bộ thao tác nhận phiếu, quét serial, xác nhận xuất và trả lại kinh doanh vào chính form Sửa phiếu bán; loại bỏ menu và màn hình Đơn chờ kho xuất riêng biệt.'),
+            $text('Khóa cứng dữ liệu thương mại đối với tài khoản chỉ có quyền kho, chỉ mở quét serial sau khi người dùng nhận xử lý phiếu; yêu cầu quyền kho không cho phép gửi yêu cầu sửa phiếu thương mại.'),
+            $text('Bảo đảm Super Admin luôn có đầy đủ quyền kể cả khi tài khoản đã tùy chỉnh quyền, sửa vòng đời serial kho đã giải phóng và chuẩn hóa mỗi tùy chọn bật/tắt trên một hàng riêng.'),
+        ],
+        '1.12.41' => [
+            $text('Chuy&#7875;n quy tr&#236;nh b&#225;n v&#224; ch&#7901; kho xu&#7845;t th&#224;nh t&#249;y ch&#7885;n b&#7853;t/t&#7855;t c&#7845;p h&#7879; th&#7889;ng; khi t&#7855;t, phi&#7871;u b&#225;n tr&#7921;c ti&#7871;p &#7849;n to&#224;n b&#7897; tr&#432;&#7901;ng n&#7897;i b&#7897; kh&#244;ng c&#7847;n thi&#7871;t.'),
+            $text('H&#7907;p nh&#7845;t ti&#7871;n &#273;&#7897; v&#224; thao t&#225;c kho v&#224;o trang xem phi&#7871;u b&#225;n, lo&#7841;i b&#7887; trang chi ti&#7871;t r&#7901;i; nh&#226;n vi&#234;n c&#243; quy&#7873;n kho c&#243; th&#7875; &#273;i&#7873;n serial ngay tr&#234;n phi&#7871;u.'),
+            $text('Kh&#243;a d&#7919; li&#7879;u th&#432;&#417;ng m&#7841;i &#273;&#7889;i v&#7899;i t&#224;i kho&#7843;n ch&#7881; c&#243; quy&#7873;n kho, ch&#7863;n t&#7855;t quy tr&#236;nh khi c&#242;n phi&#7871;u &#273;ang x&#7917; l&#253; v&#224; chu&#7849;n h&#243;a UI V2 responsive cho ti&#7871;n &#273;&#7897;, serial v&#224; n&#250;t thao t&#225;c.'),
+        ],
+        '1.12.40' => [
+            $text('&#272;&#7893;i t&#234;n hai quy tr&#236;nh b&#225;n h&#224;ng th&#224;nh B&#225;n v&#224; tr&#7921;c ti&#7871;p xu&#7845;t kho, B&#225;n v&#224; ch&#7901; kho xu&#7845;t &#273;&#7875; ph&#249; h&#7907;p ng&#7919; c&#7843;nh nghi&#7879;p v&#7909;.'),
+            $text('Hi&#7875;n th&#7883; t&#7891;n c&#243; th&#7875; ph&#226;n b&#7893; theo s&#7843;n ph&#7849;m, kho v&#224; t&#236;nh tr&#7841;ng h&#224;ng ngay tr&#234;n phi&#7871;u b&#225;n; t&#7921; c&#7843;nh b&#225;o tr&#432;&#7899;c khi l&#432;u sau khi tr&#7915; c&#225;c phi&#7871;u kho &#273;ang ch&#7901;, &#273;&#7891;ng th&#7901;i v&#7851;n gi&#7919; kh&#243;a giao d&#7883;ch ph&#237;a m&#225;y ch&#7911;.'),
+            $text('Chu&#7849;n h&#243;a danh s&#225;ch v&#224; trang so&#7841;n h&#224;ng theo UI V2 tr&#234;n m&#225;y t&#237;nh, mobile; l&#224;m r&#245; s&#7843;n ph&#7849;m, t&#236;nh tr&#7841;ng, s&#7889; l&#432;&#7907;ng, ti&#7871;n &#273;&#7897; serial v&#224; lo&#7841;i b&#7887; kh&#243;a d&#7883;ch th&#244; tr&#234;n n&#250;t thao t&#225;c.'),
+        ],
+        '1.12.39' => [
+            $text('Chuyển lựa chọn quy trình xuất hàng khi bán thành cấu hình chung của hệ thống: cửa hàng nhỏ có thể xuất ngay tại điểm bán, còn doanh nghiệp có thể chuyển phiếu sang kho để soạn hàng và quét serial thực tế.'),
+            $text('Không cho phép thay đổi quy trình xuất hàng trên từng phiếu; phiếu bán mới luôn tuân theo cấu hình hệ thống, còn phiếu cũ giữ nguyên quy trình đã lưu để bảo toàn lịch sử.'),
+            $text('Hiển thị rõ tình trạng hàng mới hoặc hàng cũ mà kinh doanh yêu cầu và chỉ cho kho xác nhận serial có đúng tình trạng tương ứng.'),
+        ],
+        '1.12.38' => [
+            $text('Bổ sung hai quy trình bán hàng: xuất serial trực tiếp tại điểm bán hoặc chuyển phiếu sang kho để nhận, soạn hàng, quét serial thực tế và xác nhận xuất kho.'),
+            $text('Giữ tồn kho và serial an toàn khi nhiều nhân viên cùng thao tác; hiển thị trạng thái xử lý nội bộ riêng với trạng thái thanh toán, đồng thời bổ sung chữ ký Thủ kho trên phiếu khách hàng sau khi kho hoàn tất xuất hàng.'),
+            $text('Chuẩn hóa trang Đơn chờ kho xuất theo UI V2 trên máy tính và mobile, hỗ trợ quét liên tiếp bằng camera và lưu lịch sử serial mà không khóa nhầm serial sau nghiệp vụ hoàn trả.'),
+        ],
         '1.12.37' => [
             $text('Bổ sung nhãn Báo cáo song ngữ cho thanh danh mục của Trung tâm báo cáo, không còn hiển thị khóa dịch thô trên giao diện.'),
             $text('Chuẩn hóa cỡ chữ trường nhập, trường ngày và danh sách chọn trên màn hình mobile để Safari không tự phóng to, áp dụng nhất quán cho toàn hệ thống UI V2.'),

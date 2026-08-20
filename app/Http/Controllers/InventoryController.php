@@ -20,6 +20,7 @@ class InventoryController extends Controller
 {
     public function index(Request $request)
     {
+        $salesInventoryRestricted = $request->user()?->isSalesProfile() ?? false;
         $warehouses = Warehouse::query()
             ->where('active', true)
             ->orderByDesc('is_default')
@@ -38,14 +39,18 @@ class InventoryController extends Controller
 
         $serialMatches = collect();
         if ($request->filled('q')) {
-            $exactSerial = SerialNumber::query()->where('serial', $searchTerm)->first();
-            if ($exactSerial) {
+            $exactSerial = SerialNumber::query()
+                ->where('serial', $searchTerm)
+                ->when($salesInventoryRestricted, fn ($query) => $query->sellable($warehouseId))
+                ->first();
+            if ($exactSerial && ! $salesInventoryRestricted) {
                 return redirect()->route('inventory.serial.show', $exactSerial);
             }
             if ($shouldSearchSerials) {
                 $escapedTerm = addcslashes($searchTerm, '\\%_');
                 $serialMatches = SerialNumber::query()
                     ->with(['product.category.parent', 'warehouse'])
+                    ->when($salesInventoryRestricted, fn ($query) => $query->sellable($warehouseId))
                     ->where('serial', 'like', '%'.$escapedTerm.'%')
                     ->orderBy('serial')
                     ->paginate(20, ['*'], 'serial_page')
@@ -65,8 +70,7 @@ class InventoryController extends Controller
             )
             ->withCount([
                 'serialNumbers as warehouse_serial_count' => fn ($query) => $query
-                    ->where('warehouse_id', $warehouseId)
-                    ->where('status', 'available'),
+                    ->sellable($warehouseId),
             ])
             ->with(['category', 'unit'])
             ->when($request->filled('q'), function ($query) use ($escapedSearchTerm, $warehouseId, $shouldSearchSerials): void {
@@ -75,30 +79,32 @@ class InventoryController extends Controller
                         ->orWhere('products.sku', 'like', '%'.$escapedSearchTerm.'%');
                     if ($shouldSearchSerials) {
                         $query->orWhereHas('serialNumbers', fn ($serialQuery) => $serialQuery
-                            ->where('warehouse_id', $warehouseId)
-                            ->where('status', 'available')
+                            ->sellable($warehouseId)
                             ->where('serial', 'like', '%'.$escapedSearchTerm.'%'));
                     }
                 });
             })
             ->when($categoryIds->isNotEmpty(), fn ($query) => $query->whereIn('product_category_id', $categoryIds))
             ->when($request->stock_status === 'aged', fn ($query) => $query->whereHas('serialNumbers', fn ($serialQuery) => $serialQuery
-                ->where('warehouse_id', $warehouseId)
-                ->where('status', 'available')
+                ->sellable($warehouseId)
                 ->where('received_at', '<=', now()->subDays(config('inventory.stock_age_warning_days')))))
             ->when($request->stock_status === 'out', fn ($query) => $query->having('warehouse_stock_quantity', '<=', 0))
             ->when($request->stock_status === 'low', fn ($query) => $query
                 ->having('warehouse_stock_quantity', '>', 0)
                 ->having('warehouse_stock_quantity', '<=', config('inventory.low_stock_quantity')))
             ->when($request->stock_status === 'in', fn ($query) => $query->having('warehouse_stock_quantity', '>', config('inventory.low_stock_quantity')))
+            ->when($salesInventoryRestricted, fn ($query) => $query->having('warehouse_stock_quantity', '>', 0))
             ->orderByDesc('warehouse_stock_quantity')
             ->orderBy('name')
             ->get();
 
-        $suggestions = Product::query()
-            ->select(['id', 'name', 'sku'])
-            ->orderBy('name')
-            ->get();
+        $suggestions = $salesInventoryRestricted
+            ? $products->map(fn (Product $product): object => (object) [
+                'id' => $product->id,
+                'name' => $product->name,
+                'sku' => $product->sku,
+            ])
+            : Product::query()->select(['id', 'name', 'sku'])->orderBy('name')->get();
 
         $categoryTotals = $products->groupBy(fn (Product $product) => $product->product_category_id ?: 'uncategorized')
             ->map(fn ($items) => [
@@ -132,17 +138,49 @@ class InventoryController extends Controller
             $selectedSerials = SerialNumber::query()
                 ->where('product_id', $selectedProduct->id)
                 ->where('warehouse_id', $warehouseId)
+                ->when($salesInventoryRestricted, fn ($query) => $query->sellable($warehouseId))
                 ->orderByRaw("CASE WHEN status = 'available' THEN 0 ELSE 1 END")
                 ->orderBy('serial')
                 ->limit(8)
                 ->get();
-            $selectedMovements = StockMovement::query()
-                ->with(['document', 'user'])
-                ->where('product_id', $selectedProduct->id)
-                ->where('warehouse_id', $warehouseId)
-                ->latest()
-                ->limit(8)
-                ->get();
+            if (! $salesInventoryRestricted) {
+                $selectedMovements = StockMovement::query()
+                    ->with(['document', 'user'])
+                    ->where('product_id', $selectedProduct->id)
+                    ->where('warehouse_id', $warehouseId)
+                    ->latest()
+                    ->limit(8)
+                    ->get();
+            }
+        }
+
+        if ($request->boolean('detail_fragment') && $request->expectsJson()) {
+            return response()->json([
+                'html' => view('inventory.partials.context-panel', [
+                    'selectedProduct' => $selectedProduct,
+                    'selectedSerials' => $selectedSerials,
+                    'selectedMovements' => $selectedMovements,
+                    'serialStatuses' => $serialStatuses ?? [
+                        'available' => __('ui.inventory_page.serial_status_available'),
+                        'sold' => __('ui.inventory_page.serial_status_sold'),
+                        'in_use' => __('ui.inventory_page.serial_status_in_use'),
+                    ],
+                    'movementTypes' => $movementTypes ?? [
+                        'opening' => __('ui.inventory_page.movement_opening'),
+                        'purchase' => __('ui.inventory_page.movement_purchase'),
+                        'sale' => __('ui.inventory_page.movement_sale'),
+                        'adjustment' => __('ui.inventory_page.movement_adjustment'),
+                        'transfer_out' => __('ui.inventory_page.movement_transfer_out'),
+                        'transfer_in' => __('ui.inventory_page.movement_transfer_in'),
+                        'usage_out' => __('ui.inventory_page.movement_usage_out'),
+                        'usage_return' => __('ui.inventory_page.movement_usage_return'),
+                    ],
+                    'warehouseId' => $warehouseId,
+                    'salesInventoryRestricted' => $salesInventoryRestricted,
+                    'warehouses' => $warehouses,
+                ])->render(),
+                'selected_product_id' => $selectedProduct?->getKey(),
+            ]);
         }
 
         return view('inventory.index', [
@@ -159,22 +197,26 @@ class InventoryController extends Controller
             'selectedProduct' => $selectedProduct,
             'selectedSerials' => $selectedSerials,
             'selectedMovements' => $selectedMovements,
+            'salesInventoryRestricted' => $salesInventoryRestricted,
         ]);
     }
 
     public function serialShow(SerialNumber $serialNumber, ?SerialWarrantyLookup $warrantyLookup = null)
     {
+        abort_if(request()->user()?->isSalesProfile(), 403);
+
         $serialNumber->load([
             'product.category.parent',
             'product.unit',
             'warehouse',
+            'inventoryZone',
             'sourceItem.document.partner',
             'sourceItem.warranty',
             'saleItem.document.partner',
             'saleItem.warranty',
         ]);
         $movements = StockMovement::query()
-            ->with(['document', 'user', 'warehouse', 'inventoryReturnItem.inventoryReturn'])
+            ->with(['document', 'user', 'warehouse', 'inventoryReturnItem.inventoryReturn', 'serialStateTransition.terminalDisposition'])
             ->where('product_id', $serialNumber->product_id)
             ->where('warehouse_id', $serialNumber->warehouse_id)
             ->latest()
@@ -220,6 +262,16 @@ class InventoryController extends Controller
 
     public function show(Request $request, Product $product)
     {
+        abort_if($request->user()?->isSalesProfile(), 403);
+
+        $dateFilters = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ], [
+            'from.date' => 'Từ ngày phải là ngày hợp lệ.',
+            'to.date' => 'Đến ngày phải là ngày hợp lệ.',
+            'to.after_or_equal' => 'Đến ngày phải bằng hoặc sau từ ngày.',
+        ]);
         $warehouseId = config('inventory.warehouses_enabled')
             ? (int) ($request->integer('warehouse_id') ?: Warehouse::defaultId())
             : Warehouse::defaultId();
@@ -232,14 +284,14 @@ class InventoryController extends Controller
             ->with(['document', 'user', 'warehouse'])
             ->where('product_id', $product->id)
             ->where('warehouse_id', $warehouseId)
-            ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->from))
-            ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->to))
+            ->when($dateFilters['from'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
+            ->when($dateFilters['to'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '<=', $date))
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->type))
             ->latest()
             ->paginate(Pagination::perPage($request))
             ->withQueryString();
         $serials = SerialNumber::query()
-            ->with('warehouse')
+            ->with(['warehouse', 'inventoryZone'])
             ->where('product_id', $product->id)
             ->where('warehouse_id', $warehouseId)
             ->when($request->filled('condition'), fn ($q) => $q->where('condition', $request->condition))
@@ -249,8 +301,7 @@ class InventoryController extends Controller
             ->withQueryString();
         $warehouseStock = $product->stockInWarehouse($warehouseId);
         $warehouseSerialCount = $product->serialNumbers()
-            ->where('warehouse_id', $warehouseId)
-            ->where('status', 'available')
+            ->sellable($warehouseId)
             ->count();
 
         return view('inventory.show', compact('product', 'movements', 'serials', 'warehouses', 'warehouseId', 'warehouseStock', 'warehouseSerialCount'));

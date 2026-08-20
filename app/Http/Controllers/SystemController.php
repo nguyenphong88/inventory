@@ -13,7 +13,11 @@ class SystemController extends Controller
     {
         return view('system.info', [
             'version' => config('inventory.version'),
-            'changelog' => array_slice(config('inventory.changelog', []), 0, 6, true),
+            'changelog' => collect(array_slice(config('inventory.changelog', []), 0, 6, true))
+                ->map(fn (array $changes, string $release): array => trans('ui.release_notes.' . str_replace('.', '_', $release), [], app()->getLocale()) !== 'ui.release_notes.' . str_replace('.', '_', $release)
+                    ? trans('ui.release_notes.' . str_replace('.', '_', $release), [], app()->getLocale())
+                    : $changes)
+                ->all(),
             'dataRecordCount' => array_sum($reset->counts()),
         ]);
     }

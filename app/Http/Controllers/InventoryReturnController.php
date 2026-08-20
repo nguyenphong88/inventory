@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\AccountingAccount;
 use App\Models\InventoryDocument;
 use App\Models\InventoryReturn;
+use App\Models\InventoryZone;
+use App\Models\SerialNumber;
 use App\Services\CustomerReturnService;
 use App\Services\ReturnAccountingService;
 use App\Services\SupplierReturnService;
@@ -42,15 +44,17 @@ class InventoryReturnController extends Controller
             'return_date' => ['required', 'date'],
             'reason' => ['required', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:5000'],
+            'return_shipping_bearer' => [$type === 'customer' ? 'required' : 'prohibited', 'in:store,customer'],
+            'return_shipping_amount' => [$type === 'customer' ? 'nullable' : 'prohibited', 'integer', 'min:0'],
             'idempotency_key' => ['required', 'string', 'max:100'],
             'warranty_case_id' => ['nullable', 'integer', 'exists:warranty_cases,id'],
             'action' => ['required', 'in:draft,post'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.original_document_item_id' => ['required', 'integer'],
-            'items.*.quantity' => ['nullable', 'integer', 'min:1', 'max:200'],
-            'items.*.serial_number_ids' => ['nullable', 'array', 'max:200'],
+            'items.*.quantity' => ['prohibited'],
+            'items.*.serial_number_ids' => ['required', 'array', 'min:1', 'max:200'],
             'items.*.serial_number_ids.*' => ['integer', 'distinct'],
-            'items.*.disposition' => ['nullable', 'in:restock,quarantine'],
+            'items.*.disposition' => ['prohibited'],
             'items.*.note' => ['nullable', 'string', 'max:1000'],
         ]);
         $data += [
@@ -76,6 +80,7 @@ class InventoryReturnController extends Controller
     {
         $type = $return->type === InventoryReturn::TYPE_SUPPLIER ? 'supplier' : 'customer';
         $this->authorizeReturn($type, 'view');
+        $this->guardReturnRecord($return);
         $return->load([
             'originalDocument',
             'partner',
@@ -88,6 +93,7 @@ class InventoryReturnController extends Controller
             'accountingTransactions.account',
             'accountingTransactions.creator',
         ]);
+        $returnItemLocations = $this->authorizedReturnItemLocations($return);
 
         $canSettleRefund = config('inventory.accounting_enabled')
             && $return->isPosted()
@@ -103,6 +109,7 @@ class InventoryReturnController extends Controller
             'type',
             'canSettleRefund',
             'refundAccounts',
+            'returnItemLocations',
         ));
     }
 
@@ -114,6 +121,7 @@ class InventoryReturnController extends Controller
     ): RedirectResponse {
         $type = $return->type === InventoryReturn::TYPE_SUPPLIER ? 'supplier' : 'customer';
         $this->authorizeReturn($type, 'edit');
+        $this->guardReturnRecord($return);
         $service = $type === 'supplier' ? $supplierReturns : $customerReturns;
         $return = $service->post($return, (int) $request->user()->getKey());
 
@@ -128,6 +136,7 @@ class InventoryReturnController extends Controller
     ): RedirectResponse {
         $type = $return->type === InventoryReturn::TYPE_SUPPLIER ? 'supplier' : 'customer';
         $this->authorizeReturn($type, 'delete', true);
+        $this->guardReturnRecord($return);
         $data = $request->validate(['void_reason' => ['required', 'string', 'max:255']]);
         $service = $type === 'supplier' ? $supplierReturns : $customerReturns;
         $return = $service->void($return, (int) $request->user()->getKey(), $data['void_reason']);
@@ -143,6 +152,7 @@ class InventoryReturnController extends Controller
         abort_unless(config('inventory.accounting_enabled'), 404);
         $type = $return->type === InventoryReturn::TYPE_SUPPLIER ? 'supplier' : 'customer';
         $this->authorizeReturn($type, 'view');
+        $this->guardReturnRecord($return);
         abort_unless($request->user()?->canDo('accounting', 'create'), 403);
         $data = $request->validate([
             'account_id' => ['required', 'integer', 'exists:accounting_accounts,id'],
@@ -171,6 +181,24 @@ class InventoryReturnController extends Controller
         $expectedDocumentType = $type === 'supplier' ? 'purchase' : 'sale';
         abort_unless(in_array($type, ['supplier', 'customer'], true)
             && $document->type === $expectedDocumentType, 404);
+        abort_unless(
+            auth()->user()?->canAccessDocumentRecord($document),
+            403,
+            __('ui.errors.forbidden')
+        );
+    }
+
+    private function guardReturnRecord(InventoryReturn $return): void
+    {
+        $document = $return->relationLoaded('originalDocument')
+            ? $return->originalDocument
+            : $return->originalDocument()->first();
+
+        abort_unless(
+            $document && auth()->user()?->canAccessDocumentRecord($document),
+            403,
+            __('ui.errors.forbidden')
+        );
     }
 
     private function authorizeReturn(string $type, string $action, bool $adminOnly = false): void
@@ -178,5 +206,60 @@ class InventoryReturnController extends Controller
         $module = $type === 'supplier' ? 'purchase' : 'sale';
         $user = auth()->user();
         abort_unless($user?->canDo($module, $action) && (! $adminOnly || $user->isAdmin()), 403);
+    }
+
+    private function authorizedReturnItemLocations(InventoryReturn $return): array
+    {
+        if ($return->type !== InventoryReturn::TYPE_CUSTOMER || ! auth()->check()) {
+            return [];
+        }
+
+        $return->load(['items.serialNumber.warehouse', 'items.serialNumber.inventoryZone']);
+
+        $locations = [];
+        foreach ($return->items as $item) {
+            $serial = $item->serialNumber;
+            if (! $serial instanceof SerialNumber || ! $this->isNotNewSellable($serial) || ! $this->canViewSerialLocation($serial)) {
+                continue;
+            }
+
+            if (! $serial->warehouse) {
+                continue;
+            }
+
+            $zone = $serial->inventoryZone;
+            if ($zone && (int) $zone->warehouse_id !== (int) $serial->warehouse_id) {
+                $zone = null;
+            }
+
+            $locations[$item->getKey()] = [
+                'warehouse' => $serial->warehouse->name,
+                'zone' => $zone?->name,
+            ];
+        }
+
+        return $locations;
+    }
+
+    private function isNotNewSellable(SerialNumber $serial): bool
+    {
+        return $serial->status !== 'available'
+            || $serial->condition !== 'new'
+            || $serial->disposition !== null
+            || $serial->inventoryZone?->code !== InventoryZone::SELLABLE;
+    }
+
+    private function canViewSerialLocation(SerialNumber $serial): bool
+    {
+        $user = auth()->user();
+        if ($user?->canDo('warehouse', 'view')) {
+            return true;
+        }
+
+        return match ($serial->status) {
+            'quarantine' => $user?->canDo('inventory', 'view_quarantine') ?? false,
+            'defective' => $user?->canDo('inventory', 'manage_defective') ?? false,
+            default => false,
+        };
     }
 }

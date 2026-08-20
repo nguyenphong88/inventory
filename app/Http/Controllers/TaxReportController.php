@@ -75,6 +75,9 @@ class TaxReportController extends Controller
             ->join('documents', 'documents.id', '=', 'items.document_id')
             ->join('partners', 'partners.id', '=', 'documents.partner_id')
             ->whereIn('documents.type', ['purchase', 'sale'])
+            ->where(fn ($query) => $query
+                ->where('documents.fulfillment_mode', '!=', 'warehouse')
+                ->orWhere('documents.fulfillment_status', 'fulfilled'))
             ->whereBetween('documents.document_date', [$from, $to])
             ->selectRaw(
                 'documents.type, documents.code, documents.document_date, partners.name partner_name, partners.tax_code,

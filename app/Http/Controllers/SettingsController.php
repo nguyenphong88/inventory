@@ -24,12 +24,12 @@ class SettingsController extends Controller
             'store_address' => ['nullable', 'string', 'max:500'],
             'store_phone' => ['nullable', 'string', 'max:30'],
             'store_footer' => ['nullable', 'string', 'max:500'],
-            'app_locale' => ['required', 'in:en,vi'],
             'currency_code' => ['required', 'string', 'max:10'],
             'currency_suffix' => ['required', 'string', 'max:12'],
             'vat_enabled' => ['nullable', 'boolean'],
             'used_new_enabled' => ['nullable', 'boolean'],
             'warehouses_enabled' => ['nullable', 'boolean'],
+            'warehouse_fulfillment_enabled' => ['nullable', 'boolean'],
             'equipment_usage_enabled' => ['nullable', 'boolean'],
             'shipping_enabled' => ['nullable', 'boolean'],
             'internal_chat_enabled' => ['nullable', 'boolean'],
@@ -49,6 +49,25 @@ class SettingsController extends Controller
             'login_background' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:4096'],
             'clear_login_background' => ['nullable', 'boolean'],
         ]);
+
+        $requestedSaleFulfillmentMode = $request->boolean('warehouse_fulfillment_enabled') ? 'warehouse' : 'direct';
+        $currentSaleFulfillmentMode = DB::table('settings')
+            ->where('key', 'sale_fulfillment_mode')
+            ->value('value') ?? config('inventory.sale_fulfillment_mode', 'direct');
+
+        if (
+            $currentSaleFulfillmentMode === 'warehouse'
+            && $requestedSaleFulfillmentMode === 'direct'
+            && DB::table('documents')
+                ->where('type', 'sale')
+                ->where('fulfillment_mode', 'warehouse')
+                ->whereIn('fulfillment_status', ['pending', 'picking', 'ready', 'returned'])
+                ->exists()
+        ) {
+            return back()
+                ->withErrors(['warehouse_fulfillment_enabled' => __('ui.settings.sale_fulfillment_active_orders')])
+                ->withInput();
+        }
 
         $clearLoginBackground = $request->boolean('clear_login_background');
         unset($data['store_logo'], $data['login_background'], $data['clear_login_background']);
@@ -76,6 +95,8 @@ class SettingsController extends Controller
         $data['vat_enabled'] = $request->boolean('vat_enabled') ? '1' : '0';
         $data['used_new_enabled'] = $request->boolean('used_new_enabled') ? '1' : '0';
         $data['warehouses_enabled'] = $request->boolean('warehouses_enabled') ? '1' : '0';
+        $data['sale_fulfillment_mode'] = $requestedSaleFulfillmentMode;
+        unset($data['warehouse_fulfillment_enabled']);
         $data['equipment_usage_enabled'] = $request->boolean('equipment_usage_enabled') ? '1' : '0';
         $data['shipping_enabled'] = $request->boolean('shipping_enabled') ? '1' : '0';
         $data['internal_chat_enabled'] = $request->boolean('internal_chat_enabled') ? '1' : '0';
@@ -98,8 +119,6 @@ class SettingsController extends Controller
                 ['value' => $value, 'updated_at' => now(), 'created_at' => now()]
             );
         }
-
-        app()->setLocale($data['app_locale']);
 
         if ($data['accounting_enabled'] === '1') {
             DB::table('documents')

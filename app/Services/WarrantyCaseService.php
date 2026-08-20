@@ -53,9 +53,13 @@ class WarrantyCaseService
     public function serialInfo(string $serialText, ?int $categoryId = null, ?int $productId = null): array
     {
         $serialText = trim($serialText);
+        $key = mb_strtolower($serialText);
         $query = SerialNumber::query()
-            ->with(['product.category.parent', 'saleItem.warranty', 'saleItem.document.partner'])
-            ->where('serial', $serialText);
+            ->with(['product.category.parent', 'saleItem.warranty', 'saleItem.document.partner', 'customerAsset'])
+            ->where(function ($query) use ($key): void {
+                $query->whereRaw('LOWER(serial) = ?', [$key])
+                    ->orWhereRaw('LOWER(manufacturer_serial) = ?', [$key]);
+            });
 
         $matches = $query->get();
         if ($matches->count() > 1) {
@@ -77,6 +81,25 @@ class WarrantyCaseService
         $categoryMatches = ! $categoryId
             || ProductCategory::descendantIds($categoryId)->contains((int) $serial->product->product_category_id);
         $productMatches = ! $productId || (int) $serial->product_id === $productId;
+
+        if ($serial->ownership === 'customer_asset') {
+            if (! $categoryMatches || ! $productMatches) {
+                return ['found' => false, 'exists' => true, 'serial' => $serial->serial,
+                    'product_id' => $serial->product_id, 'product' => $serial->product->name];
+            }
+            return [
+                'found' => true, 'customer_asset' => true, 'eligible' => false,
+                'serial_id' => $serial->id, 'serial' => $serial->serial,
+                'manufacturer_serial' => $serial->manufacturer_serial,
+                'product_id' => $serial->product_id, 'product' => $serial->product->name,
+                'category_id' => $serial->product->product_category_id,
+                'category' => $serial->product->category?->display_name,
+                'customer_id' => $serial->customerAsset?->customer_id,
+                'customer' => $serial->customerAsset?->customer_name_snapshot,
+                'phone' => $serial->customerAsset?->customer_phone_snapshot,
+                'warranty' => 'Tài sản khách hàng', 'expires_at' => null,
+            ];
+        }
 
         if (! $categoryMatches || ! $productMatches || ! $serial->saleItem?->document || $serial->status !== 'sold') {
             return [
@@ -136,7 +159,9 @@ class WarrantyCaseService
                 'physical_condition' => $data['physical_condition'] ?? null,
                 'accessories' => $data['accessories'] ?? null,
             ]];
-            $normalizedSerials = collect($submittedItems)->map(fn ($item) => mb_strtolower(trim((string) ($item['serial_text'] ?? ''))));
+            $normalizedSerials = collect($submittedItems)
+                ->map(fn ($item) => mb_strtolower(trim((string) ($item['serial_text'] ?? ''))))
+                ->filter();
             if ($normalizedSerials->duplicates()->isNotEmpty()) {
                 throw ValidationException::withMessages(['items' => __('ui.warranty_case_service.duplicate_serial_in_case')]);
             }
@@ -172,6 +197,7 @@ class WarrantyCaseService
             $resolvedItems = [];
             foreach (array_values($submittedItems) as $index => $item) {
                 $field = $legacyInput ? '' : "items.$index.";
+                $item['serial_text'] = trim((string) ($item['serial_text'] ?? ''));
                 $info = $this->serialInfo($item['serial_text'], (int) $item['product_category_id'], isset($item['product_id']) ? (int) $item['product_id'] : null);
                 $selectedProduct = ! empty($item['product_id']) ? $selectedProducts->get((int) $item['product_id']) : null;
                 if ($info['ambiguous'] ?? false) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.serial_not_unique')]);
@@ -180,14 +206,29 @@ class WarrantyCaseService
                     throw ValidationException::withMessages([$field.'product_id' => __('ui.warranty_case_service.product_not_in_category')]);
                 }
                 if (! ($info['found'] ?? false) && empty($item['product_id'])) throw ValidationException::withMessages([$field.'product_id' => __('ui.warranty_case_service.product_required_for_external_serial')]);
+                if (! ($info['found'] ?? false)) {
+                    $identity = app(CustomerAssetService::class)->resolveForIntake([
+                        'identifier' => $item['serial_text'], 'product_id' => $selectedProduct->id,
+                        'customer_id' => $data['customer_id'] ?? null, 'customer_name' => $data['customer_name'],
+                        'customer_phone' => $data['customer_phone'], 'product_description' => $selectedProduct->name,
+                        'received_at' => $data['received_date'],
+                    ], ! empty($data['_serial_reservation_token']) ? 'warranty-intake:'.$data['_serial_reservation_token'].':item:'.$index : null);
+                    $info = [
+                        'found' => true, 'customer_asset' => true, 'eligible' => false,
+                        'serial_id' => $identity->id, 'serial' => $identity->serial,
+                        'manufacturer_serial' => $identity->manufacturer_serial,
+                        'product_id' => $identity->product_id, 'category_id' => $selectedProduct->product_category_id,
+                    ];
+                    $item['eligibility'] = 'not_sold_here';
+                }
                 if ($data['service_type'] === 'warranty' && ! ($info['found'] ?? false)) throw ValidationException::withMessages([$field.'serial_text' => __('ui.warranty_case_service.warranty_serial_not_found')]);
                 if ($data['service_type'] === 'warranty' && ! ($info['eligible'] ?? false) && ($item['eligibility'] ?? '') === 'eligible') throw ValidationException::withMessages([$field.'eligibility' => __('ui.warranty_case_service.expired_not_eligible')]);
-                $reservationToken = app(SerialReservationService::class)->claimForCommit(
-                    [$item['serial_text']],
-                    'warranty',
-                    $userId,
-                    $reservationToken ?? ($data['_serial_reservation_token'] ?? null),
-                );
+                if (! ($info['customer_asset'] ?? false) && $item['serial_text'] !== '') {
+                    $reservationToken = app(SerialReservationService::class)->claimForCommit(
+                        [$item['serial_text']], 'warranty', $userId,
+                        $reservationToken ?? ($data['_serial_reservation_token'] ?? null),
+                    );
+                }
                 if (! empty($info['serial_id'])) {
                     if ($this->postedCustomerReturnForSerial((int) $info['serial_id'])) {
                         throw ValidationException::withMessages([
@@ -217,6 +258,7 @@ class WarrantyCaseService
                 }
                 $info['product_id'] ??= $selectedProduct?->id;
                 $info['category_id'] ??= $selectedProduct?->product_category_id;
+                if ($info['customer_asset'] ?? false) $item['serial_text'] = $info['serial'];
                 $resolvedItems[] = [$item, $info];
             }
 
@@ -257,7 +299,7 @@ class WarrantyCaseService
 
             foreach ($resolvedItems as $position => [$item, $info]) {
                 $serial = ! empty($info['serial_id']) ? SerialNumber::query()->find($info['serial_id']) : null;
-                $case->items()->create([
+                $caseItem = $case->items()->create([
                     'position' => $position + 1,
                     'serial_number_id' => $info['serial_id'] ?? null,
                     'product_id' => $info['product_id'] ?? $item['product_id'],
@@ -275,6 +317,14 @@ class WarrantyCaseService
                     'physical_condition' => $item['physical_condition'] ?? null,
                     'accessories' => $item['accessories'] ?? null,
                 ]);
+                if (($info['customer_asset'] ?? false) && $serial) {
+                    app(CustomerAssetService::class)->linkFirstCase($serial, $case, [
+                        'customer_id' => $data['customer_id'] ?? null,
+                        'customer_name' => $data['customer_name'],
+                        'customer_phone' => $data['customer_phone'],
+                        'product_description' => $caseItem->product?->name ?? $serial->product?->name,
+                    ]);
+                }
             }
 
             $case->events()->create([
@@ -290,7 +340,7 @@ class WarrantyCaseService
 
             ActivityLogger::record('warranty_case.created', $case, null, $case->toArray());
 
-            app(SerialReservationService::class)->release($serialTexts->all(), $userId, $reservationToken);
+            if ($reservationToken) app(SerialReservationService::class)->release($serialTexts->all(), $userId, $reservationToken);
 
             return $case->load('items');
         }, 3);

@@ -272,9 +272,10 @@ class ProductController extends Controller
     {
         return view('products.form', [
             'product' => $product,
-            'categories' => ProductCategory::treeOptions()->pluck('tree_label', 'id'),
-            'units' => Unit::pluck('name', 'id'),
-            'unitFactors' => Unit::pluck('serial_factor', 'id'),
+            'categories' => ProductCategory::treeOptions(),
+            'units' => Unit::query()->orderBy('name')->get(['id', 'name', 'serial_factor']),
+            'canQuickCreateCategory' => auth()->user()?->canDo('product_categories', 'create') ?? false,
+            'canQuickCreateUnit' => auth()->user()?->canDo('units', 'create') ?? false,
             'assignedSerialCount' => $product->exists ? $product->serialNumbers()->count() : 0,
             'availableSerialCount' => $product->exists ? $product->serialNumbers()->where('status', 'available')->count() : 0,
         ]);

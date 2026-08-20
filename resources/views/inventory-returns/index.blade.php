@@ -3,21 +3,21 @@
 @section('title', __('ui.inventory_returns.list_title'))
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">
-<style>
-.return-list-mobile{display:none}.return-code{display:grid;gap:3px}.return-code small{color:var(--muted)}
-.return-list-summary{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.return-status{white-space:nowrap}
-@media(max-width:700px){.return-list-desktop{display:none}.return-list-mobile{display:grid;gap:10px}.return-list-card{display:grid;gap:10px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}.return-list-card header{display:flex;justify-content:space-between;gap:10px}.return-list-card dl{display:grid;gap:7px;margin:0}.return-list-card dl div{display:grid;grid-template-columns:minmax(100px,38%) minmax(0,1fr);gap:8px}.return-list-card dt{font-weight:700;color:var(--muted)}.return-list-card dd{margin:0;overflow-wrap:anywhere}.return-list-card .button{width:100%}}
-</style>
 @endpush
 
 @section('content')
-<div class="graphite-module graphite-operations-v2 graphite-inventory-returns">
+<div class="graphite-module graphite-operations-v2 graphite-inventory-returns graphite-list-page">
     <div class="topbar">
         <div>
             <h1>{{ __('ui.inventory_returns.list_title') }}</h1>
             <p class="muted">{{ __('ui.inventory_returns.list_help') }}</p>
         </div>
-        <a class="button" href="{{ route('inventory.index') }}">{{ __('ui.common.back') }}</a>
+        <div class="actions">
+            @if(auth()->user()?->canDo('inventory', 'view_quarantine') || auth()->user()?->canDo('inventory', 'manage_defective'))
+                <a class="button primary" href="{{ route('inventory.dispositions.index') }}">{{ __('ui.inventory_returns.inspect_returns') }}</a>
+            @endif
+            <a class="button" href="{{ route('inventory.index') }}">{{ __('ui.common.back') }}</a>
+        </div>
     </div>
 
     <form class="panel filters" method="GET">
@@ -43,8 +43,14 @@
                 @endforeach
             </select>
         </label>
-        <label>{{ __('ui.inventory_returns.from_date') }}<input type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}"></label>
-        <label>{{ __('ui.inventory_returns.to_date') }}<input type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}"></label>
+        <label>{{ __('ui.inventory_returns.from_date') }}
+            <x-date-control name="date_from" value="{{ old('date_from', $filters['date_from'] ?? '') }}" aria-label="{{ __('ui.inventory_returns.from_date') }}" />
+            @error('date_from')<small class="field-error">{{ $message }}</small>@enderror
+        </label>
+        <label>{{ __('ui.inventory_returns.to_date') }}
+            <x-date-control name="date_to" value="{{ old('date_to', $filters['date_to'] ?? '') }}" aria-label="{{ __('ui.inventory_returns.to_date') }}" />
+            @error('date_to')<small class="field-error">{{ $message }}</small>@enderror
+        </label>
         <button class="primary">{{ __('ui.actions.filter') }}</button>
         @if(array_filter($filters))
             <a class="button" href="{{ route('inventory-returns.index') }}">{{ __('ui.documents.clear_filter') }}</a>
@@ -92,6 +98,7 @@
                     <header>
                         <strong>{{ $return->code }}</strong>
                         <span class="status {{ $return->isPosted() ? 'paid' : ($return->isVoided() ? 'overdue' : 'unpaid') }}">{{ __('ui.inventory_returns.status_'.$return->status) }}</span>
+                        <a class="return-list-card__action" href="{{ route('inventory-returns.show', $return) }}" aria-label="{{ __('ui.actions.view') }} {{ $return->code }}" title="{{ __('ui.actions.view') }}">&#8594;</a>
                     </header>
                     <dl>
                         <div><dt>{{ __('ui.inventory_returns.type') }}</dt><dd>{{ $return->type === \App\Models\InventoryReturn::TYPE_SUPPLIER ? __('ui.inventory_returns.supplier_return') : __('ui.inventory_returns.customer_return') }}</dd></div>
@@ -100,7 +107,6 @@
                         <div><dt>{{ __('ui.inventory_returns.return_date') }}</dt><dd>{{ $return->return_date?->format('d/m/Y') ?: '-' }}</dd></div>
                         <div><dt>{{ __('ui.inventory_returns.quantity') }}</dt><dd>{{ (int) ($return->quantity_total ?? 0) }}</dd></div>
                     </dl>
-                    <a class="button" href="{{ route('inventory-returns.show', $return) }}">{{ __('ui.actions.view') }}</a>
                 </article>
             @empty
                 <p class="muted">{{ __('ui.inventory_returns.empty') }}</p>

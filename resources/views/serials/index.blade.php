@@ -3,12 +3,12 @@
 @push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 @section('content')
 <div class="graphite-module graphite-operations-v2 graphite-serial-tools">
-<div class="topbar operations-heading"><div class="operations-heading-copy"><span class="operations-kicker">C&#244;ng c&#7909; kho</span><h1>{{ __('ui.serial_tools.heading') }}</h1><p class="muted">T&#7841;o, g&#225;n v&#224; in tem serial theo quy tr&#236;nh ba b&#432;&#7899;c.</p></div></div>
+<div class="topbar operations-heading"><div class="operations-heading-copy"><span class="operations-kicker">{{ __('ui.screen_copy.warehouse_tools') }}</span><h1>{{ __('ui.serial_tools.heading') }}</h1><p class="muted">{{ __('ui.screen_copy.serial_tool_description') }}</p></div></div>
 
-<ol class="tool-progress" aria-label="Quy tr&#236;nh t&#7841;o serial">
-    <li class="is-active"><span>1</span><strong>Ch&#7885;n &#273;&#7889;i t&#432;&#7907;ng</strong><small>S&#7843;n ph&#7849;m v&#224; kho</small></li>
-    <li><span>2</span><strong>C&#7845;u h&#236;nh</strong><small>S&#7889; l&#432;&#7907;ng v&#224; lo&#7841;i tem</small></li>
-    <li><span>3</span><strong>T&#7841;o v&#224; in</strong><small>Ki&#7875;m tra tr&#432;&#7899;c khi in</small></li>
+<ol class="tool-progress" aria-label="{{ __('ui.screen_copy.serial_tool_progress') }}">
+    <li class="is-active"><span>1</span><strong>{{ __('ui.screen_copy.choose_target') }}</strong><small>{{ __('ui.screen_copy.product_and_warehouse') }}</small></li>
+    <li><span>2</span><strong>{{ __('ui.screen_copy.configure') }}</strong><small>{{ __('ui.screen_copy.quantity_and_label_type') }}</small></li>
+    <li><span>3</span><strong>{{ __('ui.screen_copy.create_and_print') }}</strong><small>{{ __('ui.screen_copy.check_before_print') }}</small></li>
 </ol>
 
 <div class="tool-workspace">
@@ -81,10 +81,10 @@
 </form>
 </main>
 <aside class="tool-guidance-panel">
-    <div class="operations-section-heading"><div><span class="operations-kicker">H&#432;&#7899;ng d&#7851;n</span><h2>Tr&#432;&#7899;c khi t&#7841;o</h2></div></div>
-    <article><span aria-hidden="true">✓</span><div><strong>Ki&#7875;m tra t&#7891;n thi&#7871;u serial</strong><p>Ch&#7881; t&#7841;o &#273;&#250; s&#7889; l&#432;&#7907;ng c&#242;n thi&#7871;u, kh&#244;ng l&#224;m t&#259;ng t&#7891;n kho.</p></div></article>
-    <article><span aria-hidden="true">⌁</span><div><strong>Ch&#7885;n &#273;&#250;ng t&#236;nh tr&#7841;ng</strong><p>H&#224;ng c&#361; c&#7847;n d&#249;ng serial th&#7853;t &#273;&#7875; theo d&#245;i b&#7843;o h&#224;nh.</p></div></article>
-    <article><span aria-hidden="true">▦</span><div><strong>In sau khi x&#225;c nh&#7853;n</strong><p>M&#7895;i l&#244; &#273;&#432;&#7907;c l&#432;u trong danh s&#225;ch g&#7847;n &#273;&#226;y.</p></div></article>
+    <div class="operations-section-heading"><div><span class="operations-kicker">{{ __('ui.screen_copy.guidance') }}</span><h2>{{ __('ui.screen_copy.before_creation') }}</h2></div></div>
+    <article><span aria-hidden="true">✓</span><div><strong>{{ __('ui.screen_copy.check_missing_serials') }}</strong><p>{{ __('ui.screen_copy.check_missing_serials_help') }}</p></div></article>
+    <article><span aria-hidden="true">⌁</span><div><strong>{{ __('ui.screen_copy.choose_correct_condition') }}</strong><p>{{ __('ui.screen_copy.choose_correct_condition_help') }}</p></div></article>
+    <article><span aria-hidden="true">▦</span><div><strong>{{ __('ui.screen_copy.print_after_confirmation') }}</strong><p>{{ __('ui.screen_copy.print_after_confirmation_help') }}</p></div></article>
 </aside>
 </div>
 

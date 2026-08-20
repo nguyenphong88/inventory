@@ -12,6 +12,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Env;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 // putenv() is process-wide and can leak or disappear between concurrent
 // requests under threaded SAPIs such as Apache WinNT. On ZTS builds Laravel
@@ -44,7 +45,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         }
         $middleware->append(ForceHttps::class);
         $middleware->append(SecurityHeaders::class);
-        $middleware->append(SetLocale::class);
+        $middleware->appendToGroup('web', SetLocale::class);
         $middleware->alias([
             'role' => EnsureRole::class,
             'permission' => EnsurePermission::class,
@@ -53,7 +54,23 @@ $app = Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Domain exceptions are rendered by Laravel's default handler.
+        $exceptions->render(function (HttpExceptionInterface $exception, Request $request) {
+            if ($exception->getStatusCode() !== 403
+                || ! $request->isMethod('GET')
+                || $request->expectsJson()
+                || ! $request->user()) {
+                return null;
+            }
+
+            $homeRoute = $request->user()->homeRouteName();
+            if (! $homeRoute || $request->routeIs($homeRoute)) {
+                return null;
+            }
+
+            return redirect()
+                ->route($homeRoute)
+                ->with('warning', __('ui.errors.forbidden'));
+        });
     })
     ->create();
 

@@ -6,6 +6,7 @@
 @section('content')
 @php
     $currentUser = auth()->user();
+    $warehouseOnlyView = (bool) ($warehouseOnlyView ?? false);
     $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
     $title = match ($type) {
         'purchase' => __('ui.documents.view_title_purchase'),
@@ -27,7 +28,7 @@
         'lost' => __('ui.documents.shipping_status_lost'),
     ];
     $postedReturns = $document->inventoryReturns->where('status', \App\Models\InventoryReturn::STATUS_POSTED);
-    $returnItems = $postedReturns->flatMap->items;
+    $returnItems = $postedReturns->flatMap->items->filter(fn ($item) => $type === 'purchase' || $item->commercial_confirmed_at !== null);
     $returnedQuantityByItem = $returnItems->groupBy('original_document_item_id')
         ->map(fn ($items) => (int) $items->sum('quantity'));
     $returnedSerialIds = $returnItems->pluck('serial_number_id')->filter()->map(fn ($id) => (int) $id)->all();
@@ -43,13 +44,36 @@
     $returnStatusLabel = $hasRemainingReturnable
         ? __('ui.inventory_returns.origin_partially_returned')
         : __('ui.inventory_returns.origin_fully_returned');
+    $commercialSaleStatus = $type === 'sale'
+        ? match ($document->commercialSaleStatus()) {
+            'returned_full' => __('ui.documents.commercial_status_returned_full'),
+            'returned_partial' => __('ui.documents.commercial_status_returned_partial'),
+            default => __('ui.documents.commercial_status_sold'),
+        }
+        : null;
+    $warehouseSale = $type === 'sale' && $document->fulfillment_mode === 'warehouse';
+    $warehouseProfile = !$currentUser?->isAdmin() && $currentUser?->permissionRole() === 'warehouse';
+    $businessEditable = !$warehouseProfile && ($currentUser?->canDo($type, 'edit') ?? false);
+    $businessDeletable = !$warehouseProfile && ($currentUser?->canDo($type, 'delete') ?? false);
+    $warehouseEditable = !$warehouseSale || in_array($document->fulfillment_status, ['pending', 'returned'], true);
+    $customerReady = !$warehouseSale || $document->fulfillment_status === 'fulfilled';
+    $canWarehouseOperate = $warehouseSale
+        && ($currentUser?->canDo('warehouse', 'manage') ?? false)
+        && in_array($document->fulfillment_status, ['pending', 'picking', 'ready'], true);
 @endphp
 
 <x-v2.page :title="$title . ' ' . $document->code">
     <x-slot:actions>
+    @unless($warehouseOnlyView)
     <div class="row-actions">
-        @if($currentUser?->canDo($type, 'edit'))
-            <a class="button primary" href="{{ route('documents.edit', [$type, $document]) }}">{{ __('ui.actions.edit') }}</a>
+        @if(($businessEditable && $warehouseEditable) || $canWarehouseOperate)
+            <a class="button primary" href="{{ route('documents.edit', [$type, $document]) }}">
+                {{ $canWarehouseOperate
+                    ? ($document->fulfillment_status === 'ready'
+                        ? __('ui.warehouse_fulfillment.complete')
+                        : __('ui.warehouse_fulfillment.update_serials'))
+                    : __('ui.actions.edit') }}
+            </a>
         @endif
         @if($type === 'purchase' && $currentUser?->canDo('inventory', 'edit'))
             <a class="button" href="{{ route('inventory.serial.metadata.index', ['purchase_id' => $document->id]) }}">{{ __('serial_metadata.open_purchase_metadata') }}</a>
@@ -62,11 +86,11 @@
         @if($type !== 'quotation' && $postedReturnCount > 0 && $currentUser?->canDo($type, 'view'))
             <a class="button" href="{{ route('inventory-returns.index', ['type' => $type === 'purchase' ? 'supplier' : 'customer', 'q' => $document->code]) }}">{{ __('ui.inventory_returns.view_returns') }}</a>
         @endif
-        @if($currentUser?->canDo($type, 'print'))
+        @if($currentUser?->canDo($type, 'print') && $customerReady)
             <a class="button" target="_blank" href="{{ route('documents.print', [$type, $document]) }}">{{ __('ui.documents.print') }}</a>
             <a class="button" target="_blank" href="{{ route('documents.pdf', [$type, $document]) }}">PDF</a>
         @endif
-        @if($type !== 'quotation' && $document->payment_status !== 'paid' && $currentUser?->canDo($type, 'edit'))
+        @if($type !== 'quotation' && $document->payment_status !== 'paid' && $businessEditable && $customerReady)
             <form method="POST" action="{{ route('documents.payment', [$type, $document]) }}">
                 @csrf
                 @method('PATCH')
@@ -74,7 +98,7 @@
                 <button type="submit" class="primary">{{ __('ui.documents.confirm_paid') }}</button>
             </form>
         @endif
-        @if($currentUser?->canDo($type, 'delete') && (int) ($document->inventory_returns_count ?? 0) === 0)
+        @if($businessDeletable && $warehouseEditable && (int) ($document->inventory_returns_count ?? 0) === 0)
             <form method="POST" action="{{ route('documents.destroy', [$type, $document]) }}" onsubmit="return confirm(@js(__('ui.documents.delete_confirm_full')))">
                 @csrf
                 @method('DELETE')
@@ -82,12 +106,17 @@
             </form>
         @endif
     </div>
+    @endunless
     </x-slot:actions>
 
 <x-v2.panel>
 <div class="form-grid">
     <div><strong>{{ __('ui.documents.partner') }}:</strong> {{ $document->partner->name }}</div>
     <div><strong>{{ __('ui.documents.date') }}:</strong> {{ $document->document_date->format('d/m/Y') }}</div>
+    @if($warehouseOnlyView)
+        <div><strong>{{ __('ui.documents.warehouse') }}:</strong> {{ $document->warehouse?->name ?: '-' }}</div>
+        <div class="full"><small>{{ __('ui.warehouse_fulfillment.warehouse_only_notice') }}</small></div>
+    @else
     @if($type === 'quotation')
         <div><strong>{{ __('ui.documents.validity') }}:</strong> {{ $document->valid_until?->format('d/m/Y') }}</div>
         <div><strong>{{ __('ui.documents.valid_status') }}:</strong> {{ $document->valid_until?->isPast() ? __('ui.documents.expired') : __('ui.documents.valid') }}</div>
@@ -107,6 +136,9 @@
         @if(config('inventory.accounting_enabled'))
             <div><strong>{{ __('ui.documents.paid_amount') }}:</strong> {{ $money($document->paid_amount) }}</div>
         @endif
+        @if($commercialSaleStatus)
+            <div><strong>{{ __('ui.documents.commercial_status') }}:</strong> {{ $commercialSaleStatus }}</div>
+        @endif
     @endif
     <div class="full"><strong>{{ __('ui.documents.note') }}:</strong> {{ $document->note ?: '-' }}</div>
     @if($type !== 'quotation' && $postedReturnCount > 0)
@@ -115,9 +147,11 @@
             <span class="status {{ $hasRemainingReturnable ? 'unpaid' : 'paid' }}">{{ $returnStatusLabel }}</span>
         </div>
     @endif
+    @endif
 </div>
 </x-v2.panel>
 
+@unless($warehouseOnlyView)
 @if($type !== 'quotation' && $document->inventoryReturns->isNotEmpty())
 <x-v2.panel class="mobile-table">
     <div class="section-heading">
@@ -231,5 +265,6 @@
         </table>
     </x-v2.panel>
 @endif
+@endunless
 </x-v2.page>
 @endsection

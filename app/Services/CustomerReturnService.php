@@ -59,6 +59,8 @@ class CustomerReturnService
                 'return_date' => $data['return_date'],
                 'reason' => trim((string) $data['reason']),
                 'note' => $data['note'] ?? null,
+                'return_shipping_bearer' => $data['return_shipping_bearer'] ?? 'store',
+                'return_shipping_amount' => (int) ($data['return_shipping_amount'] ?? 0),
             ]);
 
             foreach ($data['items'] as $payload) {
@@ -81,7 +83,7 @@ class CustomerReturnService
                 if ($serialIds->isNotEmpty()) {
                     $this->createSerializedItems($return, $sale, $sourceItem, $serialIds->all(), $payload);
                 } else {
-                    $this->createQuantityItem($return, $sourceItem, $payload);
+                    $this->fail('Mọi hàng khách hoàn phải chọn đầy đủ serial; không hỗ trợ hoàn theo số lượng.');
                 }
             }
 
@@ -142,30 +144,22 @@ class CustomerReturnService
                     $this->fail('Dữ liệu dòng khách trả không còn khớp với phiếu bán nguồn.');
                 }
 
-                if ($item->serial_number_id) {
-                    $serial = SerialNumber::query()->lockForUpdate()->findOrFail($item->serial_number_id);
-                    $this->assertSoldSourceSerial($serial, $sourceItem);
-                    $item->update(['previous_sold_at' => $serial->sold_at]);
-                    $serial->update([
-                        'status' => $item->disposition === InventoryReturnItem::DISPOSITION_QUARANTINE
-                            ? 'quarantine'
-                            : 'available',
-                    ]);
+                if (! $item->serial_number_id) {
+                    $this->fail('Phiếu khách trả cũ không có serial chỉ được xem, không thể ghi nhận mới.');
                 }
-
-                StockMovement::query()->create([
-                    'product_id' => $item->product_id,
-                    'warehouse_id' => $return->warehouse_id,
-                    'inventory_return_item_id' => $item->getKey(),
-                    'user_id' => $userId,
-                    'type' => 'customer_return',
-                    'condition' => $sourceItem->condition,
-                    'quantity_delta' => $item->disposition === InventoryReturnItem::DISPOSITION_QUARANTINE
-                        ? 0
-                        : $item->quantity,
-                    'unit_cost' => (int) $sourceItem->net_unit_price,
-                    'reference' => $return->code,
+                $serial = SerialNumber::query()->lockForUpdate()->findOrFail($item->serial_number_id);
+                $this->assertSoldSourceSerial($serial, $sourceItem);
+                $item->update([
+                    'previous_sold_at' => $serial->sold_at,
+                    'disposition' => InventoryReturnItem::DISPOSITION_QUARANTINE,
                 ]);
+                app(SerialDispositionService::class)->receiveCustomerReturn(
+                    $serial->getKey(),
+                    $item->fresh('inventoryReturn'),
+                    (int) $return->warehouse_id,
+                    $userId,
+                    (string) $return->reason,
+                );
             }
 
             if ($linkedCase) {
@@ -194,14 +188,14 @@ class CustomerReturnService
                 $return->update(['warranty_case_snapshot' => $snapshot]);
             }
 
-            app(ReturnAccountingService::class)->recordCommercialCredit($return, $userId);
             $return->update(['status' => InventoryReturn::STATUS_POSTED, 'posted_at' => now()]);
-            app(ReturnAccountingService::class)->refreshDocumentForReturn($return);
             ActivityLogger::record(
                 'customer_return.posted',
                 $return,
                 ['status' => InventoryReturn::STATUS_DRAFT],
-                $return->fresh()->toArray(),
+                array_merge($return->fresh()->toArray(), [
+                    'commercial_effect' => 'pending_warehouse_inspection',
+                ]),
             );
 
             return $return->fresh('items');
@@ -238,17 +232,14 @@ class CustomerReturnService
                 ->get();
             foreach ($items as $item) {
                 if ($item->serial_number_id) {
-                    $serial = SerialNumber::query()->lockForUpdate()->findOrFail($item->serial_number_id);
                     if ($wasPosted) {
-                        if ((int) $serial->sale_document_item_id !== (int) $item->original_document_item_id
-                            || (int) $serial->warehouse_id !== (int) $return->warehouse_id
-                            || ! in_array($serial->status, ['available', 'quarantine'], true)) {
-                            $this->fail("Serial {$serial->serial} đã được bán lại hoặc thay đổi trạng thái, không thể hủy.");
-                        }
-                        $serial->update([
-                            'status' => 'sold',
-                            'sold_at' => $item->previous_sold_at,
-                        ]);
+                        app(SerialDispositionService::class)->voidCustomerReturn(
+                            (int) $item->serial_number_id,
+                            $item->loadMissing('inventoryReturn'),
+                            (int) $return->warehouse_id,
+                            $userId,
+                            $reason,
+                        );
                     }
                     $item->update(['serial_claim_key' => null]);
                 } else {
@@ -258,7 +249,7 @@ class CustomerReturnService
                     $this->releaseQuantityClaim($item->original_document_item_id, $item->quantity);
                 }
 
-                if ($wasPosted) {
+                if ($wasPosted && ! $item->serial_number_id) {
                     $movement = StockMovement::query()
                         ->where('inventory_return_item_id', $item->getKey())
                         ->where('type', 'customer_return')
@@ -340,14 +331,6 @@ class CustomerReturnService
         if ($serials->count() !== count($serialIds)) {
             $this->fail('Không tìm thấy đầy đủ serial khách trả.');
         }
-        $disposition = (string) ($payload['disposition'] ?? InventoryReturnItem::DISPOSITION_RESTOCK);
-        if (! in_array($disposition, [
-            InventoryReturnItem::DISPOSITION_RESTOCK,
-            InventoryReturnItem::DISPOSITION_QUARANTINE,
-        ], true)) {
-            $this->fail('Cách xử lý hàng khách trả không hợp lệ.');
-        }
-
         foreach ($serials as $serial) {
             $this->assertSoldSourceSerial($serial, $sourceItem);
             $this->assertWarrantyCaseSelection($return, $sale, $serial);
@@ -363,7 +346,7 @@ class CustomerReturnService
                 'product_id' => $sourceItem->product_id,
                 'serial_number_id' => $serial->getKey(),
                 'quantity' => 1,
-                'disposition' => $disposition,
+                'disposition' => InventoryReturnItem::DISPOSITION_QUARANTINE,
                 'unit_amount' => (int) $sourceItem->gross_unit_price,
                 'serial_claim_key' => $claim,
                 'previous_sold_at' => $serial->sold_at,

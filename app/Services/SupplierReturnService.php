@@ -6,6 +6,7 @@ use App\Models\DocumentItem;
 use App\Models\InventoryDocument;
 use App\Models\InventoryReturn;
 use App\Models\InventoryReturnItem;
+use App\Models\InventoryZone;
 use App\Models\Product;
 use App\Models\SerialNumber;
 use App\Models\StockMovement;
@@ -81,8 +82,7 @@ class SupplierReturnService
                     $this->createSerializedItems($return, $purchase, $sourceItem, $serialIds->all(), $payload);
                     continue;
                 }
-
-                $this->createQuantityItem($return, $sourceItem, $payload);
+                $this->fail('Mọi hàng trả nhà cung cấp phải chọn đầy đủ serial; không hỗ trợ trả theo số lượng.');
             }
 
             return $return->load('items');
@@ -129,25 +129,20 @@ class SupplierReturnService
                     $this->fail('Dữ liệu dòng trả hàng không còn khớp với phiếu mua nguồn.');
                 }
 
-                if ($item->serial_number_id) {
-                    $serial = SerialNumber::query()->lockForUpdate()->findOrFail($item->serial_number_id);
-                    $this->assertAvailableSourceSerial($serial, $purchase, $sourceItem);
-                    $serial->update(['status' => 'returned_supplier']);
-                } else {
-                    $this->assertQuantityAvailableForReturn($return, $sourceItem, $item->quantity);
+                if (! $item->serial_number_id) {
+                    $this->fail('Phiếu trả nhà cung cấp cũ không có serial chỉ được xem, không thể ghi nhận mới.');
                 }
-
-                StockMovement::query()->create([
-                    'product_id' => $item->product_id,
-                    'warehouse_id' => $return->warehouse_id,
-                    'inventory_return_item_id' => $item->getKey(),
-                    'user_id' => $userId,
-                    'type' => 'supplier_return',
-                    'condition' => $sourceItem->condition,
-                    'quantity_delta' => -$item->quantity,
-                    'unit_cost' => (int) $sourceItem->net_unit_price,
-                    'reference' => $return->code,
-                ]);
+                $serial = SerialNumber::query()->lockForUpdate()->findOrFail($item->serial_number_id);
+                $this->assertAvailableSourceSerial($serial, $purchase, $sourceItem);
+                app(SerialDispositionService::class)->returnToSupplier(
+                    $serial->getKey(),
+                    $item->loadMissing('inventoryReturn'),
+                    (int) $return->warehouse_id,
+                    $userId,
+                    (string) $return->reason,
+                    (int) $sourceItem->net_unit_price,
+                    (string) $return->code,
+                );
             }
 
             app(ReturnAccountingService::class)->recordCommercialCredit($return, $userId);
@@ -198,19 +193,21 @@ class SupplierReturnService
 
             foreach ($items as $item) {
                 if ($item->serial_number_id) {
-                    $serial = SerialNumber::query()->lockForUpdate()->findOrFail($item->serial_number_id);
                     if ($wasPosted) {
-                        if ($serial->status !== 'returned_supplier') {
-                            $this->fail("Serial {$serial->serial} đã thay đổi trạng thái, không thể hủy phiếu trả.");
-                        }
-                        $serial->update(['status' => 'available']);
+                        app(SerialDispositionService::class)->voidSupplierReturn(
+                            (int) $item->serial_number_id,
+                            $item->loadMissing('inventoryReturn'),
+                            (int) $return->warehouse_id,
+                            $userId,
+                            $reason,
+                        );
                     }
                     $item->update(['serial_claim_key' => null]);
                 } else {
                     $this->releaseQuantityClaim($item->original_document_item_id, $item->quantity);
                 }
 
-                if ($wasPosted) {
+                if ($wasPosted && ! $item->serial_number_id) {
                     $movement = StockMovement::query()
                         ->where('inventory_return_item_id', $item->getKey())
                         ->where('type', 'supplier_return')
@@ -352,7 +349,10 @@ class SupplierReturnService
             || (int) $serial->product_id !== (int) $sourceItem->product_id) {
             $this->fail("Serial {$serial->serial} không thuộc dòng mua nguồn.");
         }
-        if ($serial->status !== 'available') {
+        if ($serial->status !== 'available'
+            || $serial->ownership !== 'store_stock'
+            || $serial->disposition !== null
+            || $serial->inventoryZone?->code !== InventoryZone::SELLABLE) {
             $this->fail("Serial {$serial->serial} không còn sẵn sàng để trả.");
         }
         if ((int) $serial->warehouse_id !== (int) $purchase->warehouse_id) {

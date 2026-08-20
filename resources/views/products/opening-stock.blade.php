@@ -91,7 +91,7 @@
             <label class="opening-serial-panel">Serial number
                 <span class="opening-serial-entry">
                     <textarea data-name="serials" class="opening-serials" rows="8" placeholder="{{ __('ui.products.opening.serial_placeholder') }}"></textarea>
-                    <button type="button" class="button opening-serial-camera" aria-label="Quét QR hoặc barcode bằng camera" title="Quét QR hoặc barcode bằng camera">
+                    <button type="button" class="button opening-serial-camera" aria-label="{{ __('ui.products.opening.js.scan_serial') }}" title="{{ __('ui.products.opening.js.scan_serial') }}">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 4.5A5.5 5.5 0 1 1 6.5 13 5.5 5.5 0 0 1 12 7.5Zm0 2A3.5 3.5 0 1 0 15.5 13 3.5 3.5 0 0 0 12 9.5Z"/>
                         </svg>
@@ -251,7 +251,7 @@
             });
         });
         if(!conflict)return true;
-        const message=`Serial "${conflict.value}" bị trùng giữa các dòng nhập tồn.`;
+        const message=openingText.serial_duplicate_between_rows.replace(':serial', conflict.value);
         conflict.first.setCustomValidity(message);
         conflict.field.setCustomValidity(message);
         if(report){alert(message);conflict.field.focus()}
@@ -270,14 +270,14 @@
             const targetNote=(rowField(target,'note')?.value||'').trim();
             const sourceNote=(rowField(row,'note')?.value||'').trim();
             if(targetCost!==sourceCost||(targetNote&&sourceNote&&targetNote!==sourceNote)){
-                alert('Các dòng trùng sản phẩm, kho và tình trạng chỉ có thể gộp khi đơn giá và ghi chú tương thích.');
+                alert(openingText.merge_incompatible_cost_note);
                 rowField(row,'product_id')?.focus();
                 return false;
             }
             const targetSerials=serials(rowField(target,'serials')?.value);
             const sourceSerials=serials(rowField(row,'serials')?.value);
             if((targetSerials.length===0)!==(sourceSerials.length===0)){
-                alert('Không thể tự gộp một dòng nhập serial với một dòng nhập số lượng thủ công. Vui lòng tách sản phẩm, kho hoặc tình trạng.');
+                alert(openingText.merge_manual_and_serial);
                 rowField(row,'serials')?.focus();
                 return false;
             }
@@ -289,7 +289,7 @@
             }else{
                 const quantity=Number(rowField(target,'quantity')?.value||0)+Number(rowField(row,'quantity')?.value||0);
                 if(quantity>200){
-                    alert('Tổng số lượng sau khi gộp không được vượt quá 200.');
+                    alert(openingText.merge_quantity_limit);
                     rowField(row,'quantity')?.focus();
                     return false;
                 }
@@ -303,19 +303,19 @@
     };
     const addScannedSerial=(row,rawValue)=>{
         const value=String(rawValue||'').trim().split(/[\r\n,]+/,1)[0].trim();
-        if(!value||value.length>255)return{accepted:false,status:'error',message:'Serial không hợp lệ.',keepOpen:true};
+        if(!value||value.length>255)return{accepted:false,status:'error',message:openingText.serial_invalid,keepOpen:true};
         const field=row.querySelector('.opening-serials');
         normalizeSerials(field);
         const existing=new Set(serials(field.value).map(item=>item.split(/[|;]/,1)[0].trim().toLocaleLowerCase()));
         if(existing.has(value.toLocaleLowerCase())){
-            return{accepted:false,status:'duplicate',message:`Serial ${value} đã có trong danh sách.`,keepOpen:true};
+            return{accepted:false,status:'duplicate',message:openingText.serial_already_listed.replace(':serial', value),keepOpen:true};
         }
         field.value+=(field.value&&!field.value.endsWith('\n')?'\n':'')+value+'\n';
         normalizeSerials(field);
         refreshRow(row);
         validateSerialUniqueness();
         field.focus({preventScroll:true});
-        return{accepted:true,status:'success',message:`Đã thêm serial ${value}.`,keepOpen:true};
+        return{accepted:true,status:'success',message:openingText.serial_added.replace(':serial', value),keepOpen:true};
     };
     const renderWarrantyRows=row=>{
         const used=row.querySelector('.opening-condition')?.value==='used';
@@ -376,7 +376,7 @@
         const cameraScanner=window.InventoryMobileCodeScanner?.attach({
             trigger:row.querySelector('.opening-serial-camera'),
             input:serialField,
-            title:'Quét serial bằng camera',
+            title:openingText.scan_serial,
             onScan:value=>addScannedSerial(row,value),
         });
         if(cameraScanner)openingScanners.add(cameraScanner);
@@ -396,9 +396,9 @@
         const invalid=[...form.querySelectorAll('.combo-search')].find(wrapper=>!wrapper.validateRequired());
         if(invalid){event.preventDefault();return}
         const invalidQuantity=[...form.querySelectorAll('.opening-quantity')].find(input=>!Number.isInteger(Number(input.value))||Number(input.value)<1||Number(input.value)>200);
-        if(invalidQuantity){event.preventDefault();alert('Số lượng mỗi dòng phải là số nguyên từ 1 đến 200.');invalidQuantity.focus();return}
+        if(invalidQuantity){event.preventDefault();alert(openingText.quantity_limit);invalidQuantity.focus();return}
         const invalidMoney=[...form.querySelectorAll('.opening-money')].find(input=>moneyValue(input.value)>999999999);
-        if(invalidMoney){event.preventDefault();alert('Đơn giá mỗi dòng không được vượt quá 999.999.999.');invalidMoney.focus();return}
+        if(invalidMoney){event.preventDefault();alert(openingText.unit_cost_limit);invalidMoney.focus();return}
         [...list.children].forEach(row=>{refreshRow(row);saveWarrantyRows(row)});
         openingScanners.forEach(scanner=>scanner.stop());
         document.querySelectorAll('.money-input').forEach(input=>input.value=String(moneyValue(input.value)));refreshNames()

@@ -35,7 +35,6 @@ dialog{border:1px solid var(--border);border-radius:10px;background:var(--surfac
 .metrics>a{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--primary);padding:16px;border-radius:8px;min-width:0;text-decoration:none;color:var(--text);transition:transform .15s,border-color .15s}.metrics>a:hover{transform:translateY(-2px);border-color:var(--primary)}
 .notification-menu{width:min(390px,calc(100vw - 30px));max-height:70vh;overflow:auto;border-radius:8px}.notification-menu p{border-bottom:0}.notification-actions,.notification-item-actions{display:flex;gap:6px;justify-content:flex-end}.notification-actions{padding-bottom:8px;border-bottom:1px solid var(--border)}.notification-actions form,.notification-item-actions form{margin:0}.notification-actions button,.notification-item-actions button{font-size:12px;padding:5px 8px}.notification-item{padding:10px 8px;border-bottom:1px solid var(--border)}.notification-item.unread{border-left:3px solid var(--primary);background:color-mix(in srgb,var(--primary) 7%,var(--surface))}.notification-item>a{display:grid;gap:4px;text-decoration:none;color:var(--text);margin-bottom:7px}.notification-item>a span{font-size:13px;color:var(--muted)}
 .checkbox-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:8px 0}.checkbox-grid .check{align-items:flex-start;padding:10px;border:1px solid var(--border);border-radius:8px}.checkbox-grid small{display:block;margin-left:6px}.setting-check{display:grid!important;grid-template-columns:22px minmax(0,1fr)!important;align-items:start!important;column-gap:10px;row-gap:4px;line-height:1.35;min-height:48px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}.setting-check input[type=checkbox]{width:16px!important;height:16px!important;min-width:16px!important;margin:2px 0 0!important;padding:0!important;flex:0 0 16px!important}.setting-check span{display:block;min-width:0}.setting-check strong{display:block;font-weight:700;white-space:normal}.setting-check small{display:block;margin-top:4px;color:var(--muted);font-weight:500;line-height:1.35}
-#internal-chat.internal-chat{position:fixed!important;right:18px!important;bottom:18px!important;z-index:2147483000!important}#internal-chat .chat-open-control{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}#internal-chat .chat-toggle{display:flex!important;align-items:center!important;gap:8px!important;width:max-content!important;background:var(--primary)!important;border:1px solid var(--primary)!important;border-radius:6px!important;padding:9px 13px!important;color:#fff!important;box-shadow:var(--shadow)!important;font-weight:700!important;cursor:pointer!important}#internal-chat .chat-panel{display:none!important;width:min(680px,calc(100vw - 32px))!important;height:min(560px,calc(100vh - 86px))!important;margin-bottom:10px!important;background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:12px!important;box-shadow:var(--shadow)!important;overflow:hidden!important;grid-template-rows:auto 1fr!important}#internal-chat .chat-open-control:checked~.chat-panel,#internal-chat[data-open="1"] .chat-panel{display:grid!important}@media(max-width:700px){#internal-chat.internal-chat{left:auto!important;right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important}#internal-chat .chat-panel{position:fixed!important;left:10px!important;right:10px!important;bottom:64px!important;width:auto!important;height:min(620px,calc(100vh - 86px))!important;margin-bottom:0!important}}
 .payment-fields{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}.payment-fields.debt-active{grid-template-columns:repeat(3,minmax(0,1fr))}.payment-fields label{align-content:start}.payment-fields input,.payment-fields select{min-height:46px}.document-actions{align-items:stretch}.document-actions>a,.document-actions button{height:100%;min-height:38px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}.document-actions form{display:flex}.payment-confirm{border-color:var(--primary);color:var(--primary);font-weight:600}
 @media(max-width:900px){.payment-fields.debt-active{grid-template-columns:1fr}.payment-fields{gap:12px}}
 @media(max-width:700px){.mobile-table td.document-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.mobile-table td.document-actions>a,.mobile-table td.document-actions form,.mobile-table td.document-actions button{width:100%;min-width:0}.mobile-table td.document-actions form{display:flex}.mobile-table td.document-actions .payment-confirm{white-space:normal;line-height:1.2}.mobile-table td.document-actions::before{display:none}}
@@ -371,6 +370,131 @@ form:has(.document-items-section) {
     .report-page .topbar .actions .button,.report-page .filters .actions>*{flex:1 1 140px;text-align:center}
 }
 
+/* Shared viewport rail for persistent help controls. Page content can scroll clear of it. */
+:root {
+    --ui-float-edge: 18px;
+    --ui-float-gap: 12px;
+    --ui-chat-rail: 140px;
+    --ui-chat-control-height: 44px;
+    --ui-assistant-launcher-height: 44px;
+    --ui-mobile-nav-reserve: 0px;
+    --ui-float-base-bottom: var(--ui-float-edge);
+    --ui-visual-viewport-height: 100dvh;
+    --ui-table-float-rail: 164px;
+    --ui-z-floating-chat: 500;
+    --ui-z-floating-launcher: 510;
+    --ui-z-floating-panel: 520;
+    --ui-page-safe-bottom: calc(var(--ui-float-base-bottom) + var(--ui-chat-control-height) + var(--ui-float-gap) + var(--ui-assistant-launcher-height) + var(--ui-float-gap));
+    --ui-page-safe-bottom-mobile: var(--ui-page-safe-bottom);
+}
+
+.app-shell-v1200 .main {
+    scroll-padding-bottom: var(--ui-page-safe-bottom);
+    padding-bottom: max(clamp(14px, 2vw, 24px), var(--ui-page-safe-bottom));
+}
+
+body.has-internal-chat.app-shell-v1200 .main {
+    scroll-padding-bottom: var(--ui-page-safe-bottom);
+    padding-bottom: max(clamp(14px, 2vw, 24px), var(--ui-page-safe-bottom));
+}
+
+#internal-chat.internal-chat {
+    position: fixed;
+    right: var(--ui-float-edge);
+    bottom: var(--ui-float-base-bottom);
+    z-index: var(--ui-z-floating-chat);
+}
+
+body.has-internal-chat.app-shell-v1200 #internal-chat.internal-chat {
+    right: var(--ui-float-edge);
+    bottom: var(--ui-float-base-bottom);
+}
+
+#internal-chat .chat-panel {
+    height: min(560px, calc(var(--ui-visual-viewport-height) - var(--ui-float-base-bottom) - var(--ui-chat-control-height) - var(--ui-float-gap) - var(--ui-float-edge)));
+    max-height: calc(var(--ui-visual-viewport-height) - var(--ui-float-base-bottom) - var(--ui-chat-control-height) - var(--ui-float-gap) - var(--ui-float-edge));
+    min-height: 0;
+}
+
+body[data-floating-layer="chat"] .assistant-launch,
+body[data-floating-layer="assistant"] #internal-chat,
+body[data-floating-layer="assistant"] .assistant-launch {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+body[data-floating-layer="menu"] #internal-chat,
+body[data-floating-layer="menu"] .assistant-launch,
+body[data-floating-layer="menu"] .assistant-panel {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+@media(max-width:700px) {
+    :root {
+        --ui-float-edge: 12px;
+        --ui-assistant-launcher-height: 52px;
+        --ui-mobile-nav-reserve: calc(64px + max(8px, env(safe-area-inset-bottom)));
+        --ui-float-base-bottom: calc(var(--ui-mobile-nav-reserve) + var(--ui-float-gap));
+        --ui-page-safe-bottom-mobile: calc(var(--ui-float-base-bottom) + var(--ui-chat-control-height) + var(--ui-float-gap) + var(--ui-assistant-launcher-height) + var(--ui-float-gap));
+    }
+
+    .app-shell-v1200 .main {
+        scroll-padding-bottom: var(--ui-page-safe-bottom-mobile);
+        padding-bottom: max(14px, var(--ui-page-safe-bottom-mobile));
+    }
+
+    body.has-internal-chat.app-shell-v1200 .main {
+        scroll-padding-bottom: var(--ui-page-safe-bottom-mobile);
+        padding-bottom: max(14px, var(--ui-page-safe-bottom-mobile));
+    }
+
+    #internal-chat.internal-chat {
+        right: var(--ui-float-edge);
+        bottom: var(--ui-float-base-bottom);
+    }
+
+    body.has-internal-chat.app-shell-v1200 #internal-chat.internal-chat {
+        right: var(--ui-float-edge);
+        bottom: var(--ui-float-base-bottom);
+    }
+
+    #internal-chat .chat-panel {
+        position: fixed;
+        left: 10px;
+        right: 10px;
+        bottom: calc(var(--ui-float-base-bottom) + var(--ui-chat-control-height) + var(--ui-float-gap));
+        height: min(620px, calc(var(--ui-visual-viewport-height) - var(--ui-float-base-bottom) - var(--ui-chat-control-height) - var(--ui-float-gap) - var(--ui-float-edge)));
+        max-height: calc(var(--ui-visual-viewport-height) - var(--ui-float-base-bottom) - var(--ui-chat-control-height) - var(--ui-float-gap) - var(--ui-float-edge));
+        min-height: 0;
+    }
+
+    #internal-chat .chat-panel,
+    #internal-chat .chat-body,
+    #internal-chat .chat-sidebar,
+    #internal-chat .chat-room,
+    #internal-chat .chat-list,
+    #internal-chat .chat-messages {
+        min-height: 0;
+    }
+
+    #internal-chat[data-open="1"] .chat-toggle {
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    body[data-floating-layer="chat"] #internal-chat .chat-panel {
+        bottom: var(--ui-float-base-bottom);
+        height: min(620px, calc(var(--ui-visual-viewport-height) - var(--ui-float-base-bottom) - var(--ui-float-edge)));
+        max-height: calc(var(--ui-visual-viewport-height) - var(--ui-float-base-bottom) - var(--ui-float-edge));
+    }
+
+    body[data-floating-layer="assistant"] .assistant-panel {
+        inset: auto 0 var(--ui-float-base-bottom);
+        max-height: calc(var(--ui-visual-viewport-height) - var(--ui-float-base-bottom) - var(--ui-float-edge));
+    }
+}
+
 /* 1.11 design system: warm graphite surfaces with restrained depth. */
 .inventory-v111 body{font-family:"Be Vietnam Pro",Inter,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.5;letter-spacing:-.006em}
 .inventory-v111 h1,.inventory-v111 h2,.inventory-v111 h3{letter-spacing:-.025em;line-height:1.25}
@@ -427,6 +551,7 @@ form:has(.document-items-section) {
 .inventory-v111 .app-shell-v2 .header-title{flex:0 1 260px;gap:8px}
 .inventory-v111 .app-shell-v2 .header-title strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .inventory-v111 .app-shell-v2 .icon-button,.inventory-v111 .app-shell-v2 .theme-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:38px;padding:7px 9px;border-color:color-mix(in srgb,var(--border) 82%,transparent);border-radius:10px;background:var(--surface-2);box-shadow:none}
+.inventory-v111 .app-shell-v2 .header-locale-form{margin:0}.inventory-v111 .app-shell-v2 .locale-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:38px;padding:7px 9px;border:1px solid color-mix(in srgb,var(--border) 82%,transparent);border-radius:10px;background:var(--surface-2);color:var(--text);font:inherit;font-size:12px;font-weight:800;line-height:1;letter-spacing:.04em}.inventory-v111 .app-shell-v2 .locale-toggle:hover,.inventory-v111 .app-shell-v2 .locale-toggle:focus-visible{border-color:var(--primary);color:var(--primary);outline:none}
 .inventory-v111 .app-shell-v2 .menu-toggle,.inventory-v111 .app-shell-v2 .sidebar-close{display:none}
 .inventory-v111 .app-shell-v2 .shell-search{position:relative;display:flex;flex:1 1 360px;max-width:520px;min-width:180px;margin:0 auto}
 .inventory-v111 .app-shell-v2 .shell-search-icon{position:absolute;left:13px;top:50%;z-index:1;color:var(--muted);font-size:19px;transform:translateY(-50%);pointer-events:none}
@@ -718,7 +843,7 @@ form:has(.document-items-section) {
 .inventory-v111 .app-shell-v1200 .main {
     margin-left: var(--shell-width);
     max-width: calc(100vw - var(--shell-width));
-    padding: 16px clamp(18px, 1.65vw, 28px) 88px;
+    padding: 16px clamp(18px, 1.65vw, 28px) var(--ui-page-safe-bottom);
     background: var(--bg);
 }
 
@@ -1203,8 +1328,8 @@ form:has(.document-items-section) {
         padding: max(8px, env(safe-area-inset-top)) var(--mobile-page-gap) calc(108px + env(safe-area-inset-bottom));
     }
 
-    body.has-internal-chat.app-shell-v1200 .main {
-        padding-bottom: calc(164px + env(safe-area-inset-bottom)) !important;
+    body.has-internal-chat.inventory-v111.app-shell-v1200 .main {
+        padding-bottom: calc(var(--ui-page-safe-bottom-mobile) + env(safe-area-inset-bottom));
     }
 
     .inventory-v111 .app-shell-v1200 .mobile-bottom-nav {
@@ -1261,10 +1386,6 @@ form:has(.document-items-section) {
     .inventory-v111 .app-shell-v1200 .mobile-bottom-nav > button[aria-expanded="true"] {
         background: color-mix(in srgb, var(--primary) 15%, var(--surface-2));
         color: var(--primary);
-    }
-
-    body.has-internal-chat.app-shell-v1200 #internal-chat.internal-chat {
-        bottom: calc(82px + env(safe-area-inset-bottom)) !important;
     }
 
     .inventory-v111 .app-shell-v1200 .app-header {
@@ -1380,10 +1501,6 @@ form:has(.document-items-section) {
         box-shadow: 0 8px 20px rgba(0, 0, 0, .1);
     }
 
-    .inventory-v111 .app-shell-v1200 .internal-chat {
-        right: 10px;
-        bottom: calc(10px + env(safe-area-inset-bottom));
-    }
 }
 
 @media (max-width: 560px) {

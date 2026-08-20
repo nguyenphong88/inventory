@@ -11,14 +11,13 @@
 @php
     $selectedPurchase = $purchases->firstWhere('id', (int) ($filters['purchase_id'] ?? 0));
 @endphp
-<div class="graphite-module graphite-operations-v2 graphite-serial-metadata">
-<div class="topbar">
-    <h1>{{ __('serial_metadata.page_title') }}</h1>
-    <div class="actions">
+<x-v2.page class="graphite-serial-metadata" :title="__('serial_metadata.page_title')">
+    <x-slot:actions>
+        <x-v2.action-group>
         <a class="button" href="{{ route('inventory-returns.index') }}">{{ __('ui.inventory_returns.list_title') }}</a>
         <a class="button" href="{{ route('inventory.index') }}">{{ __('ui.common.back') }}</a>
-    </div>
-</div>
+        </x-v2.action-group>
+    </x-slot:actions>
 
 <form class="panel filters" method="GET">
     <label>{{ __('serial_metadata.search') }}<input name="q" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('serial_metadata.search_placeholder') }}"></label>
@@ -51,7 +50,7 @@
             <label data-field-control @if(! $applyField) hidden @endif>{{ __('serial_metadata.'.$field) }}
                 @if($field === 'notes')<textarea name="{{ $field }}" maxlength="5000" @disabled(! $applyField)>{{ old($field) }}</textarea>
                 @elseif($field === 'purchase_warranty_months')<input type="number" name="{{ $field }}" min="1" max="1200" value="{{ old($field) }}" @disabled(! $applyField)>
-                @elseif(str_ends_with($field, '_at') || str_ends_with($field, '_until'))<input type="date" name="{{ $field }}" value="{{ old($field) }}" @disabled(! $applyField)>
+                @elseif(str_ends_with($field, '_at') || str_ends_with($field, '_until'))<x-date-control name="{{ $field }}" value="{{ old($field) }}" :disabled="! $applyField" />
                 @else<input name="{{ $field }}" maxlength="255" value="{{ old($field) }}" @disabled(! $applyField)>@endif
             </label>
         </div>
@@ -134,5 +133,5 @@ document.querySelector('[data-select-all]')?.addEventListener('change', event =>
 metadataForm?.addEventListener('submit', event => {if(metadataForm.dataset.submitting === '1'){event.preventDefault();return;}metadataForm.dataset.submitting='1';if(metadataSave){metadataSave.disabled=true;metadataSave.textContent=metadataSave.dataset.busyText||metadataSave.textContent;}});
 syncMetadataForm();
 </script>
-</div>
+</x-v2.page>
 @endsection

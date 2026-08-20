@@ -13,8 +13,8 @@
 
 <x-v2.page
     :title="$title"
-    eyebrow="Trung tâm báo cáo"
-    description="Theo dõi chỉ số chính, lọc dữ liệu và mở chi tiết trong cùng một không gian làm việc."
+    :eyebrow="__('ui.screen_copy.reports_center')"
+    :description="__('ui.screen_copy.reports_center_description')"
     class="report-page graphite-reports"
 >
     <x-slot:actions>
@@ -25,14 +25,14 @@
 <div class="reports-workspace">
 <aside class="reports-catalog" aria-label="{{ __('ui.navigation.reports') }}">
     <div class="reports-catalog-head">
-        <span class="operations-kicker">Danh m&#7909;c</span>
+        <span class="operations-kicker">{{ __('ui.reports.catalog') }}</span>
         <strong>{{ __('ui.navigation.reports') }}</strong>
     </div>
     <nav>
         @foreach(array_keys($reportTypes) as $reportType)
             <a href="{{ route('reports.index', ['type' => $reportType]) }}" class="{{ $type === $reportType ? 'is-active' : '' }}" @if($type === $reportType) aria-current="page" @endif>
                 <span class="reports-catalog-icon" aria-hidden="true">{{ $reportType === 'inventory' ? '▦' : ($reportType === 'cashflow' ? '↕' : '✓') }}</span>
-                <span><strong>{{ __('ui.reports.'.$reportType) }}</strong><small>{!! $reportType === 'inventory' ? 'SKU &middot; Serial &middot; Gi&#225; tr&#7883;' : ($reportType === 'cashflow' ? 'Thu &middot; Chi &middot; Ch&#234;nh l&#7879;ch' : 'Ti&#7871;p nh&#7853;n &middot; X&#7917; l&#253; &middot; Ho&#224;n t&#7845;t') !!}</small></span>
+                <span><strong>{{ __('ui.reports.'.$reportType) }}</strong><small>{{ __('ui.reports.'.$reportType.'_summary') }}</small></span>
             </a>
         @endforeach
     </nav>
@@ -59,10 +59,10 @@
         </x-v2.field>
     @else
         <x-v2.field :label="__('ui.reports.from_date')" for="report-from">
-            <input id="report-from" type="date" name="from" value="{{ $filters['from'] }}">
+            <x-date-control id="report-from" name="from" value="{{ $filters['from'] }}" />
         </x-v2.field>
         <x-v2.field :label="__('ui.reports.to_date')" for="report-to">
-            <input id="report-to" type="date" name="to" value="{{ $filters['to'] }}">
+            <x-date-control id="report-to" name="to" value="{{ $filters['to'] }}" />
         </x-v2.field>
     @endif
     @if($type === 'warranty')
@@ -98,7 +98,7 @@
     </section>
     @php($inventoryChartMax = max(1, (int) collect($data['categoryTotals'])->max('quantity')))
     <x-v2.panel class="report-chart-card">
-        <div class="operations-section-heading"><div><span class="operations-kicker">Ph&#226;n b&#7889;</span><h2>{{ __('ui.reports.stock_by_category') }}</h2></div><small>Top {{ min(8, count($data['categoryTotals'])) }}</small></div>
+        <div class="operations-section-heading"><div><span class="operations-kicker report-distribution-kicker">{{ __('ui.reports.distribution') }}</span><h2>{{ __('ui.reports.stock_by_category') }}</h2></div><small>Top {{ min(8, count($data['categoryTotals'])) }}</small></div>
         <div class="report-bar-chart">
             @forelse(collect($data['categoryTotals'])->take(8) as $row)
                 @if($row['category_id'])

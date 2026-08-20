@@ -19,11 +19,17 @@ class ReturnAccountingService
 
         return DB::transaction(function () use ($returnId, $userId): InventoryReturn {
             $return = InventoryReturn::query()->lockForUpdate()->findOrFail($returnId);
-            if ((int) $return->commercial_total > 0 || $return->financial_status !== 'pending') {
+            if ($return->type === InventoryReturn::TYPE_SUPPLIER
+                && ((int) $return->commercial_total > 0 || $return->financial_status !== 'pending')) {
                 return $return->load('items');
             }
-            if (! $return->isDraft()) {
-                $this->fail('Chỉ phiếu trả hàng nháp mới được ghi nhận giá trị thương mại.');
+            $canRecord = $return->type === InventoryReturn::TYPE_SUPPLIER
+                ? $return->isDraft()
+                : $return->isCommerciallyConfirmed();
+            if (! $canRecord) {
+                $this->fail($return->type === InventoryReturn::TYPE_CUSTOMER
+                    ? 'Chỉ phiếu khách trả đã được kho xác nhận hậu kiểm mới được ghi giảm giá trị thương mại.'
+                    : 'Chỉ phiếu trả hàng nháp mới được ghi nhận giá trị thương mại.');
             }
 
             $document = InventoryDocument::query()
@@ -35,6 +41,10 @@ class ReturnAccountingService
 
             $items = InventoryReturnItem::query()
                 ->where('inventory_return_id', $return->getKey())
+                ->when(
+                    $return->type === InventoryReturn::TYPE_CUSTOMER,
+                    fn ($query) => $query->whereNotNull('commercial_confirmed_at')
+                )
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
@@ -64,13 +74,13 @@ class ReturnAccountingService
                 $commercialTotal += $gross;
             }
 
+            $previousCommercialTotal = (int) $return->commercial_total;
+            $additionalCommercialTotal = max(0, $commercialTotal - $previousCommercialTotal);
             $accounting = app(AccountingService::class);
-            $openDebt = max(
-                0,
-                $accounting->adjustedPayableTotal($document) - (int) $document->paid_amount
-            );
-            $debtOffset = min($commercialTotal, $openDebt);
-            $refundDue = max(0, $commercialTotal - $debtOffset);
+            $openDebt = max(0, $accounting->adjustedPayableTotal($document) - (int) $document->paid_amount);
+            $additionalDebtOffset = min($additionalCommercialTotal, $openDebt);
+            $debtOffset = (int) $return->debt_offset + $additionalDebtOffset;
+            $refundDue = (int) $return->refund_due + max(0, $additionalCommercialTotal - $additionalDebtOffset);
             $return->update([
                 'commercial_total' => $commercialTotal,
                 'debt_offset' => $debtOffset,

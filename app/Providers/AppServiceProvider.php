@@ -30,8 +30,9 @@ class AppServiceProvider extends ServiceProvider
 
         if ($this->tableExists('settings')) {
             $settings = DB::table('settings')->pluck('value', 'key');
-            $locale = in_array(($settings['app_locale'] ?? 'en'), ['en', 'vi'], true)
-                ? $settings['app_locale']
+            $localeCandidate = $settings['app_locale'] ?? 'en';
+            $locale = in_array($localeCandidate, ['en', 'vi'], true)
+                ? $localeCandidate
                 : 'en';
             $currencySuffix = trim((string) ($settings['currency_suffix'] ?? config('inventory.currency_suffix')));
             if (
@@ -49,6 +50,11 @@ class AppServiceProvider extends ServiceProvider
                 'inventory.vat_enabled' => ($settings['vat_enabled'] ?? '0') === '1',
                 'inventory.used_goods_enabled' => ($settings['used_new_enabled'] ?? '0') === '1',
                 'inventory.warehouses_enabled' => ($settings['warehouses_enabled'] ?? '0') === '1',
+                'inventory.sale_fulfillment_mode' => in_array(
+                    $settings['sale_fulfillment_mode'] ?? 'direct',
+                    ['direct', 'warehouse'],
+                    true
+                ) ? ($settings['sale_fulfillment_mode'] ?? 'direct') : 'direct',
                 'inventory.equipment_usage_enabled' => ($settings['equipment_usage_enabled'] ?? '0') === '1',
                 'inventory.shipping_enabled' => ($settings['shipping_enabled'] ?? '1') === '1',
                 'inventory.internal_chat_enabled' => ($settings['internal_chat_enabled'] ?? '0') === '1',
@@ -58,6 +64,7 @@ class AppServiceProvider extends ServiceProvider
                 'inventory.warranty_cloud_folder_url' => $settings['warranty_cloud_folder_url'] ?? null,
                 'inventory.store_logo' => $settings['store_logo'] ?? 'images/store-logo.png',
                 'inventory.store_name' => $settings['store_name'] ?? 'Inventory',
+                'inventory.system_default_warehouse_id' => (int) ($settings['system_default_warehouse_id'] ?? 0),
                 'inventory.login_background' => $settings['login_background'] ?? null,
                 'inventory.currency' => $settings['currency_code'] ?? config('inventory.currency'),
                 'inventory.currency_suffix' => $currencySuffix,

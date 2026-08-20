@@ -24,10 +24,10 @@
         </thead>
         <tbody>
         @foreach($users as $user)
-            <tr>
-                <td data-label="{{ __('ui.users.name') }}">{{ $user->name }}</td>
-                <td data-label="{{ __('ui.users.email') }}">{{ $user->email }}</td>
-                <td data-label="{{ __('ui.users.role') }}">{{ $user->roleLabel() }}</td>
+            <tr @class(['has-custom-permissions' => $user->hasCustomizedPermissionSet()])>
+                <td data-label="{{ __('ui.users.name') }}" class="user-identity">{{ $user->name }}</td>
+                <td data-label="{{ __('ui.users.email') }}" class="user-identity">{{ $user->email }}</td>
+                <td data-label="{{ __('ui.users.role') }}" class="user-identity">{{ $user->roleLabel() }}</td>
                 <td data-label="{{ __('ui.users.status') }}">
                     <span class="status {{ $user->active ? 'paid' : 'overdue' }}">
                         {{ $user->active ? __('ui.users.active') : __('ui.users.locked_status') }}

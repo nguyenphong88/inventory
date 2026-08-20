@@ -1,16 +1,21 @@
 @extends('layouts.app')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-catalog-v2.css') }}?v={{ filemtime(public_path('css/graphite-catalog-v2.css')) }}">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}"><link rel="stylesheet" href="{{ asset('css/graphite-catalog-v2.css') }}?v={{ filemtime(public_path('css/graphite-catalog-v2.css')) }}">@endpush
 @section('title', __('ui.dashboard_page.title'))
 @section('content')
-@php($money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix')))
-<div class="graphite-module graphite-dashboard">
-<div class="dashboard-guide-actions">
-    <a class="button primary" href="{{ route('guide.index') }}">{{ __('ui.dashboard_page.detailed_guide') }}</a>
-    <button type="button" id="show-onboarding" hidden>{{ __('ui.dashboard_page.show_onboarding') }}</button>
-</div>
+@php
+    $grossRevenue ??= $revenue;
+    $returnRevenueOffset ??= 0;
+    $money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
+@endphp
+<x-v2.page class="graphite-dashboard" :title="__('ui.dashboard_page.title')">
+    <x-slot:actions>
+        <x-v2.action-group>
+            <a class="button primary" href="{{ route('guide.index') }}">{{ __('ui.dashboard_page.detailed_guide') }}</a>
+            <button type="button" id="show-onboarding" hidden>{{ __('ui.dashboard_page.show_onboarding') }}</button>
+        </x-v2.action-group>
+    </x-slot:actions>
 
-<h1>{{ __('ui.dashboard_page.title') }}</h1>
-
+@if($dashboardVisibility['onboarding'])
 <section class="panel onboarding">
     <div>
         <h2>{{ __('ui.dashboard_page.onboarding_title') }}</h2>
@@ -39,25 +44,46 @@
         </a>
     </div>
 </section>
+@endif
 
 <div class="dashboard-primary-kpis">
+    @if($dashboardVisibility['sales'])
     <a class="dashboard-kpi" href="{{ route('documents.sale.index') }}"><span class="dashboard-kpi-icon" aria-hidden="true">↗</span><span>{{ __('ui.dashboard_page.sale_orders') }}</span><strong>{{ $saleCount }}</strong><small>{{ __('ui.dashboard_page.revenue_by_time') }}: {{ $money($revenue) }}</small></a>
+    @endif
+    @if($dashboardVisibility['purchases'])
     <a class="dashboard-kpi" href="{{ route('documents.purchase.index') }}"><span class="dashboard-kpi-icon" aria-hidden="true">↙</span><span>{{ __('ui.dashboard_page.purchase_orders') }}</span><strong>{{ $purchaseCount }}</strong><small>{{ __('ui.dashboard_page.payable') }}: {{ $money($payable) }}</small></a>
+    @endif
+    @if($dashboardVisibility['sales'])
     <a class="dashboard-kpi" href="{{ route('documents.index', ['type' => 'sale', 'status' => 'unpaid']) }}"><span class="dashboard-kpi-icon" aria-hidden="true">₫</span><span>{{ __('ui.dashboard_page.receivable') }}</span><strong>{{ $money($receivable) }}</strong><small>{{ __('ui.dashboard_page.due_receivable') }}: {{ $money($dueReceivable) }}</small></a>
+    @endif
+    @if($dashboardVisibility['inventory'])
     <a class="dashboard-kpi" href="{{ route('inventory.index') }}"><span class="dashboard-kpi-icon" aria-hidden="true">□</span><span>{{ __('ui.dashboard_page.low_stock') }}</span><strong>{{ $lowStock }}</strong><small>{{ __('ui.dashboard_page.out_of_stock') }}: {{ $outOfStock }}</small></a>
+    @endif
 </div>
 
 <div class="dashboard-insight-grid">
+@if($dashboardVisibility['sales'])
 <section class="panel dashboard-chart-panel">
     <div class="topbar">
         <h2>{{ __('ui.dashboard_page.revenue_by_time') }}</h2>
         <form class="filters">
-            <label>{{ __('ui.dashboard_page.from_date') }}<input type="date" name="from" value="{{ $from->format('Y-m-d') }}"></label>
-            <label>{{ __('ui.dashboard_page.to_date') }}<input type="date" name="to" value="{{ $to->format('Y-m-d') }}"></label>
+            <a class="button" href="{{ route('dashboard', ['period' => 'week']) }}">{{ __('ui.dashboard_page.this_week') }}</a>
+            <a class="button" href="{{ route('dashboard', ['period' => 'month']) }}">{{ __('ui.dashboard_page.this_month') }}</a>
+            <label>{{ __('ui.dashboard_page.from_date') }}
+                <x-date-control wrapper-class="date-input-pair dashboard-date-control" name="from" value="{{ $from->format('Y-m-d') }}" aria-label="{{ __('ui.dashboard_page.from_date') }}">
+                    <x-slot:display><input class="dashboard-date-display" value="{{ $from->format('d/m/Y') }}" readonly tabindex="-1" aria-hidden="true"></x-slot:display>
+                </x-date-control>
+            </label>
+            <label>{{ __('ui.dashboard_page.to_date') }}
+                <x-date-control wrapper-class="date-input-pair dashboard-date-control" name="to" value="{{ $to->format('Y-m-d') }}" aria-label="{{ __('ui.dashboard_page.to_date') }}">
+                    <x-slot:display><input class="dashboard-date-display" value="{{ $to->format('d/m/Y') }}" readonly tabindex="-1" aria-hidden="true"></x-slot:display>
+                </x-date-control>
+            </label>
             <button class="primary">{{ __('ui.dashboard_page.filter') }}</button>
         </form>
     </div>
     <div class="revenue-total">{{ $money($revenue) }}</div>
+    <p class="muted">{{ __('ui.dashboard_page.revenue_net_summary', ['gross' => $money($grossRevenue), 'returns' => $money($returnRevenueOffset), 'net' => $money($revenue)]) }}</p>
     <div class="bar-chart">
         @forelse($daily as $date => $total)
             <div class="bar-column">
@@ -70,7 +96,9 @@
         @endforelse
     </div>
 </section>
+@endif
 
+@if($dashboardVisibility['inventory'])
 <section class="panel mobile-table">
     <h2>{{ __('ui.dashboard_page.recent_movements') }}</h2>
     <table>
@@ -120,16 +148,33 @@
         <a class="danger" href="{{ route('inventory.index', ['stock_status' => 'out']) }}"><span>{{ __('ui.dashboard_page.out_of_stock') }}</span><strong>{{ $outOfStock }}</strong></a>
         <a class="warning" href="{{ route('inventory.index', ['stock_status' => 'low']) }}"><span>{{ __('ui.dashboard_page.low_stock') }}</span><strong>{{ $lowStock }}</strong></a>
         <a class="warning" href="{{ route('inventory.index', ['stock_status' => 'aged']) }}"><span>{{ __('ui.dashboard_page.aged_stock', ['days' => config('inventory.stock_age_warning_days')]) }}</span><strong>{{ $agedStock }}</strong></a>
+        @if($dashboardVisibility['sales'])
         <a class="danger" href="{{ route('documents.index', ['type' => 'sale', 'status' => 'overdue']) }}"><span>{{ __('ui.dashboard_page.due_receivable') }}</span><strong>{{ $money($dueReceivable) }}</strong></a>
+        @endif
+        @if($dashboardVisibility['purchases'])
         <a class="danger" href="{{ route('documents.index', ['type' => 'purchase', 'status' => 'overdue']) }}"><span>{{ __('ui.dashboard_page.due_payable') }}</span><strong>{{ $money($duePayable) }}</strong></a>
+        @endif
     </div>
 </aside>
+@endif
 </div>
-</div>
+</x-v2.page>
 @endsection
 
 @push('scripts')
 <script>
+document.querySelectorAll('.dashboard-date-control').forEach(control => {
+    const picker = control.querySelector('input[type="date"]');
+    const display = control.querySelector('.dashboard-date-display');
+    if (!picker || !display) return;
+    const syncDisplay = () => {
+        const match = String(picker.value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        display.value = match ? `${match[3]}/${match[2]}/${match[1]}` : '';
+    };
+    picker.addEventListener('change', syncDisplay);
+    syncDisplay();
+});
+
 (() => {
     const key = 'inventory-hide-onboarding';
     const panel = document.querySelector('.onboarding');

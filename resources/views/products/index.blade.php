@@ -1,44 +1,46 @@
 @extends('layouts.app')
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/graphite-catalog-v2.css') }}?v={{ filemtime(public_path('css/graphite-catalog-v2.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">
 @endpush
 @section('title', __('ui.products.index.title'))
 @section('content')
 @php($currentUser = auth()->user())
-<div class="graphite-module graphite-catalog graphite-products">
-<div class="topbar product-topbar">
-    <h1>{{ __('ui.products.index.title') }}</h1>
-    <div class="product-header-actions">
+<x-v2.page class="graphite-catalog graphite-products" :title="__('ui.products.index.title')">
+<x-slot:actions>
+    <x-v2.action-group class="product-header-actions">
         @if($currentUser?->canDo('products', 'import'))<a class="button product-import" href="{{ route('products.import') }}">{{ __('ui.products.index.import') }}</a>@endif
-        @if($currentUser?->canDo('products', 'create'))<a class="button" href="{{ route('products.opening-stock') }}">{{ __('ui.products.index.opening_stock') }}</a>@endif
+        @if($currentUser?->canDo('products', 'opening_stock') || $currentUser?->canDo('products', 'create'))<a class="button" href="{{ route('products.opening-stock') }}">{{ __('ui.products.index.opening_stock') }}</a>@endif
         @if($currentUser?->canDo('products', 'create'))<button type="button" class="button primary" id="open-product-create">{{ __('ui.products.index.create') }}</button>@endif
-    </div>
-</div>
+    </x-v2.action-group>
+</x-slot:actions>
 
-<section class="panel product-browser">
+<x-v2.panel class="product-browser v2-table-panel">
     <div class="product-toolbar-v2">
-    <form class="product-search" method="GET">
+    <form class="product-search v2-filter-bar" method="GET">
         @foreach(request()->except(['q', 'page']) as $key => $value)
             @if(! is_array($value) && $value !== null && $value !== '')<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif
         @endforeach
-        <label class="sr-only" for="product-search-input">{{ __('ui.products.index.search_label') }}</label>
-        <div class="product-search-input">
-            <input id="product-search-input" name="q" value="{{ request('q') }}" list="product-suggestions" placeholder="{{ __('ui.products.index.search_placeholder') }}" autocomplete="off">
-            <button class="product-search-button" aria-label="{{ __('ui.common.search') }}" title="{{ __('ui.common.search') }}">&#8981;</button>
+        <div class="v2-filter-bar__fields">
+            <label class="sr-only" for="product-search-input">{{ __('ui.products.index.search_label') }}</label>
+            <div class="product-search-input">
+                <input id="product-search-input" name="q" value="{{ request('q') }}" list="product-suggestions" placeholder="{{ __('ui.products.index.search_placeholder') }}" autocomplete="off">
+                <button class="product-search-button" aria-label="{{ __('ui.common.search') }}" title="{{ __('ui.common.search') }}">&#8981;</button>
+            </div>
+            <datalist id="product-suggestions">@foreach($suggestions as $item)<option value="{{ $item->name }}">{{ $item->sku }}</option><option value="{{ $item->sku }}">{{ $item->name }}</option>@endforeach</datalist>
         </div>
-        <datalist id="product-suggestions">@foreach($suggestions as $item)<option value="{{ $item->name }}">{{ $item->sku }}</option><option value="{{ $item->sku }}">{{ $item->name }}</option>@endforeach</datalist>
-        @if(request('q'))<a class="button product-reset" href="{{ route('products.index', request()->except(['q', 'page'])) }}">{{ __('ui.common.reload') }}</a>@endif
+        @if(request('q'))<div class="v2-filter-bar__actions"><a class="button product-reset" href="{{ route('products.index', request()->except(['q', 'page'])) }}">{{ __('ui.common.reload') }}</a></div>@endif
     </form>
-    <div class="product-toolbar-actions"><div class="list-tools">@include('partials.per-page')</div><div class="product-layout-switch" role="group" aria-label="Chế độ hiển thị"><button type="button" class="is-active" data-product-view="gallery" aria-pressed="true">▦</button><button type="button" data-product-view="table" aria-pressed="false">☷</button></div></div>
+    <div class="product-toolbar-actions"><div class="list-tools v2-list-tools">@include('partials.per-page')</div><div class="product-layout-switch" role="group" aria-label="{{ __('ui.screen_copy.product_display_mode') }}"><button type="button" class="is-active" data-product-view="gallery" aria-pressed="true">▦</button><button type="button" data-product-view="table" aria-pressed="false">☷</button></div></div>
     </div>
-    <div class="product-category-chips" aria-label="Danh mục sản phẩm">
+    <div class="product-category-chips" aria-label="{{ __('ui.screen_copy.product_categories') }}">
         <a href="{{ route('products.index', request()->except(['category', 'page'])) }}" @class(['is-active' => ! request()->filled('category')]) aria-current="{{ request()->filled('category') ? 'false' : 'page' }}">{{ __('ui.common.all') }}</a>
         @foreach($categories->take(6) as $categoryId => $categoryName)
             <a href="{{ route('products.index', array_merge(request()->except(['category', 'page']), ['category' => $categoryId])) }}" @class(['is-active' => (int) request('category') === (int) $categoryId]) aria-current="{{ (int) request('category') === (int) $categoryId ? 'page' : 'false' }}">{{ $categoryName }}</a>
         @endforeach
     </div>
 
-    <section class="product-showcase" aria-label="Sản phẩm nổi bật">
+    <section class="product-showcase" aria-label="{{ __('ui.screen_copy.featured_products') }}">
         @forelse($products->getCollection()->take(5) as $product)
             <article class="product-showcase-card">
                 <div class="product-showcase-image"><x-product-thumbnail :product="$product" :size="156" /></div>
@@ -54,7 +56,7 @@
         @endforelse
     </section>
 
-    <div class="product-desktop-table">
+    <div class="product-desktop-table v2-table-frame">
         <table>
             <thead><tr><th>{{ __('ui.products.fields.name') }}</th><th>{{ __('ui.products.fields.sku') }}</th><th>{{ __('ui.products.index.category_column') }}</th><th>{{ __('ui.products.fields.unit') }}</th><th>{{ __('ui.products.index.stock') }}</th><th>{{ __('ui.products.index.available_serials') }}</th><th>{{ __('ui.common.actions') }}</th></tr></thead>
             <tbody>
@@ -67,7 +69,7 @@
                     <td>{{ $product->stock_quantity }}</td>
                     <td>{{ $product->available_serial_count }}</td>
                     <td class="product-actions-cell">
-                        <div class="product-action-buttons">
+                        <div class="product-action-buttons v2-table-actions">
                         @if($currentUser?->canDo('products', 'edit'))<a class="button" href="{{ route('products.edit', $product) }}">{{ __('ui.common.edit') }}</a>@endif
                         @if($currentUser?->canDo('products', 'delete'))
                             <form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm(@js(__('ui.products.index.delete_confirm')))">@csrf @method('DELETE')<button type="submit" class="danger-button">{{ __('ui.common.delete') }}</button></form>
@@ -85,15 +87,15 @@
     <div class="product-mobile-list">
         @forelse($products as $product)
             <article class="product-mobile-item">
-                <div class="product-mobile-summary">
+                <div class="product-mobile-summary v2-mobile-row">
                     <button type="button" class="product-expand" aria-expanded="false" aria-controls="product-detail-{{ $product->id }}" title="{{ __('ui.common.detail') }}">&#9656;</button>
                     <x-product-thumbnail :product="$product" :size="42" />
                     @if($currentUser?->canDo('products', 'edit'))
-                        <a class="product-mobile-name text-clamp" href="{{ route('products.edit', $product) }}" title="{{ $product->name }}">{{ $product->name }}</a>
+                        <a class="product-mobile-name text-clamp v2-mobile-row__identity" href="{{ route('products.edit', $product) }}" title="{{ $product->name }}">{{ $product->name }}</a>
                     @else
-                        <span class="product-mobile-name text-clamp" title="{{ $product->name }}">{{ $product->name }}</span>
+                        <span class="product-mobile-name text-clamp v2-mobile-row__identity" title="{{ $product->name }}">{{ $product->name }}</span>
                     @endif
-                    <div class="product-mobile-actions">
+                    <div class="product-mobile-actions v2-mobile-row__actions">
                         @if($currentUser?->canDo('products', 'edit'))<a class="product-icon-button edit" href="{{ route('products.edit', $product) }}" aria-label="{{ __('ui.products.index.edit_aria', ['name' => $product->name]) }}" title="{{ __('ui.common.edit') }}">&#9998;</a>@endif
                         @if($currentUser?->canDo('products', 'delete'))<form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm(@js(__('ui.products.index.delete_confirm')))">@csrf @method('DELETE')<button type="submit" class="product-icon-button delete" aria-label="{{ __('ui.products.index.delete_aria', ['name' => $product->name]) }}" title="{{ __('ui.common.delete') }}">&#128465;</button></form>@endif
                     </div>
@@ -112,7 +114,7 @@
     </div>
 
     <div class="product-pagination">{{ $products->links() }}</div>
-</section>
+</x-v2.panel>
 
 @if($currentUser?->canDo('products', 'create'))
 <dialog id="product-create-dialog" class="app-dialog">
@@ -155,7 +157,7 @@
     </form>
 </dialog>
 @endif
-</div>
+</x-v2.page>
 @endsection
 
 @push('scripts')

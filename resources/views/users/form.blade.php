@@ -4,21 +4,21 @@
 
 @section('content')
 <x-v2.page :title="$user->exists ? __('ui.users.edit_title') : __('ui.users.create_title')" class="graphite-users graphite-form-page">
-<x-v2.panel as="form" body-class="form-grid" method="POST" action="{{ $user->exists ? route('users.update', $user) : route('users.store') }}">
+<x-v2.panel as="form" class="v2-form" body-class="form-grid" method="POST" action="{{ $user->exists ? route('users.update', $user) : route('users.store') }}">
     @csrf
     @if($user->exists) @method('PUT') @endif
 
     <label>{{ __('ui.users.name') }}
-        <input name="name" value="{{ old('name', $user->name) }}" required>
+        <input name="name" data-assistant-target="user.name" value="{{ old('name', $user->name) }}" required>
     </label>
     <label>{{ __('ui.users.email') }}
-        <input type="email" name="email" value="{{ old('email', $user->email) }}" required>
+        <input type="email" name="email" data-assistant-target="user.email" value="{{ old('email', $user->email) }}" required>
     </label>
     <label>{{ __('ui.users.role') }}
-        <select name="role" id="user-role">
-            <option value="employee" @selected(old('role', $userPermissionRole) === 'employee')>{{ __('ui.users.role_employee') }}</option>
+        <select name="role" id="user-role" data-assistant-target="user.role" required>
+            <option value="sales" @selected(old('role', $userPermissionRole) === 'sales')>{{ __('ui.users.role_sales') }}</option>
+            <option value="warehouse" @selected(old('role', $userPermissionRole) === 'warehouse')>{{ __('ui.users.role_warehouse') }}</option>
             <option value="accountant" @selected(old('role', $userPermissionRole) === 'accountant')>{{ __('ui.users.role_accountant') }}</option>
-            <option value="technician" @selected(old('role', $userPermissionRole) === 'technician')>{{ __('ui.users.role_technician') }}</option>
             <option value="warranty" @selected(old('role', $userPermissionRole) === 'warranty')>{{ __('ui.users.role_warranty') }}</option>
             <option value="admin" @selected(old('role', $userPermissionRole) === 'admin')>{{ __('ui.users.role_admin') }}</option>
             @if(auth()->user()->isSuperAdmin())
@@ -28,13 +28,13 @@
     </label>
 
     @if(auth()->user()->isSuperAdmin() && ! ($user->exists && auth()->user()->is($user)))
-        <label class="check">{{ __('ui.users.status') }}
+        <label class="check" data-assistant-target="user.active">{{ __('ui.users.status') }}
             <input type="hidden" name="active" value="0">
             <input type="checkbox" name="active" value="1" @checked(old('active', $user->exists ? $user->active : true))>
             {{ __('ui.users.active') }}
         </label>
     @elseif(auth()->user()->isSuperAdmin())
-        <label>{{ __('ui.users.status') }}
+        <label data-assistant-target="user.active">{{ __('ui.users.status') }}
             <input value="{{ __('ui.users.active') }}" disabled>
         </label>
     @else
@@ -42,14 +42,16 @@
     @endif
 
     <label>{{ $user->exists ? __('ui.users.password_optional') : __('ui.users.password') }}
-        <input type="password" name="password" @required(! $user->exists)>
+        <input type="password" name="password" data-assistant-target="user.password" minlength="8" @required(! $user->exists)>
     </label>
     <label>{{ __('ui.users.password_confirmation') }}
-        <input type="password" name="password_confirmation" @required(! $user->exists)>
+        <input type="password" name="password_confirmation" data-assistant-target="user.password_confirmation" minlength="8" @required(! $user->exists)>
     </label>
 
     @if(auth()->user()->isSuperAdmin())
-        <section class="full">
+        <section class="full" data-assistant-target="user.permissions">
+            <input type="hidden" name="permissions_mode" id="permissions-mode"
+                value="{{ old('permissions_mode', $user->exists && $user->hasCustomPermissions() ? 'custom' : 'profile') }}">
             <h2>{{ __('ui.users.permissions') }}</h2>
             <p class="muted">{{ __('ui.users.permissions_help') }}</p>
             <div class="permission-grid">
@@ -73,7 +75,7 @@
         </section>
     @endif
 
-    <div class="full actions">
+    <div class="full actions" data-assistant-target="user.submit">
         <button class="primary" type="submit">{{ __('ui.actions.save') }}</button>
         <a class="button" href="{{ route('users.index') }}">{{ __('ui.actions.cancel') }}</a>
     </div>
@@ -84,10 +86,15 @@
 (() => {
     const presets = @json($rolePermissionPresets);
     const role = document.getElementById('user-role');
+    const mode = document.getElementById('permissions-mode');
     const permissions = [...document.querySelectorAll('input[name="permissions[]"]')];
+    permissions.forEach(input => input.addEventListener('change', () => {
+        if (mode) mode.value = 'custom';
+    }));
     role?.addEventListener('change', () => {
         const selected = new Set(presets[role.value] || []);
         permissions.forEach(input => { input.checked = selected.has(input.value); });
+        if (mode) mode.value = 'profile';
     });
 })();
 </script>

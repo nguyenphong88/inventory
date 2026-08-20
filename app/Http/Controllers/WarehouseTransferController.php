@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\InventoryZone;
 use App\Models\SerialNumber;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
@@ -74,8 +75,7 @@ class WarehouseTransferController extends Controller
         DB::transaction(function () use ($data, $serials, $product, $factor, $request) {
             $records = SerialNumber::query()
                 ->where('product_id', $product->id)
-                ->where('warehouse_id', $data['from_warehouse_id'])
-                ->where('status', 'available')
+                ->sellable((int) $data['from_warehouse_id'])
                 ->whereIn('serial', $serials)
                 ->lockForUpdate()
                 ->get();
@@ -97,7 +97,12 @@ class WarehouseTransferController extends Controller
                 'note' => $data['note'] ?? null,
             ]);
 
-            $records->each->update(['warehouse_id' => $data['to_warehouse_id']]);
+            $targetZone = InventoryZone::ensureSystemZones((int) $data['to_warehouse_id'])[InventoryZone::SELLABLE];
+            $records->each->update([
+                'warehouse_id' => $data['to_warehouse_id'],
+                'inventory_zone_id' => $targetZone->getKey(),
+                'disposition' => null,
+            ]);
 
             foreach ([[$data['from_warehouse_id'], 'transfer_out', -$quantity], [$data['to_warehouse_id'], 'transfer_in', $quantity]] as [$warehouse, $type, $delta]) {
                 StockMovement::create([

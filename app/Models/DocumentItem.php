@@ -13,4 +13,9 @@ class DocumentItem extends Model
     public function vatTax(): BelongsTo { return $this->belongsTo(VatTax::class); }
     public function sourceSerials(): HasMany { return $this->hasMany(SerialNumber::class,'source_document_item_id'); }
     public function soldSerials(): HasMany { return $this->hasMany(SerialNumber::class,'sale_document_item_id'); }
+    public function fulfillmentSerials(): HasMany
+    {
+        return $this->hasMany(WarehouseFulfillmentSerial::class, 'document_item_id')
+            ->whereNotNull('active_serial_number_id');
+    }
 }

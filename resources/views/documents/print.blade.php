@@ -30,6 +30,9 @@
     $signatureName = $type === 'sale'
         ? ($document->salesperson?->name ?? $document->creator?->name)
         : ($document->creator?->name);
+    $showWarehouseSignature = $type === 'sale'
+        && $document->fulfillment_mode === 'warehouse'
+        && $document->fulfillment_status === 'fulfilled';
 
     $manufacturerNotes = $document->items->filter(fn ($item) => $item->condition === 'used'
         && $item->show_manufacturer_warranty
@@ -49,12 +52,45 @@
     ];
     $printFontFamily = $fontFamilies[$settings['print_font_family'] ?? 'dejavu_sans'] ?? $fontFamilies['dejavu_sans'];
     $printMarginMm = max(0, (int) ($settings['print_margin'] ?? 8));
-    $sheetHeightMm = max(232, 297 - ($printMarginMm * 2) - 6);
+    $sheetHeightMm = max(232, 297 - ($printMarginMm * 2) - 10);
     $sheetHeightCss = number_format($sheetHeightMm, 2, '.', '');
     $additionalContent = app(\App\Services\PrintRichTextSanitizer::class)
         ->sanitize($settings['print_additional_content_html'] ?? '');
     $hasAdditionalContent = ($settings['show_additional_content'] ?? '0') === '1'
         && filled($additionalContent);
+    $footerText = trim((string) ($settings['store_footer'] ?? ''));
+    $footerLines = preg_split('/\R/u', $footerText) ?: [''];
+    $footerIsLong = str_contains($footerText, "\n") || mb_strlen($footerText) > 160;
+    $serialChunkMaxItems = 6;
+    $serialChunkMaxCharacters = 96;
+    $chunkSerials = static function ($serials) use ($serialChunkMaxItems, $serialChunkMaxCharacters) {
+        $chunks = collect();
+        $chunk = [];
+        $characters = 0;
+
+        foreach ($serials as $serial) {
+            $serial = trim((string) $serial);
+            if ($serial === '') {
+                continue;
+            }
+
+            $projectedCharacters = $characters + ($chunk === [] ? 0 : 2) + mb_strlen($serial);
+            if ($chunk !== [] && (count($chunk) >= $serialChunkMaxItems || $projectedCharacters > $serialChunkMaxCharacters)) {
+                $chunks->push($chunk);
+                $chunk = [];
+                $characters = 0;
+            }
+
+            $chunk[] = $serial;
+            $characters += ($characters === 0 ? 0 : 2) + mb_strlen($serial);
+        }
+
+        if ($chunk !== [] || $chunks->isEmpty()) {
+            $chunks->push($chunk);
+        }
+
+        return $chunks;
+    };
 @endphp
 <!doctype html>
 <html lang="{{ app()->getLocale() }}">
@@ -69,7 +105,7 @@
         @page{size:A4 portrait;margin:{{ $printMarginMm }}mm}
         *{box-sizing:border-box}
         html,body{margin:0;padding:0;font-family:{!! $printFontFamily !!};font-size:{{ (float) ($settings['print_font_size'] ?? 10.5) }}px;color:#111}
-        .sheet{position:relative;height:{{ $sheetHeightCss }}mm;max-height:{{ $sheetHeightCss }}mm;min-height:0;box-sizing:border-box;padding:4mm 4mm 12mm;overflow:hidden;border:{{ ($settings['print_template'] ?? '2') === '2' ? '1px solid #111' : '0' }};page-break-after:auto;break-after:auto;page-break-inside:avoid;break-inside:avoid}
+        .sheet{position:relative;height:{{ $sheetHeightCss }}mm;max-height:{{ $sheetHeightCss }}mm;min-height:0;box-sizing:border-box;padding:4mm 4mm {{ $footerIsLong ? 4 : 18 }}mm;overflow:hidden;border:{{ ($settings['print_template'] ?? '2') === '2' ? '1px solid #111' : '0' }};page-break-after:auto;break-after:auto;page-break-inside:avoid;break-inside:avoid}
         .store{width:100%;border-collapse:collapse;table-layout:fixed;border-bottom:1px solid #111}
         .store td{padding:1mm 2mm 4mm;vertical-align:middle;border:0}
         .store-logo{width:34%}.store-logo img{display:block;max-width:100%;height:auto}
@@ -80,16 +116,19 @@
         .meta{margin:3mm 0;border-bottom:1px solid #111}.meta td{padding:1.5mm 2mm;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
         .items th,.items td,.summary td{border:1px solid #222;padding:1.5mm .8mm;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
         .items th{text-align:center;font-size:.9em}.items td:not(:first-child){text-align:center}.items td.money,.summary .total-value{text-align:right;font-size:.94em}
+        .items tbody{page-break-inside:auto;break-inside:auto}.items .item-row{page-break-inside:avoid;break-inside:avoid}
         .serial-cell{font-size:.88em;word-break:break-all}
         .summary{margin-top:-1px}.total-label{text-align:right;font-weight:700}.total-value{font-weight:700}.words{text-align:left}
         .notes{margin-top:4mm;white-space:pre-line;overflow-wrap:anywhere}.warranty-notes{margin:1.5mm 0 0 0;padding-left:4mm}.warranty-notes li{margin-bottom:.8mm}
         .additional-content{margin-top:4mm;line-height:1.45;overflow-wrap:anywhere}.additional-content p{margin:0 0 1.5mm}.additional-content ul,.additional-content ol{margin:1.5mm 0;padding-left:5mm}
-        .signatures{margin-top:8mm;text-align:center;page-break-inside:avoid}.signatures td{width:50%;height:16mm;vertical-align:top}.signatures .names td{height:10mm;vertical-align:bottom}
-        .footer{position:absolute;left:4mm;right:4mm;bottom:3mm;border-top:1px solid #bbb;padding-top:2mm;text-align:center;color:#555}
+        .signatures{margin-top:8mm;text-align:center;page-break-inside:avoid}.signatures td{width:50%;height:16mm;vertical-align:top}.signatures.three-signatures td{width:33.333%}.signatures .names td{height:10mm;vertical-align:bottom}
+        .footer{border-top:1px solid #bbb;padding-top:2mm;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;text-align:center;color:#555;page-break-inside:avoid;break-inside:avoid}
+        .footer-line{display:block;min-height:1.4em}
+        .footer-fixed{position:absolute;left:4mm;right:4mm;bottom:10mm}
+        .footer-flow{position:relative;margin-top:12mm}
         .sheet.sheet-flow{display:flex;flex-direction:column;height:auto;max-height:none;min-height:{{ $sheetHeightCss }}mm;overflow:visible;page-break-inside:auto;break-inside:auto}
         .sheet-flow .additional-content{page-break-inside:auto;break-inside:auto}
         .sheet-flow .additional-content p,.sheet-flow .additional-content li{page-break-inside:avoid;break-inside:avoid}
-        .sheet-flow .footer{position:static;margin-top:auto;padding-top:2mm}
         @media print{.sheet{height:{{ $sheetHeightCss }}mm;max-height:{{ $sheetHeightCss }}mm;min-height:0}.sheet.sheet-flow{height:auto;max-height:none;min-height:{{ $sheetHeightCss }}mm;overflow:visible}}
     </style>
 </head>
@@ -178,38 +217,47 @@
         </thead>
         <tbody>
             @foreach($document->items as $item)
-                <tr>
-                    @foreach($columns as $key => $column)
-                        <td class="{{ in_array($key, ['unit_price', 'total']) ? 'money' : '' }} {{ $key === 'serial' ? 'serial-cell' : '' }}">
-                            @switch($key)
-                                @case('product')
-                                    <strong>{{ $item->product->name }}</strong>
-                                    @break
-                                @case('category')
-                                    {{ $item->product->category?->display_name ?: __('ui.documents.uncategorized') }}
-                                    @break
-                                @case('warranty')
-                                    {{ $item->warranty?->name ?: '-' }}
-                                    @break
-                                @case('serial')
-                                    {{ ($type === 'purchase' ? $item->sourceSerials : $item->soldSerials)->pluck('serial')->join(', ') }}
-                                    @break
-                                @case('unit')
-                                    {{ $item->product->unit?->name ?: __('ui.common.unassigned') }}
-                                    @break
-                                @case('quantity')
-                                    {{ $item->quantity }}
-                                    @break
-                                @case('unit_price')
-                                    {{ $money($item->net_unit_price) }}
-                                    @break
-                                @case('total')
-                                    {{ $money($item->net_unit_price * $item->quantity) }}
-                                    @break
-                            @endswitch
-                        </td>
-                    @endforeach
-                </tr>
+                @php
+                    $serialValues = ($type === 'purchase' ? $item->sourceSerials : $item->soldSerials)->pluck('serial');
+                    $serialChunks = $columns->has('serial') ? $chunkSerials($serialValues) : collect([[]]);
+                @endphp
+                @foreach($serialChunks as $serialChunk)
+                    <tr @class(['item-row', 'item-row-primary' => $loop->first, 'item-row-continuation' => !$loop->first])>
+                        @foreach($columns as $key => $column)
+                            <td data-column="{{ $key }}" class="{{ in_array($key, ['unit_price', 'total']) ? 'money' : '' }} {{ $key === 'serial' ? 'serial-cell' : '' }}">
+                                @if($key === 'serial')
+                                    {{ implode(', ', $serialChunk) }}
+                                @elseif($loop->parent->first)
+                                    @switch($key)
+                                        @case('product')
+                                            <strong>{{ $item->product->name }}</strong>
+                                            @break
+                                        @case('category')
+                                            {{ $item->product->category?->display_name ?: __('ui.documents.uncategorized') }}
+                                            @break
+                                        @case('warranty')
+                                            {{ $item->warranty?->name ?: '-' }}
+                                            @break
+                                        @case('unit')
+                                            {{ $item->product->unit?->name ?: __('ui.common.unassigned') }}
+                                            @break
+                                        @case('quantity')
+                                            {{ $item->quantity }}
+                                            @break
+                                        @case('unit_price')
+                                            {{ $money($item->net_unit_price) }}
+                                            @break
+                                        @case('total')
+                                            {{ $money($item->net_unit_price * $item->quantity) }}
+                                            @break
+                                    @endswitch
+                                @else
+                                    &nbsp;
+                                @endif
+                            </td>
+                        @endforeach
+                    </tr>
+                @endforeach
             @endforeach
         </tbody>
     </table>
@@ -278,19 +326,25 @@
     @endif
 
     @if(($settings['show_signatures'] ?? '1') === '1')
-        <table class="signatures">
+        <table @class(['signatures', 'three-signatures' => $showWarehouseSignature])>
             <tr>
                 <td><strong>{{ $settings['creator_label'] ?? __('ui.documents.creator_signature') }}</strong></td>
+                @if($showWarehouseSignature)<td><strong>{{ __('ui.warehouse_fulfillment.keeper_signature') }}</strong></td>@endif
                 <td><strong>{{ $settings['receiver_label'] ?? __('ui.documents.receiver_signature') }}</strong></td>
             </tr>
             <tr class="names">
                 <td>{{ $signatureName }}</td>
+                @if($showWarehouseSignature)<td>{{ $document->fulfiller?->name }}</td>@endif
                 <td></td>
             </tr>
         </table>
     @endif
 
-    <div class="footer">{{ $settings['store_footer'] ?? '' }}</div>
+    <div @class(['footer', 'footer-flow' => $footerIsLong, 'footer-fixed' => ! $footerIsLong])>
+        @foreach($footerLines as $footerLine)
+            <span class="footer-line">{{ $footerLine }}</span>
+        @endforeach
+    </div>
 </div>
 @if($autoPrint)
     <script>window.addEventListener('load', () => window.print())</script>

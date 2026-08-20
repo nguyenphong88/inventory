@@ -61,6 +61,11 @@
         <div><strong>{{ __('ui.inventory_returns.accounting_status') }}:</strong> <span class="status {{ $return->financial_status === 'settled' ? 'paid' : ($return->financial_status === 'voided' ? 'overdue' : 'unpaid') }}">{{ $financialLabel }}</span></div>
         <div><strong>{{ __('ui.inventory_returns.debt_offset') }}:</strong> {{ $money($return->debt_offset) }}</div>
         <div><strong>{{ __('ui.inventory_returns.refund_due') }}:</strong> {{ $money($return->refund_due) }}</div>
+        @if($type === 'customer')
+            <div><strong>{{ __('ui.inventory_returns.commercial_confirmation') }}:</strong> {{ $return->commercial_confirmed_at?->format('d/m/Y H:i') ?: __('ui.inventory_returns.commercial_confirmation_pending') }}</div>
+            <div><strong>{{ __('ui.inventory_returns.return_shipping_agreement_label') }}:</strong> {{ $return->return_shipping_bearer === 'customer' ? __('ui.inventory_returns.return_shipping_customer_bears_label') : __('ui.inventory_returns.return_shipping_store_bears_label') }} · {{ $money($return->return_shipping_amount) }}</div>
+            <div class="full muted">{{ __('ui.inventory_returns.return_shipping_agreement_help') }}</div>
+        @endif
         <div class="full"><strong>{{ __('ui.inventory_returns.reason') }}:</strong> {{ $return->reason }}</div>
         @if($return->note)<div class="full"><strong>{{ __('ui.inventory_returns.note') }}:</strong> {{ $return->note }}</div>@endif
     </section>
@@ -88,7 +93,7 @@
                             @csrf
                             <input type="hidden" name="expected_refund_due" value="{{ $return->refund_due }}">
                             <label>{{ __('ui.inventory_returns.refund_amount') }}<input value="{{ $money($return->refund_due) }}" disabled></label>
-                            <label>{{ __('ui.inventory_returns.refund_transaction_date') }}<input type="date" name="transaction_date" value="{{ old('transaction_date', today()->toDateString()) }}" required></label>
+                            <label>{{ __('ui.inventory_returns.refund_transaction_date') }}<x-date-control name="transaction_date" value="{{ old('transaction_date', today()->toDateString()) }}" required aria-label="{{ __('ui.inventory_returns.refund_transaction_date') }}" /></label>
                             <label>{{ __('ui.inventory_returns.refund_channel_account') }}
                                 <select name="account_id" required>
                                     @foreach($refundAccounts as $account)
@@ -121,7 +126,7 @@
         <div class="section-heading"><h2>{{ __('ui.inventory_returns.items') }}</h2><span>{{ __('ui.inventory_returns.records_count', ['count' => $return->items->count()]) }}</span></div>
         <div class="mobile-table">
             <table>
-                <thead><tr><th>{{ __('ui.inventory_returns.product') }}</th><th>Serial</th><th>{{ __('ui.inventory_returns.quantity') }}</th><th>{{ __('ui.inventory_returns.disposition') }}</th><th>{{ __('ui.inventory_returns.amount') }}</th><th>{{ __('ui.inventory_returns.line_total') }}</th></tr></thead>
+                <thead><tr><th>{{ __('ui.inventory_returns.product') }}</th><th>Serial</th><th>{{ __('ui.inventory_returns.quantity') }}</th><th>{{ __('ui.inventory_returns.disposition') }}</th><th>{{ __('ui.inventory_returns.current_location') }}</th><th>{{ __('ui.inventory_returns.amount') }}</th><th>{{ __('ui.inventory_returns.line_total') }}</th></tr></thead>
                 <tbody>
                 @foreach($return->items as $item)
                     <tr>
@@ -135,6 +140,13 @@
                         </td>
                         <td data-label="{{ __('ui.inventory_returns.quantity') }}">{{ $item->quantity }}</td>
                         <td data-label="{{ __('ui.inventory_returns.disposition') }}">{{ __('ui.inventory_returns.disposition_'.$item->disposition) }}</td>
+                        <td data-label="{{ __('ui.inventory_returns.current_location') }}">
+                            @if($location = ($returnItemLocations[$item->getKey()] ?? null))
+                                <span class="return-item-location" data-return-location><strong>{{ __('ui.inventory_returns.current_warehouse') }}:</strong> {{ $location['warehouse'] }}@if($location['zone'])<br><strong>{{ __('ui.inventory_returns.current_zone') }}:</strong> {{ $location['zone'] }}@endif</span>
+                            @else
+                                —
+                            @endif
+                        </td>
                         <td data-label="{{ __('ui.inventory_returns.amount') }}">{{ $money($item->unit_amount) }}</td>
                         <td data-label="{{ __('ui.inventory_returns.line_total') }}">{{ $money($item->unit_amount * $item->quantity) }}</td>
                     </tr>

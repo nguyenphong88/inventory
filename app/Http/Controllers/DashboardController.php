@@ -6,6 +6,7 @@ use App\Models\StockMovement;
 use App\Models\Partner;
 use App\Models\ProductCategory;
 use App\Models\Unit;
+use App\Services\SalesRevenueService;
 use Illuminate\Http\Request;
 class DashboardController extends Controller
 {
@@ -17,22 +18,62 @@ class DashboardController extends Controller
             return redirect()->route($homeRoute);
         }
 
-        $from=$request->date('from')?->startOfDay()??today()->startOfDay();$to=$request->date('to')?->endOfDay()??today()->endOfDay();
-        $sales=InventoryDocument::query()->where('type','sale')->whereBetween('document_date',[$from->toDateString(),$to->toDateString()]);
-        $daily=(clone $sales)->selectRaw('document_date,SUM(grand_total) total')->groupBy('document_date')->orderBy('document_date')->pluck('total','document_date');
+        [$from, $to] = match ($request->string('period')->toString()) {
+            'week' => [now()->startOfWeek()->startOfDay(), now()->endOfDay()],
+            'month' => [now()->startOfMonth()->startOfDay(), now()->endOfDay()],
+            default => [
+                $request->date('from')?->startOfDay() ?? today()->startOfDay(),
+                $request->date('to')?->endOfDay() ?? today()->endOfDay(),
+            ],
+        };
+        $restrictSales = $request->user()->isSalesProfile();
+        $canViewSales = $request->user()->canDo('sale', 'view');
+        $canViewPurchases = $request->user()->canDo('purchase', 'view');
+        $canViewInventoryOperations = $request->user()->canDo('inventory', 'edit')
+            || $request->user()->canDo('warehouse', 'view');
+        $canViewAccounting = $request->user()->canDo('accounting', 'view');
+        $ownSales = fn ($query) => $query->when(
+            $restrictSales,
+            fn ($builder) => $builder->whereRaw('COALESCE(salesperson_id, created_by) = ?', [$request->user()->id])
+        );
+        $sales=InventoryDocument::query()->where('type','sale')->completedFulfillment()->whereBetween('document_date',[$from->toDateString(),$to->toDateString()]);
+        $ownSales($sales);
+        $salesRevenue = app(SalesRevenueService::class);
+        $revenueSummary = $salesRevenue->forPeriod($from, $to, $restrictSales ? (int) $request->user()->id : null);
+        $daily = $salesRevenue->dailyForPeriod($from, $to, $restrictSales ? (int) $request->user()->id : null);
         $products=Product::query()->get();
         $ageThreshold = now()->subDays(config('inventory.stock_age_warning_days'));
+        $saleCountQuery = InventoryDocument::where('type','sale')->completedFulfillment();
+        $receivableQuery = InventoryDocument::where('type','sale')->completedFulfillment()->whereIn('payment_status',['unpaid','overdue']);
+        $dueReceivableQuery = InventoryDocument::where('type','sale')->completedFulfillment()->whereIn('payment_status',['unpaid','overdue'])->whereDate('due_date','<=',today());
+        $ownSales($saleCountQuery);
+        $ownSales($receivableQuery);
+        $ownSales($dueReceivableQuery);
+        $recentMovements = StockMovement::with('product')
+            ->when($restrictSales, fn ($query) => $query->whereHas('document', fn ($document) => $document
+                ->where('type', 'sale')
+                ->whereRaw('COALESCE(salesperson_id, created_by) = ?', [$request->user()->id])))
+            ->latest()
+            ->limit(10)
+            ->get();
         return view('dashboard.index',[
-            'from'=>$from,'to'=>$to,'revenue'=>(clone $sales)->sum('grand_total'),'daily'=>$daily,'maxDaily'=>max(1,(int)$daily->max()),
-            'purchaseCount'=>InventoryDocument::where('type','purchase')->count(),'saleCount'=>InventoryDocument::where('type','sale')->count(),
-            'receivable'=>InventoryDocument::where('type','sale')->whereIn('payment_status',['unpaid','overdue'])->sum('grand_total'),
-            'payable'=>InventoryDocument::where('type','purchase')->whereIn('payment_status',['unpaid','overdue'])->sum('grand_total'),
-            'dueReceivable'=>InventoryDocument::where('type','sale')->whereIn('payment_status',['unpaid','overdue'])->whereDate('due_date','<=',today())->sum('grand_total'),
-            'duePayable'=>InventoryDocument::where('type','purchase')->whereIn('payment_status',['unpaid','overdue'])->whereDate('due_date','<=',today())->sum('grand_total'),
+            'from'=>$from,'to'=>$to,'revenue'=>$revenueSummary['net'],'grossRevenue'=>$revenueSummary['gross'],'returnRevenueOffset'=>$revenueSummary['return_offset'],'daily'=>$daily,'maxDaily'=>max(1,(int)$daily->max()),
+            'purchaseCount'=>$canViewPurchases ? InventoryDocument::where('type','purchase')->count() : 0,'saleCount'=>$saleCountQuery->count(),
+            'receivable'=>$receivableQuery->sum('grand_total'),
+            'payable'=>$canViewPurchases ? InventoryDocument::where('type','purchase')->whereIn('payment_status',['unpaid','overdue'])->sum('grand_total') : 0,
+            'dueReceivable'=>$dueReceivableQuery->sum('grand_total'),
+            'duePayable'=>$canViewPurchases ? InventoryDocument::where('type','purchase')->whereIn('payment_status',['unpaid','overdue'])->whereDate('due_date','<=',today())->sum('grand_total') : 0,
             'outOfStock'=>$products->filter(fn($p)=>$p->stock_quantity<=0)->count(),'lowStock'=>$products->filter(fn($p)=>$p->stock_quantity>0&&$p->stock_quantity<=config('inventory.low_stock_quantity'))->count(),
             'agedStock'=>$products->filter(fn($p)=>$p->stock_quantity>0&&$p->serialNumbers()->where('status','available')->where('received_at','<=',$ageThreshold)->exists())->count(),
-            'recentMovements'=>StockMovement::with('product')->latest()->limit(10)->get(),
+            'recentMovements'=>$recentMovements,
             'setup'=>['categories'=>ProductCategory::count(),'units'=>Unit::count(),'partners'=>Partner::count(),'products'=>$products->count()],
+            'dashboardVisibility' => [
+                'sales' => $canViewSales,
+                'purchases' => $canViewPurchases,
+                'inventory' => $canViewInventoryOperations,
+                'accounting' => $canViewAccounting,
+                'onboarding' => $request->user()->canDo('settings', 'edit'),
+            ],
         ]);
     }
 }

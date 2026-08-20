@@ -4,23 +4,40 @@ namespace App\Http\Controllers;
 
 use App\Models\InventoryDocument;
 use App\Models\Product;
+use App\Services\SaleAvailabilityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class TransactionOptionController extends Controller
 {
-    public function show(Request $request, Product $product): JsonResponse
+    public function availability(Request $request, SaleAvailabilityService $availability): JsonResponse
     {
-        $user = $request->user();
-        abort_unless(
-            $user && (
-                $user->canDo('purchase', 'create')
-                || $user->canDo('sale', 'create')
-                || $user->canDo('quotation', 'create')
+        $this->authorizeTransactionOptions($request);
+        $validated = $request->validate([
+            'warehouse' => ['required', 'integer', 'exists:warehouses,id'],
+            'document' => ['nullable', 'integer', 'exists:documents,id'],
+            'product_ids' => ['required', 'array', 'max:1000'],
+            'product_ids.*' => ['integer', 'distinct', 'exists:products,id'],
+        ]);
+        $this->authorizeDocumentContext($request, $validated['document'] ?? null);
+        $products = Product::query()
+            ->with('unit')
+            ->whereIn('id', $validated['product_ids'])
+            ->get();
+
+        return response()->json([
+            'availability' => $availability->forProducts(
+                $products,
+                (int) $validated['warehouse'],
+                isset($validated['document']) ? (int) $validated['document'] : null
             ),
-            403,
-            __('ui.errors.forbidden')
-        );
+        ]);
+    }
+
+    public function show(Request $request, Product $product, SaleAvailabilityService $availability): JsonResponse
+    {
+        $this->authorizeTransactionOptions($request);
+        $this->authorizeDocumentContext($request, $request->integer('document') ?: null);
 
         $requestedType = (string) $request->query('type');
         $type = $requestedType === 'purchase' ? 'purchase' : 'sale';
@@ -28,7 +45,17 @@ class TransactionOptionController extends Controller
 
         $serials = collect();
         if ($requestedType === 'sale') {
+            $documentId = $request->integer('document') ?: null;
             $serials = $product->serialNumbers()
+                ->where(function ($query) use ($documentId): void {
+                    $query->whereDoesntHave('activeFulfillmentClaims');
+                    if ($documentId) {
+                        $query->orWhereHas(
+                            'activeFulfillmentClaims.documentItem',
+                            fn ($claim) => $claim->where('document_id', $documentId)
+                        );
+                    }
+                })
                 ->where(function ($query) use ($request): void {
                     $query->where('status', 'available');
                     if ($request->integer('document')) {
@@ -63,6 +90,44 @@ class TransactionOptionController extends Controller
                     'document_code' => $price->documentItem?->document?->code,
                 ]),
             'serials' => $serials,
+            'availability' => $requestedType === 'sale' && $request->integer('warehouse')
+                ? $availability->forProduct(
+                    $product,
+                    $request->integer('warehouse'),
+                    $request->integer('document') ?: null
+                )
+                : null,
         ]);
+    }
+
+    private function authorizeTransactionOptions(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless(
+            $user && (
+                $user->canDo('purchase', 'create')
+                || $user->canDo('sale', 'create')
+                || $user->canDo('quotation', 'create')
+                || $user->canDo('warehouse', 'manage')
+            ),
+            403,
+            __('ui.errors.forbidden')
+        );
+    }
+
+    private function authorizeDocumentContext(Request $request, mixed $documentId): void
+    {
+        if (! $documentId) {
+            return;
+        }
+
+        $document = InventoryDocument::query()->findOrFail((int) $documentId);
+        abort_unless($document->type === 'sale', 404);
+        abort_unless(
+            ($request->user()?->canDo('sale', 'edit') && $request->user()?->canAccessDocumentRecord($document))
+                || $request->user()?->canDo('warehouse', 'manage'),
+            403,
+            __('ui.errors.forbidden')
+        );
     }
 }

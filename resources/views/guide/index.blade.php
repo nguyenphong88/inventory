@@ -7,11 +7,6 @@
         <a class="button" href="#guide-toc">{{ __('ui.guide.table_of_contents') }}</a>
     </x-slot:actions>
 
-@php
-    $sections = __('ui.guide.sections');
-    $sections = is_array($sections) ? $sections : [];
-@endphp
-
 <section class="panel guide-intro">
     <div>
         <span class="guide-eyebrow">{{ __('ui.guide.eyebrow') }}</span>

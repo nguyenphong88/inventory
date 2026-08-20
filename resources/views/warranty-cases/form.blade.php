@@ -22,7 +22,7 @@
     <a class="button" href="{{ route('warranty-cases.index') }}">{{ __('ui.actions.back') }}</a>
 </div>
 
-<form class="document-shell warranty-wizard-frame" method="POST" enctype="multipart/form-data" action="{{ route('warranty-cases.store') }}" id="warranty-intake" novalidate>
+<form class="document-shell warranty-wizard-frame" data-assistant-target="warranty.intake.details" method="POST" enctype="multipart/form-data" action="{{ route('warranty-cases.store') }}" id="warranty-intake" novalidate>
     @csrf
     <input type="hidden" name="_serial_reservation_token" id="warranty-serial-reservation-token">
 
@@ -38,8 +38,8 @@
     </div>
 
     <section class="form-section warranty-step-panel" data-warranty-step>
-        <div class="section-heading"><h2>1. {{ __('ui.warranty_intake.product_section') }}</h2><button type="button" id="add-warranty-item">+ Thêm sản phẩm</button></div>
-        <p class="muted">Mỗi serial chỉ được xuất hiện một lần trong phiếu. Có thể kết hợp sản phẩm đã bán trong hệ thống và sản phẩm sửa dịch vụ bên ngoài.</p>
+        <div class="section-heading" data-assistant-target="warranty.intake.item"><h2>1. {{ __('ui.warranty_intake.product_section') }}</h2><button type="button" id="add-warranty-item">+ {{ __('ui.warranty_intake.add_product') }}</button></div>
+        <p class="muted">{{ __('ui.warranty_intake.item_unique_notice') }}</p>
         <div id="warranty-item-list"></div>
     </section>
 
@@ -50,15 +50,15 @@
                 <strong class="warranty-item-title"></strong>
             </div>
             <label class="third">{{ __('ui.warranty_intake.product_category') }}<select data-item-name="product_category_id" required><option value="">{{ __('ui.warranty_intake.select_product_category') }}</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->tree_label ?? $category->name }}</option>@endforeach</select></label>
-            <label class="third">{{ __('ui.warranty_intake.serial_number') }}<div class="input-action"><input data-item-name="serial_text" required><button type="button" data-lookup>{{ __('ui.actions.check') }}</button></div></label>
+            <label class="third">{{ __('ui.warranty_intake.store_or_manufacturer_serial') }}<div class="input-action"><input data-assistant-target="warranty.intake.serial" data-item-name="serial_text" placeholder="{{ __('ui.warranty_intake.serial_autogenerate_placeholder') }}"><button type="button" data-lookup>{{ __('ui.actions.check') }}</button></div></label>
             <label class="third">{{ __('ui.warranty_intake.product') }}<select data-item-name="product_id"><option value="">{{ __('ui.warranty_intake.select_external_serial_product') }}</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->product_category_id }}" data-image-url="{{ asset($product->image_path ?: config('inventory.store_logo', 'images/store-logo.png')) }}" data-image-fallback="{{ $product->image_path ? 0 : 1 }}">{{ $product->name }} · {{ $product->sku }}</option>@endforeach</select></label>
             <label class="third">{{ __('ui.warranty_intake.initial_assessment') }}<select data-item-name="eligibility" required><option value="eligible">{{ __('ui.warranty_intake.eligible') }}</option><option value="pending_inspection">{{ __('ui.warranty_intake.pending_inspection') }}</option><option value="expired">{{ __('ui.warranty_intake.expired') }}</option><option value="not_sold_here">{{ __('ui.warranty_intake.not_sold_here') }}</option><option value="user_damage">{{ __('ui.warranty_intake.user_damage') }}</option></select></label>
             <div class="full-row warranty-eligibility" data-result>{{ __('ui.warranty_intake.serial_lookup_hint') }}</div>
             <div class="full-row row-footer">
                 @if($canQuickCreateProducts)
-                    <button type="button" class="button" data-open-quick-product hidden>+ Thêm nhanh sản phẩm ngoài hệ thống</button>
+                    <button type="button" class="button" data-open-quick-product hidden>+ {{ __('ui.warranty_intake.quick_external_product') }}</button>
                 @endif
-                <button type="button" class="danger-button" data-remove>Xóa sản phẩm</button>
+                <button type="button" class="danger-button" data-remove>{{ __('ui.warranty_intake.remove_product') }}</button>
             </div>
         </article>
     </template>
@@ -85,12 +85,12 @@
                 </div>
             @endif
 
-            <label>{{ __('ui.warranty_intake.customer_name') }}<input name="customer_name" id="warranty-customer-name" value="{{ old('customer_name') }}" required></label>
+            <label data-assistant-target="warranty.intake.customer">{{ __('ui.warranty_intake.customer_name') }}<input name="customer_name" id="warranty-customer-name" value="{{ old('customer_name') }}" required></label>
             <label>
                 {{ __('ui.warranty_intake.customer_phone') }}
                 <input name="customer_phone" id="warranty-customer-phone" value="{{ old('customer_phone') }}" inputmode="numeric" minlength="10" maxlength="11" pattern="(0[0-9]{9}|84[0-9]{9})" title="{{ __('ui.validation.phone_10_or_84') }}" required>
             </label>
-            <label>{{ __('ui.warranty_intake.received_date') }}<input type="date" name="received_date" id="received-date" value="{{ old('received_date', today()->toDateString()) }}" required></label>
+            <label>{{ __('ui.warranty_intake.received_date') }}<x-date-control name="received_date" id="received-date" value="{{ old('received_date', today()->toDateString()) }}" required /></label>
             <label>
                 {{ __('ui.warranty_intake.service_type') }}
                 <select name="service_type" id="warranty-service-type">
@@ -107,7 +107,7 @@
                     @endforeach
                 </select>
             </label>
-            <label>{{ __('ui.warranty_intake.expected_return_date') }}<input type="date" name="expected_return_date" id="expected-date" value="{{ old('expected_return_date') }}"></label>
+            <label>{{ __('ui.warranty_intake.expected_return_date') }}<x-date-control name="expected_return_date" id="expected-date" value="{{ old('expected_return_date') }}" /></label>
             <label>
                 {{ __('ui.warranty_intake.assignee') }}
                 <select name="assigned_to">
@@ -217,7 +217,7 @@
                 @endforeach
             </select>
         </label>
-        <label>SKU (không bắt buộc)<input name="sku" maxlength="100" placeholder="Để trống để hệ thống tự tạo"></label>
+        <label>{{ __('ui.warranty_intake.sku_optional') }}<input name="sku" maxlength="100" placeholder="{{ __('ui.warranty_intake.sku_autogenerate_placeholder') }}"></label>
         <label>
             {{ __('ui.warranty_intake.unit') }}
             <select name="unit_id" required>
@@ -577,7 +577,7 @@
     const reservationRequest = async (url, serials) => {
         const response = await fetch(url, {method:'POST', keepalive:true, headers:{'X-CSRF-TOKEN':csrf, Accept:'application/json', 'Content-Type':'application/json'}, body:JSON.stringify({serials, context:'warranty', tab_token:tabToken})});
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(Object.values(data.errors || {}).flat()[0] || data.message || 'Serial đang được thao tác ở nơi khác.');
+        if (!response.ok) throw new Error(Object.values(data.errors || {}).flat()[0] || data.message || i18n.serial_locked_elsewhere);
         return data;
     };
     const reserve = async serial => {
@@ -603,7 +603,7 @@
     const reindex = () => {
         [...list.children].forEach((row, index) => {
             row.dataset.index = index;
-            row.querySelector('.warranty-item-title').textContent = `Sản phẩm ${index + 1}`;
+            row.querySelector('.warranty-item-title').textContent = i18n.item_title.replace(':number', index + 1);
             row.querySelectorAll('[data-item-name]').forEach(input => input.name = `items[${index}][${input.dataset.itemName}]`);
         });
         [...conditions.children].forEach((row, index) => {
@@ -612,7 +612,7 @@
             const serial = productRow?.querySelector('[data-item-name="serial_text"]')?.value;
             const productSelect = productRow?.querySelector('[data-item-name="product_id"]');
             const product = productSelect?.value ? productSelect.selectedOptions[0]?.textContent?.trim() : '';
-            row.querySelector('.warranty-condition-title').textContent = `Sản phẩm ${index + 1}: ${product || serial || 'Chưa chọn'}`;
+            row.querySelector('.warranty-condition-title').textContent = i18n.item_reference.replace(':number', index + 1).replace(':reference', product || serial || i18n.item_unselected);
             row.querySelectorAll('[data-item-name]').forEach(input => input.name = `items[${index}][${input.dataset.itemName}]`);
         });
         list.querySelectorAll('[data-remove]').forEach(button => button.disabled = list.children.length === 1);
@@ -684,10 +684,18 @@
         row.querySelector('[data-remove]').onclick = () => { if(row.dataset.reservedSerial)release([row.dataset.reservedSerial]);if(quickProductTargetRow===row){quickProductTargetRow=null;quickProductDialog?.close();}condition.remove(); row.remove(); reindex(); };
         row.querySelector('[data-lookup]').onclick = async () => {
             if (!category.value) { result.textContent = i18n.select_category_before_lookup; return; }
-            const duplicate = [...list.querySelectorAll('[data-item-name="serial_text"]')].some(input => input !== serial && input.value.trim().toLocaleLowerCase() === serial.value.trim().toLocaleLowerCase());
-            if (duplicate) { result.textContent = 'Serial này đã có trong phiếu.'; result.classList.add('negative'); return; }
-            result.classList.remove('negative'); result.textContent = i18n.checking;
             const nextSerial=serial.value.trim();
+            if (!nextSerial) {
+                delete row.dataset.externalSerial;
+                eligibility.value='not_sold_here';
+                const service=document.getElementById('warranty-service-type');service.value='repair_service';service.dispatchEvent(new Event('change'));
+                result.classList.remove('negative');
+                result.textContent=i18n.no_manufacturer_serial;
+                return;
+            }
+            const duplicate = [...list.querySelectorAll('[data-item-name="serial_text"]')].some(input => input !== serial && input.value.trim().toLocaleLowerCase() === serial.value.trim().toLocaleLowerCase());
+            if (duplicate) { result.textContent = i18n.duplicate_serial_in_case; result.classList.add('negative'); return; }
+            result.classList.remove('negative'); result.textContent = i18n.checking;
             try { await reserve(nextSerial); }
             catch(error) { result.textContent=error.message; result.classList.add('negative'); return; }
             if(row.dataset.reservedSerial&&row.dataset.reservedSerial!==nextSerial)await release([row.dataset.reservedSerial]);
@@ -714,7 +722,7 @@
         quickProductForm.addEventListener('submit',async event=>{
             event.preventDefault();
             const target=quickProductTargetRow;
-            if(!target?.isConnected){quickProductForm.querySelector('[data-errors]').textContent='Dòng sản phẩm không còn tồn tại.';return}
+            if(!target?.isConnected){quickProductForm.querySelector('[data-errors]').textContent=i18n.item_row_missing;return}
             const response=await fetch(@json(route('warranty-cases.quick-product')),{method:'POST',headers:{'X-CSRF-TOKEN':@json(csrf_token()),Accept:'application/json'},body:new FormData(quickProductForm)});
             const data=await response.json();
             if(!response.ok){quickProductForm.querySelector('[data-errors]').textContent=Object.values(data.errors||{}).flat().join(' ');return}
