@@ -3,12 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.63',
+    'version' => '1.12.64',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'local_quick_login_enabled' => (bool) env('LOCAL_QUICK_LOGIN_ENABLED', false),
     'local_quick_login_password' => (string) env('LOCAL_QUICK_LOGIN_PASSWORD', ''),
     'changelog' => [
+        '1.12.64' => [
+            $text('Sửa vị trí nút mở Chat nội bộ trên điện thoại: bỏ các khoảng cách cứng cũ để dùng vùng chừa đáy được đo theo thanh điều hướng, tránh che thao tác khi màn hình thay đổi.'),
+            $text('Giữ riêng lớp hiển thị của Trợ lý vận hành và không thay đổi bố cục Chat nội bộ trên desktop.'),
+        ],
         '1.12.63' => [
             $text('Bổ sung quản lý khu tồn và định đoạt serial sau hậu kiểm; serial đã tiêu hủy, thanh lý hoặc trả nhà cung cấp không còn được bán, đồng thời lưu lịch sử xử lý an toàn.'),
             $text('Bổ sung tài sản khách hàng cho bảo hành/dịch vụ, tra cứu theo mã chuẩn và nhãn QR/barcode; giữ quyền riêng tư và phạm vi truy cập theo vai trò.'),
