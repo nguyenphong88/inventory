@@ -530,6 +530,7 @@
             '/pdf',
         ];
         const ignoredWorkspaceQuery = key => /^(?:utm_[^=]*|fbclid|gclid|dclid|msclkid|_ga|_gl|cache|cachebust|timestamp|ts)$/i.test(key);
+        const singletonWorkspacePaths = new Set(['/system/updates']);
         const canonicalQuery = query => {
             const params = new URLSearchParams(String(query || '').replace(/^\?/, ''));
             const entries = [...params.entries()]
@@ -541,11 +542,13 @@
         function parseTab(value) {
             try {
                 const url = new URL(String(value || '/'), location.origin);
-                return {path: normalize(url.pathname), query: canonicalQuery(url.search)};
+                const path = normalize(url.pathname);
+                return {path, query: singletonWorkspacePaths.has(path) ? '' : canonicalQuery(url.search)};
             } catch (_) {
                 const raw = String(value || '/');
                 const [path, query = ''] = raw.split('?');
-                return {path: normalize(path), query: canonicalQuery(query)};
+                const normalizedPath = normalize(path);
+                return {path: normalizedPath, query: singletonWorkspacePaths.has(normalizedPath) ? '' : canonicalQuery(query)};
             }
         }
         function normalize(value) {
