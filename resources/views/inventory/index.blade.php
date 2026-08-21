@@ -55,7 +55,7 @@
     </div>
 </div>
 
-<form class="panel filters" method="GET">
+<x-v2.filter-bar class="inventory-filter-bar inventory-index-filter">
     <label>{{ __('ui.inventory_page.search_label') }}
         <input name="q" value="{{ request('q') }}" list="inventory-suggestions" placeholder="{{ __('ui.inventory_page.search_placeholder') }}" autocomplete="off">
         <datalist id="inventory-suggestions">
@@ -95,9 +95,11 @@
     </label>
     <input type="hidden" name="per_page" value="{{ $productPerPage }}">
     <input type="hidden" name="category_per_page" value="{{ $categoryPerPage }}">
-    <button class="primary" type="submit">{{ __('ui.actions.filter') }}</button>
-    <a class="button" href="{{ route('inventory.index') }}">{{ __('ui.actions.clear_filter') }}</a>
-</form>
+    <x-slot:actions>
+        <button class="primary" type="submit">{{ __('ui.actions.filter') }}</button>
+        <a class="button" href="{{ route('inventory.index') }}">{{ __('ui.actions.clear_filter') }}</a>
+    </x-slot:actions>
+</x-v2.filter-bar>
 
 @if(request()->filled('q') && $serialMatches->isNotEmpty())
 <section class="panel mobile-table serial-search-results">

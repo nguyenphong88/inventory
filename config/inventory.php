@@ -3,12 +3,17 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.71',
+    'version' => '1.12.72',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'local_quick_login_enabled' => (bool) env('LOCAL_QUICK_LOGIN_ENABLED', false),
     'local_quick_login_password' => (string) env('LOCAL_QUICK_LOGIN_PASSWORD', ''),
     'changelog' => [
+        '1.12.72' => [
+            $text('Chuẩn hóa thanh Lọc tại danh sách và chi tiết tồn kho: nút Lọc dùng kiểu chính, nút Xóa lọc trung tính; trường nhập, chọn và nút có chiều cao đồng nhất, khoảng cách rõ ràng trên desktop.'),
+            $text('Tối ưu mobile cho bộ lọc tồn kho và khu hậu kiểm/hàng lỗi: xếp theo luồng dọc, nút chạm tối thiểu 44px, không chồng Chat hoặc Trợ lý; giữ nguyên date/select native và lớp autocomplete.'),
+            $text('Tăng tương phản thẻ Khu hậu kiểm và Kho hàng lỗi ở giao diện sáng/tối, giúp phân biệt trạng thái rõ ràng mà không thay đổi luồng xử lý serial.'),
+        ],
         '1.12.71' => [
             $text('Hoàn thiện vòng đời tab Cập nhật hệ thống sau khi cài patch thành công hoặc thất bại: redirect chỉ về trang GET, tự mở lại đúng một tab và xóa dấu tab đã đóng cũ trước khi điều hướng dự phòng.'),
             $text('Giữ nguyên các tab khác, không phát lại yêu cầu cài đặt patch và không thay đổi dữ liệu cập nhật khi người dùng chỉ xem thông báo kết quả.'),

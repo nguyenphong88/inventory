@@ -1,5 +1,8 @@
 @extends('layouts.app')
 @section('title', __('ui.inventory_dispositions.title'))
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ @filemtime(public_path('css/graphite-operations-v2.css')) ?: config('inventory.version') }}">
+@endpush
 @section('content')
 @php
     $dispositionLabels = [
@@ -40,13 +43,13 @@
         </a>
     </section>
 
-    <form class="panel filters serial-disposition-filters" method="GET">
+    <x-v2.filter-bar class="serial-disposition-filter-bar">
         <label>{{ __('ui.inventory_dispositions.search') }}<input name="q" value="{{ old('q', $filters['q'] ?? '') }}" maxlength="120"></label>
         <label>{{ __('ui.inventory_dispositions.physical_warehouse') }}<select name="warehouse_id"><option value="">{{ __('ui.inventory_dispositions.all') }}</option>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected((int)($filters['warehouse_id'] ?? 0)===$warehouse->id)>{{ $warehouse->name }}</option>@endforeach</select></label>
         <label>{{ __('ui.inventory_dispositions.zone') }}<select name="zone"><option value="">{{ __('ui.inventory_dispositions.all') }}</option><option value="quarantine" @selected(($filters['zone'] ?? '')==='quarantine')>{{ __('ui.inventory_dispositions.inspection_queue') }}</option><option value="defective" @selected(($filters['zone'] ?? '')==='defective')>{{ __('ui.inventory_dispositions.defective_stock') }}</option></select></label>
         <label>{{ __('ui.inventory_dispositions.processing_direction') }}<select name="disposition"><option value="">{{ __('ui.inventory_dispositions.all') }}</option>@foreach($dispositionLabels as $value=>$label)<option value="{{ $value }}" @selected(($filters['disposition'] ?? '')===$value)>{{ $label }}</option>@endforeach</select></label>
-        <div class="filter-actions"><button class="primary" type="submit">{{ __('ui.actions.filter') }}</button><a class="button" href="{{ route('inventory.dispositions.index') }}">{{ __('ui.actions.clear_filter') }}</a></div>
-    </form>
+        <x-slot:actions><button class="primary" type="submit">{{ __('ui.actions.filter') }}</button><a class="button" href="{{ route('inventory.dispositions.index') }}">{{ __('ui.actions.clear_filter') }}</a></x-slot:actions>
+    </x-v2.filter-bar>
 
     <div class="serial-disposition-list" aria-live="polite">
         @forelse($serials as $serial)
@@ -136,5 +139,14 @@
 
 <style>
 .serial-disposition-page{display:grid;gap:16px}.serial-disposition-page .topbar{align-items:flex-start}.serial-disposition-page .eyebrow{margin:0 0 6px;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.06em}.serial-disposition-zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.serial-disposition-zone{display:grid;gap:7px;min-height:168px;padding:18px;border:1px solid var(--border,#4b5563);border-radius:14px;text-decoration:none;color:inherit;background:var(--panel,#272727)}.serial-disposition-zone:hover,.serial-disposition-zone:focus-visible,.serial-disposition-zone.is-active{outline:3px solid #f59e0b;outline-offset:2px}.serial-disposition-zone>span:first-child{font-size:12px;font-weight:800;letter-spacing:.04em}.serial-disposition-zone>strong{font-size:20px}.serial-disposition-zone>b{font-size:28px}.serial-disposition-zone>small{line-height:1.45}.serial-disposition-zone.is-quarantine{border-left:5px solid #f59e0b}.serial-disposition-zone.is-defective{border-left:5px solid #ef4444}.direction-summary{display:flex;flex-wrap:wrap;gap:6px}.direction-summary small{padding:3px 7px;border:1px solid var(--border,#4b5563);border-radius:999px}.serial-disposition-filters .filter-actions{display:flex;align-items:end;gap:10px}.serial-disposition-filters .filter-actions>*{min-height:44px}.serial-disposition-list{display:grid;gap:14px}.serial-disposition-card{display:grid;gap:14px}.serial-disposition-card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.serial-disposition-card>header>div{display:grid;gap:3px;min-width:0}.serial-disposition-card strong,.serial-disposition-card span,.serial-disposition-card dd{overflow-wrap:anywhere}.serial-code{font-weight:800;color:var(--accent,#d88746)}.serial-disposition-card dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0}.serial-disposition-card dl>div{display:grid;gap:3px}.serial-disposition-card dt{color:var(--muted);font-size:13px}.serial-disposition-card dd{margin:0}.serial-disposition-reason,.serial-disposition-pending{margin:0;padding:10px 12px;border-radius:10px;background:rgba(216,135,70,.11);line-height:1.5}.serial-disposition-pending{background:rgba(239,68,68,.11)}.serial-action-menu,.serial-history{border:1px solid var(--border,#4b5563);border-radius:10px;padding:0 12px}.serial-action-menu[open],.serial-history[open]{padding-bottom:12px}.serial-action-menu summary,.serial-history summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}.serial-action-menu form{padding-top:8px}.check-line{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:8px}.check-line input{width:16px;height:16px;margin:2px 0}.serial-history ol{display:grid;gap:8px;padding-left:20px}@media(max-width:700px){.serial-disposition-zones{grid-template-columns:1fr}.serial-disposition-card>header,.serial-disposition-card dl{display:grid}.serial-disposition-card dl{grid-template-columns:repeat(2,minmax(0,1fr))}.serial-disposition-filters .filter-actions{display:grid;grid-template-columns:1fr 1fr}.serial-disposition-filters .filter-actions>*{width:100%}.serial-disposition-card .actions>*{width:100%}.direction-summary{gap:5px}}
+</style>
+<style>
+.serial-disposition-page{--serial-zone-surface:var(--surface-2);--serial-zone-text:var(--text);--serial-zone-muted:var(--muted);--serial-zone-border:var(--border);--serial-zone-chip-border:var(--border)}
+:root[data-theme="light"] .serial-disposition-page{--serial-zone-surface:#322e29;--serial-zone-text:#fff7ee;--serial-zone-muted:#eadbc8;--serial-zone-border:#655a4e;--serial-zone-chip-border:#827260}
+.serial-disposition-zone{background:var(--serial-zone-surface);border-color:var(--serial-zone-border);color:var(--serial-zone-text)}
+.serial-disposition-zone>small{color:var(--serial-zone-muted)}
+.serial-disposition-zone .direction-summary small{border-color:var(--serial-zone-chip-border);color:var(--serial-zone-muted)}
+.serial-disposition-filter-bar{margin:0}.serial-disposition-filter-bar .v2-filter-bar__fields{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}.serial-disposition-filter-bar .v2-filter-bar__fields>label>:is(input,select){width:100%;min-height:44px}.serial-disposition-filter-bar .v2-filter-bar__actions>:is(.primary,.button){min-height:44px}
+@media(max-width:700px){.serial-disposition-filter-bar .v2-filter-bar__actions{justify-content:flex-start}.serial-disposition-filter-bar .v2-filter-bar__actions>:is(.primary,.button){flex:0 1 auto;width:auto;min-width:104px}}
 </style>
 @endsection

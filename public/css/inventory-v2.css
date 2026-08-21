@@ -159,6 +159,27 @@
     background: color-mix(in srgb, var(--gm-accent) 12%, var(--gm-panel-raised));
 }
 
+.graphite-inventory .inventory-filter-bar {
+    margin: 12px 0;
+}
+
+.graphite-inventory .inventory-detail-filter--auto {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.graphite-inventory .inventory-filter-bar .v2-filter-bar__fields {
+    grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+}
+
+.graphite-inventory .inventory-filter-bar .v2-filter-bar__fields > label > :is(select, input:not([type="hidden"]), .date-control) {
+    width: 100%;
+    min-height: 44px;
+}
+
+.graphite-inventory .inventory-filter-bar .v2-filter-bar__actions > :is(.primary, .button) {
+    min-height: 44px;
+}
+
 @media (max-width: 700px) {
     .graphite-inventory {
         gap: 12px;
@@ -202,6 +223,16 @@
         width: 100%;
         min-width: 0;
         min-height: 44px;
+    }
+
+    .graphite-inventory .inventory-filter-bar .v2-filter-bar__actions {
+        justify-content: flex-start;
+    }
+
+    .graphite-inventory .inventory-filter-bar .v2-filter-bar__actions > :is(.primary, .button) {
+        flex: 0 1 auto;
+        width: auto;
+        min-width: 104px;
     }
 
     .graphite-inventory .inventory-kpi-strip {

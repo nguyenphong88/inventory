@@ -3,6 +3,7 @@
 @section('title', __('ui.inventory_page.detail_title', ['name' => $product->name]))
 
 @push('styles')
+<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ @filemtime(public_path('css/graphite-operations-v2.css')) ?: config('inventory.version') }}">
 <link rel="stylesheet" href="{{ asset('css/inventory-v2.css') }}?v={{ @filemtime(public_path('css/inventory-v2.css')) ?: config('inventory.version') }}">
 @endpush
 
@@ -38,7 +39,7 @@
 </div>
 
 @if(config('inventory.warehouses_enabled'))
-    <form class="panel filters" method="GET">
+    <x-v2.filter-bar class="inventory-filter-bar inventory-detail-filter inventory-detail-filter--auto">
         <label>{{ __('ui.inventory_page.warehouse') }}
             <select name="warehouse_id" onchange="this.form.submit()">
                 @foreach($warehouses as $warehouse)
@@ -46,7 +47,7 @@
                 @endforeach
             </select>
         </label>
-    </form>
+    </x-v2.filter-bar>
 @endif
 
 <div class="metrics">
@@ -58,7 +59,7 @@
 
 <section class="panel mobile-table">
     <h2>{{ __('ui.inventory_page.movement_history') }}</h2>
-    <form class="filters" method="GET">
+    <x-v2.filter-bar class="inventory-filter-bar inventory-detail-filter">
         <input type="hidden" name="warehouse_id" value="{{ $warehouseId }}">
         <label>{{ __('ui.reports.from_date') }}
             <x-date-control name="from" value="{{ old('from', request('from')) }}" aria-label="{{ __('ui.reports.from_date') }}" />
@@ -76,8 +77,11 @@
                 @endforeach
             </select>
         </label>
-        <button type="submit">{{ __('ui.actions.filter') }}</button>
-    </form>
+        <x-slot:actions>
+            <button type="submit" class="primary">{{ __('ui.actions.filter') }}</button>
+            <a class="button" href="{{ route('inventory.show', [$product, 'warehouse_id' => $warehouseId]) }}">{{ __('ui.actions.clear_filter') }}</a>
+        </x-slot:actions>
+    </x-v2.filter-bar>
 
     <table>
         <thead>
@@ -112,7 +116,7 @@
 
 <section class="panel mobile-table">
     <h2>{{ __('ui.inventory_page.serial_list') }}</h2>
-    <form class="filters" method="GET">
+    <x-v2.filter-bar class="inventory-filter-bar inventory-detail-filter">
         <input type="hidden" name="warehouse_id" value="{{ $warehouseId }}">
         @if(config('inventory.used_goods_enabled'))
             <label>{{ __('ui.inventory_page.item_condition') }}
@@ -131,8 +135,11 @@
                 @endforeach
             </select>
         </label>
-        <button type="submit">{{ __('ui.actions.filter') }}</button>
-    </form>
+        <x-slot:actions>
+            <button type="submit" class="primary">{{ __('ui.actions.filter') }}</button>
+            <a class="button" href="{{ route('inventory.show', [$product, 'warehouse_id' => $warehouseId]) }}">{{ __('ui.actions.clear_filter') }}</a>
+        </x-slot:actions>
+    </x-v2.filter-bar>
 
     <table>
         <thead>
