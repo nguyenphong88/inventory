@@ -3,12 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.66',
+    'version' => '1.12.67',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'local_quick_login_enabled' => (bool) env('LOCAL_QUICK_LOGIN_ENABLED', false),
     'local_quick_login_password' => (string) env('LOCAL_QUICK_LOGIN_PASSWORD', ''),
     'changelog' => [
+        '1.12.67' => [
+            $text('Sửa lỗi lưu phiếu mua khi có nhiều serial: chỉ kiểm tra combobox thuộc biểu mẫu chứng từ đang thao tác, không để trường bắt buộc của popup Tạo nhanh Sản phẩm đang đóng chặn gửi phiếu.'),
+            $text('Giữ đầy đủ kiểm tra bắt buộc cho nhà cung cấp, sản phẩm, kho, số lượng, đơn giá và serial; popup Tạo nhanh Sản phẩm tiếp tục tự kiểm tra riêng.'),
+        ],
         '1.12.66' => [
             $text('Hoàn thiện thanh đầu trang trên điện thoại: tìm kiếm, thông báo và menu tiện ích rõ ràng; desktop giữ trực tiếp nút giao diện, ngôn ngữ và âm thanh.'),
             $text('Cải thiện tiêu đề dài trên mobile chỉ chạy khi thực sự tràn, tôn trọng giảm chuyển động và vẫn giữ tên đầy đủ cho trợ năng.'),
