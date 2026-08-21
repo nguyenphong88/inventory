@@ -731,6 +731,7 @@
         if (reopenedUrl) forgetClosedTab(reopenedUrl);
 
         let tabs = readTabs();
+        if (singletonWorkspacePaths.has(currentPath)) forgetClosedTab(currentUrl);
         if (redirectIfCurrentTabWasClosed()) return;
         if (shouldTrack) {
             forgetClosedTab(currentKey);

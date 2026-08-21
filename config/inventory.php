@@ -3,12 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.70',
+    'version' => '1.12.71',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'local_quick_login_enabled' => (bool) env('LOCAL_QUICK_LOGIN_ENABLED', false),
     'local_quick_login_password' => (string) env('LOCAL_QUICK_LOGIN_PASSWORD', ''),
     'changelog' => [
+        '1.12.71' => [
+            $text('Hoàn thiện vòng đời tab Cập nhật hệ thống sau khi cài patch thành công hoặc thất bại: redirect chỉ về trang GET, tự mở lại đúng một tab và xóa dấu tab đã đóng cũ trước khi điều hướng dự phòng.'),
+            $text('Giữ nguyên các tab khác, không phát lại yêu cầu cài đặt patch và không thay đổi dữ liệu cập nhật khi người dùng chỉ xem thông báo kết quả.'),
+        ],
         '1.12.70' => [
             $text('Chuẩn hóa tab Cập nhật hệ thống thành một tab duy nhất: bỏ qua tham số tạm khi kiểm tra patch, stage và hash; tự gộp tab đã lưu bị trùng nhưng vẫn giữ riêng chứng từ, bản ghi và bộ lọc có ý nghĩa.'),
             $text('Sửa lớp gợi ý nhà cung cấp trên phiếu mua, bán và báo giá: khi mở combobox chỉ phần đầu phiếu được nâng lên lớp 499, cao hơn thanh công cụ sản phẩm nhưng thấp hơn Chat; ngày lập phiếu, kho và dialog không bị ảnh hưởng.'),

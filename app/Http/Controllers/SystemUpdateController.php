@@ -133,11 +133,15 @@ class SystemUpdateController extends Controller
 
             $result = $updates->apply($data['patch_id']);
 
-            return redirect()->route('system.updates')->with('success', __('ui.updates.applied', ['version' => $result['to_version']]));
+            return redirect()->route('system.updates')
+                ->with('workspace_reopen_url', route('system.updates'))
+                ->with('success', __('ui.updates.applied', ['version' => $result['to_version']]));
         } catch (Throwable $e) {
             report($e);
 
-            return redirect()->route('system.updates')->withErrors(['update' => __('ui.updates.failed', ['message' => $e->getMessage()])]);
+            return redirect()->route('system.updates')
+                ->with('workspace_reopen_url', route('system.updates'))
+                ->withErrors(['update' => __('ui.updates.failed', ['message' => $e->getMessage()])]);
         }
     }
 
