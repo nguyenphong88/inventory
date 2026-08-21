@@ -3,12 +3,16 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.67',
+    'version' => '1.12.68',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'local_quick_login_enabled' => (bool) env('LOCAL_QUICK_LOGIN_ENABLED', false),
     'local_quick_login_password' => (string) env('LOCAL_QUICK_LOGIN_PASSWORD', ''),
     'changelog' => [
+        '1.12.68' => [
+            $text('Chuẩn hóa định danh tab workspace: cùng một trang có tham số đổi thứ tự, hash hoặc tham số theo dõi/cache sẽ không tạo tab trùng.'),
+            $text('Giữ riêng tab có ngữ nghĩa khác như chứng từ, bản ghi và bộ lọc; nâng dữ liệu tab đã lưu lên phiên bản mới, giữ trạng thái đóng/mở chính xác.'),
+        ],
         '1.12.67' => [
             $text('Sửa lỗi lưu phiếu mua khi có nhiều serial: chỉ kiểm tra combobox thuộc biểu mẫu chứng từ đang thao tác, không để trường bắt buộc của popup Tạo nhanh Sản phẩm đang đóng chặn gửi phiếu.'),
             $text('Giữ đầy đủ kiểm tra bắt buộc cho nhà cung cấp, sản phẩm, kho, số lượng, đơn giá và serial; popup Tạo nhanh Sản phẩm tiếp tục tự kiểm tra riêng.'),

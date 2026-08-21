@@ -490,8 +490,10 @@
         })();
         const userScope = String(workspaceTabs.dataset.userId || 'guest');
         const legacyStorageKey = 'inventory-workspace-tabs-v5:' + scope;
-        const storageKey = 'inventory-workspace-tabs-v6:' + scope + ':user:' + userScope;
+        const previousStorageKey = 'inventory-workspace-tabs-v6:' + scope + ':user:' + userScope;
+        const storageKey = 'inventory-workspace-tabs-v7:' + scope + ':user:' + userScope;
         const closedStorageKey = storageKey + ':closed';
+        const previousClosedStorageKey = previousStorageKey + ':closed';
         const legacyScopedKey = 'inventory-workspace-tabs-v2:' + scope;
         const legacyKey = 'inventory-workspace-tabs-v1';
         try {
@@ -520,7 +522,6 @@
             '/inventory/public',
             '/public',
         ].filter(path => path && path !== '/'))].sort((a, b) => b.length - a.length);
-        const currentUrl = tabUrl(`${location.pathname}${location.search}`);
         const excluded = [
             '/login',
             '/logout',
@@ -528,14 +529,23 @@
             '/documents/print',
             '/pdf',
         ];
+        const ignoredWorkspaceQuery = key => /^(?:utm_[^=]*|fbclid|gclid|dclid|msclkid|_ga|_gl|cache|cachebust|timestamp|ts)$/i.test(key);
+        const canonicalQuery = query => {
+            const params = new URLSearchParams(String(query || '').replace(/^\?/, ''));
+            const entries = [...params.entries()]
+                .filter(([key]) => !ignoredWorkspaceQuery(key))
+                .sort(([leftKey, leftValue], [rightKey, rightValue]) => leftKey.localeCompare(rightKey) || leftValue.localeCompare(rightValue));
+            const normalized = new URLSearchParams(entries).toString();
+            return normalized ? `?${normalized}` : '';
+        };
         function parseTab(value) {
             try {
                 const url = new URL(String(value || '/'), location.origin);
-                return {path: normalize(url.pathname), query: url.search || ''};
+                return {path: normalize(url.pathname), query: canonicalQuery(url.search)};
             } catch (_) {
                 const raw = String(value || '/');
                 const [path, query = ''] = raw.split('?');
-                return {path: normalize(path), query: query ? `?${query}` : ''};
+                return {path: normalize(path), query: canonicalQuery(query)};
             }
         }
         function normalize(value) {
@@ -564,6 +574,7 @@
             const parsed = parseTab(value);
             return `${parsed.path}${parsed.query}`;
         };
+        const currentUrl = tabUrl(`${location.pathname}${location.search}`);
         const currentKey = tabKey(currentUrl);
         const currentPath = parseTab(currentUrl).path;
         const allowedNavigationPaths = [...new Set(
@@ -603,6 +614,7 @@
                 .filter(item => item?.url && item?.title)
                 .map(item => ({...item, url: tabUrl(item.url), title: localizedTitleForUrl(item.url, item.title)}))
                 .filter(isAllowedStoredTab)
+                .sort((left, right) => Number(right.at || 0) - Number(left.at || 0) || tabKey(left.url).localeCompare(tabKey(right.url)))
                 .filter(item => {
                     const key = tabKey(item.url);
                     if (seen.has(key)) return false;
@@ -611,13 +623,23 @@
                 })
                 .slice(0, maxTabs);
         };
-        const readTabs = () => {
+        const readTabState = key => {
             try {
-                const data = JSON.parse(localStorage.getItem(storageKey));
-                return Array.isArray(data) ? filterClosedTabs(uniqueStoredTabs(data)) : [];
+                const data = JSON.parse(localStorage.getItem(key));
+                return Array.isArray(data) ? data : [];
             } catch (_) {
                 return [];
             }
+        };
+        const readTabs = () => {
+            const stored = readTabState(storageKey);
+            const migrated = stored.length ? stored : readTabState(previousStorageKey);
+            const tabs = filterClosedTabs(uniqueStoredTabs(migrated));
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(tabs));
+                if (migrated.length) localStorage.removeItem(previousStorageKey);
+            } catch (_) {}
+            return tabs;
         };
         const saveTabs = tabs => localStorage.setItem(storageKey, JSON.stringify(uniqueStoredTabs(tabs)));
         const clearTabs = () => {
@@ -626,13 +648,19 @@
         };
         const readClosedTabs = () => {
             try {
-                const data = JSON.parse(localStorage.getItem(closedStorageKey) || '[]');
-                return new Set(Array.isArray(data) ? data : []);
+                const current = JSON.parse(localStorage.getItem(closedStorageKey) || '[]');
+                const previous = JSON.parse(localStorage.getItem(previousClosedStorageKey) || '[]');
+                const closed = [...(Array.isArray(current) ? current : []), ...(Array.isArray(previous) ? previous : [])]
+                    .map(tabKey);
+                return new Set(closed);
             } catch (_) {
                 return new Set();
             }
         };
-        const saveClosedTabs = closed => localStorage.setItem(closedStorageKey, JSON.stringify([...closed].slice(-maxTabs * 3)));
+        const saveClosedTabs = closed => {
+            localStorage.setItem(closedStorageKey, JSON.stringify([...closed].map(tabKey).slice(-maxTabs * 3)));
+            localStorage.removeItem(previousClosedStorageKey);
+        };
         const filterClosedTabs = items => {
             const closed = readClosedTabs();
             if (!closed.size) return items;
