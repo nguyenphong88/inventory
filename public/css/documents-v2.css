@@ -23,6 +23,11 @@
     box-shadow: 0 10px 28px rgba(0, 0, 0, .14);
 }
 
+.document-v2 .document-header-band.partner-combo-active {
+    position: relative;
+    z-index: 19;
+}
+
 .document-v2 .document-header-band > .section-heading {
     position: static !important;
     padding: 0 0 12px !important;

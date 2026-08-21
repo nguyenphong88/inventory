@@ -536,6 +536,8 @@
         wrapper.className = 'combo-search';
         select.parentNode.insertBefore(wrapper, select);
         wrapper.appendChild(select);
+        const partnerHeaderBand = select.id === 'partner-select' ? select.closest('.document-header-band') : null;
+        const syncPartnerHeaderLayer = () => partnerHeaderBand?.classList.toggle('partner-combo-active', wrapper.dataset.open === '1');
         const input = document.createElement('input');
         input.type = 'search';
         input.className = 'combo-filter';
@@ -585,6 +587,7 @@
         const close = () => {
             wrapper.dataset.open = '0';
             input.setAttribute('aria-expanded', 'false');
+            syncPartnerHeaderLayer();
         };
         const render = () => {
             const keyword = input.value.toLowerCase().trim();
@@ -600,6 +603,7 @@
             wrapper.dataset.open = options.length || keyword ? '1' : '0';
             wrapper.dataset.suggestionState = options.length ? 'results' : (keyword ? 'empty' : 'closed');
             input.setAttribute('aria-expanded', wrapper.dataset.open === '1' ? 'true' : 'false');
+            syncPartnerHeaderLayer();
             if (wrapper.dataset.open === '1') requestAnimationFrame(() => syncOpenComboViewport(wrapper));
         };
         suggestions.addEventListener('click', event => {
