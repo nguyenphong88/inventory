@@ -36,6 +36,7 @@
         <span class="operations-kicker">Quy tr&#236;nh ti&#7871;p nh&#7853;n</span>
         <strong>Ho&#224;n thi&#7879;n t&#7915;ng b&#432;&#7899;c, d&#7919; li&#7879;u s&#7869; &#273;&#432;&#7907;c gi&#7919; nguy&#234;n khi chuy&#7875;n tab.</strong>
     </div>
+    <div id="warranty-wizard-validation" class="alert error" role="alert" aria-live="assertive" tabindex="-1" hidden></div>
 
     <section class="form-section warranty-step-panel" data-warranty-step>
         <div class="section-heading" data-assistant-target="warranty.intake.item"><h2>1. {{ __('ui.warranty_intake.product_section') }}</h2><button type="button" id="add-warranty-item">+ {{ __('ui.warranty_intake.add_product') }}</button></div>
@@ -107,7 +108,7 @@
                     @endforeach
                 </select>
             </label>
-            <label>{{ __('ui.warranty_intake.expected_return_date') }}<x-date-control name="expected_return_date" id="expected-date" value="{{ old('expected_return_date') }}" /></label>
+            <label>{{ __('ui.warranty_intake.expected_return_date') }}<x-date-control name="expected_return_date" id="expected-date" value="{{ old('expected_return_date') }}" readonly aria-describedby="expected-date-hint" /><small id="expected-date-hint" class="muted" aria-live="polite"></small></label>
             <label>
                 {{ __('ui.warranty_intake.assignee') }}
                 <select name="assigned_to">
@@ -272,6 +273,8 @@
     const back = document.getElementById('warranty-step-back');
     const next = document.getElementById('warranty-step-next');
     const submit = document.getElementById('warranty-step-submit');
+    const validation = document.getElementById('warranty-wizard-validation');
+    const serverErrorKeys = @json($errors->keys());
     let current = 0;
     let allowValidatedSubmit = false;
 
@@ -296,10 +299,13 @@
         return null;
     };
 
-    const revealInvalid = invalid => {
+    const revealInvalid = (invalid, message = 'Vui lòng hoàn thiện trường bắt buộc trước khi tiếp tục.') => {
         current = invalid.index;
         render();
+        validation.hidden = false;
+        validation.textContent = message;
         if (!invalid.field.isConnected) return;
+        invalid.field.setAttribute('aria-describedby', 'warranty-wizard-validation');
         invalid.field.focus({ preventScroll: true });
         invalid.field.scrollIntoView({ block: 'center', behavior: 'smooth' });
         invalid.field.reportValidity();
@@ -335,6 +341,12 @@
         form.requestSubmit(submit);
     });
     render();
+    const serverInvalid = serverErrorKeys.map(name => {
+        const field = form.querySelector(`[name="${CSS.escape(name)}"]`);
+        const index = field ? sections.findIndex(section => section.contains(field)) : -1;
+        return index >= 0 ? { index, field } : null;
+    }).find(Boolean);
+    if (serverInvalid) revealInvalid(serverInvalid, 'Vui lòng xem và sửa trường được đánh dấu trước khi tạo hồ sơ.');
 })();
 </script>
 @endpush
@@ -356,6 +368,8 @@
     const customer = document.getElementById('warranty-customer');
     const customerName = document.getElementById('warranty-customer-name');
     const customerPhone = document.getElementById('warranty-customer-phone');
+    let customerPhoneEdited = customerPhone.value.trim() !== '';
+    customerPhone.addEventListener('input', () => { customerPhoneEdited = true; });
     const serviceType = document.getElementById('warranty-service-type');
 
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
@@ -424,7 +438,7 @@
         const option = customer.selectedOptions[0];
         if (option?.value) {
             customerName.value = option.dataset.name || '';
-            customerPhone.value = option.dataset.phone || '';
+            if (!customerPhoneEdited) customerPhone.value = option.dataset.phone || '';
         }
     };
 
@@ -470,13 +484,16 @@
     const received = document.getElementById('received-date');
     const days = document.getElementById('expected-days');
     const expected = document.getElementById('expected-date');
+    const dateOnlyAfterDays = (value, count) => {
+        const [year, month, day] = value.split('-').map(Number);
+        const date = new Date(year, month - 1, day + Number(count));
+        return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    };
     const calculateDate = () => {
         if (!received.value || !days.value) {
             return;
         }
-        const date = new Date(received.value + 'T00:00:00');
-        date.setDate(date.getDate() + Number(days.value));
-        expected.value = date.toISOString().slice(0, 10);
+        expected.value = dateOnlyAfterDays(received.value, days.value);
     };
     received.onchange = days.onchange = calculateDate;
 
@@ -522,6 +539,7 @@
         customer.add(option);
         customerName.value = data.name;
         customerPhone.value = data.phone;
+        customerPhoneEdited = false;
     });
 
     serviceType.onchange = () => document.querySelector('.service-cost').hidden = serviceType.value !== 'repair_service';
@@ -556,6 +574,13 @@
     const defaultProductImage = @json(asset(config('inventory.store_logo', 'images/store-logo.png')));
     const productImageAlt = @json(__('product_images.preview_alt', ['name' => ':name']));
     const fallbackImageAlt = @json(__('product_images.fallback_alt', ['name' => ':name']));
+    const customerPhone = document.getElementById('warranty-customer-phone');
+    let customerPhoneEdited = customerPhone.value.trim() !== '';
+    customerPhone.addEventListener('input', () => { customerPhoneEdited = true; });
+    const shouldHydrateCustomerPhone = (edited, phone) => !edited && Boolean(phone);
+    const hydrateCustomerPhone = phone => {
+        if (shouldHydrateCustomerPhone(customerPhoneEdited, phone)) customerPhone.value = phone;
+    };
     const instanceId = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
     let tabToken = sessionStorage.getItem('inventory-warranty-serial-tab-token') || (crypto.randomUUID?.().replaceAll('-', '') || `${Date.now()}${Math.random()}`.replace(/\D/g, ''));
     sessionStorage.setItem('inventory-warranty-serial-tab-token', tabToken);
@@ -708,8 +733,9 @@
             delete row.dataset.externalSerial;
             product.value=String(data.product_id); eligibility.value=data.eligible?'eligible':'expired'; filterProducts(); syncProductThumbnail();
             result.textContent = `${data.product} · ${data.category || ''} · ${data.warranty} · ${i18n.expires_at} ${data.expires_at || '-'}`;
-            const customerName=document.getElementById('warranty-customer-name'); const customerPhone=document.getElementById('warranty-customer-phone');
-            if (!customerName.value) customerName.value=data.customer||''; if (!customerPhone.value) customerPhone.value=data.phone||'';
+            const customerName=document.getElementById('warranty-customer-name');
+            if (!customerName.value) customerName.value=data.customer||'';
+            hydrateCustomerPhone(data.phone||'');
         };
         filterProducts(); syncProductThumbnail(); syncQuickProductButton(row); reindex();
     };
@@ -744,10 +770,12 @@
             reindex();
         });
     }
-    bindQuick('quick-customer-dialog','open-quick-customer','quick-customer-form',@json(route('partners.quick')),data=>{const customer=document.getElementById('warranty-customer');const option=new Option(`${data.name} · ${data.phone}`,data.id,true,true);option.dataset.name=data.name;option.dataset.phone=data.phone;customer.add(option);document.getElementById('warranty-customer-name').value=data.name;document.getElementById('warranty-customer-phone').value=data.phone;});
-    document.getElementById('warranty-customer').onchange = event => { const option=event.target.selectedOptions[0]; if(option?.value){document.getElementById('warranty-customer-name').value=option.dataset.name||'';document.getElementById('warranty-customer-phone').value=option.dataset.phone||'';} };
+    bindQuick('quick-customer-dialog','open-quick-customer','quick-customer-form',@json(route('partners.quick')),data=>{const customer=document.getElementById('warranty-customer');const option=new Option(`${data.name} · ${data.phone}`,data.id,true,true);option.dataset.name=data.name;option.dataset.phone=data.phone;customer.add(option);document.getElementById('warranty-customer-name').value=data.name;customerPhoneEdited=false;hydrateCustomerPhone(data.phone||'');});
+    document.getElementById('warranty-customer').onchange = event => { const option=event.target.selectedOptions[0]; if(option?.value){document.getElementById('warranty-customer-name').value=option.dataset.name||'';hydrateCustomerPhone(option.dataset.phone||'');} };
     const serviceType=document.getElementById('warranty-service-type'); const toggleCost=()=>{document.querySelector('.service-cost').hidden=serviceType.value!=='repair_service';list.querySelectorAll('.warranty-item-row').forEach(syncQuickProductButton)}; serviceType.addEventListener('change',toggleCost);toggleCost();
-    const received=document.getElementById('received-date'), days=document.getElementById('expected-days'), expected=document.getElementById('expected-date'); const calculate=()=>{if(received.value&&days.value){const date=new Date(received.value+'T00:00:00');date.setDate(date.getDate()+Number(days.value));expected.value=date.toISOString().slice(0,10);}};received.addEventListener('change',calculate);days.addEventListener('change',calculate);
+    const received=document.getElementById('received-date'), days=document.getElementById('expected-days'), expected=document.getElementById('expected-date'), expectedHint=document.getElementById('expected-date-hint');
+    const dateOnlyAfterDays = (value, count) => { const [year, month, day] = value.split('-').map(Number); const date = new Date(year, month - 1, day + Number(count)); return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-'); };
+    const calculate=()=>{if(received.value&&days.value){expected.value=dateOnlyAfterDays(received.value,days.value);expectedHint.textContent=@json(__('ui.warranty_intake.expected_return_after_days', ['days' => ':days'])).replace(':days',days.value);}else{expected.value='';expectedHint.textContent='';}};received.addEventListener('change',calculate);days.addEventListener('change',calculate);calculate();
     document.querySelectorAll('.money-input').forEach(input=>input.addEventListener('input',()=>{const value=input.value.replace(/\D/g,'');input.value=value?Number(value).toLocaleString('vi-VN'):'';}));
     document.getElementById('warranty-intake').addEventListener('submit',()=>document.querySelectorAll('.money-input').forEach(input=>input.value=input.value.replace(/\D/g,'')));
     window.addEventListener('pagehide',()=>release(reservedSerials()));

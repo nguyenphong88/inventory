@@ -18,9 +18,12 @@ class SetupWorkflowProvider implements WorkflowProvider
             'description' => 'Kiểm tra dữ liệu thực và dẫn tới đúng phần còn thiếu để bắt đầu vận hành.',
             'intents' => ['thiết lập hệ thống', 'bắt đầu bán hàng', 'cài đặt ban đầu', 'khởi tạo cửa hàng'],
             'steps' => [
-                $this->step('store_information', 'Thông tin cửa hàng', 'Bổ sung tên, số điện thoại và địa chỉ cửa hàng.', 'settings.edit', 'settings', 'edit', '[name="store_name"]', 'store_information'),
+                $this->step('store_name', 'Tên cửa hàng', 'Bổ sung tên cửa hàng trước khi tiếp tục.', 'settings.edit', 'settings', 'edit', '[name="store_name"]', 'store_name'),
+                $this->step('store_phone', 'Số điện thoại cửa hàng', 'Bổ sung số điện thoại cửa hàng trước khi tiếp tục.', 'settings.edit', 'settings', 'edit', '[name="store_phone"]', 'store_phone'),
+                $this->step('store_address', 'Địa chỉ cửa hàng', 'Bổ sung địa chỉ cửa hàng trước khi tiếp tục.', 'settings.edit', 'settings', 'edit', '[name="store_address"]', 'store_address'),
                 $this->step('business_options', 'Lựa chọn nghiệp vụ', 'Kiểm tra các chức năng VAT, hàng cũ/mới, kho và kế toán đang dùng.', 'settings.edit', 'settings', 'edit', '[name="vat_enabled"]', 'store_profile'),
                 $this->step('warehouse', 'Kho và khu hệ thống', 'Tạo kho vật lý; hệ thống sẽ có khu bán được, cách ly và hàng lỗi.', 'warehouses.index', 'warehouse', 'create', '[name="name"]', 'warehouse'),
+                $this->step('inventory_zones', 'Khu tồn kho hệ thống', 'Nếu kho đã có nhưng thiếu khu bán được, cách ly hoặc hàng lỗi, hãy tự bấm khôi phục khu hệ thống.', 'warehouses.index', 'warehouse', 'edit', '[data-assistant-target="warehouse.ensure-zones"]', 'inventory_zones'),
                 $this->step('catalog', 'Danh mục cơ bản', 'Chuẩn bị loại sản phẩm, đơn vị, VAT, thời gian bảo hành và bảng giá theo chức năng đang bật.', 'master.index', 'product_categories', 'create', 'main form, main a[href*="master/categories/create"]', 'catalog_basics', ['entity' => 'categories']),
                 $this->step('products', 'Sản phẩm', 'Tạo sản phẩm và gán đúng loại, đơn vị.', 'products.create', 'products', 'create', '[name="name"]', 'products'),
                 $this->step('opening_stock', 'Tồn đầu kỳ và serial', 'Mỗi đơn vị tồn đầu kỳ phải có đủ serial; tài sản khách không được tính vào tồn bán.', 'products.opening-stock', 'products', 'opening_stock', '#add-opening-row', 'opening_stock'),

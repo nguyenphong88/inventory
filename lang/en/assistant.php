@@ -64,6 +64,9 @@ return [
     'readiness' => [
         'store_profile' => ['label' => 'Business options', 'reason' => 'Store business options have not been saved.'],
         'store_information' => ['label' => 'Store information', 'reason' => 'Store name, phone number or address is missing.'],
+        'store_name' => ['label' => 'Store name', 'reason' => 'Store name has not been entered.'],
+        'store_phone' => ['label' => 'Store phone', 'reason' => 'Store phone number has not been entered.'],
+        'store_address' => ['label' => 'Store address', 'reason' => 'Store address has not been entered.'],
         'warehouse' => ['label' => 'Physical warehouse', 'reason' => 'There is no active warehouse.'],
         'inventory_zones' => ['label' => 'System stock zones', 'reason' => 'Every warehouse needs sellable, quarantine and defective zones.'],
         'catalog_basics' => ['label' => 'Basic catalogue', 'reason' => 'Product categories, units and VAT/price data are required when those features are in use.'],
@@ -175,8 +178,12 @@ return [
             'title'=>'Initial system setup','description'=>'Checks real data and leads to the missing section needed to start operations.',
             'steps'=>[
                 'store_information'=>['title'=>'Store information','body'=>'Add store name, phone number and address.'],
+                'store_name'=>['title'=>'Store name','body'=>'Add the store name before continuing.'],
+                'store_phone'=>['title'=>'Store phone','body'=>'Add the store phone number before continuing.'],
+                'store_address'=>['title'=>'Store address','body'=>'Add the store address before continuing.'],
                 'business_options'=>['title'=>'Business options','body'=>'Review VAT, used/new items, warehouse and accounting features in use.'],
                 'warehouse'=>['title'=>'Warehouse and system zones','body'=>'Create a physical warehouse. The system then provides sellable, quarantine and defective zones.'],
+                'inventory_zones'=>['title'=>'System stock zones','body'=>'If a warehouse exists but its sellable, quarantine or defective zone is missing, explicitly restore its system zones.'],
                 'catalog'=>['title'=>'Basic catalogue','body'=>'Prepare product categories, units, VAT, warranty periods and price lists for enabled features.'],
                 'products'=>['title'=>'Products','body'=>'Create products and assign the correct category and unit.'],
                 'opening_stock'=>['title'=>'Opening stock and serials','body'=>'Every opening-stock unit needs a serial. Customer assets are not sellable stock.'],

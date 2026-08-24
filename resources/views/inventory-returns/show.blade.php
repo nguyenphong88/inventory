@@ -126,7 +126,7 @@
         <div class="section-heading"><h2>{{ __('ui.inventory_returns.items') }}</h2><span>{{ __('ui.inventory_returns.records_count', ['count' => $return->items->count()]) }}</span></div>
         <div class="mobile-table">
             <table>
-                <thead><tr><th>{{ __('ui.inventory_returns.product') }}</th><th>Serial</th><th>{{ __('ui.inventory_returns.quantity') }}</th><th>{{ __('ui.inventory_returns.disposition') }}</th><th>{{ __('ui.inventory_returns.current_location') }}</th><th>{{ __('ui.inventory_returns.amount') }}</th><th>{{ __('ui.inventory_returns.line_total') }}</th></tr></thead>
+                <thead><tr><th>{{ __('ui.inventory_returns.product') }}</th><th>Serial</th><th>{{ __('ui.inventory_returns.quantity') }}</th><th>{{ __('ui.inventory_returns.initial_disposition') }}</th><th>{{ __('ui.inventory_returns.current_status') }}</th><th>{{ __('ui.inventory_returns.current_location') }}</th><th>{{ __('ui.inventory_returns.amount') }}</th><th>{{ __('ui.inventory_returns.line_total') }}</th></tr></thead>
                 <tbody>
                 @foreach($return->items as $item)
                     <tr>
@@ -139,9 +139,16 @@
                             @endif
                         </td>
                         <td data-label="{{ __('ui.inventory_returns.quantity') }}">{{ $item->quantity }}</td>
-                        <td data-label="{{ __('ui.inventory_returns.disposition') }}">{{ __('ui.inventory_returns.disposition_'.$item->disposition) }}</td>
+                        <td data-label="{{ __('ui.inventory_returns.initial_disposition') }}">{{ __('ui.inventory_returns.disposition_'.$item->disposition) }}</td>
+                        <td data-label="{{ __('ui.inventory_returns.current_status') }}">
+                            @if($state = ($returnItemLocations[$item->getKey()] ?? null))
+                                <span data-return-status>{{ __('ui.inventory_returns.serial_status_'.$state['status']) }}</span>
+                            @else
+                                —
+                            @endif
+                        </td>
                         <td data-label="{{ __('ui.inventory_returns.current_location') }}">
-                            @if($location = ($returnItemLocations[$item->getKey()] ?? null))
+                            @if(($location = ($returnItemLocations[$item->getKey()] ?? null)) && $location['warehouse'])
                                 <span class="return-item-location" data-return-location><strong>{{ __('ui.inventory_returns.current_warehouse') }}:</strong> {{ $location['warehouse'] }}@if($location['zone'])<br><strong>{{ __('ui.inventory_returns.current_zone') }}:</strong> {{ $location['zone'] }}@endif</span>
                             @else
                                 —

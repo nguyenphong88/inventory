@@ -350,7 +350,7 @@
         || $currentUser->canDo('templates', 'view')
         || $currentUser->canDo('users', 'view')
         || $currentUser->canDo('files', 'view')
-        || $currentUser->canDo('updates', 'view')
+        || $currentUser->isSuperAdmin()
         || $currentUser->canDo('logs', 'view')
     );
     $canOpenProducts = $currentUser && (
@@ -499,7 +499,7 @@
             <div class="mobile-nav-panel" data-panel="warranty">
                 @if($currentUser?->canDo('warranty_cases', 'view'))<a href="{{ route('warranty-cases.index') }}">{{ __('ui.navigation.warranty_management') }}</a>@endif
                 @if($currentUser?->canDo('warranty_cases', 'view'))<a href="{{ route('warranty.index') }}">{{ __('ui.navigation.warranty_lookup') }}</a>@endif
-                @if($currentUser?->canDo('reports', 'view') || $currentUser?->canDo('warranty_cases', 'view'))
+                @if($currentUser?->canDo('warranty_cases', 'view'))
                     <a href="{{ route('reports.index', ['type' => 'warranty']) }}">{{ __('ui.navigation.warranty_report') }}</a>
                 @endif
             </div>
@@ -515,7 +515,7 @@
             <div class="mobile-nav-panel" data-panel="accounting">
                 <a href="{{ route('accounting.index') }}">{{ __('ui.navigation.accounting_overview') }}</a>
                 <a href="{{ route('accounting.index',['document'=>'debts']) }}">{{ __('ui.navigation.debt_payments') }}</a>
-                <a href="{{ route('reports.index', ['type' => 'cashflow']) }}">{{ __('ui.navigation.cashflow_report') }}</a>
+                @if($currentUser?->canDo('accounting', 'view'))<a href="{{ route('reports.index', ['type' => 'cashflow']) }}">{{ __('ui.navigation.cashflow_report') }}</a>@endif
                 @if(config('inventory.vat_enabled'))<a href="{{ route('tax-reports.index') }}">{{ __('ui.navigation.vat_report') }}</a>@endif
             </div>
         @endif
@@ -525,7 +525,7 @@
                 @if($currentUser?->canDo('templates', 'view'))<a href="{{ route('templates.edit') }}">{{ __('ui.navigation.trade_templates') }}</a>@endif
                 @if($currentUser?->canDo('templates', 'view'))<a href="{{ route('warranty-templates.edit') }}">{{ __('ui.navigation.warranty_templates') }}</a>@endif
                 @if($currentUser?->canDo('users', 'view'))<a href="{{ route('users.index') }}">{{ __('ui.navigation.accounts') }}</a>@endif
-                @if($currentUser?->canDo('updates', 'view'))<a href="{{ route('system.updates') }}">{{ __('ui.navigation.system_updates') }}</a>@endif
+                @if($currentUser?->isSuperAdmin())<a href="{{ route('system.updates') }}">{{ __('ui.navigation.system_updates') }}</a>@endif
                 @if($currentUser?->canDo('logs', 'view'))<a href="{{ route('audit.activity') }}">{{ __('ui.navigation.activity_logs') }}</a>@endif
                 @if($currentUser?->canDo('logs', 'view'))<a href="{{ route('audit.logins') }}">{{ __('ui.navigation.login_logs') }}</a>@endif
                 @if($currentUser?->canDo('updates', 'view'))<a href="{{ route('system.info') }}">{{ __('ui.navigation.system_info') }}</a>@endif
@@ -596,7 +596,7 @@
                 <summary><x-nav-icon name="warranty" /><span>{{ __('ui.navigation.warranty') }}</span><span class="nav-chevron" aria-hidden="true"></span></summary>
                 @if($currentUser?->canDo('warranty_cases', 'view'))<a href="{{ route('warranty-cases.index') }}">{{ __('ui.navigation.warranty_management') }}</a>@endif
                 @if($currentUser?->canDo('warranty_cases', 'view'))<a href="{{ route('warranty.index') }}">{{ __('ui.navigation.warranty_lookup') }}</a>@endif
-                @if($currentUser?->canDo('reports', 'view') || $currentUser?->canDo('warranty_cases', 'view'))
+                @if($currentUser?->canDo('warranty_cases', 'view'))
                     <a href="{{ route('reports.index', ['type' => 'warranty']) }}">{{ __('ui.navigation.warranty_report') }}</a>
                 @endif
             </details>
@@ -614,7 +614,7 @@
                 <summary><x-nav-icon name="accounting" /><span>{{ __('ui.navigation.accounting') }}</span><span class="nav-chevron" aria-hidden="true"></span></summary>
                 <a href="{{ route('accounting.index') }}">{{ __('ui.navigation.accounting_overview') }}</a>
                 <a href="{{ route('accounting.index',['document'=>'debts']) }}">{{ __('ui.navigation.debt_payments') }}</a>
-                <a href="{{ route('reports.index', ['type' => 'cashflow']) }}">{{ __('ui.navigation.cashflow_report') }}</a>
+                @if($currentUser?->canDo('accounting', 'view'))<a href="{{ route('reports.index', ['type' => 'cashflow']) }}">{{ __('ui.navigation.cashflow_report') }}</a>@endif
                 @if(config('inventory.vat_enabled'))<a href="{{ route('tax-reports.index') }}">{{ __('ui.navigation.vat_report') }}</a>@endif
             </details>
         @endif
@@ -625,7 +625,7 @@
                 @if($currentUser?->canDo('templates', 'view'))<a href="{{ route('templates.edit') }}">{{ __('ui.navigation.trade_templates') }}</a>@endif
                 @if($currentUser?->canDo('templates', 'view'))<a href="{{ route('warranty-templates.edit') }}">{{ __('ui.navigation.warranty_templates') }}</a>@endif
                 @if($currentUser?->canDo('users', 'view'))<a href="{{ route('users.index') }}">{{ __('ui.navigation.accounts') }}</a>@endif
-                @if($currentUser?->canDo('updates', 'view'))<a href="{{ route('system.updates') }}">{{ __('ui.navigation.system_updates') }}</a>@endif
+                @if($currentUser?->isSuperAdmin())<a href="{{ route('system.updates') }}">{{ __('ui.navigation.system_updates') }}</a>@endif
                 @if($currentUser?->canDo('logs', 'view'))<a href="{{ route('audit.activity') }}">{{ __('ui.navigation.activity_logs') }}</a>@endif
                 @if($currentUser?->canDo('logs', 'view'))<a href="{{ route('audit.logins') }}">{{ __('ui.navigation.login_logs') }}</a>@endif
                 @if($currentUser?->canDo('updates', 'view'))<a href="{{ route('system.info') }}">{{ __('ui.navigation.system_info') }}</a>@endif
@@ -753,7 +753,15 @@
         <div class="alert error"><strong>{{ __('ui.errors.cannot_save') }}</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
     @yield('content')
+
 </main>
+
+<div class="mobile-floating-dock" id="mobile-floating-dock" data-user-id="{{ auth()->id() }}" aria-label="{{ __('ui.screen_copy.quick_navigation') }}">
+    @if($internalChatEnabled ?? config('inventory.internal_chat_enabled'))
+        @include('chat.widget')
+    @endif
+    @include('assistant.widget')
+</div>
 
 <nav class="mobile-bottom-nav" aria-label="{{ __('ui.screen_copy.quick_navigation') }}">
     @if($currentUser?->canDo('dashboard', 'view'))
@@ -770,11 +778,6 @@
     @endif
     <button type="button" id="mobile-bottom-menu" aria-label="{{ __('ui.navigation.open_menu') }}" aria-controls="sidebar" aria-expanded="false"><x-nav-icon name="menu" /><span>{{ __('ui.navigation.menu') }}</span></button>
 </nav>
-
-@if($internalChatEnabled ?? config('inventory.internal_chat_enabled'))
-    @include('chat.widget')
-@endif
-@include('assistant.widget')
 
 <dialog id="session-conflict-dialog" class="session-conflict-dialog">
     <div class="dialog-header"><h2>{{ __('ui.session_conflict.title') }}</h2></div>

@@ -4,15 +4,20 @@ namespace App\Assistant\Providers;
 
 use App\Assistant\Contracts\WorkflowProvider;
 use App\Models\User;
+use App\Services\AssistantReadinessService;
 
 class SalesWorkflowProvider implements WorkflowProvider
 {
+    public function __construct(private AssistantReadinessService $readiness)
+    {
+    }
+
     public function workflows(User $user): array
     {
         $workflows = [];
 
         if ($user->canDo('sale', 'create')) {
-            $workflows[] = $this->saleCreate();
+            $workflows[] = $this->resolveStoreInformationStep($user, $this->saleCreate());
             $workflows[] = $this->customerReturnCreate();
         }
 
@@ -21,7 +26,7 @@ class SalesWorkflowProvider implements WorkflowProvider
         }
 
         if ($user->canDo('quotation', 'create')) {
-            $workflows[] = $this->quotationCreate();
+            $workflows[] = $this->resolveStoreInformationStep($user, $this->quotationCreate());
         }
 
         if ($user->canDo('sale', 'view')) {
@@ -213,5 +218,42 @@ class SalesWorkflowProvider implements WorkflowProvider
             'context_required' => ['document_id'],
             'context_params' => ['document' => 'document_id'],
         ];
+    }
+
+    private function resolveStoreInformationStep(User $user, array $workflow): array
+    {
+        $states = collect(['store_name', 'store_phone', 'store_address'])
+            ->map(fn (string $key) => $this->readiness->stateFor($user, $key))
+            ->filter();
+
+        $missing = $states->first(fn (array $state) => ! $state['ready']);
+
+        $workflow['steps'] = collect($workflow['steps'])->map(function (array $step) use ($missing): array {
+            if ($step['id'] !== 'store_information') {
+                return $step;
+            }
+
+            if (! $missing) {
+                $step['readiness'] = 'store_name';
+
+                return $step;
+            }
+
+            $step['readiness'] = $missing['key'];
+
+            if (! ($missing['actionable'] ?? false)) {
+                return $step;
+            }
+
+            $step['route'] = 'settings.edit';
+            $step['module'] = 'settings';
+            $step['action'] = 'view';
+            $step['selector'] = '[data-assistant-target="settings.' . $missing['key'] . '"]';
+            $step['params'] = [];
+
+            return $step;
+        })->values()->all();
+
+        return $workflow;
     }
 }

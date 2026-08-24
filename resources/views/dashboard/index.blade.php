@@ -6,6 +6,12 @@
     $grossRevenue ??= $revenue;
     $returnRevenueOffset ??= 0;
     $money = fn ($value) => number_format((float) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
+    $movementLabels = [
+        'opening' => __('ui.inventory_page.movement_opening'),
+        'sale' => __('ui.inventory_page.movement_sale'),
+        'customer_return' => __('ui.inventory_page.movement_customer_return'),
+        'inspection_release' => __('ui.inventory_page.movement_inspection_release'),
+    ];
 @endphp
 <x-v2.page class="graphite-dashboard" :title="__('ui.dashboard_page.title')">
     <x-slot:actions>
@@ -116,7 +122,7 @@
                 <tr>
                     <td data-label="{{ __('ui.dashboard_page.time') }}">{{ $movement->created_at->format('d/m/Y H:i') }}</td>
                     <td data-label="{{ __('ui.dashboard_page.product') }}">{{ $movement->product?->name }}</td>
-                    <td data-label="{{ __('ui.dashboard_page.type') }}">{{ $movement->type }}</td>
+                    <td data-label="{{ __('ui.dashboard_page.type') }}">{{ $movementLabels[$movement->type] ?? $movement->type }}</td>
                     <td data-label="{{ __('ui.dashboard_page.quantity') }}">{{ $movement->quantity_delta }}</td>
                     <td data-label="{{ __('ui.dashboard_page.reference') }}">{{ $movement->reference }}</td>
                 </tr>
@@ -132,7 +138,7 @@
                 </div>
                 <dl>
                     <div><dt>{{ __('ui.dashboard_page.time') }}</dt><dd>{{ $movement->created_at->format('d/m/Y H:i') }}</dd></div>
-                    <div><dt>{{ __('ui.dashboard_page.type') }}</dt><dd>{{ $movement->type }}</dd></div>
+                    <div><dt>{{ __('ui.dashboard_page.type') }}</dt><dd>{{ $movementLabels[$movement->type] ?? $movement->type }}</dd></div>
                     <div><dt>{{ __('ui.dashboard_page.reference') }}</dt><dd>{{ $movement->reference ?: '-' }}</dd></div>
                 </dl>
             </article>

@@ -30,6 +30,15 @@
         <x-v2.responsive-list :label="__('ui.warehouse_page.title')">
             <table><thead><tr><th>{{ __('ui.warehouse_page.name') }}</th><th>{{ __('ui.warehouse_page.location') }}</th><th>{{ __('ui.warehouse_page.available_serials') }}</th><th>{{ __('ui.warehouse_page.default') }}</th><th>{{ __('ui.warehouse_page.status') }}</th>@if($canEditWarehouse)<th>{{ __('ui.actions.actions') }}</th>@endif</tr></thead><tbody>@foreach($warehouses as $warehouse)@php($formId='warehouse-'.$warehouse->id)<tr>@if($canEditWarehouse)<td data-label="{{ __('ui.warehouse_page.name') }}"><input form="{{ $formId }}" name="name" value="{{ $warehouse->name }}" required></td><td data-label="{{ __('ui.warehouse_page.location') }}"><input form="{{ $formId }}" name="location" value="{{ $warehouse->location }}"></td>@else<td data-label="{{ __('ui.warehouse_page.name') }}">{{ $warehouse->name }}</td><td data-label="{{ __('ui.warehouse_page.location') }}">{{ $warehouse->location ?: '-' }}</td>@endif<td data-label="{{ __('ui.warehouse_page.available_serials') }}">{{ $warehouse->serial_numbers_count }}</td><td data-label="{{ __('ui.warehouse_page.default') }}">@if($canEditWarehouse)<label class="check"><input form="{{ $formId }}" type="checkbox" name="is_default" value="1" @checked($warehouse->is_default)> {{ __('ui.warehouse_page.default') }}</label>@else{{ $warehouse->is_default ? __('ui.warehouse_page.default') : '-' }}@endif</td><td data-label="{{ __('ui.warehouse_page.status') }}">@if($canEditWarehouse)<label class="check"><input form="{{ $formId }}" type="checkbox" name="active" value="1" @checked($warehouse->active)> {{ __('ui.warehouse_page.active') }}</label>@else{{ $warehouse->active ? __('ui.warehouse_page.active') : __('ui.warehouse_page.inactive') }}@endif</td>@if($canEditWarehouse)<td data-label="{{ __('ui.actions.actions') }}"><form id="{{ $formId }}" method="POST" action="{{ route('warehouses.update',$warehouse) }}">@csrf @method('PUT')<button type="submit">{{ __('ui.actions.save') }}</button></form></td>@endif</tr>@endforeach</tbody></table>
         </x-v2.responsive-list>
+        @if($canEditWarehouse && $warehouses->contains(fn ($warehouse) => $warehouse->needs_system_zone_repair))
+            <div class="muted" style="margin-top:12px">{{ __('ui.warehouse_page.system_zones_missing') }}</div>
+            @foreach($warehouses->filter(fn ($warehouse) => $warehouse->needs_system_zone_repair) as $warehouse)
+                <form method="POST" action="{{ route('warehouses.system-zones.ensure', $warehouse) }}" style="margin-top:8px">
+                    @csrf
+                    <button type="submit" class="secondary" data-assistant-target="warehouse.ensure-zones">{{ __('ui.warehouse_page.ensure_system_zones', ['warehouse' => $warehouse->name]) }}</button>
+                </form>
+            @endforeach
+        @endif
     </x-v2.panel>
 </x-v2.page>
 @endsection

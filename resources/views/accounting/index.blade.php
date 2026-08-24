@@ -136,7 +136,7 @@
 </div>
 
 <section class="panel mobile-table accounting-table">
-    <div class="section-heading"><h2>{{ __('ui.accounting_page.ledger') }}</h2><form method="GET" class="filter-inline"><x-date-control name="from" value="{{ $from }}" /><x-date-control name="to" value="{{ $to }}" /><button>{{ __('ui.actions.filter') }}</button></form></div>
+    <div class="section-heading"><h2>{{ __('ui.accounting_page.ledger') }}</h2><form method="GET" class="filter-inline"><x-date-control name="from" value="{{ $from }}" aria-label="{{ __('ui.accounting_page.from_date') }}" /><x-date-control name="to" value="{{ $to }}" aria-label="{{ __('ui.accounting_page.to_date') }}" /><button>{{ __('ui.actions.filter') }}</button></form></div>
     <div class="list-tools">@include('partials.per-page')</div>
     <div class="table-wrap">
         <table>

@@ -13,7 +13,9 @@ class AssistantReadinessService
     {
         $states = [
             $this->state('store_profile', 'Lựa chọn nghiệp vụ', $this->settingExists(['vat_enabled','used_new_enabled','warehouses_enabled']), 'Chưa lưu lựa chọn nghiệp vụ của cửa hàng.', 'settings.edit'),
-            $this->state('store_information', 'Thông tin cửa hàng', $this->settingsFilled(['store_name','store_phone','store_address']), 'Thiếu tên, số điện thoại hoặc địa chỉ cửa hàng.', 'settings.edit'),
+            $this->state('store_name', 'Tên cửa hàng', $this->settingsFilled(['store_name']), 'Chưa có tên cửa hàng.', 'settings.edit'),
+            $this->state('store_phone', 'Số điện thoại cửa hàng', $this->settingsFilled(['store_phone']), 'Chưa có số điện thoại cửa hàng.', 'settings.edit'),
+            $this->state('store_address', 'Địa chỉ cửa hàng', $this->settingsFilled(['store_address']), 'Chưa có địa chỉ cửa hàng.', 'settings.edit'),
             $this->state('warehouse', 'Kho vật lý', $this->count('warehouses', ['active'=>1]) > 0, 'Chưa có kho đang hoạt động.', 'warehouses.index'),
             $this->zoneState(),
             $this->catalogState(),
@@ -24,7 +26,7 @@ class AssistantReadinessService
             $this->state('document_pdf', 'Mẫu phiếu và PDF', Schema::hasTable('document_templates') && DB::table('document_templates')->exists(), 'Chưa có cấu hình mẫu phiếu để kiểm tra bản in/PDF.', 'templates.edit'),
             $this->state('warranty_service', 'Bảo hành và dịch vụ', ! config('inventory.warranty_management_enabled') || Schema::hasTable('warranties'), 'Chức năng bảo hành đang bật nhưng dữ liệu nền chưa sẵn sàng.', 'warranty-cases.index'),
         ];
-        $sellingDependencies = ['store_information','warehouse','inventory_zones','catalog_basics','products','opening_stock','partners','document_pdf'];
+        $sellingDependencies = ['store_name','store_phone','store_address','warehouse','inventory_zones','catalog_basics','products','opening_stock','partners','document_pdf'];
         $readyMap = collect($states)->keyBy('key');
         $goLive = collect($sellingDependencies)->every(fn (string $key) => (bool) ($readyMap[$key]['ready'] ?? false));
         $states[] = $this->state('go_live', 'Sẵn sàng bắt đầu bán hàng', $goLive, 'Còn điều kiện bắt buộc cho bán hàng chưa hoàn tất.', 'assistant.setup');
@@ -111,7 +113,12 @@ class AssistantReadinessService
 
     private function present(User $user, array $state): array
     {
-        if ($this->visible($user, $state['route'])) {
+        $actionable = $this->visible($user, $state['route']) && match ($state['key']) {
+            'warehouse' => $user->canDo('warehouse', 'create'),
+            'inventory_zones' => $user->canDo('warehouse', 'edit'),
+            default => true,
+        };
+        if ($actionable) {
             return $state + ['actionable' => true];
         }
 

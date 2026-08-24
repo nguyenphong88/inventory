@@ -295,14 +295,6 @@ class ReportController extends Controller
             abort(403, __('ui.errors.forbidden'));
         }
 
-        if ($user->canDo('reports', $action)) {
-            return;
-        }
-
-        if ($type === 'inventory' && ($action === 'view' ? $user->canDo('inventory', 'view') : $user->canDo('inventory', 'export'))) {
-            return;
-        }
-
         if ($type === 'cashflow') {
             abort_unless($action === 'view' ? $user->canDo('accounting', 'view') : $user->canDo('accounting', 'export'), 403, __('ui.errors.forbidden'));
             return;
@@ -310,6 +302,14 @@ class ReportController extends Controller
 
         if ($type === 'warranty') {
             abort_unless($action === 'view' ? $user->canDo('warranty_cases', 'view') : $user->canDo('warranty_cases', 'print'), 403, __('ui.errors.forbidden'));
+            return;
+        }
+
+        if ($user->canDo('reports', $action)) {
+            return;
+        }
+
+        if ($type === 'inventory' && ($action === 'view' ? $user->canDo('inventory', 'view') : $user->canDo('inventory', 'export'))) {
             return;
         }
 
@@ -324,8 +324,17 @@ class ReportController extends Controller
             'warranty' => __('ui.reports.warranty'),
         ];
 
-        if (! config('inventory.accounting_enabled')) {
+        $user = auth()->user();
+        if ($user?->isSalesProfile() || ! ($user?->canDo('reports', 'view') || $user?->canDo('inventory', 'view'))) {
+            unset($types['inventory']);
+        }
+
+        if (! config('inventory.accounting_enabled') || ! $user?->canDo('accounting', 'view')) {
             unset($types['cashflow']);
+        }
+
+        if (! config('inventory.warranty_management_enabled') || ! $user?->canDo('warranty_cases', 'view')) {
+            unset($types['warranty']);
         }
 
         return $types;
@@ -353,6 +362,8 @@ class ReportController extends Controller
     {
         return [
             'warranty' => __('ui.reports.service_warranty'),
+            'repair_service' => __('ui.reports.service_repair'),
+            // Legacy records created before the explicit repair_service code remain readable.
             'service' => __('ui.reports.service_repair'),
         ];
     }

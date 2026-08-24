@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 
 class InternalChatController extends Controller
@@ -36,17 +37,22 @@ class InternalChatController extends Controller
     public function conversation(Request $request): JsonResponse
     {
         $this->ensureEnabled();
+        $this->ensureActiveUser($request->user());
         $data = $request->validate(['user_id' => ['required', 'exists:users,id']]);
         abort_if((int) $data['user_id'] === $request->user()->id, 422);
+        $recipient = User::query()->whereKey($data['user_id'])->where('active', true)->first();
+        abort_unless($recipient, 403);
+        $this->throttle($request->user(), 'conversation', 20);
 
-        $conversation = DB::transaction(function () use ($request, $data): ChatConversation {
-            $userIds = [$request->user()->id, (int) $data['user_id']];
+        $conversation = DB::transaction(function () use ($request, $recipient): ChatConversation {
+            $userIds = [$request->user()->id, (int) $recipient->id];
             sort($userIds);
 
             $conversation = ChatConversation::query()
                 ->where('type', 'direct')
                 ->whereHas('participants', fn ($query) => $query->where('users.id', $userIds[0]))
                 ->whereHas('participants', fn ($query) => $query->where('users.id', $userIds[1]))
+                ->has('participants', '=', 2)
                 ->first();
 
             if ($conversation) {
@@ -70,18 +76,17 @@ class InternalChatController extends Controller
     public function messages(Request $request, ChatConversation $conversation): JsonResponse
     {
         $this->ensureEnabled();
+        $this->ensureActiveUser($request->user());
         $this->authorizeParticipant($conversation, $request->user());
 
         $afterId = max(0, (int) $request->query('after_id', 0));
-        $messages = $conversation->messages()
+        $query = $conversation->messages()
             ->with('sender:id,name')
-            ->when($afterId > 0, fn ($query) => $query->where('id', '>', $afterId))
-            ->orderBy('id')
-            ->limit(80)
-            ->get()
+            ->when($afterId > 0, fn ($builder) => $builder->where('id', '>', $afterId));
+        $messages = ($afterId > 0
+            ? $query->orderBy('id')->limit(80)->get()
+            : $query->orderByDesc('id')->limit(80)->get()->sortBy('id')->values())
             ->map(fn (ChatMessage $message) => $this->messagePayload($message, $request->user()));
-
-        $this->markRead($conversation, $request->user());
 
         return response()->json([
             'messages' => $messages,
@@ -92,10 +97,13 @@ class InternalChatController extends Controller
     public function send(Request $request, ChatConversation $conversation): JsonResponse
     {
         $this->ensureEnabled();
+        $this->ensureActiveUser($request->user());
         $this->authorizeParticipant($conversation, $request->user());
+        $this->ensureActiveParticipants($conversation);
         $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
         $body = trim($data['body']);
         abort_if($body === '', 422);
+        $this->throttle($request->user(), 'message', 30);
 
         $message = DB::transaction(function () use ($conversation, $request, $body): ChatMessage {
             $message = $conversation->messages()->create([
@@ -120,6 +128,7 @@ class InternalChatController extends Controller
     public function read(Request $request, ChatConversation $conversation): JsonResponse
     {
         $this->ensureEnabled();
+        $this->ensureActiveUser($request->user());
         $this->authorizeParticipant($conversation, $request->user());
         $this->markRead($conversation, $request->user());
 
@@ -155,6 +164,32 @@ class InternalChatController extends Controller
             ->where('conversation_id', $conversation->id)
             ->where('user_id', $user->id)
             ->update(['last_read_at' => now(), 'updated_at' => now()]);
+    }
+
+    private function ensureActiveUser(User $user): void
+    {
+        abort_unless($user->active, 403);
+    }
+
+    private function ensureActiveParticipants(ChatConversation $conversation): void
+    {
+        $participantCount = DB::table('chat_participants')
+            ->where('conversation_id', $conversation->id)
+            ->count();
+        $activeParticipantCount = DB::table('chat_participants')
+            ->join('users', 'users.id', '=', 'chat_participants.user_id')
+            ->where('chat_participants.conversation_id', $conversation->id)
+            ->where('users.active', true)
+            ->count();
+
+        abort_unless($participantCount > 1 && $participantCount === $activeParticipantCount, 403);
+    }
+
+    private function throttle(User $user, string $action, int $maxAttempts): void
+    {
+        $key = 'internal-chat:'.$action.':'.$user->id;
+        abort_if(RateLimiter::tooManyAttempts($key, $maxAttempts), 429, __('ui.chat.throttled'));
+        RateLimiter::hit($key, 60);
     }
 
     private function unreadCount(User $user): int

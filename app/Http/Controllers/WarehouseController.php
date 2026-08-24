@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Warehouse;
+use App\Models\InventoryZone;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,12 +13,25 @@ class WarehouseController extends Controller
 {
     public function index(): View
     {
+        $warehouses = Warehouse::query()
+            ->withCount(['serialNumbers' => fn ($query) => $query->where('status', 'available')])
+            ->orderByDesc('is_default')
+            ->orderBy('name')
+            ->get();
+        $zoneCounts = InventoryZone::query()
+            ->whereIn('warehouse_id', $warehouses->pluck('id'))
+            ->where('active', true)
+            ->whereIn('code', [InventoryZone::SELLABLE, InventoryZone::QUARANTINE, InventoryZone::DEFECTIVE])
+            ->selectRaw('warehouse_id, count(distinct code) as zone_count')
+            ->groupBy('warehouse_id')
+            ->pluck('zone_count', 'warehouse_id');
+        $warehouses->each(function (Warehouse $warehouse) use ($zoneCounts): void {
+            $warehouse->needs_system_zone_repair = $warehouse->active
+                && (int) ($zoneCounts[$warehouse->id] ?? 0) !== 3;
+        });
+
         return view('warehouses.index', [
-            'warehouses' => Warehouse::query()
-                ->withCount(['serialNumbers' => fn ($query) => $query->where('status', 'available')])
-                ->orderByDesc('is_default')
-                ->orderBy('name')
-                ->get(),
+            'warehouses' => $warehouses,
         ]);
     }
 
@@ -37,6 +51,7 @@ class WarehouseController extends Controller
             ...$data,
             'is_default' => $request->boolean('is_default') || ! Warehouse::query()->exists(),
         ]);
+        InventoryZone::ensureSystemZones($warehouse->id);
         ActivityLogger::record('warehouse.created', $warehouse, null, $warehouse->toArray());
 
         return back()->with('success', __('ui.warehouse.created'));
@@ -70,5 +85,16 @@ class WarehouseController extends Controller
         }
 
         return back()->with('success', __('ui.warehouse.updated'));
+    }
+
+    public function ensureSystemZones(Warehouse $warehouse): RedirectResponse
+    {
+        abort_unless($warehouse->active, 422);
+
+        $before = InventoryZone::query()->where('warehouse_id', $warehouse->id)->get(['code', 'active'])->toArray();
+        $after = InventoryZone::ensureSystemZones($warehouse->id);
+        ActivityLogger::record('warehouse.system_zones_ensured', $warehouse, $before, collect($after)->map->only(['code', 'active'])->values()->all());
+
+        return back()->with('success', __('ui.warehouse.system_zones_ensured'));
     }
 }

@@ -3,12 +3,62 @@
 $text = static fn (string $value): string => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
 return [
-    'version' => '1.12.72',
+    'version' => '1.12.81',
     'default_per_page' => (int) env('DEFAULT_PER_PAGE', 20),
     'per_page_options' => [10, 20, 30, 50],
     'local_quick_login_enabled' => (bool) env('LOCAL_QUICK_LOGIN_ENABLED', false),
     'local_quick_login_password' => (string) env('LOCAL_QUICK_LOGIN_PASSWORD', ''),
     'changelog' => [
+        '1.12.81' => [
+            $text('Hoàn thiện nút nổi Chat nội bộ và Trợ lý thao tác theo breakpoint CSS: ở desktop và mobile, hai nút tròn chỉ hiển thị biểu tượng, giữ tên trợ năng đầy đủ và không lưu hoặc mang tọa độ của viewport này sang viewport khác.'),
+            $text('Cải thiện vòng đời Trợ lý thiết lập: khi mở lại hoặc bắt đầu phiên mới, hệ thống đánh giá lại điều kiện hiện có, dẫn tới bước thiếu đầu tiên và cuộn, tô sáng, đặt trọng tâm chính xác vào trường cần bổ sung.'),
+            $text('Ổn định thao tác đóng Chat bằng nút hoặc Escape: trọng tâm chỉ trả về nút mở sau khi panel đã ẩn; badge bằng 0 được ẩn hoàn toàn, còn số tin chưa đọc được neo đúng biểu tượng Chat.'),
+        ],
+        '1.12.80' => [
+            $text('Cải thiện thẻ phiếu Mua vào, Bán ra và Báo giá trên mobile: mã phiếu, ngày tháng, trạng thái và nút Thao tác được phân vùng rõ ràng, dễ đọc và giữ căn chỉnh ổn định.'),
+            $text('Ổn định nút nổi Chat nội bộ và Trợ lý thao tác thành hai nút tròn 52px tách biệt; không còn cơ chế kéo hoặc lưu vị trí, không che điều hướng đáy và giữ panel hiển thị độc lập.'),
+            $text('Hoàn thiện trợ năng Chat: khi đóng bằng nút hoặc Escape, trọng tâm được trả về nút mở sau khi panel ẩn; badge chưa đọc bằng 0 được ẩn hoàn toàn, còn badge có tin mới được neo đúng nút Chat.'),
+        ],
+        '1.12.79' => [
+            $text('Chuẩn hóa menu Thao tác trên danh sách phiếu Mua vào, Bán ra và Báo giá: dùng cùng cấu trúc ARIA, hỗ trợ chuột, chạm và bàn phím mà không thay đổi quyền hay nghiệp vụ chứng từ.'),
+            $text('Menu Thao tác được đặt theo viewport, tự lật vị trí và giới hạn kích thước với khoảng an toàn 8px, tránh bị che bởi phân trang, điều hướng đáy hoặc nút nổi trên desktop và mobile.'),
+            $text('Bổ sung đóng menu bằng Escape, click ngoài hoặc cuộn trang; các hành động Xem, Sửa, In, PDF và Xóa vẫn giữ nguyên điều kiện quyền hiện có.'),
+        ],
+        '1.12.78' => [
+            $text('Hoàn thiện Trợ lý thiết lập hệ thống: tự đánh giá lại điều kiện sau khi lưu Cài đặt, tiếp tục đúng mục tiêu chưa hoàn tất và tự bỏ qua bước đã đạt; trường số điện thoại hoặc địa chỉ cửa hàng được focus chính xác.'),
+            $text('Tách rõ kho vật lý và khu tồn kho hệ thống: khi kho đã có nhưng thiếu khu bán được, cách ly hoặc hàng lỗi, Trợ lý dẫn tới thao tác bổ sung khu thay vì yêu cầu tạo kho mới; kho tạo mới được khởi tạo đủ khu hệ thống.'),
+            $text('Giữ an toàn workflow Trợ lý: kiểm tra trạng thái bằng GET không tự gửi biểu mẫu hay thay đổi dữ liệu nghiệp vụ; nhãn sẵn sàng và hướng dẫn Việt/Anh nhất quán theo quyền thực tế.'),
+        ],
+        '1.12.77' => [
+            $text('Sửa tương thích dữ liệu thanh toán cũ: các giá trị enum như 1, 0 và true/false được chuẩn hóa trước khi hiển thị, nên danh sách và chi tiết phiếu Mua vào/Bán ra luôn dùng nhãn, badge Việt/Anh thân thiện thay vì số enum thô.'),
+            $text('Giữ nhất quán trạng thái thanh toán tại bảng desktop, thẻ mobile và menu thao tác chứng từ; không thay đổi dữ liệu, luồng lưu phiếu hoặc quyền nghiệp vụ.'),
+        ],
+        '1.12.76' => [
+            $text('Hoàn thiện Trợ lý thao tác: đăng nhập nhanh cục bộ xử lý an toàn tại máy chủ; hướng dẫn thiết lập chuyển đúng tới trường thông tin cửa hàng còn thiếu, phân biệt sẵn sàng kho với khu tồn hệ thống và tạo đủ khu mặc định khi thêm kho mới.'),
+            $text('Cải thiện luồng Bán hàng và Báo giá từ Trợ lý: khi thiếu thông tin cửa hàng sẽ điều hướng và đặt trọng tâm đúng nơi cần bổ sung; chuẩn hóa nhãn trạng thái thanh toán Việt/Anh và giữ nguyên dữ liệu chứng từ khi chỉnh sửa.'),
+            $text('Tăng cường Chat nội bộ: chỉ đánh dấu đã đọc bằng yêu cầu POST có kiểm tra quyền và CSRF, chặn người nhận không hoạt động, giới hạn tần suất, giữ tối đa 80 tin mới nhất theo thứ tự thời gian và cải thiện thao tác bàn phím, trợ năng.'),
+            $text('Sửa menu Thao tác của phiếu bán ở desktop và mobile: định vị theo khung nhìn, không bị cắt ở dòng cuối, đóng đúng khi cuộn, nhấn Escape hoặc bấm ra ngoài; chuẩn hóa CSS qua stylesheet UI V2 dùng chung.'),
+            $text('Chuẩn hóa nhãn, tab không gian làm việc, quyền truy cập và trạng thái kho/bảo hành Việt/Anh để thông báo từ chối quyền, dữ liệu trả hàng và thông tin kiểm tra hiển thị rõ ràng, nhất quán.'),
+        ],
+        '1.12.75' => [
+            $text('Hoàn thiện thao tác thực tế của bảo hành: tự điền số điện thoại đối tác nhưng không ghi đè nội dung người dùng đã chỉnh sửa, giữ dữ liệu qua lỗi kiểm tra và hiển thị ngày dự kiến trả ở dạng chỉ đọc, rõ ràng.'),
+            $text('Tra cứu bảo hành hiển thị tách bạch vòng đời thương mại, trạng thái tồn cùng kho/khu hiện tại và lịch sử trả hàng gần nhất theo đúng quyền; chuẩn hóa nhãn Việt/Anh cho khu và nhật ký liên quan.'),
+            $text('Cải thiện giao diện Nghiệp vụ kế toán và không gian làm việc: nhãn truy cập của bộ lọc rõ ràng, tab báo cáo cũ được lọc đúng ngữ cảnh, thông tin khu và nhật ký hiển thị nhất quán.'),
+            $text('Sửa menu Thao tác của danh sách phiếu bán: định vị lại theo khung nhìn, giới hạn chiều cao và đóng đúng khi cuộn hoặc nhấn Escape để các lựa chọn ở dòng cuối không bị cắt.'),
+        ],
+        '1.12.74' => [
+            $text('Cách ly dữ liệu tài chính cho Thủ kho: Dashboard và danh sách phiếu bán không tải hoặc hiển thị doanh thu, công nợ, tổng tiền và hiệu suất người bán; vẫn giữ thao tác kho, xem, in và PDF theo quyền.'),
+            $text('Siết quyền Kinh doanh: không thể tạo hoặc sửa nhà cung cấp, không xác nhận thanh toán; vẫn xử lý khách hàng và nghiệp vụ bán hàng được cấp quyền.'),
+            $text('Chuẩn hóa quyền danh mục báo cáo, người phụ trách bảo hành và Cập nhật hệ thống: báo cáo dòng tiền chỉ cho quyền kế toán, báo cáo bảo hành theo quyền bảo hành, chỉ Super Admin mở Cập nhật hệ thống.'),
+            $text('Chuẩn hóa ngày dự kiến trả bảo hành từ ngày tiếp nhận cộng số ngày, hiển thị nhãn rõ ràng Việt/Anh; chỉ cho chọn người phụ trách đang hoạt động, hợp lệ.'),
+            $text('Cải thiện trợ năng và trải nghiệm: tab không gian làm việc dùng nhãn chuẩn theo ngữ cảnh, ô ngày báo cáo có nhãn truy cập, bản in hiển thị “Toàn bộ thời gian” khi không lọc ngày và giữ nút nổi mobile không che nội dung.'),
+        ],
+        '1.12.73' => [
+            $text('Sửa phiếu báo giá: khi mở hoặc chỉnh sửa, dữ liệu lựa chọn được lấy đúng ngữ cảnh báo giá ở dạng JSON; giữ nguyên dòng hàng, thông tin và tổng tiền khi lưu rồi mở lại.'),
+            $text('Cải thiện tiếp nhận và xử lý bảo hành: giữ thông tin liên hệ người dùng đã chỉnh sửa qua bước hoặc lỗi kiểm tra; chuyển đúng đến trường lỗi, cập nhật kết quả xử lý có thông báo và lịch sử rõ ràng.'),
+            $text('Phiếu trả hàng hiển thị đồng thời hướng xử lý lúc tiếp nhận với trạng thái, kho và khu hiện tại của serial sau hậu kiểm; hàng lỗi vẫn được nhận diện đúng.'),
+            $text('Tra cứu bảo hành tách rõ vòng đời thương mại, trạng thái tồn/kho/khu hiện tại và lịch sử khách trả gần nhất theo quyền; hoàn thiện nhãn tiếng Anh cho các thông tin mới.'),
+        ],
         '1.12.72' => [
             $text('Chuẩn hóa thanh Lọc tại danh sách và chi tiết tồn kho: nút Lọc dùng kiểu chính, nút Xóa lọc trung tính; trường nhập, chọn và nút có chiều cao đồng nhất, khoảng cách rõ ràng trên desktop.'),
             $text('Tối ưu mobile cho bộ lọc tồn kho và khu hậu kiểm/hàng lỗi: xếp theo luồng dọc, nút chạm tối thiểu 44px, không chồng Chat hoặc Trợ lý; giữ nguyên date/select native và lớp autocomplete.'),

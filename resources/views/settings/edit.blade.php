@@ -17,13 +17,13 @@
     @method('PUT')
 
     <label>{{ __('ui.settings.store_name') }}
-        <input name="store_name" value="{{ old('store_name', $settings['store_name'] ?? 'Inventory Management') }}" required>
+        <input name="store_name" value="{{ old('store_name', $settings['store_name'] ?? 'Inventory Management') }}" data-assistant-target="settings.store_name" required>
     </label>
     <label>{{ __('ui.settings.store_phone') }}
-        <input name="store_phone" value="{{ old('store_phone', $settings['store_phone'] ?? '') }}">
+        <input name="store_phone" value="{{ old('store_phone', $settings['store_phone'] ?? '') }}" data-assistant-target="settings.store_phone">
     </label>
     <label class="full">{{ __('ui.settings.store_address') }}
-        <input name="store_address" value="{{ old('store_address', $settings['store_address'] ?? '') }}">
+        <input name="store_address" value="{{ old('store_address', $settings['store_address'] ?? '') }}" data-assistant-target="settings.store_address">
     </label>
     <label class="full">{{ __('ui.settings.store_footer') }}
         <input name="store_footer" value="{{ old('store_footer', $settings['store_footer'] ?? '') }}">

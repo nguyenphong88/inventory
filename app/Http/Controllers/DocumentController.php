@@ -55,10 +55,17 @@ class DocumentController extends Controller
         $this->authorizeDocumentAction($type, 'view');
         $user = auth()->user();
         $restrictToOwnDocuments = $user?->isSalesProfile() ?? false;
+        $hideFinancials = ! $user?->isAdmin() && $user?->permissionRole() === 'warehouse';
         $query = InventoryDocument::query()
             ->with(['partner', 'creator', 'warehouse'])
             ->where('type', $type);
-        if ($type === 'sale') {
+        if ($hideFinancials) {
+            $query->select([
+                'id', 'type', 'code', 'document_date', 'partner_id', 'warehouse_id', 'created_by',
+                'salesperson_id', 'fulfillment_mode', 'fulfillment_status', 'updated_at',
+            ]);
+        }
+        if ($type === 'sale' && ! $hideFinancials) {
             $query->with(['items', 'commerciallyConfirmedCustomerReturns.items']);
         }
         if ($restrictToOwnDocuments) {
@@ -92,7 +99,7 @@ class DocumentController extends Controller
             $selectedSellerId = ! $restrictToOwnDocuments && isset($sellerFilter['created_by'])
                 ? (int) $sellerFilter['created_by']
                 : null;
-            if (! $restrictToOwnDocuments) {
+            if (! $restrictToOwnDocuments && ! $hideFinancials) {
                 $saleUserStats = (clone $query)
                     ->completedFulfillment()
                     ->leftJoin('users', 'users.id', '=', DB::raw('COALESCE(documents.salesperson_id, documents.created_by)'))
@@ -128,6 +135,7 @@ class DocumentController extends Controller
             ->paginate(Pagination::perPage($request))
             ->withQueryString();
         $suggestions = InventoryDocument::query()
+            ->select(['id', 'type', 'code', 'partner_id'])
             ->with('partner')
             ->where('type', $type)
             ->when($restrictToOwnDocuments && $type === 'sale', fn ($builder) => $builder->whereRaw('COALESCE(salesperson_id, created_by) = ?', [$user->id]))
@@ -136,7 +144,7 @@ class DocumentController extends Controller
             ->limit(100)
             ->get();
 
-        return view('documents.index', compact('type', 'documents', 'suggestions', 'saleUserStats', 'selectedSellerId', 'restrictToOwnDocuments'));
+        return view('documents.index', compact('type', 'documents', 'suggestions', 'saleUserStats', 'selectedSellerId', 'restrictToOwnDocuments', 'hideFinancials'));
     }
 
     public function create(string $type): View
@@ -283,6 +291,7 @@ class DocumentController extends Controller
     public function updatePayment(Request $request, string $type, InventoryDocument $document): RedirectResponse
     {
         $this->guardDocument($type, $document);
+        abort_if($request->user()?->permissionRole() === 'sales', 403, __('ui.errors.forbidden'));
         $this->abortWarehouseProfileBusinessMutation($type, $request->user());
         $this->authorizeDocumentAction($type, 'edit');
         abort_if($type === 'quotation', 404);

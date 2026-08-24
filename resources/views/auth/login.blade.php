@@ -26,7 +26,7 @@
         @if($showLocalQuickLogin)
             <label>
                 {{ __('ui.auth_pages.local_quick_login') }}
-                <select id="local-quick-login">
+                <select id="local-quick-login" name="local_quick_account">
                     <option value="">{{ __('ui.auth_pages.choose_local_account') }}</option>
                     <option value="admin@inventory.local">Super Admin</option>
                     <option value="manager@inventory.local">Admin</option>
@@ -51,17 +51,18 @@
                 const accountSelect = document.getElementById('local-quick-login');
                 const emailInput = document.getElementById('login-email');
                 const passwordInput = document.getElementById('login-password');
-                const localPassword = {{ Illuminate\Support\Js::from((string) config('inventory.local_quick_login_password')) }};
 
-                accountSelect?.addEventListener('change', () => {
-                    if (!accountSelect.value) {
-                        return;
-                    }
+                const syncQuickLogin = () => {
+                    const selected = Boolean(accountSelect?.value);
+                    emailInput.disabled = selected;
+                    passwordInput.disabled = selected;
+                    emailInput.required = !selected;
+                    passwordInput.required = !selected;
+                    if (selected) accountSelect.focus();
+                };
 
-                    emailInput.value = accountSelect.value;
-                    passwordInput.value = localPassword;
-                    passwordInput.focus();
-                });
+                accountSelect?.addEventListener('change', syncQuickLogin);
+                syncQuickLogin();
             })();
         </script>
     @endif

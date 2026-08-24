@@ -15,6 +15,8 @@
         && config('inventory.sale_fulfillment_mode', 'direct') === 'warehouse';
     $currentUser = auth()->user();
     $warehouseProfile = !$currentUser?->isAdmin() && $currentUser?->permissionRole() === 'warehouse';
+    $financialsHidden = $hideFinancials ?? false;
+    $desktopColumnCount = 5 + ($type !== 'quotation' && config('inventory.warehouses_enabled') ? 1 : 0) + ($financialsHidden ? 0 : 2) + ($showFulfillmentUi ? 1 : 0);
     $money = fn ($amount) => number_format((float) $amount, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
     $dateDisplay = static function ($value): string {
         $value = (string) $value;
@@ -66,7 +68,7 @@
     </x-slot:actions>
 </x-v2.filter-bar>
 
-@if($type === 'sale' && isset($saleUserStats) && $saleUserStats->isNotEmpty())
+@if(!$financialsHidden && $type === 'sale' && isset($saleUserStats) && $saleUserStats->isNotEmpty())
     <x-v2.panel class="sales-user-stats" :title="__('ui.documents.sales_by_user')">
         <div class="sales-user-grid">
             @php
@@ -105,9 +107,9 @@
                     <th>{{ __('ui.documents.date') }}</th>
                     <th>{{ $partnerLabel }}</th>
                     @if($type !== 'quotation' && config('inventory.warehouses_enabled'))<th>{{ __('ui.documents.warehouse') }}</th>@endif
-                    <th>{{ $type === 'quotation' ? __('ui.documents.validity') : __('ui.documents.payment') }}</th>
+                    @if(!$financialsHidden)<th>{{ $type === 'quotation' ? __('ui.documents.validity') : __('ui.documents.payment') }}</th>@endif
                     @if($showFulfillmentUi)<th>{{ __('ui.warehouse_fulfillment.internal_status') }}</th>@endif
-                    <th>{{ __('ui.documents.total_amount') }}</th>
+                    @if(!$financialsHidden)<th>{{ __('ui.documents.total_amount') }}</th>@endif
                     <th>{{ __('ui.documents.creator') }}</th>
                     <th>{{ __('ui.actions.actions') }}</th>
                 </tr>
@@ -115,16 +117,20 @@
             <tbody>
             @forelse($documents as $document)
                 @php
-                    $statusText = $type === 'quotation'
-                        ? ($document->valid_until?->isPast() ? __('ui.documents.expired') : __('ui.documents.valid_until', ['date' => $document->valid_until?->format('d/m/Y')]))
-                        : ($document->payment_status === 'paid'
-                            ? __('ui.documents.paid')
-                            : (($document->due_date && $document->due_date->isPast())
-                                ? __('ui.documents.overdue')
-                                : __('ui.documents.remaining_debt', ['amount' => $money(max(0, $document->grand_total - $document->paid_amount))])));
-                    $statusClass = $type === 'quotation'
+                    $paymentStatus = $type === 'quotation' ? null : $document->paymentStatusKey();
+                    $statusText = '';
+                    if (! $financialsHidden) {
+                        $statusText = $type === 'quotation'
+                            ? ($document->valid_until?->isPast() ? __('ui.documents.expired') : __('ui.documents.valid_until', ['date' => $document->valid_until?->format('d/m/Y')]))
+                            : ($paymentStatus === 'paid'
+                                ? __('ui.documents.paid')
+                                : (($paymentStatus === 'overdue' || ($document->due_date && $document->due_date->isPast()))
+                                    ? __('ui.documents.overdue')
+                                    : __('ui.documents.remaining_debt', ['amount' => $money(max(0, $document->grand_total - $document->paid_amount))])));
+                    }
+                    $statusClass = $financialsHidden ? '' : ($type === 'quotation'
                         ? ($document->valid_until?->isPast() ? 'overdue' : 'paid')
-                        : $document->payment_status;
+                        : $paymentStatus);
                 @endphp
                 <tr>
                     <td>{{ $document->code }}</td>
@@ -134,7 +140,7 @@
                     </td>
                     <td>{{ $document->partner?->name }}</td>
                     @if($type !== 'quotation' && config('inventory.warehouses_enabled'))<td>{{ $document->warehouse?->name ?: '-' }}</td>@endif
-                    <td><span class="status {{ $statusClass }}">{{ $statusText }}</span></td>
+                    @if(!$financialsHidden)<td><span class="status {{ $statusClass }}">{{ $statusText }}</span></td>@endif
                     @if($showFulfillmentUi)
                         <td>
                             @if($document->fulfillment_mode === 'warehouse')
@@ -146,24 +152,24 @@
                             @endif
                         </td>
                     @endif
-                    <td>
+                    @if(!$financialsHidden)<td>
                         {{ $money($document->grand_total) }}
                         @if($type === 'sale')
                             <small class="document-commercial-status">{{ match($document->commercialSaleStatus()) { 'returned_full' => __('ui.documents.commercial_status_returned_full'), 'returned_partial' => __('ui.documents.commercial_status_returned_partial'), default => __('ui.documents.commercial_status_sold') } }}</small>
                         @endif
-                    </td>
+                    </td>@endif
                     <td>{{ $document->creator?->name }}</td>
                     <td class="row-actions document-actions">
-                        <details class="action-menu" name="document-action-menu">
-                            <summary>{{ __('ui.actions.actions') }}</summary>
-                            <div class="action-menu-panel">
+                        <details class="action-menu" name="document-action-menu" data-document-action-menu data-document-id="{{ $document->id }}">
+                            <summary role="button" aria-expanded="false" aria-haspopup="menu" aria-controls="document-action-menu-panel-desktop-{{ $document->id }}" data-document-action-trigger data-document-id="{{ $document->id }}" aria-label="{{ __('ui.actions.actions') }}: {{ $document->code }}">{{ __('ui.actions.actions') }}</summary>
+                            <div id="document-action-menu-panel-desktop-{{ $document->id }}" class="action-menu-panel" role="menu" aria-label="{{ __('ui.actions.actions') }}: {{ $document->code }}" data-document-action-panel data-document-id="{{ $document->id }}">
                                 @include('documents.partials.actions', ['document' => $document, 'type' => $type])
                             </div>
                         </details>
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="{{ 8 + ($showFulfillmentUi ? 1 : 0) }}">{{ __('ui.documents.empty') }}</td></tr>
+                <tr><td colspan="{{ $desktopColumnCount }}">{{ __('ui.documents.empty') }}</td></tr>
             @endforelse
             </tbody>
         </table>
@@ -172,18 +178,22 @@
     <div class="compact-mobile-list">
         @forelse($documents as $document)
             @php
-                $statusText = $type === 'quotation'
-                    ? ($document->valid_until?->isPast() ? __('ui.documents.expired') : __('ui.documents.valid_until', ['date' => $document->valid_until?->format('d/m/Y')]))
-                    : ($document->payment_status === 'paid'
-                        ? __('ui.documents.paid')
-                        : (($document->due_date && $document->due_date->isPast())
-                            ? __('ui.documents.overdue')
-                            : __('ui.documents.remaining_debt', ['amount' => $money(max(0, $document->grand_total - $document->paid_amount))])));
-                $statusClass = $type === 'quotation'
+                $paymentStatus = $type === 'quotation' ? null : $document->paymentStatusKey();
+                $statusText = '';
+                if (! $financialsHidden) {
+                    $statusText = $type === 'quotation'
+                        ? ($document->valid_until?->isPast() ? __('ui.documents.expired') : __('ui.documents.valid_until', ['date' => $document->valid_until?->format('d/m/Y')]))
+                        : ($paymentStatus === 'paid'
+                            ? __('ui.documents.paid')
+                            : (($paymentStatus === 'overdue' || ($document->due_date && $document->due_date->isPast()))
+                                ? __('ui.documents.overdue')
+                                : __('ui.documents.remaining_debt', ['amount' => $money(max(0, $document->grand_total - $document->paid_amount))])));
+                }
+                $statusClass = $financialsHidden ? '' : ($type === 'quotation'
                     ? ($document->valid_until?->isPast() ? 'overdue' : 'paid')
-                    : $document->payment_status;
+                    : $paymentStatus);
             @endphp
-            <article class="compact-mobile-item">
+            <article class="compact-mobile-item document-mobile-card">
                 <div class="compact-mobile-summary">
                     <button type="button" class="compact-expand" aria-expanded="false" aria-controls="document-detail-{{ $document->id }}">+</button>
                     <div class="compact-mobile-main">
@@ -191,10 +201,10 @@
                         <small>{{ $document->document_date->format('d/m/Y') }} - {{ $document->partner?->name ?: '-' }}</small>
                         <small class="document-updated-at">{{ __('ui.documents.latest_update', ['time' => $document->updated_at?->format('d/m/Y H:i:s')]) }}</small>
                     </div>
-                    <span class="status {{ $statusClass }}">{{ $statusText }}</span>
-                    <details class="action-menu mobile-action-menu compact-mobile-action" name="document-action-menu">
-                        <summary aria-label="{{ __('ui.actions.actions') }}">&#8942;</summary>
-                        <div class="action-menu-panel">
+                    @if(!$financialsHidden)<span class="status {{ $statusClass }} document-mobile-status">{{ $statusText }}</span>@endif
+                    <details class="action-menu mobile-action-menu compact-mobile-action" name="document-action-menu" data-document-action-menu data-document-id="{{ $document->id }}">
+                        <summary role="button" aria-expanded="false" aria-haspopup="menu" aria-controls="document-action-menu-panel-mobile-{{ $document->id }}" data-document-action-trigger data-document-id="{{ $document->id }}" aria-label="{{ __('ui.actions.actions') }}: {{ $document->code }}">&#8942;</summary>
+                        <div id="document-action-menu-panel-mobile-{{ $document->id }}" class="action-menu-panel" role="menu" aria-label="{{ __('ui.actions.actions') }}: {{ $document->code }}" data-document-action-panel data-document-id="{{ $document->id }}">
                             @include('documents.partials.actions', ['document' => $document, 'type' => $type])
                         </div>
                     </details>
@@ -216,7 +226,7 @@
                             </dd>
                         </div>
                     @endif
-                    <div><dt>{{ __('ui.documents.total_amount') }}</dt><dd>{{ $money($document->grand_total) }}</dd></div>
+                    @if(!$financialsHidden)<div><dt>{{ __('ui.documents.total_amount') }}</dt><dd>{{ $money($document->grand_total) }}</dd></div>@endif
                     @if($type === 'sale')
                         <div><dt>{{ __('ui.documents.commercial_status') }}</dt><dd>{{ match($document->commercialSaleStatus()) { 'returned_full' => __('ui.documents.commercial_status_returned_full'), 'returned_partial' => __('ui.documents.commercial_status_returned_partial'), default => __('ui.documents.commercial_status_sold') } }}</dd></div>
                     @endif
@@ -242,6 +252,87 @@ document.querySelectorAll('.compact-expand').forEach(button => button.addEventLi
     button.textContent = open ? '+' : '-';
     detail.hidden = open;
 }));
+const documentActionMenus = [...document.querySelectorAll('[data-document-action-menu]')];
+const actionMenuSafeInset = 8;
+const closeDocumentActionMenu = menu => {
+    menu.open = false;
+    menu.classList.remove('is-viewport-menu');
+    menu.querySelector(':scope > summary')?.setAttribute('aria-expanded', 'false');
+};
+const placeDocumentActionMenu = menu => {
+    if (!menu.open) return;
+    const summary = menu.querySelector(':scope > summary');
+    const panel = menu.querySelector(':scope > .action-menu-panel');
+    if (!summary || !panel) return;
+    menu.classList.add('is-viewport-menu');
+    const summaryRect = summary.getBoundingClientRect();
+    const viewportWidth = document.documentElement.clientWidth;
+    const visualViewport = window.visualViewport;
+    const viewportTop = visualViewport?.offsetTop || 0;
+    const viewportHeight = visualViewport?.height || window.innerHeight;
+    const viewportBottom = viewportTop + viewportHeight - actionMenuSafeInset;
+    const mobileMenuMaxWidth = Math.max(164, viewportWidth - 192);
+    menu.style.setProperty('--document-action-menu-max-width', `${Math.round(viewportWidth <= 700 ? mobileMenuMaxWidth : viewportWidth - 16)}px`);
+    const panelWidth = Math.min(panel.offsetWidth || 164, viewportWidth - 16);
+    const left = viewportWidth <= 700
+        ? actionMenuSafeInset
+        : Math.max(actionMenuSafeInset, Math.min(summaryRect.right - panelWidth, viewportWidth - panelWidth - actionMenuSafeInset));
+    const viewportInnerHeight = Math.max(44, viewportBottom - viewportTop - actionMenuSafeInset);
+    menu.style.setProperty('--document-action-menu-left', `${Math.round(left)}px`);
+    menu.style.setProperty('--document-action-menu-max-height', `${Math.round(viewportInnerHeight)}px`);
+    menu.style.setProperty('--document-action-menu-top', `${Math.round(Math.max(viewportTop + actionMenuSafeInset, summaryRect.bottom + 6))}px`);
+
+    const panelHeight = panel.getBoundingClientRect().height;
+    const belowTop = summaryRect.bottom + 6;
+    const aboveSpace = summaryRect.top - viewportTop - actionMenuSafeInset - 6;
+    const belowSpace = viewportBottom - belowTop;
+    const opensAbove = panelHeight > belowSpace && aboveSpace >= belowSpace;
+    const availableHeight = Math.max(44, opensAbove ? aboveSpace : belowSpace);
+    const top = opensAbove
+        ? Math.max(viewportTop + actionMenuSafeInset, summaryRect.top - Math.min(panelHeight, availableHeight) - 6)
+        : Math.max(viewportTop + actionMenuSafeInset, belowTop);
+    const finalAvailableHeight = Math.max(44, Math.floor(Math.min(availableHeight, viewportBottom - top)));
+    menu.style.setProperty('--document-action-menu-max-height', `${finalAvailableHeight}px`);
+    menu.style.setProperty('--document-action-menu-top', `${Math.floor(top)}px`);
+    requestAnimationFrame(() => {
+        if (!menu.open) return;
+        const finalRect = panel.getBoundingClientRect();
+        if (finalRect.bottom <= viewportBottom) return;
+        const correctedTop = Math.max(viewportTop + actionMenuSafeInset, Math.floor(finalRect.top - (finalRect.bottom - viewportBottom) - 1));
+        menu.style.setProperty('--document-action-menu-top', `${correctedTop}px`);
+        menu.style.setProperty('--document-action-menu-max-height', `${Math.max(44, Math.floor(viewportBottom - correctedTop))}px`);
+    });
+};
+documentActionMenus.forEach(menu => {
+    const trigger = menu.querySelector(':scope > summary');
+    trigger?.addEventListener('click', event => {
+        event.preventDefault();
+        menu.open = !menu.open;
+    });
+    menu.addEventListener('toggle', () => {
+    trigger?.setAttribute('aria-expanded', String(menu.open));
+    if (!menu.open) {
+        menu.classList.remove('is-viewport-menu');
+        return;
+    }
+    documentActionMenus.filter(other => other !== menu).forEach(closeDocumentActionMenu);
+    requestAnimationFrame(() => requestAnimationFrame(() => placeDocumentActionMenu(menu)));
+    });
+});
+document.addEventListener('click', event => documentActionMenus.forEach(menu => {
+    if (menu.open && !menu.contains(event.target)) closeDocumentActionMenu(menu);
+}));
+document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const openMenu = documentActionMenus.find(menu => menu.open);
+    if (!openMenu) return;
+    event.preventDefault();
+    closeDocumentActionMenu(openMenu);
+    openMenu.querySelector(':scope > summary')?.focus();
+});
+window.addEventListener('resize', () => documentActionMenus.filter(menu => menu.open).forEach(placeDocumentActionMenu));
+document.addEventListener('scroll', () => documentActionMenus.filter(menu => menu.open).forEach(closeDocumentActionMenu), true);
+window.visualViewport?.addEventListener('resize', () => documentActionMenus.filter(menu => menu.open).forEach(placeDocumentActionMenu));
 document.querySelectorAll('.filter-date-pair').forEach(pair => {
     const display = pair.querySelector('[data-filter-date-display]');
     const picker = pair.querySelector('[data-filter-date-picker]');

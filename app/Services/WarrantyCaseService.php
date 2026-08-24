@@ -8,7 +8,9 @@ use App\Models\SerialNumber;
 use App\Models\StockMovement;
 use App\Models\WarrantyCase;
 use App\Models\WarrantyCaseItem;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -48,6 +50,26 @@ class WarrantyCaseService
             : self::REPAIR_TRANSITIONS;
 
         return $map[$case->status] ?? [];
+    }
+
+    public function assignees(): EloquentCollection
+    {
+        return User::query()
+            ->where('active', true)
+            ->with('permissions')
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (User $user): bool => $this->isEligibleAssignee($user))
+            ->values();
+    }
+
+    public function expectedReturnDate(?string $receivedDate, ?int $days): ?string
+    {
+        if (! $receivedDate || ! $days) {
+            return null;
+        }
+
+        return Carbon::parse($receivedDate)->startOfDay()->addDays($days)->toDateString();
     }
 
     public function serialInfo(string $serialText, ?int $categoryId = null, ?int $productId = null): array
@@ -149,6 +171,7 @@ class WarrantyCaseService
     public function create(array $data, int $userId): WarrantyCase
     {
         return DB::transaction(function () use ($data, $userId): WarrantyCase {
+            $this->assertEligibleAssignee($data['assigned_to'] ?? null);
             $legacyInput = ! isset($data['items']);
             $submittedItems = $data['items'] ?? [[
                 'serial_text' => $data['serial_text'] ?? '',
@@ -268,11 +291,10 @@ class WarrantyCaseService
                 ]);
             }
 
-            if (! empty($data['expected_return_days'])) {
-                $data['expected_return_date'] = Carbon::parse($data['received_date'])
-                    ->addDays((int) $data['expected_return_days'])
-                    ->toDateString();
-            }
+            $data['expected_return_date'] = $this->expectedReturnDate(
+                $data['received_date'],
+                isset($data['expected_return_days']) ? (int) $data['expected_return_days'] : null,
+            );
 
             unset($data['items'], $data['product_category_id'], $data['_serial_reservation_token']);
             [$firstItem, $firstInfo] = $resolvedItems[0];
@@ -351,6 +373,21 @@ class WarrantyCaseService
         return DB::transaction(function () use ($case, $data, $userId): WarrantyCase {
             $case = WarrantyCase::query()->lockForUpdate()->findOrFail($case->id);
             $to = $data['status'];
+
+            if (array_key_exists('assigned_to', $data) && $data['assigned_to'] !== null && $data['assigned_to'] !== '') {
+                $this->assertEligibleAssignee((int) $data['assigned_to']);
+            } else {
+                unset($data['assigned_to']);
+            }
+
+            if ($case->expected_return_days) {
+                $data['expected_return_date'] = $this->expectedReturnDate(
+                    $case->received_date?->toDateString(),
+                    $case->expected_return_days,
+                );
+            } else {
+                unset($data['expected_return_date']);
+            }
 
             $returnedCode = $this->postedCustomerReturnForCase($case);
             if ($returnedCode) {
@@ -459,6 +496,27 @@ class WarrantyCaseService
 
             return $case;
         });
+    }
+
+    private function assertEligibleAssignee(mixed $assigneeId): void
+    {
+        if ($assigneeId === null || $assigneeId === '') {
+            return;
+        }
+
+        $assignee = User::query()->with('permissions')->find($assigneeId);
+        if (! $assignee || ! $assignee->active || ! $this->isEligibleAssignee($assignee)) {
+            throw ValidationException::withMessages([
+                'assigned_to' => __('ui.warranty_case_service.assignee_not_eligible'),
+            ]);
+        }
+    }
+
+    private function isEligibleAssignee(User $user): bool
+    {
+        return $user->isAdmin()
+            || $user->permissionRole() === 'warranty'
+            || $user->canDo('warranty_cases', 'edit');
     }
 
     private function reserveReplacementSerial(WarrantyCase $case, array $data, int $userId, $item = null): void

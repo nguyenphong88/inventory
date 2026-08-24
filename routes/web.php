@@ -76,7 +76,7 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
         Route::post('conversations', [InternalChatController::class, 'conversation'])->name('conversations');
         Route::get('conversations/{conversation}/messages', [InternalChatController::class, 'messages'])->name('messages');
         Route::post('conversations/{conversation}/messages', [InternalChatController::class, 'send'])->name('send');
-        Route::patch('conversations/{conversation}/read', [InternalChatController::class, 'read'])->name('read');
+        Route::post('conversations/{conversation}/read', [InternalChatController::class, 'read'])->name('read');
     });
     Route::get('session-conflict/pending', [SessionConflictController::class, 'pending'])->name('session-conflict.pending');
     Route::post('session-conflict/{loginRequest}/approve', [SessionConflictController::class, 'approve'])->name('session-conflict.approve');
@@ -207,6 +207,7 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     });
     Route::middleware('permission:warehouse,edit')->group(function (): void {
         Route::put('warehouses/{warehouse}', [WarehouseController::class, 'update'])->name('warehouses.update');
+        Route::post('warehouses/{warehouse}/system-zones', [WarehouseController::class, 'ensureSystemZones'])->name('warehouses.system-zones.ensure');
     });
     Route::middleware('permission:equipment,create')->group(function (): void {
         Route::post('equipment-usage', [EquipmentUsageController::class, 'store'])->name('equipment.store');
@@ -255,9 +256,11 @@ Route::middleware(['auth','current.session','protect.employee.deletes'])->group(
     Route::delete('system/activity-logs', [AuditController::class, 'clearActivity'])->middleware('permission:logs,delete')->name('audit.activity.clear');
     Route::middleware('permission:updates,view')->group(function (): void {
         Route::get('system/info', [SystemController::class, 'info'])->name('system.info');
+        Route::get('system/license', [SystemController::class, 'license'])->name('system.license');
+    });
+    Route::middleware(['permission:updates,view', 'role:super_admin'])->group(function (): void {
         Route::get('system/updates', [SystemUpdateController::class, 'index'])->name('system.updates');
         Route::get('system/updates/pdf-test', [SystemUpdateController::class, 'pdfTest'])->name('system.updates.pdf-test');
-        Route::get('system/license', [SystemController::class, 'license'])->name('system.license');
     });
     Route::post('system/reset-data', [SystemController::class, 'resetData'])->middleware('role:super_admin')->name('system.reset-data');
     Route::middleware(['permission:updates,manage', 'role:super_admin'])->group(function (): void {

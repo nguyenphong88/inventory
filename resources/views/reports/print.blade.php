@@ -1,6 +1,11 @@
 @php
     $money = fn ($value) => number_format((int) $value, 0, ',', '.') . config('inventory.currency_suffix', __('ui.common.currency_suffix'));
-    $dateText = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->format('d/m/Y') : '-';
+    $periodText = ($filters['from'] ?? null) || ($filters['to'] ?? null)
+        ? implode(' - ', array_filter([
+            ($filters['from'] ?? null) ? \Illuminate\Support\Carbon::parse($filters['from'])->format('d/m/Y') : null,
+            ($filters['to'] ?? null) ? \Illuminate\Support\Carbon::parse($filters['to'])->format('d/m/Y') : null,
+        ]))
+        : __('ui.reports.all_period');
 @endphp
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -47,7 +52,7 @@
         <div class="meta">
             <div>{{ __('ui.reports.generated_at') }}: <strong>{{ $generatedAt->format('d/m/Y H:i') }}</strong></div>
             @if($type !== 'inventory')
-                <div>{{ __('ui.reports.period') }}: <strong>{{ $dateText($filters['from']) }} - {{ $dateText($filters['to']) }}</strong></div>
+                <div>{{ __('ui.reports.period') }}: <strong>{{ $periodText }}</strong></div>
             @else
                 <div>{{ __('ui.reports.warehouse') }}: <strong>{{ optional($warehouses->firstWhere('id', $filters['warehouse_id']))->name ?: __('ui.reports.all_warehouses') }}</strong></div>
             @endif

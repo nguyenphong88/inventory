@@ -7,7 +7,6 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\SerialNumber;
 use App\Models\Unit;
-use App\Models\User;
 use App\Models\WarrantyCase;
 use App\Models\WarrantyCaseItem;
 use App\Models\ShippingMethod;
@@ -137,7 +136,7 @@ class WarrantyCaseController extends Controller
         $attachments->save($request,$case,'intake');
         return redirect()->route('warranty-cases.show',$case)->with('success', __('ui.warranty_cases.created', ['code' => $case->code]));
     }
-    public function show(WarrantyCase $warrantyCase,?WarrantyCaseService $service=null): View{$this->ensureEnabled();$service??=app(WarrantyCaseService::class);$warrantyCase->load(['product.category.parent','items.product.category.parent','items.category.parent','items.serialNumber.customerAsset','items.originalCustomer','items.saleDocument','items.replacementSerial','customer','originalCustomer','saleDocument','creator','assignee','externalPartner','replacementSerial','shipments.method','shipments.staff','events.user','attachments.uploader']);return view('warranty-cases.show',['case'=>$warrantyCase,'statuses'=>$this->statuses(),'nextStatuses'=>$service->transitionsFor($warrantyCase),'suppliers'=>Partner::query()->whereIn('role',['supplier','both'])->orderBy('name')->get(),'users'=>User::query()->orderBy('name')->get(),'replacementSerialsByProduct'=>\App\Models\SerialNumber::query()->with('warehouse')->whereIn('product_id',$warrantyCase->items->pluck('product_id')->push($warrantyCase->product_id)->unique())->where('status','available')->orderBy('serial')->get()->groupBy('product_id')]);}
+    public function show(WarrantyCase $warrantyCase,?WarrantyCaseService $service=null): View{$this->ensureEnabled();$service??=app(WarrantyCaseService::class);$warrantyCase->load(['product.category.parent','items.product.category.parent','items.category.parent','items.serialNumber.customerAsset','items.originalCustomer','items.saleDocument','items.replacementSerial','customer','originalCustomer','saleDocument','creator','assignee','externalPartner','replacementSerial','shipments.method','shipments.staff','events.user','attachments.uploader']);return view('warranty-cases.show',['case'=>$warrantyCase,'statuses'=>$this->statuses(),'nextStatuses'=>$service->transitionsFor($warrantyCase),'suppliers'=>Partner::query()->whereIn('role',['supplier','both'])->orderBy('name')->get(),'users'=>$service->assignees(),'expectedReturnDate'=>$service->expectedReturnDate($warrantyCase->received_date?->toDateString(),$warrantyCase->expected_return_days)??$warrantyCase->expected_return_date?->toDateString(),'replacementSerialsByProduct'=>\App\Models\SerialNumber::query()->with('warehouse')->whereIn('product_id',$warrantyCase->items->pluck('product_id')->push($warrantyCase->product_id)->unique())->where('status','available')->orderBy('serial')->get()->groupBy('product_id')]);}
     public function manufacturerSerial(Request $request, WarrantyCase $warrantyCase, WarrantyCaseItem $item, SerialIdentityService $identities): RedirectResponse
     {
         $this->ensureEnabled();
@@ -161,7 +160,7 @@ class WarrantyCaseController extends Controller
         $data=$request->validate(['status'=>['required','string','max:40'],'action'=>['nullable','string','max:60'],'note'=>['nullable','string'],'assigned_to'=>['nullable','exists:users,id'],'external_partner_id'=>['nullable','exists:partners,id'],'provider_outcome'=>['nullable','in:repaired,replaced,refunded,rejected,returned_unchanged'],'provider_compensation_amount'=>['nullable','integer','min:0'],'provider_note'=>['nullable','string'],'diagnosis'=>['nullable','string'],'denial_reason'=>['nullable','string'],'resolution'=>['nullable','in:repaired,replaced,returned_unchanged,refunded,service_completed'],'resolution_note'=>['nullable','string'],'expected_return_date'=>['nullable','date'],'service_estimate'=>['nullable','integer','min:0'],'service_cost'=>['nullable','integer','min:0'],'refund_amount'=>['nullable','integer','min:0'],'replacement_serial_id'=>['nullable','exists:serial_numbers,id'],'external_provider'=>['nullable','in:dropbox,box,external'],'external_url'=>['nullable','url','max:1000'],'external_label'=>['nullable','string','max:255']]);
         $data=array_merge($data,$itemData);
         $this->validateAttachments($request);$service->transition($warrantyCase,$data,(int)$request->user()->id);$attachments->save($request,$warrantyCase,$data['status']);
-        return back()->with('success', __('ui.warranty_cases.updated'));
+        return redirect()->route('warranty-cases.show', $warrantyCase)->with('success', __('ui.warranty_cases.updated'));
     }
     public function destroy(WarrantyCase $warrantyCase): RedirectResponse
     {
@@ -206,7 +205,7 @@ class WarrantyCaseController extends Controller
         $categories = ProductCategory::treeOptions();
         $categoryDescendants = ProductCategory::descendantMap($categories);
 
-        return ['products'=>Product::query()->with('category.parent')->orderBy('name')->get(),'categories'=>$categories,'categoryDescendants'=>$categoryDescendants,'units'=>Unit::query()->orderBy('name')->get(),'customers'=>Partner::query()->whereIn('role',['customer','both'])->orderBy('name')->get(),'users'=>User::query()->orderBy('name')->get(),'shippingMethods'=>config('inventory.shipping_enabled')?ShippingMethod::query()->where('active',true)->orderBy('name')->get():collect()];
+        return ['products'=>Product::query()->with('category.parent')->orderBy('name')->get(),'categories'=>$categories,'categoryDescendants'=>$categoryDescendants,'units'=>Unit::query()->orderBy('name')->get(),'customers'=>Partner::query()->whereIn('role',['customer','both'])->orderBy('name')->get(),'users'=>app(WarrantyCaseService::class)->assignees(),'shippingMethods'=>config('inventory.shipping_enabled')?ShippingMethod::query()->where('active',true)->orderBy('name')->get():collect()];
     }
     private function statuses(): array{return ['received'=>__('ui.warranty_cases.status_received'),'inspecting'=>__('ui.warranty_cases.status_inspecting'),'sent_provider'=>__('ui.warranty_cases.status_sent_provider'),'provider_rejected'=>__('ui.warranty_cases.status_provider_rejected'),'repairing'=>__('ui.warranty_cases.status_repairing'),'awaiting_replacement'=>__('ui.warranty_cases.status_awaiting_replacement'),'ready_return'=>__('ui.warranty_cases.status_ready_return'),'rejected'=>__('ui.warranty_cases.status_rejected'),'returned'=>__('ui.warranty_cases.status_returned'),'refunded'=>__('ui.warranty_cases.status_refunded')];}
     private function ensureEnabled(): void{abort_unless(config('inventory.warranty_management_enabled'),404);}

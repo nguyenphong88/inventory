@@ -219,11 +219,7 @@ class InventoryReturnController extends Controller
         $locations = [];
         foreach ($return->items as $item) {
             $serial = $item->serialNumber;
-            if (! $serial instanceof SerialNumber || ! $this->isNotNewSellable($serial) || ! $this->canViewSerialLocation($serial)) {
-                continue;
-            }
-
-            if (! $serial->warehouse) {
+            if (! $serial instanceof SerialNumber || ! $this->canViewSerialLocation($serial)) {
                 continue;
             }
 
@@ -233,20 +229,13 @@ class InventoryReturnController extends Controller
             }
 
             $locations[$item->getKey()] = [
-                'warehouse' => $serial->warehouse->name,
-                'zone' => $zone?->name,
+                'status' => $serial->status,
+                'warehouse' => $serial->warehouse?->name,
+                'zone' => $this->localizedZoneName($zone),
             ];
         }
 
         return $locations;
-    }
-
-    private function isNotNewSellable(SerialNumber $serial): bool
-    {
-        return $serial->status !== 'available'
-            || $serial->condition !== 'new'
-            || $serial->disposition !== null
-            || $serial->inventoryZone?->code !== InventoryZone::SELLABLE;
     }
 
     private function canViewSerialLocation(SerialNumber $serial): bool
@@ -260,6 +249,20 @@ class InventoryReturnController extends Controller
             'quarantine' => $user?->canDo('inventory', 'view_quarantine') ?? false,
             'defective' => $user?->canDo('inventory', 'manage_defective') ?? false,
             default => false,
+        };
+    }
+
+    private function localizedZoneName(?InventoryZone $zone): ?string
+    {
+        if (! $zone) {
+            return null;
+        }
+
+        return match ($zone->code) {
+            InventoryZone::SELLABLE => __('ui.inventory_page.saleable_zone'),
+            InventoryZone::QUARANTINE => __('ui.inventory_page.zone_quarantine'),
+            InventoryZone::DEFECTIVE => __('ui.inventory_page.zone_defective'),
+            default => $zone->name,
         };
     }
 }

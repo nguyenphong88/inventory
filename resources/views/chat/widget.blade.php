@@ -1,19 +1,19 @@
 <style>
 body.menu-open #internal-chat{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 #internal-chat.internal-chat{font:inherit!important;color:var(--text,#e8eef6)!important}
-#internal-chat .chat-open-control{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
-#internal-chat .chat-toggle{display:flex!important;align-items:center!important;gap:8px!important;width:max-content!important;background:var(--primary,#3490f3)!important;border:1px solid var(--primary,#3490f3)!important;border-radius:6px!important;padding:9px 13px!important;color:#fff!important;box-shadow:var(--shadow,0 14px 34px rgba(0,0,0,.34))!important;font-weight:700!important;cursor:pointer!important}
+#internal-chat .chat-toggle{display:flex!important;align-items:center!important;gap:8px!important;min-height:44px!important;width:max-content!important;background:var(--primary,#3490f3)!important;border:1px solid var(--primary,#3490f3)!important;border-radius:6px!important;padding:9px 13px!important;color:#fff!important;box-shadow:var(--shadow,0 14px 34px rgba(0,0,0,.34))!important;font-weight:700!important;cursor:pointer!important}
 #internal-chat .chat-toggle b{display:inline-grid!important;place-items:center!important;min-width:22px!important;height:22px!important;border-radius:999px!important;background:var(--danger,#ef6262)!important;color:#fff!important;font-size:12px!important}
 #internal-chat .chat-panel{display:none!important;width:min(680px,calc(100vw - 32px))!important;margin-bottom:10px!important;background:var(--surface,#17202d)!important;border:1px solid var(--border,#334155)!important;border-radius:12px!important;box-shadow:var(--shadow,0 14px 34px rgba(0,0,0,.34))!important;overflow:hidden!important;grid-template-rows:auto minmax(0,1fr)!important}
-#internal-chat .chat-open-control:checked~.chat-panel,#internal-chat[data-open="1"] .chat-panel{display:grid!important}
+#internal-chat[data-open="1"] .chat-panel{display:grid!important}
 #internal-chat .chat-header{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:12px 14px!important;border-bottom:1px solid var(--border,#334155)!important;background:var(--surface-2,#111a26)!important}
+#internal-chat #chat-hide{min-width:44px!important;min-height:44px!important}
 #internal-chat .chat-header strong{display:block!important;font-weight:700!important}
 #internal-chat .chat-header small{display:block!important;color:var(--muted,#a8b5c2)!important}
 #internal-chat .chat-body{display:grid!important;grid-template-columns:220px minmax(0,1fr)!important;min-height:0!important;overflow:hidden!important}
 #internal-chat .chat-sidebar{border-right:1px solid var(--border,#334155)!important;padding:10px!important;display:grid!important;grid-template-rows:auto minmax(0,1fr)!important;gap:10px!important;min-width:0!important;min-height:0!important;overflow:hidden!important}
 #internal-chat .chat-sidebar input{width:100%!important;min-width:0!important}
 #internal-chat .chat-list{display:grid!important;align-content:start!important;gap:6px!important;overflow:auto!important;min-height:0!important}
-#internal-chat .chat-list-item{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;text-align:left!important;padding:9px!important;border-radius:8px!important;width:100%!important}
+#internal-chat .chat-list-item{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:44px!important;text-align:left!important;padding:9px!important;border-radius:8px!important;width:100%!important}
 #internal-chat .chat-list-item.active{border-color:var(--primary,#3490f3)!important;background:color-mix(in srgb,var(--primary,#3490f3) 12%,var(--surface,#17202d))!important}
 #internal-chat .chat-list-item span{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important}
 #internal-chat .chat-list-item small{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;color:var(--muted,#a8b5c2)!important}
@@ -29,18 +29,18 @@ body.menu-open #internal-chat{visibility:hidden!important;opacity:0!important;po
 #internal-chat .chat-message time{display:block!important;text-align:right!important;color:var(--muted,#a8b5c2)!important;font-size:11px!important}
 #internal-chat .chat-form{border-top:1px solid var(--border,#334155)!important;padding:10px!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;background:var(--surface,#17202d)!important}
 #internal-chat .chat-emoji{grid-column:1/-1!important;display:flex!important;gap:5px!important;flex-wrap:wrap!important}
-#internal-chat .chat-emoji button{padding:5px 8px!important}
+#internal-chat .chat-emoji button{min-width:44px!important;min-height:44px!important;padding:5px 8px!important}
 #internal-chat .chat-form textarea{min-height:48px!important;max-height:110px!important;width:100%!important;resize:vertical!important}
 #internal-chat .chat-form .primary{align-self:end!important;min-height:48px!important}
 @media(max-width:700px){#internal-chat .chat-panel{width:auto!important;margin-bottom:0!important}#internal-chat .chat-body{grid-template-columns:1fr!important;grid-template-rows:minmax(96px,35%) minmax(0,1fr)!important}#internal-chat .chat-sidebar{border-right:0!important;border-bottom:1px solid var(--border,#334155)!important;min-height:0!important;max-height:none!important}#internal-chat .chat-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;min-height:0!important;max-height:none!important;overflow:auto!important}#internal-chat .chat-list-item{min-width:0!important}#internal-chat .chat-message>div{max-width:92%!important}}
 </style>
 <section class="internal-chat" id="internal-chat" data-open="0" aria-label="{{ __('ui.chat.label') }}">
-    <input type="checkbox" class="chat-open-control" id="chat-open-control" aria-hidden="true">
-    <label class="chat-toggle" id="chat-toggle" for="chat-open-control" role="button" aria-expanded="false">
-        <span>{{ __('ui.chat.title') }}</span>
+    <button type="button" class="chat-toggle" id="chat-toggle" aria-controls="chat-panel" aria-expanded="false" aria-label="{{ __('ui.chat.title') }}" title="{{ __('ui.chat.title') }}">
+        <svg class="chat-toggle-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5A3.5 3.5 0 0 1 7.5 2h9A3.5 3.5 0 0 1 20 5.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-4.4 3.3c-.7.5-1.6 0-1.6-.9V15A3.5 3.5 0 0 1 4 11.5v-6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 8h8M8 11h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="chat-toggle-label">{{ __('ui.chat.title') }}</span>
         <b id="chat-unread" hidden>0</b>
-    </label>
-    <div class="chat-panel" id="chat-panel">
+    </button>
+    <div class="chat-panel" id="chat-panel" aria-hidden="true">
         <header class="chat-header">
             <div>
                 <strong>{{ __('ui.chat.title') }}</strong>
@@ -50,7 +50,7 @@ body.menu-open #internal-chat{visibility:hidden!important;opacity:0!important;po
         </header>
         <div class="chat-body">
             <aside class="chat-sidebar">
-                <input id="chat-user-filter" placeholder="{{ __('ui.chat.search_user') }}" autocomplete="off">
+                <input id="chat-user-filter" aria-label="{{ __('ui.chat.search_user') }}" placeholder="{{ __('ui.chat.search_user') }}" autocomplete="off">
                 <div class="chat-list" id="chat-list"></div>
             </aside>
             <section class="chat-room">
@@ -81,6 +81,7 @@ window.internalChatConfig = {
     bootstrapUrl: @json(route('chat.bootstrap')),
     conversationsUrl: @json(route('chat.conversations')),
     messagesBase: @json(url('/internal-chat/conversations')),
+    readBase: @json(url('/internal-chat/conversations')),
     csrf: @json(csrf_token()),
     currentUserId: @json(auth()->id())
 };
@@ -92,21 +93,38 @@ window.inventoryChatFallback = function () {
     const toggle = document.getElementById('chat-toggle');
     const panel = document.getElementById('chat-panel');
     const hide = document.getElementById('chat-hide');
-    if (!root || !control || !toggle || !panel || toggle.dataset.fallbackReady === '1') return;
+    if (!root || !toggle || !panel || toggle.dataset.fallbackReady === '1') return;
     const setOpen = open => {
+        if (!open && panel.contains(document.activeElement)) {
+            document.activeElement.blur?.();
+            root.dataset.open = '0';
+            toggle.setAttribute('aria-expanded', 'false');
+            panel.setAttribute('aria-hidden', 'true');
+            queueMicrotask(() => requestAnimationFrame(() => toggle.focus({ preventScroll: true })));
+            return;
+        }
         root.dataset.open = open ? '1' : '0';
-        control.checked = open;
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        panel.setAttribute('aria-hidden', open ? 'false' : 'true');
         try { localStorage.setItem('inventory-chat-open', open ? '1' : '0'); } catch (_) {}
     };
     toggle.dataset.fallbackReady = '1';
-    control.addEventListener('change', () => setOpen(control.checked));
+    toggle.onclick = () => setOpen(root.dataset.open !== '1');
     hide?.addEventListener('click', event => {
         event.preventDefault();
         event.stopPropagation();
         setOpen(false);
     });
-    try { if (localStorage.getItem('inventory-chat-open') === '1') setOpen(true); } catch (_) {}
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && root.dataset.open === '1') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            window.inventoryFloatingLayer?.set('chat', false);
+            setOpen(false);
+        }
+    });
+    // Route loads always begin with the launcher closed; conversation data remains server-backed.
+    try { localStorage.setItem('inventory-chat-open', '0'); } catch (_) {}
 };
 window.inventoryChatFallback();
 document.addEventListener('DOMContentLoaded', window.inventoryChatFallback);
@@ -216,6 +234,10 @@ window.inventoryChatWidgetClient = function () {
             if (!onlyNew) lastMessageId = 0;
             appendMessages(Array.isArray(data.messages) ? data.messages : []);
             setUnread(data.unread);
+            if (!onlyNew) {
+                const markRead = await fetch(`${config.readBase}/${activeConversation.id}/read`, {method:'POST', headers, credentials:'same-origin'});
+                if (markRead.ok) setUnread((await markRead.json()).unread);
+            }
         } catch (error) {
             show(`<p class="muted">${escapeHtml(error.message || i18n.messages_failed || 'Could not load messages.')}</p>`);
         }

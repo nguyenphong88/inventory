@@ -384,7 +384,8 @@ form:has(.document-items-section) {
     --ui-z-floating-chat: 500;
     --ui-z-floating-launcher: 510;
     --ui-z-floating-panel: 520;
-    --ui-page-safe-bottom: calc(var(--ui-float-base-bottom) + var(--ui-chat-control-height) + var(--ui-float-gap) + var(--ui-assistant-launcher-height) + var(--ui-float-gap));
+    --ui-float-content-clearance: 24px;
+    --ui-page-safe-bottom: calc(var(--ui-float-base-bottom) + var(--ui-chat-control-height) + var(--ui-float-gap) + var(--ui-assistant-launcher-height) + var(--ui-float-gap) + var(--ui-float-content-clearance));
     --ui-page-safe-bottom-mobile: var(--ui-page-safe-bottom);
 }
 
@@ -430,13 +431,42 @@ body[data-floating-layer="menu"] .assistant-panel {
     pointer-events: none;
 }
 
+.mobile-floating-dock {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 0 24px 24px 0;
+    pointer-events: none;
+    z-index: 75;
+}
+
+.mobile-floating-dock #internal-chat.internal-chat,
+.mobile-floating-dock .operation-assistant {
+    position: static !important;
+    width: 52px;
+    height: 52px;
+    margin: 0 !important;
+    pointer-events: auto;
+    flex: 0 0 52px;
+    overflow: visible;
+}
+.mobile-floating-dock #internal-chat.internal-chat { z-index: 92; }
+.mobile-floating-dock .operation-assistant { z-index: 91; }
+.mobile-floating-dock #internal-chat .chat-toggle,
+.mobile-floating-dock .assistant-launch { position: static !important; z-index: 1; pointer-events: auto; }
+
 @media(max-width:700px) {
     :root {
         --ui-float-edge: 12px;
         --ui-assistant-launcher-height: 52px;
         --ui-mobile-nav-reserve: calc(64px + max(8px, env(safe-area-inset-bottom)));
         --ui-float-base-bottom: calc(var(--ui-mobile-nav-reserve) + var(--ui-float-gap));
-        --ui-page-safe-bottom-mobile: calc(var(--ui-float-base-bottom) + var(--ui-chat-control-height) + var(--ui-float-gap) + var(--ui-assistant-launcher-height) + var(--ui-float-gap));
+        --ui-page-safe-bottom-mobile: calc(var(--ui-float-base-bottom) + var(--ui-chat-control-height) + var(--ui-float-gap) + var(--ui-assistant-launcher-height) + var(--ui-float-gap) + var(--ui-float-content-clearance));
     }
 
     .app-shell-v1200 .main {
@@ -451,19 +481,19 @@ body[data-floating-layer="menu"] .assistant-panel {
 
     #internal-chat.internal-chat {
         right: var(--ui-float-edge);
-        bottom: var(--ui-float-base-bottom);
+        bottom: calc(var(--ui-float-base-bottom) + var(--ui-float-content-clearance));
     }
 
     body.has-internal-chat.app-shell-v1200 #internal-chat.internal-chat {
         right: var(--ui-float-edge);
-        bottom: var(--ui-float-base-bottom);
+        bottom: calc(var(--ui-float-base-bottom) + var(--ui-float-content-clearance));
     }
 
     #internal-chat .chat-panel {
         position: fixed;
         left: 10px;
         right: 10px;
-        bottom: calc(var(--ui-float-base-bottom) + var(--ui-chat-control-height) + var(--ui-float-gap));
+        bottom: calc(var(--ui-float-base-bottom) + var(--ui-chat-control-height) + var(--ui-float-gap) + var(--ui-float-content-clearance));
         height: min(620px, calc(var(--ui-visual-viewport-height) - var(--ui-float-base-bottom) - var(--ui-chat-control-height) - var(--ui-float-gap) - var(--ui-float-edge)));
         max-height: calc(var(--ui-visual-viewport-height) - var(--ui-float-base-bottom) - var(--ui-chat-control-height) - var(--ui-float-gap) - var(--ui-float-edge));
         min-height: 0;
@@ -484,14 +514,295 @@ body[data-floating-layer="menu"] .assistant-panel {
     }
 
     body[data-floating-layer="chat"] #internal-chat .chat-panel {
-        bottom: var(--ui-float-base-bottom);
+        bottom: calc(var(--ui-float-base-bottom) + var(--ui-float-content-clearance));
         height: min(620px, calc(var(--ui-visual-viewport-height) - var(--ui-float-base-bottom) - var(--ui-float-edge)));
         max-height: calc(var(--ui-visual-viewport-height) - var(--ui-float-base-bottom) - var(--ui-float-edge));
     }
 
     body[data-floating-layer="assistant"] .assistant-panel {
-        inset: auto 0 var(--ui-float-base-bottom);
+        inset: auto 0 calc(var(--ui-float-base-bottom) + var(--ui-float-content-clearance));
         max-height: calc(var(--ui-visual-viewport-height) - var(--ui-float-base-bottom) - var(--ui-float-edge));
+    }
+}
+
+@media(max-width:640px) {
+    .mobile-floating-dock {
+        inset: 0;
+        flex-direction: row;
+        gap: 12px;
+        padding: 0 16px calc(var(--ui-mobile-nav-reserve) + 16px + env(safe-area-inset-bottom)) 16px;
+    }
+
+    .mobile-floating-dock #internal-chat.internal-chat,
+    .mobile-floating-dock .operation-assistant {
+        position: static !important;
+        inset: auto;
+        top: auto;
+        right: auto;
+        bottom: auto;
+        left: auto;
+        transform: none !important;
+        margin: 0 !important;
+        min-width: 0;
+        width: 52px;
+        height: 52px;
+        max-width: 52px;
+        display: flex !important;
+        pointer-events: auto;
+    }
+
+    .mobile-floating-dock #internal-chat .chat-toggle,
+    .mobile-floating-dock .assistant-launch {
+        position: static !important;
+        inset: auto;
+        transform: none !important;
+        margin: 0 !important;
+        width: 52px !important;
+        min-width: 52px !important;
+        max-width: 52px !important;
+        height: 52px !important;
+        min-height: 52px !important;
+        max-height: 52px !important;
+        padding: 0 !important;
+        border-radius: 999px !important;
+        justify-content: center;
+        align-items: center;
+        gap: 0 !important;
+        overflow: visible;
+        pointer-events: auto;
+    }
+
+    .mobile-floating-dock #internal-chat .chat-toggle span,
+    .mobile-floating-dock .assistant-launch span:not(:first-child) { display: none !important; }
+    .mobile-floating-dock #internal-chat .chat-toggle b { position: absolute; top: -3px; right: -3px; min-width: 20px !important; height: 20px !important; }
+    .mobile-floating-dock .assistant-launch span:first-child { font-size: 22px; }
+    .mobile-floating-dock #internal-chat.internal-chat { right: auto; bottom: auto; }
+    .mobile-floating-dock .operation-assistant { right: auto; bottom: auto; }
+    .mobile-floating-dock:has(#internal-chat[hidden]) .operation-assistant,
+    .mobile-floating-dock:has(#internal-chat[style*="display: none"]) .operation-assistant { right: 0; }
+    .mobile-floating-dock:has(.operation-assistant[hidden]) #internal-chat.internal-chat,
+    .mobile-floating-dock:has(.operation-assistant[style*="display: none"]) #internal-chat.internal-chat { right: 0; }
+
+    .mobile-floating-dock #internal-chat .chat-panel,
+    .mobile-floating-dock .assistant-panel,
+    .mobile-floating-dock .assistant-backdrop {
+        position: fixed;
+    }
+
+    .mobile-floating-dock #internal-chat .chat-panel {
+        left: 10px;
+        right: 10px;
+        bottom: calc(var(--ui-mobile-nav-reserve) + env(safe-area-inset-bottom));
+        max-height: calc(var(--ui-visual-viewport-height) - var(--ui-mobile-nav-reserve) - var(--ui-float-edge));
+    }
+
+    .mobile-floating-dock .assistant-panel {
+        inset: auto 0 calc(var(--ui-mobile-nav-reserve) + env(safe-area-inset-bottom));
+        max-height: calc(var(--ui-visual-viewport-height) - var(--ui-mobile-nav-reserve) - var(--ui-float-edge));
+    }
+
+    .mobile-floating-dock .assistant-backdrop {
+        inset: 0;
+        z-index: 81;
+    }
+
+    .mobile-floating-dock .assistant-panel,
+    .mobile-floating-dock #internal-chat .chat-panel {
+        z-index: 82;
+    }
+
+    body[data-floating-layer="chat"] .mobile-floating-dock .operation-assistant,
+    body[data-floating-layer="assistant"] .mobile-floating-dock #internal-chat {
+        display: none !important;
+    }
+
+    body[data-floating-layer="chat"] .mobile-floating-dock,
+    body[data-floating-layer="assistant"] .mobile-floating-dock {
+        width: min(220px, calc(100vw - 24px));
+    }
+}
+
+/* Fine-pointer mobile/tablet layouts may retain the 72px collapsed rail. Keep
+   the dock and sheets in the readable content column instead of underneath it. */
+@media (max-width: 640px) and (any-hover: hover) and (any-pointer: fine) {
+    .mobile-floating-dock {
+        z-index: 75;
+    }
+
+    .mobile-floating-dock .assistant-backdrop {
+        left: 72px;
+        z-index: 81;
+    }
+
+    .mobile-floating-dock .assistant-panel {
+        left: 72px;
+        right: 0;
+        z-index: 82;
+    }
+
+    .mobile-floating-dock #internal-chat .chat-panel {
+        left: 82px;
+        right: 10px;
+        z-index: 82;
+    }
+}
+
+/* Floating launcher presentation: compact, independent buttons; panels never
+   inherit a launcher's dragged coordinates. */
+.mobile-floating-dock #internal-chat .chat-toggle,
+.mobile-floating-dock .assistant-launch {
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 0 !important;
+    overflow: visible !important;
+}
+.mobile-floating-dock #internal-chat .chat-toggle-icon { width: 25px; height: 25px; display: block; }
+.mobile-floating-dock #internal-chat .chat-toggle-label,
+.mobile-floating-dock .assistant-launch > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mobile-floating-dock #internal-chat .chat-toggle b { position: absolute; top: -4px; right: -4px; }
+.mobile-floating-dock #internal-chat .chat-panel { position: fixed !important; left: auto !important; right: 18px !important; bottom: calc(var(--ui-float-base-bottom) + var(--ui-chat-control-height) + var(--ui-float-gap) + 8px) !important; width: min(680px, calc(100vw - 100px)) !important; max-height: calc(var(--ui-visual-viewport-height) - 36px) !important; z-index: 522 !important; }
+body[data-floating-layer="chat"] .mobile-floating-dock #internal-chat .chat-toggle,
+body[data-floating-layer="chat"] .mobile-floating-dock .assistant-launch,
+body[data-floating-layer="assistant"] .mobile-floating-dock #internal-chat .chat-toggle,
+body[data-floating-layer="assistant"] .mobile-floating-dock .assistant-launch { visibility: hidden !important; pointer-events: none !important; }
+@media(max-width:640px) {
+    .mobile-floating-dock { gap: 12px; }
+    .mobile-floating-dock #internal-chat .chat-panel { left: 10px !important; right: 10px !important; bottom: calc(var(--ui-mobile-nav-reserve) + 12px + env(safe-area-inset-bottom)) !important; width: auto !important; max-height: calc(var(--ui-visual-viewport-height) - var(--ui-mobile-nav-reserve) - 24px) !important; }
+    .mobile-floating-dock .assistant-panel { left: 10px !important; right: 10px !important; bottom: calc(var(--ui-mobile-nav-reserve) + 12px + env(safe-area-inset-bottom)) !important; width: auto !important; }
+}
+
+/* Final cascade guard: dock children are always flex cells, never floating
+   descendants. Panels are excluded and retain their fixed presentation. */
+.mobile-floating-dock > #internal-chat.internal-chat,
+.mobile-floating-dock > .operation-assistant,
+.mobile-floating-dock > #internal-chat.internal-chat .chat-toggle,
+.mobile-floating-dock > .operation-assistant .assistant-launch {
+    position: static !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+    margin: 0 !important;
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px !important;
+    flex: 0 0 52px !important;
+    pointer-events: auto !important;
+}
+.mobile-floating-dock > #internal-chat.internal-chat .chat-toggle {
+    position: relative !important;
+}
+.mobile-floating-dock > #internal-chat.internal-chat #chat-unread[hidden] {
+    display: none !important;
+}
+
+/* Compact launcher contract. The dock itself is the only fixed box; both
+   launcher roots are ordinary flex cells so labels and hit targets cannot
+   escape or overlap each other. */
+.mobile-floating-dock {
+    inset: auto 24px 24px auto !important;
+    width: auto !important;
+    height: 52px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 12px !important;
+    padding: 0 !important;
+    overflow: visible !important;
+}
+.mobile-floating-dock > #internal-chat.internal-chat,
+.mobile-floating-dock > .operation-assistant {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: visible !important;
+}
+.mobile-floating-dock > #internal-chat.internal-chat .chat-toggle,
+.mobile-floating-dock > .operation-assistant .assistant-launch {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    line-height: 1 !important;
+}
+.mobile-floating-dock > #internal-chat.internal-chat .chat-toggle-label,
+.mobile-floating-dock > .operation-assistant .assistant-launch > span:last-child {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+}
+.mobile-floating-dock > #internal-chat.internal-chat .chat-toggle-icon,
+.mobile-floating-dock > .operation-assistant .assistant-launch > span:first-child {
+    display: block !important;
+    flex: 0 0 auto !important;
+}
+@media (max-width: 640px) {
+    .mobile-floating-dock {
+        right: 16px !important;
+        bottom: calc(var(--ui-mobile-nav-reserve, 84px) + 96px + env(safe-area-inset-bottom)) !important;
+        height: 52px !important;
+    }
+}
+
+/* Stable 1.12.80 launcher contract: CSS alone owns each breakpoint. */
+.mobile-floating-dock {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-end !important;
+    justify-content: flex-end !important;
+    gap: 12px !important;
+    padding: 0 24px 24px 0 !important;
+    pointer-events: none !important;
+    z-index: 75 !important;
+}
+.mobile-floating-dock > #internal-chat.internal-chat,
+.mobile-floating-dock > .operation-assistant,
+.mobile-floating-dock > #internal-chat.internal-chat .chat-toggle,
+.mobile-floating-dock > .operation-assistant .assistant-launch {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    margin: 0 !important;
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    flex: 0 0 52px !important;
+    pointer-events: auto !important;
+}
+.mobile-floating-dock > #internal-chat.internal-chat .chat-toggle {
+    position: relative !important;
+}
+@media (max-width: 700px) {
+    .mobile-floating-dock {
+        padding: 0 16px calc(var(--ui-mobile-nav-reserve) + 16px + env(safe-area-inset-bottom)) 16px !important;
     }
 }
 

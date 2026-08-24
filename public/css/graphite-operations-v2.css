@@ -29,6 +29,19 @@
     overflow: visible;
 }
 
+.document-list-panel [data-document-action-menu][open] > .action-menu-panel,
+.document-list-panel .compact-mobile-action[data-document-action-menu][open] > .action-menu-panel {
+    position: fixed;
+    top: var(--document-action-menu-top, 8px);
+    left: var(--document-action-menu-left, 8px);
+    right: auto;
+    z-index: 400;
+    box-sizing: border-box;
+    max-width: var(--document-action-menu-max-width, calc(100vw - 16px));
+    max-height: var(--document-action-menu-max-height, calc(100dvh - 16px));
+    overflow-y: auto;
+}
+
 .v2-panel__header {
     display: flex;
     align-items: flex-start;
@@ -2342,10 +2355,37 @@
         min-height: 44px;
     }
 
-    /* Document cards keep the action menu in a fixed 44px rail. This avoids
-       a second full-width action block below the document information. */
-    .document-list-panel .compact-mobile-summary {
-        grid-template-columns: 22px minmax(0, 1fr) auto 44px;
+    /* Keep document code and date in a readable primary column. Payment or
+       validity status gets its own compact row instead of squeezing it. */
+    .document-list-panel .document-mobile-card .compact-mobile-summary {
+        grid-template-columns: 22px minmax(0, 1fr) 44px;
+        grid-template-areas:
+            "expand main actions"
+            ". status actions";
+        column-gap: 9px;
+        row-gap: 4px;
+    }
+
+    .document-list-panel .document-mobile-card .compact-expand {
+        grid-area: expand;
+    }
+
+    .document-list-panel .document-mobile-card .compact-mobile-main {
+        grid-area: main;
+    }
+
+    .document-list-panel .document-mobile-card .document-mobile-status {
+        grid-area: status;
+        justify-self: start;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .document-list-panel .document-mobile-card .compact-mobile-action {
+        grid-area: actions;
+        align-self: center;
     }
 
     .document-list-panel .compact-mobile-action {

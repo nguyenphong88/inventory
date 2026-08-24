@@ -8,7 +8,7 @@
     data-session-base="{{ url('/assistant/sessions') }}"
     data-setup-url="{{ auth()->user()?->isAdmin() && auth()->user()?->canDo('settings', 'view') ? route('assistant.setup') : '' }}"
     data-i18n='{{ json_encode(trans('assistant.js'), JSON_HEX_APOS | JSON_UNESCAPED_UNICODE) }}'>
-    <button class="assistant-launch" type="button" aria-controls="assistant-panel" aria-expanded="false">
+    <button class="assistant-launch" type="button" aria-controls="assistant-panel" aria-expanded="false" title="{{ __('assistant.widget.launch') }}">
         <span aria-hidden="true">✦</span><span>{{ __('assistant.widget.launch') }}</span>
     </button>
     <div class="assistant-backdrop" hidden></div>

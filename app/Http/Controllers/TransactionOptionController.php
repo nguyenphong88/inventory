@@ -36,16 +36,18 @@ class TransactionOptionController extends Controller
 
     public function show(Request $request, Product $product, SaleAvailabilityService $availability): JsonResponse
     {
-        $this->authorizeTransactionOptions($request);
-        $this->authorizeDocumentContext($request, $request->integer('document') ?: null);
-
         $requestedType = (string) $request->query('type');
-        $type = $requestedType === 'purchase' ? 'purchase' : 'sale';
+        abort_unless(in_array($requestedType, ['purchase', 'sale', 'quotation'], true), 404);
+
+        $documentId = $request->integer('document') ?: null;
+        $this->authorizeTransactionOptions($request, $requestedType, $documentId);
+        $this->authorizeDocumentContext($request, $documentId, $requestedType);
+
+        $type = $requestedType;
         $product->load(['unit', 'category.vatTax']);
 
         $serials = collect();
         if ($requestedType === 'sale') {
-            $documentId = $request->integer('document') ?: null;
             $serials = $product->serialNumbers()
                 ->where(function ($query) use ($documentId): void {
                     $query->whereDoesntHave('activeFulfillmentClaims');
@@ -100,9 +102,18 @@ class TransactionOptionController extends Controller
         ]);
     }
 
-    private function authorizeTransactionOptions(Request $request): void
+    private function authorizeTransactionOptions(Request $request, ?string $type = null, ?int $documentId = null): void
     {
         $user = $request->user();
+        if ($type && ! $documentId) {
+            $canCreate = $user?->canDo($type, 'create');
+            $canManageSaleStock = $type === 'sale' && $user?->canDo('warehouse', 'manage');
+
+            abort_unless($canCreate || $canManageSaleStock, 403, __('ui.errors.forbidden'));
+
+            return;
+        }
+
         abort_unless(
             $user && (
                 $user->canDo('purchase', 'create')
@@ -115,17 +126,17 @@ class TransactionOptionController extends Controller
         );
     }
 
-    private function authorizeDocumentContext(Request $request, mixed $documentId): void
+    private function authorizeDocumentContext(Request $request, mixed $documentId, string $type = 'sale'): void
     {
         if (! $documentId) {
             return;
         }
 
         $document = InventoryDocument::query()->findOrFail((int) $documentId);
-        abort_unless($document->type === 'sale', 404);
+        abort_unless($document->type === $type, 404);
         abort_unless(
-            ($request->user()?->canDo('sale', 'edit') && $request->user()?->canAccessDocumentRecord($document))
-                || $request->user()?->canDo('warehouse', 'manage'),
+            ($request->user()?->canDo($type, 'edit') && $request->user()?->canAccessDocumentRecord($document))
+                || ($type === 'sale' && $request->user()?->canDo('warehouse', 'manage')),
             403,
             __('ui.errors.forbidden')
         );

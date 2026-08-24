@@ -59,10 +59,10 @@
         </x-v2.field>
     @else
         <x-v2.field :label="__('ui.reports.from_date')" for="report-from">
-            <x-date-control id="report-from" name="from" value="{{ $filters['from'] }}" />
+            <x-date-control id="report-from" name="from" value="{{ $filters['from'] }}" aria-label="{{ __('ui.reports.from_date') }}" />
         </x-v2.field>
         <x-v2.field :label="__('ui.reports.to_date')" for="report-to">
-            <x-date-control id="report-to" name="to" value="{{ $filters['to'] }}" />
+            <x-date-control id="report-to" name="to" value="{{ $filters['to'] }}" aria-label="{{ __('ui.reports.to_date') }}" />
         </x-v2.field>
     @endif
     @if($type === 'warranty')

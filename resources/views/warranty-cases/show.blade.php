@@ -78,6 +78,7 @@
                 <div><dt>{{ __('ui.warranty_show.customer') }}</dt><dd>{{ $case->customer_name }} · {{ $case->customer_phone }}</dd></div>
                 <div><dt>{{ __('ui.warranty_show.case_type') }}</dt><dd>{{ $serviceLabels[$case->service_type] ?? $case->service_type }}</dd></div>
                 <div><dt>{{ __('ui.warranty_show.assignee') }}</dt><dd>{{ $case->assignee?->name ?: __('ui.warranty_show.unassigned') }}</dd></div>
+                <div><dt>{{ __('ui.warranty_show.expected_return_date') }}</dt><dd>{{ $expectedReturnDate ? \Illuminate\Support\Carbon::parse($expectedReturnDate)->format('d/m/Y') : '-' }}@if($case->expected_return_days)<small> · {{ __('ui.warranty_show.expected_return_after_days', ['days' => $case->expected_return_days]) }}</small>@endif</dd></div>
             </dl>
             <div class="warranty-case-items">
                 @foreach($case->items as $item)
@@ -181,8 +182,9 @@
                 <form method="POST" enctype="multipart/form-data" action="{{ route('warranty-cases.transition', $case) }}" class="form-grid" data-assistant-target="warranty.case.progress">
                     @csrf
                     @method('PATCH')
-                    <label class="full">{{ __('ui.warranty_show.next_step') }}<select name="status" id="next-status" required><option value="">{{ __('ui.warranty_show.choose_step') }}</option>@foreach($nextStatuses as $status)<option value="{{ $status }}">{{ $status === 'rejected' && $case->service_type === 'repair_service' ? __('ui.warranty_cases.status_repair_rejected') : ($statuses[$status] ?? $status) }}</option>@endforeach</select></label>
-                    <label>{{ __('ui.warranty_show.assignee') }}<select name="assigned_to"><option value="">{{ __('ui.warranty_show.keep_assignee') }}</option>@foreach($users as $user)<option value="{{ $user->id }}" @selected($case->assigned_to === $user->id)>{{ $user->name }}</option>@endforeach</select></label>
+                    @if($errors->any())<div class="full alert error" role="alert" tabindex="-1" data-warranty-transition-errors>Vui lòng kiểm tra các trường được đánh dấu; dữ liệu bạn đã nhập vẫn được giữ lại.</div>@endif
+                    <label class="full">{{ __('ui.warranty_show.next_step') }}<select name="status" id="next-status" required @if($errors->has('status')) aria-invalid="true" @endif><option value="">{{ __('ui.warranty_show.choose_step') }}</option>@foreach($nextStatuses as $status)<option value="{{ $status }}" @selected(old('status') === $status)>{{ $status === 'rejected' && $case->service_type === 'repair_service' ? __('ui.warranty_cases.status_repair_rejected') : ($statuses[$status] ?? $status) }}</option>@endforeach</select></label>
+                    <label>{{ __('ui.warranty_show.assignee') }}<select name="assigned_to"><option value="">{{ __('ui.warranty_show.keep_assignee') }}</option>@foreach($users as $user)<option value="{{ $user->id }}" @selected(old('assigned_to', $case->assigned_to) == $user->id)>{{ $user->name }}</option>@endforeach</select></label>
 
                     @if($case->service_type === 'warranty')
                         <fieldset class="full conditional-field" data-status="sent_provider">
@@ -200,15 +202,15 @@
                         </fieldset>
                     @endif
 
-                    <label class="full conditional-field" data-status="inspecting repairing ready_return rejected provider_rejected">{{ __('ui.warranty_show.diagnosis') }}<textarea name="diagnosis">{{ $case->diagnosis }}</textarea></label>
-                    <label class="full conditional-field" data-status="rejected provider_rejected">{{ $case->service_type === 'repair_service' ? __('ui.warranty_show.service_denial_reason') : __('ui.warranty_show.denial_reason') }}<textarea name="denial_reason">{{ $case->denial_reason }}</textarea></label>
+                    <label class="full conditional-field" data-status="inspecting repairing ready_return rejected provider_rejected">{{ __('ui.warranty_show.diagnosis') }}<textarea name="diagnosis" @if($errors->has('diagnosis')) aria-invalid="true" @endif>{{ old('diagnosis', $case->diagnosis) }}</textarea></label>
+                    <label class="full conditional-field" data-status="rejected provider_rejected">{{ $case->service_type === 'repair_service' ? __('ui.warranty_show.service_denial_reason') : __('ui.warranty_show.denial_reason') }}<textarea name="denial_reason">{{ old('denial_reason', $case->denial_reason) }}</textarea></label>
 
                     <fieldset class="full conditional-field" data-status="ready_return">
                         <legend>{{ __('ui.warranty_show.store_resolution') }}</legend>
                         <label>{{ __('ui.warranty_show.result') }}<select name="resolution" id="resolution"><option value="">{{ __('ui.warranty_show.choose_result') }}</option><option value="repaired">{{ __('ui.warranty_show.repaired') }}</option>@if($case->service_type === 'warranty')<option value="replaced">{{ __('ui.warranty_show.customer_replaced') }}</option><option value="refunded">{{ __('ui.warranty_show.customer_refunded_result') }}</option>@endif<option value="returned_unchanged">{{ __('ui.warranty_show.returned_unchanged') }}</option>@if($case->service_type === 'repair_service')<option value="service_completed">{{ __('ui.warranty_show.service_completed') }}</option>@endif</select></label>
                         <label class="resolution-field" data-resolution="refunded" hidden>{{ __('ui.warranty_show.customer_refund') }}<input class="money-input" name="refund_amount" value="0"></label>
                         <label class="resolution-field" data-resolution="repaired service_completed" hidden>{{ __('ui.warranty_show.service_cost') }}<input class="money-input" name="service_cost" value="{{ $case->service_cost }}"></label>
-                        <label class="full">{{ __('ui.warranty_show.resolution_note') }}<textarea name="resolution_note"></textarea></label>
+                        <label class="full">{{ __('ui.warranty_show.resolution_note') }}<textarea name="resolution_note">{{ old('resolution_note') }}</textarea></label>
                     </fieldset>
 
                     <fieldset class="full conditional-field warranty-item-results" data-status="inspecting repairing ready_return rejected provider_rejected">
@@ -216,20 +218,20 @@
                         @foreach($case->items as $item)
                             <section class="warranty-item-result">
                                 <strong>{{ __('ui.warranty_show.item_number', ['number' => $loop->iteration]) }}: {{ $item->product?->name }} · {{ $item->serial_text }}</strong>
-                                <label>{{ __('ui.warranty_show.diagnosis_label') }}<textarea name="item_updates[{{ $item->id }}][diagnosis]">{{ $item->diagnosis }}</textarea></label>
-                                <label>{{ __('ui.warranty_show.result_label') }}<select name="item_updates[{{ $item->id }}][resolution]"><option value="">{{ __('ui.warranty_show.unknown') }}</option><option value="repaired">{{ __('ui.warranty_show.repaired') }}</option>@if($case->service_type === 'warranty')<option value="replaced">{{ __('ui.warranty_show.customer_replaced') }}</option><option value="refunded">{{ __('ui.warranty_show.customer_refunded_result') }}</option>@endif<option value="returned_unchanged">{{ __('ui.warranty_show.returned_unchanged') }}</option>@if($case->service_type === 'repair_service')<option value="service_completed">{{ __('ui.warranty_show.service_completed') }}</option>@endif</select></label>
+                                <label>{{ __('ui.warranty_show.diagnosis_label') }}<textarea name="item_updates[{{ $item->id }}][diagnosis]">{{ old('item_updates.'.$item->id.'.diagnosis', $item->diagnosis) }}</textarea></label>
+                                <label>{{ __('ui.warranty_show.result_label') }}<select name="item_updates[{{ $item->id }}][resolution]"><option value="">{{ __('ui.warranty_show.unknown') }}</option><option value="repaired" @selected(old('item_updates.'.$item->id.'.resolution', $item->resolution) === 'repaired')>{{ __('ui.warranty_show.repaired') }}</option>@if($case->service_type === 'warranty')<option value="replaced" @selected(old('item_updates.'.$item->id.'.resolution', $item->resolution) === 'replaced')>{{ __('ui.warranty_show.customer_replaced') }}</option><option value="refunded" @selected(old('item_updates.'.$item->id.'.resolution', $item->resolution) === 'refunded')>{{ __('ui.warranty_show.customer_refunded_result') }}</option>@endif<option value="returned_unchanged" @selected(old('item_updates.'.$item->id.'.resolution', $item->resolution) === 'returned_unchanged')>{{ __('ui.warranty_show.returned_unchanged') }}</option>@if($case->service_type === 'repair_service')<option value="service_completed" @selected(old('item_updates.'.$item->id.'.resolution', $item->resolution) === 'service_completed')>{{ __('ui.warranty_show.service_completed') }}</option>@endif</select></label>
                                 @if($case->service_type === 'warranty')<label>{{ __('ui.warranty_show.replacement_serial') }}<select name="item_replacements[{{ $item->id }}]"><option value="">{{ __('ui.warranty_show.choose_replacement_serial') }}</option>@foreach($replacementSerialsByProduct->get($item->product_id, collect()) as $serial)<option value="{{ $serial->id }}">{{ $serial->serial }} · {{ $serial->warehouse?->name }}</option>@endforeach</select></label>@endif
-                                <label>{{ __('ui.warranty_show.resolution_note_label') }}<textarea name="item_updates[{{ $item->id }}][resolution_note]">{{ $item->resolution_note }}</textarea></label>
+                                <label>{{ __('ui.warranty_show.resolution_note_label') }}<textarea name="item_updates[{{ $item->id }}][resolution_note]">{{ old('item_updates.'.$item->id.'.resolution_note', $item->resolution_note) }}</textarea></label>
                             </section>
                         @endforeach
                     </fieldset>
 
-                    <label class="conditional-field" data-status="inspecting sent_provider repairing awaiting_replacement ready_return">{{ __('ui.warranty_show.expected_return_date') }}<x-date-control name="expected_return_date" value="{{ $case->expected_return_date?->toDateString() }}" /></label>
-                    <label class="full">{{ __('ui.warranty_show.update_note') }}<textarea name="note"></textarea></label>
+                    <label class="conditional-field" data-status="inspecting sent_provider repairing awaiting_replacement ready_return">{{ __('ui.warranty_show.expected_return_date') }}<x-date-control value="{{ $expectedReturnDate }}" disabled />@if($case->expected_return_days)<small class="muted">{{ __('ui.warranty_show.expected_return_after_days', ['days' => $case->expected_return_days]) }}</small>@endif</label>
+                    <label class="full">{{ __('ui.warranty_show.update_note') }}<textarea name="note">{{ old('note') }}</textarea></label>
                     <label class="full">{{ __('ui.warranty_show.upload_files') }}<input type="file" name="attachments[]" multiple accept="image/*,video/mp4,video/quicktime,video/webm,application/pdf"></label>
                     <label>{{ __('ui.warranty_show.external_provider') }}<select name="external_provider"><option value="external">{{ __('ui.warranty_show.other_link') }}</option><option value="dropbox">{{ __('ui.warranty_show.dropbox') }}</option><option value="box">{{ __('ui.warranty_show.box') }}</option></select></label>
                     <label>{{ __('ui.warranty_show.external_url') }}<input type="url" name="external_url"></label>
-                    <div class="full actions"><button type="submit" class="primary">{{ __('ui.warranty_show.update_case') }}</button></div>
+                    <div class="full actions"><button type="submit" class="primary" data-warranty-transition-submit>{{ __('ui.warranty_show.update_case') }}</button></div>
                 </form>
             </section>
         @endif
@@ -244,6 +246,17 @@
     const status = document.getElementById('next-status');
     const resolution = document.getElementById('resolution');
     const provider = document.getElementById('provider-outcome');
+    const transitionForm = document.querySelector('.warranty-action form[data-assistant-target="warranty.case.progress"]');
+    const transitionSubmit = transitionForm?.querySelector('[data-warranty-transition-submit]');
+    const requestTransitionSubmit = (form, submitter) => form.requestSubmit(submitter);
+    transitionSubmit?.addEventListener('click', event => {
+        event.preventDefault();
+        requestTransitionSubmit(transitionForm, transitionSubmit);
+    });
+    transitionForm?.addEventListener('submit', () => {
+        transitionSubmit.disabled = true;
+        transitionForm.dataset.submitting = '1';
+    });
     const refresh = () => {
         document.querySelectorAll('.conditional-field').forEach(field => field.hidden = !String(field.dataset.status || '').split(' ').includes(status?.value));
         document.querySelectorAll('.resolution-field').forEach(field => field.hidden = !String(field.dataset.resolution || '').split(' ').includes(resolution?.value));
@@ -253,6 +266,13 @@
     resolution?.addEventListener('change', refresh);
     provider?.addEventListener('change', refresh);
     refresh();
+    const transitionError = document.querySelector('[data-warranty-transition-errors]');
+    const invalidField = document.querySelector('.warranty-action [aria-invalid="true"]');
+    if (transitionError && invalidField) {
+        transitionError.focus({ preventScroll: true });
+        invalidField.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        invalidField.focus({ preventScroll: true });
+    }
     document.querySelectorAll('.money-input').forEach(input => {
         const format = () => {
             const value = input.value.replace(/\D/g, '');

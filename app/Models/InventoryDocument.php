@@ -49,6 +49,17 @@ class InventoryDocument extends Model
 
         return (int) $returned >= (int) $soldQuantity ? 'returned_full' : 'returned_partial';
     }
+
+    public function paymentStatusKey(): string
+    {
+        return match ((string) $this->payment_status) {
+            'paid', '1', 'true' => 'paid',
+            'overdue' => 'overdue',
+            'unpaid', '0', 'false', '' => 'unpaid',
+            default => 'unpaid',
+        };
+    }
+
     public function scopeCompletedFulfillment(Builder $query): Builder
     {
         return $query->where(fn (Builder $builder) => $builder

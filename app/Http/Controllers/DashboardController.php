@@ -27,8 +27,9 @@ class DashboardController extends Controller
             ],
         };
         $restrictSales = $request->user()->isSalesProfile();
-        $canViewSales = $request->user()->canDo('sale', 'view');
-        $canViewPurchases = $request->user()->canDo('purchase', 'view');
+        $warehouseDashboard = $request->user()->permissionRole() === 'warehouse';
+        $canViewSales = ! $warehouseDashboard && $request->user()->canDo('sale', 'view');
+        $canViewPurchases = ! $warehouseDashboard && $request->user()->canDo('purchase', 'view');
         $canViewInventoryOperations = $request->user()->canDo('inventory', 'edit')
             || $request->user()->canDo('warehouse', 'view');
         $canViewAccounting = $request->user()->canDo('accounting', 'view');
@@ -36,19 +37,29 @@ class DashboardController extends Controller
             $restrictSales,
             fn ($builder) => $builder->whereRaw('COALESCE(salesperson_id, created_by) = ?', [$request->user()->id])
         );
-        $sales=InventoryDocument::query()->where('type','sale')->completedFulfillment()->whereBetween('document_date',[$from->toDateString(),$to->toDateString()]);
-        $ownSales($sales);
-        $salesRevenue = app(SalesRevenueService::class);
-        $revenueSummary = $salesRevenue->forPeriod($from, $to, $restrictSales ? (int) $request->user()->id : null);
-        $daily = $salesRevenue->dailyForPeriod($from, $to, $restrictSales ? (int) $request->user()->id : null);
+        $revenueSummary = ['net' => 0, 'gross' => 0, 'return_offset' => 0];
+        $daily = collect();
+        if ($canViewSales) {
+            $salesRevenue = app(SalesRevenueService::class);
+            $revenueSummary = $salesRevenue->forPeriod($from, $to, $restrictSales ? (int) $request->user()->id : null);
+            $daily = $salesRevenue->dailyForPeriod($from, $to, $restrictSales ? (int) $request->user()->id : null);
+        }
         $products=Product::query()->get();
         $ageThreshold = now()->subDays(config('inventory.stock_age_warning_days'));
-        $saleCountQuery = InventoryDocument::where('type','sale')->completedFulfillment();
-        $receivableQuery = InventoryDocument::where('type','sale')->completedFulfillment()->whereIn('payment_status',['unpaid','overdue']);
-        $dueReceivableQuery = InventoryDocument::where('type','sale')->completedFulfillment()->whereIn('payment_status',['unpaid','overdue'])->whereDate('due_date','<=',today());
-        $ownSales($saleCountQuery);
-        $ownSales($receivableQuery);
-        $ownSales($dueReceivableQuery);
+        $saleCount = 0;
+        $receivable = 0;
+        $dueReceivable = 0;
+        if ($canViewSales) {
+            $saleCountQuery = InventoryDocument::where('type','sale')->completedFulfillment();
+            $receivableQuery = InventoryDocument::where('type','sale')->completedFulfillment()->whereIn('payment_status',['unpaid','overdue']);
+            $dueReceivableQuery = InventoryDocument::where('type','sale')->completedFulfillment()->whereIn('payment_status',['unpaid','overdue'])->whereDate('due_date','<=',today());
+            $ownSales($saleCountQuery);
+            $ownSales($receivableQuery);
+            $ownSales($dueReceivableQuery);
+            $saleCount = $saleCountQuery->count();
+            $receivable = $receivableQuery->sum('grand_total');
+            $dueReceivable = $dueReceivableQuery->sum('grand_total');
+        }
         $recentMovements = StockMovement::with('product')
             ->when($restrictSales, fn ($query) => $query->whereHas('document', fn ($document) => $document
                 ->where('type', 'sale')
@@ -58,10 +69,10 @@ class DashboardController extends Controller
             ->get();
         return view('dashboard.index',[
             'from'=>$from,'to'=>$to,'revenue'=>$revenueSummary['net'],'grossRevenue'=>$revenueSummary['gross'],'returnRevenueOffset'=>$revenueSummary['return_offset'],'daily'=>$daily,'maxDaily'=>max(1,(int)$daily->max()),
-            'purchaseCount'=>$canViewPurchases ? InventoryDocument::where('type','purchase')->count() : 0,'saleCount'=>$saleCountQuery->count(),
-            'receivable'=>$receivableQuery->sum('grand_total'),
+            'purchaseCount'=>$canViewPurchases ? InventoryDocument::where('type','purchase')->count() : 0,'saleCount'=>$saleCount,
+            'receivable'=>$receivable,
             'payable'=>$canViewPurchases ? InventoryDocument::where('type','purchase')->whereIn('payment_status',['unpaid','overdue'])->sum('grand_total') : 0,
-            'dueReceivable'=>$dueReceivableQuery->sum('grand_total'),
+            'dueReceivable'=>$dueReceivable,
             'duePayable'=>$canViewPurchases ? InventoryDocument::where('type','purchase')->whereIn('payment_status',['unpaid','overdue'])->whereDate('due_date','<=',today())->sum('grand_total') : 0,
             'outOfStock'=>$products->filter(fn($p)=>$p->stock_quantity<=0)->count(),'lowStock'=>$products->filter(fn($p)=>$p->stock_quantity>0&&$p->stock_quantity<=config('inventory.low_stock_quantity'))->count(),
             'agedStock'=>$products->filter(fn($p)=>$p->stock_quantity>0&&$p->serialNumbers()->where('status','available')->where('received_at','<=',$ageThreshold)->exists())->count(),

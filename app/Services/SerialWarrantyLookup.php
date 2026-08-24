@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Data\SerialWarrantyData;
 use App\Data\WarrantyPeriodData;
+use App\Models\InventoryReturnItem;
 use App\Models\SerialNumber;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -18,7 +19,7 @@ final class SerialWarrantyLookup
     public const UNSOLD = 'unsold';
     public const CUSTOMER_ASSET = 'customer_asset';
 
-    public function forSerial(SerialNumber $serial, ?CarbonImmutable $today = null): SerialWarrantyData
+    public function forSerial(SerialNumber $serial, ?CarbonImmutable $today = null, ?InventoryReturnItem $recentCustomerReturn = null): SerialWarrantyData
     {
         $today ??= CarbonImmutable::today();
 
@@ -29,15 +30,23 @@ final class SerialWarrantyLookup
             $serial->ownership === 'customer_asset'
                 ? self::CUSTOMER_ASSET
                 : ($serial->saleItem?->document ? self::SOLD : self::UNSOLD),
+            $recentCustomerReturn !== null,
+            $serial->status ?: 'available',
+            $serial->warehouse?->name,
+            $serial->inventoryZone?->name,
+            $serial->inventoryZone?->code,
+            $recentCustomerReturn?->inventoryReturn?->code,
+            $recentCustomerReturn?->inventoryReturn?->return_date?->format('d/m/Y'),
+            $recentCustomerReturn?->disposition,
         );
     }
 
-    public function forMany(EloquentCollection $serials, ?CarbonImmutable $today = null): Collection
+    public function forMany(EloquentCollection $serials, ?CarbonImmutable $today = null, ?Collection $recentCustomerReturns = null): Collection
     {
-        $serials->loadMissing(['sourceItem.document.partner', 'sourceItem.warranty', 'saleItem.document']);
+        $serials->loadMissing(['sourceItem.document.partner', 'sourceItem.warranty', 'saleItem.document', 'warehouse', 'inventoryZone']);
 
         return $serials->mapWithKeys(fn (SerialNumber $serial): array => [
-            $serial->getKey() => $this->forSerial($serial, $today),
+            $serial->getKey() => $this->forSerial($serial, $today, $recentCustomerReturns?->get($serial->getKey())),
         ]);
     }
 

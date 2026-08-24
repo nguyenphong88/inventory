@@ -26,6 +26,8 @@
     let pendingFocus = null;
     let pendingTargetObserver = null;
     let pendingObserverTimeout = null;
+    let pendingTargetScrollFrame = null;
+    let pendingTargetScrollTimers = [];
     let presentationSuspended = document.visibilityState !== 'visible';
     let newSessionPending = false;
     const messages = JSON.parse(root.dataset.i18n || '{}');
@@ -89,6 +91,12 @@
             clearTimeout(pendingObserverTimeout);
             pendingObserverTimeout = null;
         }
+        if (pendingTargetScrollFrame) {
+            cancelAnimationFrame(pendingTargetScrollFrame);
+            pendingTargetScrollFrame = null;
+        }
+        pendingTargetScrollTimers.forEach(timer => clearTimeout(timer));
+        pendingTargetScrollTimers = [];
         document.querySelectorAll('.assistant-target-highlight,[data-assistant-highlighted="true"]').forEach(element => {
             element.classList.remove('assistant-target-highlight');
             if (element.dataset.assistantHadDescribedby === '1') element.setAttribute('aria-describedby', element.dataset.assistantOriginalDescribedby || '');
@@ -96,6 +104,49 @@
             delete element.dataset.assistantHighlighted;
             delete element.dataset.assistantHadDescribedby;
             delete element.dataset.assistantOriginalDescribedby;
+        });
+    };
+
+    const targetScrollDelta = (rect, bounds) => {
+        if (rect.top < bounds.top) return rect.top - bounds.top;
+        if (rect.bottom > bounds.bottom) return rect.bottom - bounds.bottom;
+        return 0;
+    };
+
+    const targetVisibilityBounds = target => {
+        const viewportHeight = window.visualViewport?.height || window.innerHeight;
+        const headerBottom = [...document.querySelectorAll('.app-header')].reduce((bottom, header) => {
+            const rect = header.getBoundingClientRect();
+            return rect.top < 140 && rect.bottom > 0 ? Math.max(bottom, Math.min(rect.bottom, viewportHeight)) : bottom;
+        }, 0);
+        const targetRect = target.control.getBoundingClientRect();
+        const panelRect = panel.hidden ? null : panel.getBoundingClientRect();
+        const overlapsPanel = panelRect && targetRect.right > panelRect.left && targetRect.left < panelRect.right;
+        const top = Math.min(viewportHeight - 60, headerBottom + 16);
+        const bottom = Math.max(top + 44, overlapsPanel ? Math.min(viewportHeight - 16, panelRect.top - 16) : viewportHeight - 16);
+        return { top, bottom };
+    };
+
+    const settleTargetVisibility = (target, guard) => {
+        if (!guard()) return;
+        const delta = targetScrollDelta(target.control.getBoundingClientRect(), targetVisibilityBounds(target));
+        if (delta) window.scrollBy?.({ top: delta, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+
+    const focusTargetAfterLayout = (target, guard) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (guard() && document.contains(target.control)) target.control.focus?.({ preventScroll: true });
+        }));
+    };
+
+    const scrollTargetIntoView = (target, guard) => {
+        target.marker.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        pendingTargetScrollFrame = requestAnimationFrame(() => {
+            pendingTargetScrollFrame = null;
+            settleTargetVisibility(target, guard);
+            pendingTargetScrollTimers = [120, 420].map(delay => setTimeout(() => {
+                settleTargetVisibility(target, guard);
+            }, delay));
         });
     };
 
@@ -135,7 +186,8 @@
         const stepId = step.id;
         const selector = step.selector;
         const apply = () => {
-            if (!visible() || panel.hidden || current?.step?.id !== stepId || current?.step?.selector !== selector || targetRoute !== currentRoute()) return false;
+            const currentTarget = () => visible() && !panel.hidden && current?.step?.id === stepId && current?.step?.selector === selector && targetRoute === currentRoute();
+            if (!currentTarget()) return false;
             const target = resolveStepTarget(selector);
             if (!target) return false;
             target.marker.dataset.assistantHighlighted = 'true';
@@ -143,12 +195,15 @@
             target.marker.dataset.assistantOriginalDescribedby = target.marker.getAttribute('aria-describedby') || '';
             target.marker.setAttribute('aria-describedby', [target.marker.getAttribute('aria-describedby'), 'assistant-live'].filter(Boolean).join(' '));
             target.marker.classList.add('assistant-target-highlight');
-            target.marker.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            scrollTargetIntoView(target, currentTarget);
             if (focus) {
                 pendingFocus = setTimeout(() => {
                     pendingFocus = null;
-                    if (visible() && !panel.hidden && current?.step?.id === stepId && current?.step?.selector === selector && targetRoute === currentRoute()) target.control.focus?.({ preventScroll: true });
-                }, 300);
+                    if (currentTarget()) {
+                        settleTargetVisibility(target, currentTarget);
+                        focusTargetAfterLayout(target, currentTarget);
+                    }
+                }, 460);
             }
             return true;
         };
@@ -327,6 +382,21 @@
         return true;
     };
 
+    document.addEventListener('submit', event => {
+        const nativeForm = event.target;
+        if (!(nativeForm instanceof HTMLFormElement) || panel.hidden || !current?.step?.url) return;
+        const target = resolveStepTarget(current.step.selector);
+        if (target?.control && nativeForm.contains(target.control) && routeForUrl(current.step.url) === currentRoute()) {
+            saveResume(location.href);
+        }
+    }, true);
+    document.addEventListener('invalid', event => {
+        const target = resolveStepTarget(current?.step?.selector);
+        if (panel.hidden || !target || event.target !== target.control) return;
+        live.textContent = event.target.validationMessage || t('complete_field');
+        syncStepTarget({ allowNavigation: false, focus: false });
+    }, true);
+
     const move = async action => {
         if (!current) return;
         try {
@@ -364,15 +434,22 @@
     launch.addEventListener('click', () => setOpen(true));
     close.addEventListener('click', () => setOpen(false));
     backdrop.addEventListener('click', () => setOpen(false));
+    const activateWorkflow = workflowId => {
+        if (!workflowId) return;
+        setOpen(true);
+        return start(workflowId);
+    };
     stepBox.addEventListener('click', event => {
         const action = event.target.closest('[data-action]')?.dataset.action;
         if (action === 'new-session') startNewSession();
         else if (action) move(action);
     });
-    document.querySelectorAll('[data-assistant-workflow]').forEach(button => button.addEventListener('click', () => {
-        setOpen(true);
-        start(button.dataset.assistantWorkflow);
-    }));
+    document.addEventListener('click', event => {
+        const trigger = event.target.closest('[data-assistant-workflow]');
+        if (!trigger) return;
+        event.preventDefault();
+        activateWorkflow(trigger.dataset.assistantWorkflow);
+    });
     document.addEventListener('click', event => {
         const trigger = event.target.closest('[data-assistant-context-key][data-assistant-context-value]');
         if (!trigger) return;
@@ -431,6 +508,13 @@
             current = await request(`${root.dataset.sessionBase}/${saved.session_id}`);
             const resumePanel = takeResume();
             if (resumePanel) {
+                // A native form save can make the current prerequisite ready. Reconcile
+                // the guided session only after the page reloads; this never submits the
+                // business form and the server remains authoritative for readiness.
+                current = await request(`${root.dataset.sessionBase}/${saved.session_id}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ action: 'open' }),
+                });
                 setOpen(true);
                 discardResume();
             }

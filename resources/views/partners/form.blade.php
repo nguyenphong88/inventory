@@ -4,6 +4,7 @@
 @push('styles')<link rel="stylesheet" href="{{ asset('css/graphite-operations-v2.css') }}?v={{ filemtime(public_path('css/graphite-operations-v2.css')) }}">@endpush
 
 @section('content')
+@php($salesProfile = !auth()->user()?->isAdmin() && auth()->user()?->permissionRole() === 'sales')
 <x-v2.page :title="trim($__env->yieldContent('title'))">
     <x-slot:actions>
         <a class="button" href="{{ route('partners.index') }}">{{ __('ui.common.back') }}</a>
@@ -17,11 +18,16 @@
 
         <div class="form-grid">
         <x-v2.field :label="__('ui.partners_page.role')" :error="$errors->first('role')">
+        @if($salesProfile)
+            <input type="hidden" name="role" value="customer">
+            <span>{{ __('ui.partners_page.role_customer') }}</span>
+        @else
         <select name="role">
             <option value="supplier" @selected(old('role', $partner->role) === 'supplier')>{{ __('ui.partners_page.role_supplier') }}</option>
             <option value="customer" @selected(old('role', $partner->role) === 'customer')>{{ __('ui.partners_page.role_customer') }}</option>
             <option value="both" @selected(old('role', $partner->role) === 'both')>{{ __('ui.partners_page.role_both') }}</option>
         </select>
+        @endif
         </x-v2.field>
 
         <x-v2.field :label="__('ui.partners_page.partner_type')" :error="$errors->first('type')">

@@ -29,6 +29,13 @@
                 $contract = $warranties->get($serial->id);
                 $sold = $contract?->saleStatus === \App\Services\SerialWarrantyLookup::SOLD;
                 $customerAsset = $contract?->saleStatus === \App\Services\SerialWarrantyLookup::CUSTOMER_ASSET;
+                $inventoryStatus = $contract?->inventoryStatus ?: $serial->status;
+                $inventoryStatusText = __('ui.warranty_lookup.inventory_status_'.$inventoryStatus);
+                $returnDisposition = $contract?->recentCustomerReturnDisposition;
+                $zoneText = $contract?->zoneCode
+                    ? __('ui.warranty_lookup.inventory_zone_'.$contract->zoneCode)
+                    : ($contract?->zoneName ?: __('ui.warranty_lookup.zone_none'));
+                if ($contract?->zoneCode && $zoneText === 'ui.warranty_lookup.inventory_zone_'.$contract->zoneCode) $zoneText = $contract?->zoneName ?: __('ui.warranty_lookup.zone_none');
                 $periodText = function ($period, bool $showStart = false) {
                     if (!$period || $period->status === \App\Services\SerialWarrantyLookup::NONE) return __('ui.warranty_lookup.warranty_none');
                     if ($period->status === \App\Services\SerialWarrantyLookup::EXPIRED) return __('ui.warranty_lookup.warranty_expired_on', ['end' => $period->endsAt?->format('d/m/Y')]);
@@ -47,6 +54,12 @@
                         <p>{{ __('ui.warranty_lookup.asset_type') }}: <strong>{{ __('ui.warranty_lookup.customer_owned_asset') }}</strong></p>
                     @else
                         <p>{{ __('ui.warranty_lookup.sale_status') }}: <strong class="{{ $sold ? 'positive' : '' }}">{{ $sold ? __('ui.warranty_lookup.sold') : __('ui.warranty_lookup.unsold') }}</strong></p>
+                        <p>{{ __('ui.warranty_lookup.commercial_lifecycle') }}: <strong>{{ $sold && $contract?->hasCustomerReturn ? __('ui.warranty_lookup.sold_returned') : ($sold ? __('ui.warranty_lookup.sold') : __('ui.warranty_lookup.unsold')) }}</strong></p>
+                    @endif
+                    <p>{{ __('ui.warranty_lookup.inventory_status') }}: <strong>{{ $inventoryStatusText === 'ui.warranty_lookup.inventory_status_'.$inventoryStatus ? $inventoryStatus : $inventoryStatusText }}</strong></p>
+                    <p>{{ __('ui.warranty_lookup.inventory_location') }}: <strong>{{ $contract?->warehouseName ?: __('ui.warranty_lookup.warehouse_none') }} · {{ $zoneText }}</strong></p>
+                    @if($contract?->recentCustomerReturnCode)
+                    <p class="full">{{ __('ui.warranty_lookup.recent_customer_return') }}: <strong>{{ __('ui.warranty_lookup.recent_customer_return_value', ['code' => $contract->recentCustomerReturnCode, 'date' => $contract->recentCustomerReturnDate, 'disposition' => __('ui.warranty_lookup.return_disposition_'.$returnDisposition)]) }}</strong></p>
                     @endif
                     @if($sold)
                     <p>{{ __('ui.warranty_lookup.sale_document') }}: <strong>{{ $sale?->code ?: '-' }}</strong></p>

@@ -32,6 +32,9 @@ return [
     'readiness' => [
         'store_profile' => ['label' => 'Lựa chọn nghiệp vụ', 'reason' => 'Chưa lưu lựa chọn nghiệp vụ của cửa hàng.'],
         'store_information' => ['label' => 'Thông tin cửa hàng', 'reason' => 'Thiếu tên, số điện thoại hoặc địa chỉ cửa hàng.'],
+        'store_name' => ['label' => 'Tên cửa hàng', 'reason' => 'Chưa nhập tên cửa hàng.'],
+        'store_phone' => ['label' => 'Số điện thoại cửa hàng', 'reason' => 'Chưa nhập số điện thoại cửa hàng.'],
+        'store_address' => ['label' => 'Địa chỉ cửa hàng', 'reason' => 'Chưa nhập địa chỉ cửa hàng.'],
         'warehouse' => ['label' => 'Kho vật lý', 'reason' => 'Chưa có kho đang hoạt động.'],
         'inventory_zones' => ['label' => 'Khu tồn kho hệ thống', 'reason' => 'Mỗi kho phải có đủ khu bán được, cách ly và hàng lỗi.'],
         'catalog_basics' => ['label' => 'Danh mục cơ bản', 'reason' => 'Cần loại sản phẩm, đơn vị và dữ liệu VAT/bảng giá khi chức năng tương ứng được dùng.'],

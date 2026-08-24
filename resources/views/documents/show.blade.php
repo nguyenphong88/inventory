@@ -14,6 +14,7 @@
         default => __('ui.documents.view_title_sale'),
     };
     $paymentMethodLabel = $document->payment_method === 'debt' ? __('ui.documents.debt_payment') : __('ui.documents.paid_payment');
+    $paymentStatus = $document->paymentStatusKey();
     $paymentChannelLabel = $document->payment_channel === 'bank' ? __('ui.documents.bank') : __('ui.documents.cash');
     $shippingStageLabels = [
         'incoming' => __('ui.documents.shipping_stage_incoming'),
@@ -90,7 +91,7 @@
             <a class="button" target="_blank" href="{{ route('documents.print', [$type, $document]) }}">{{ __('ui.documents.print') }}</a>
             <a class="button" target="_blank" href="{{ route('documents.pdf', [$type, $document]) }}">PDF</a>
         @endif
-        @if($type !== 'quotation' && $document->payment_status !== 'paid' && $businessEditable && $customerReady)
+        @if($type !== 'quotation' && $paymentStatus !== 'paid' && $businessEditable && $customerReady)
             <form method="POST" action="{{ route('documents.payment', [$type, $document]) }}">
                 @csrf
                 @method('PATCH')
@@ -129,9 +130,11 @@
         </div>
         <div>
             <strong>{{ __('ui.documents.payment_status') }}:</strong>
-            {{ $document->payment_status === 'paid'
+            {{ $paymentStatus === 'paid'
                 ? __('ui.documents.paid')
-                : __('ui.documents.remaining_debt', ['amount' => $money(max(0, $document->grand_total - $document->paid_amount))]) }}
+                : ($paymentStatus === 'overdue'
+                    ? __('ui.documents.overdue')
+                    : __('ui.documents.remaining_debt', ['amount' => $money(max(0, $document->grand_total - $document->paid_amount))])) }}
         </div>
         @if(config('inventory.accounting_enabled'))
             <div><strong>{{ __('ui.documents.paid_amount') }}:</strong> {{ $money($document->paid_amount) }}</div>

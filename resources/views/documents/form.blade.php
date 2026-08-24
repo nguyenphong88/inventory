@@ -1627,9 +1627,11 @@
     }
     const manufacturerNoteChoice=document.getElementById('manufacturer-note-choice'),manufacturerNoteToggle=document.getElementById('show-manufacturer-warranty-note');const refreshManufacturerChoice=()=>{if(!manufacturerNoteChoice)return;manufacturerNoteChoice.hidden=![...list.children].some(row=>!row.querySelector('.manufacturer-field')?.hidden)};manufacturerNoteToggle?.addEventListener('change',()=>{[...list.children].forEach(syncRowMetadata);refreshManufacturerChoice()});
     const draftKey = `inventory-document-draft-${config.type}-${config.documentId || 'new'}`;
+    const draftDateExplicitKey = `${draftKey}-document-date-explicit`;
     document.getElementById('clear-document-draft')?.addEventListener('click', () => {
         if (!confirm(t.clear_draft_confirm || 'Clear all information entered on this document?')) return;
         localStorage.removeItem(draftKey);
+        sessionStorage.removeItem(draftDateExplicitKey);
         releaseSerials(allSelectedSerials()).finally(()=>discardPendingBatches().finally(() => window.location.reload()));
     });
     const collectRows = () => [...list.children].map(row => ({
@@ -1667,7 +1669,8 @@
     if (draft) {
         ['partner_id','salesperson_id','document_date','payment_method','payment_channel','debt_days','reference','note','validity_days'].forEach(name => {
             const field = document.querySelector(`[name="${name}"]`);
-            if (field && draft[name] !== undefined) {
+            const restoreDraftDate = name !== 'document_date' || !config.isQuotation || sessionStorage.getItem(draftDateExplicitKey) === '1';
+            if (field && draft[name] !== undefined && restoreDraftDate) {
                 field.value = name === 'document_date' ? (dateToPickerValue(draft[name]) || field.value) : draft[name];
             }
         });
@@ -1797,10 +1800,10 @@
     const formatVietnameseDate=date=>`${String(date.getDate()).padStart(2,'0')}/${String(date.getMonth()+1).padStart(2,'0')}/${date.getFullYear()}`;
     const formatIsoDate=date=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
     const syncDocumentDateFromDisplay=()=>{documentDateDisplay.value=normalizeDate(documentDateDisplay.value);const parsed=parseVietnameseDate(documentDateDisplay.value);documentDateDisplay.setCustomValidity(documentDateDisplay.value&&!parsed?documentDateDisplay.dataset.invalidMessage:'');documentDate.value=parsed?formatIsoDate(parsed):'';documentDatePicker.value=documentDate.value;documentDate.dispatchEvent(new Event('change'));};
-    documentDateDisplay.addEventListener('input',()=>{const parsed=parseVietnameseDate(documentDateDisplay.value);documentDateDisplay.setCustomValidity('');if(parsed){documentDate.value=formatIsoDate(parsed);documentDatePicker.value=documentDate.value;documentDate.dispatchEvent(new Event('change'));}});
+    documentDateDisplay.addEventListener('input',()=>{if(config.isQuotation)sessionStorage.setItem(draftDateExplicitKey,'1');const parsed=parseVietnameseDate(documentDateDisplay.value);documentDateDisplay.setCustomValidity('');if(parsed){documentDate.value=formatIsoDate(parsed);documentDatePicker.value=documentDate.value;documentDate.dispatchEvent(new Event('change'));}});
     documentDateDisplay.addEventListener('change',syncDocumentDateFromDisplay);
     documentDateDisplay.addEventListener('blur',syncDocumentDateFromDisplay);
-    documentDatePicker.addEventListener('change',()=>{documentDate.value=documentDatePicker.value;documentDateDisplay.value=pickerToDate(documentDatePicker.value);documentDateDisplay.setCustomValidity('');documentDate.dispatchEvent(new Event('change'));});
+    documentDatePicker.addEventListener('change',()=>{if(config.isQuotation)sessionStorage.setItem(draftDateExplicitKey,'1');documentDate.value=documentDatePicker.value;documentDateDisplay.value=pickerToDate(documentDatePicker.value);documentDateDisplay.setCustomValidity('');documentDate.dispatchEvent(new Event('change'));});
     const initialDocumentDate=parseVietnameseDate(documentDate.value);if(initialDocumentDate){documentDateDisplay.value=formatVietnameseDate(initialDocumentDate);documentDatePicker.value=formatIsoDate(initialDocumentDate);}
     const refreshPayment=()=>{const isDebt=payment.value==='debt';paymentFields.classList.toggle('debt-active',isDebt);debtDaysField.hidden=due.hidden=!isDebt;if(channelField)channelField.hidden=isDebt;if(channel)channel.required=!isDebt;debtDays.required=isDebt;paymentStatus.value=isDebt?'unpaid':'paid';if(!isDebt){dueDate.value='';return;}const start=parseVietnameseDate(documentDate.value),days=parseInt(debtDays.value||0);dueDate.value=start&&days>0?formatVietnameseDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+days)):'';};
     if(payment){payment.onchange=refreshPayment;debtDays.oninput=refreshPayment;documentDate.oninput=refreshPayment;documentDate.onchange=refreshPayment;refreshPayment();}

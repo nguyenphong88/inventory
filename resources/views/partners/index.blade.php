@@ -7,6 +7,7 @@
 @section('content')
 @php
     $currentUser = auth()->user();
+    $salesProfile = !$currentUser?->isAdmin() && $currentUser?->permissionRole() === 'sales';
     $roleLabels = [
         'supplier' => __('ui.partners_page.role_supplier'),
         'customer' => __('ui.partners_page.role_customer'),
@@ -80,7 +81,7 @@
                         <td>{{ $partner->address }}</td>
                         <td>{{ number_format($partner->sales_revenue ?? 0, 0, ',', '.') }}{{ config('inventory.currency_suffix', __('ui.common.currency_suffix')) }}</td>
                         <td class="row-actions">
-                            @if($currentUser?->canDo('partners', 'edit'))
+                            @if($currentUser?->canDo('partners', 'edit') && (!$salesProfile || !in_array($partner->role, ['supplier', 'both'], true)))
                                 <a class="button" href="{{ route('partners.edit', $partner) }}">{{ __('ui.actions.edit') }}</a>
                             @endif
                             @if($currentUser?->canDo('partners', 'delete'))
@@ -105,13 +106,13 @@
                 <div class="partner-mobile-summary v2-mobile-row">
                     <button type="button" class="partner-expand" aria-expanded="false" aria-controls="partner-detail-{{ $partner->id }}" title="{{ __('ui.actions.view') }}">+</button>
                     <div class="partner-mobile-id">{{ $partner->id }}</div>
-                    @if($currentUser?->canDo('partners', 'edit'))
+                    @if($currentUser?->canDo('partners', 'edit') && (!$salesProfile || !in_array($partner->role, ['supplier', 'both'], true)))
                         <a class="partner-mobile-name v2-mobile-row__identity" href="{{ route('partners.edit', $partner) }}">{{ $partner->name }}</a>
                     @else
                         <span class="partner-mobile-name v2-mobile-row__identity">{{ $partner->name }}</span>
                     @endif
                     <div class="partner-mobile-actions v2-mobile-row__actions">
-                        @if($currentUser?->canDo('partners', 'edit'))
+                        @if($currentUser?->canDo('partners', 'edit') && (!$salesProfile || !in_array($partner->role, ['supplier', 'both'], true)))
                             <a class="partner-icon-button edit" href="{{ route('partners.edit', $partner) }}" aria-label="{{ __('ui.partners_page.edit_partner', ['name' => $partner->name]) }}" title="{{ __('ui.actions.edit') }}"><span aria-hidden="true">&#9998;</span></a>
                         @endif
                         @if($currentUser?->canDo('partners', 'delete'))

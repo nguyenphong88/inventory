@@ -76,6 +76,8 @@ class PartnerController extends Controller
 
     public function edit(Partner $partner): View
     {
+        $this->abortSalesSupplierMutation(request(), $partner);
+
         return view('partners.form', compact('partner'));
     }
 
@@ -91,6 +93,8 @@ class PartnerController extends Controller
 
     public function quickStore(Request $request): JsonResponse
     {
+        $this->abortSalesSupplierMutation($request);
+
         try {
             $partner = Partner::query()->create($this->validated($request));
         } catch (QueryException) {
@@ -116,6 +120,8 @@ class PartnerController extends Controller
 
     private function persist(Request $request, Partner $partner): RedirectResponse
     {
+        $this->abortSalesSupplierMutation($request, $partner);
+
         $before = $partner->exists ? $partner->toArray() : null;
         try {
             $partner->fill($this->validated($request))->save();
@@ -182,5 +188,20 @@ class PartnerController extends Controller
         }
 
         return $data;
+    }
+
+    private function abortSalesSupplierMutation(Request $request, ?Partner $partner = null): void
+    {
+        if ($request->user()?->permissionRole() !== 'sales') {
+            return;
+        }
+
+        $requestedRole = (string) $request->input('role');
+        abort_if(
+            in_array($requestedRole, ['supplier', 'both'], true)
+                || ($partner && in_array($partner->role, ['supplier', 'both'], true)),
+            403,
+            __('ui.errors.forbidden')
+        );
     }
 }

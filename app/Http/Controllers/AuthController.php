@@ -30,7 +30,8 @@ class AuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
-        $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required']]);
+        $credentials = $this->localQuickLoginCredentials($request)
+            ?? $request->validate(['email' => ['required', 'email'], 'password' => ['required']]);
         $throttleKey = $this->loginThrottleKey($request);
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
@@ -141,6 +142,26 @@ class AuthController extends Controller
         }
 
         return $this->redirectAfterLogin($request, $user);
+    }
+
+    private function localQuickLoginCredentials(Request $request): ?array
+    {
+        $account = (string) $request->input('local_quick_account', '');
+        if ($account === '') {
+            return null;
+        }
+
+        $enabled = config('inventory.local_quick_login_enabled')
+            && in_array($request->getHost(), ['localhost', '127.0.0.1'], true);
+        $password = (string) config('inventory.local_quick_login_password');
+        $allowed = [
+            'admin@inventory.local', 'manager@inventory.local', 'warehouse@inventory.local',
+            'accounting@inventory.local', 'sales@inventory.local', 'warranty@inventory.local',
+        ];
+
+        abort_unless($enabled && $password !== '' && in_array($account, $allowed, true), 403, __('ui.errors.forbidden'));
+
+        return ['email' => $account, 'password' => $password];
     }
 
     public function logout(Request $request): RedirectResponse

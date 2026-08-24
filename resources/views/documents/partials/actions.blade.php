@@ -1,10 +1,12 @@
 @php($currentUser = auth()->user())
 @php($warehouseProfile = !$currentUser?->isAdmin() && $currentUser?->permissionRole() === 'warehouse')
+@php($salesProfile = !$currentUser?->isAdmin() && $currentUser?->permissionRole() === 'sales')
 @php($businessEditable = !$warehouseProfile && $currentUser?->canDo($type, 'edit'))
 @php($businessDeletable = !$warehouseProfile && $currentUser?->canDo($type, 'delete'))
 @php($warehouseSale = $type === 'sale' && $document->fulfillment_mode === 'warehouse')
 @php($warehouseEditable = !$warehouseSale || in_array($document->fulfillment_status, ['pending', 'returned'], true))
 @php($customerReady = !$warehouseSale || $document->fulfillment_status === 'fulfilled')
+@php($paymentStatus = $document->paymentStatusKey())
 @php($warehouseOperable = $warehouseSale && $currentUser?->canDo('warehouse', 'manage') && in_array($document->fulfillment_status, ['pending', 'picking', 'ready'], true))
 @if($currentUser?->canDo($type, 'view'))
     <a class="button" href="{{ route('documents.show', [$type, $document]) }}">{{ __('ui.actions.view') }}</a>
@@ -23,7 +25,7 @@
     <a class="button" target="_blank" href="{{ route('documents.print', [$type, $document]) }}">{{ __('ui.documents.print') }}</a>
     <a class="button" target="_blank" href="{{ route('documents.pdf', [$type, $document]) }}">PDF</a>
 @endif
-@if($type !== 'quotation' && $document->payment_status !== 'paid' && $customerReady)
+@if(!$salesProfile && $type !== 'quotation' && $paymentStatus !== 'paid' && $customerReady)
     @if(config('inventory.accounting_enabled') && $currentUser?->canDo('accounting', 'edit'))
         <a class="button payment-confirm" href="{{ route('accounting.index', ['document' => $document->id]) }}">
             {{ $type === 'sale' ? __('ui.documents.collect_sale_debt') : __('ui.documents.pay_purchase_debt') }}

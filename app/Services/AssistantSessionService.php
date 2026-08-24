@@ -33,6 +33,11 @@ class AssistantSessionService
                 $session->update(['status'=>'active','last_activity_at'=>now()]);
                 $this->event($session, $user, 'resume');
             }
+            if ($workflow['id'] === 'setup.initial') {
+                $this->reconcileInitialSetupPosition($user, $session, $workflow);
+            } else {
+                $this->skipReadySteps($user, $session, $workflow);
+            }
             return $this->payload($user, $session, $workflow);
         }, 3);
     }
@@ -90,6 +95,8 @@ class AssistantSessionService
         abort_unless($workflow && (int) $workflow['version'] === (int) $session->workflow_version, 403);
         abort_unless(in_array($session->status, ['active', 'paused'], true), 409);
 
+        // GET is strictly observational: do not lock/save, advance steps, touch activity,
+        // emit events, or otherwise mutate the session while hydrating the panel.
         return $this->payload($user, $session, $workflow);
     }
 
@@ -101,6 +108,13 @@ class AssistantSessionService
 
         return DB::transaction(function () use ($user, $session, $workflow, $action): array {
             $session = AssistantSession::query()->whereKey($session->id)->lockForUpdate()->firstOrFail();
+            if ($action === 'open' && $session->status === 'active') {
+                if (($workflow['id'] ?? null) === 'setup.initial') {
+                    $this->reconcileInitialSetupPosition($user, $session, $workflow);
+                } else {
+                    $this->skipReadySteps($user, $session, $workflow);
+                }
+            }
             $index = collect($workflow['steps'])->search(fn (array $step) => $step['id'] === $session->current_step);
             $index = $index === false ? 0 : $index;
             if (in_array($action, ['next', 'complete'], true)) {
@@ -125,6 +139,9 @@ class AssistantSessionService
             } elseif ($action === 'restart') {
                 $session->current_step = $workflow['steps'][0]['id'];
                 $session->status = 'active';
+                if (($workflow['id'] ?? null) === 'setup.initial') {
+                    $this->reconcileInitialSetupPosition($user, $session, $workflow);
+                }
             } elseif (! in_array($action, ['open','complete'], true)) {
                 throw ValidationException::withMessages(['action' => __('assistant.errors.invalid_action')]);
             }
@@ -190,6 +207,45 @@ class AssistantSessionService
             'workflow'=>['id'=>$public['id'],'title'=>$public['title'],'version'=>$public['version']],
             'step'=>$step, 'position'=>$index + 1, 'total'=>count($public['steps']),
         ];
+    }
+
+    private function skipReadySteps(User $user, AssistantSession $session, array $workflow): void
+    {
+        $steps = $workflow['steps'] ?? [];
+        $index = collect($steps)->search(fn (array $step) => $step['id'] === $session->current_step);
+        $index = $index === false ? 0 : $index;
+
+        while ($index < count($steps) - 1) {
+            $readiness = $steps[$index]['readiness'] ?? null;
+            $state = $this->readiness->stateFor($user, $readiness);
+            if (! $readiness || ! $state || ! $state['ready']) {
+                break;
+            }
+            $session->current_step = $steps[++$index]['id'];
+        }
+
+        $session->last_activity_at = now();
+        $session->save();
+    }
+
+    private function reconcileInitialSetupPosition(User $user, AssistantSession $session, array $workflow): void
+    {
+        $target = null;
+        foreach ($workflow['steps'] ?? [] as $step) {
+            $readiness = $step['readiness'] ?? null;
+            $state = $this->readiness->stateFor($user, $readiness);
+            if ($readiness && (! $state || ! $state['ready'])) {
+                $target = $step['id'];
+                break;
+            }
+        }
+
+        $target ??= collect($workflow['steps'] ?? [])->last()['id'] ?? $session->current_step;
+        if ($session->current_step === $target) return;
+
+        $session->current_step = $target;
+        $session->last_activity_at = now();
+        $session->save();
     }
 
     private function event(AssistantSession $session, User $user, string $action, array $metadata = []): void

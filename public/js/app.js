@@ -35,6 +35,7 @@
         const root = document.documentElement;
         const navigation = document.querySelector('.mobile-bottom-nav');
         const chatToggle = document.getElementById('chat-toggle');
+        const assistantLauncher = document.querySelector('.assistant-launch');
         const isMobile = window.matchMedia?.('(max-width: 700px)').matches;
         const visualViewport = window.visualViewport;
 
@@ -58,9 +59,9 @@
         }
 
         const chatHeight = Math.ceil(chatToggle?.getBoundingClientRect().height || 0);
-        if (chatHeight > 0) {
-            root.style.setProperty('--ui-chat-control-height', `${chatHeight}px`);
-        }
+        const assistantHeight = Math.ceil(assistantLauncher?.getBoundingClientRect().height || 0);
+        root.style.setProperty('--ui-chat-control-height', `${chatHeight}px`);
+        root.style.setProperty('--ui-assistant-launcher-height', `${assistantHeight}px`);
     };
     const mobileBottomNavigation = document.querySelector('.mobile-bottom-nav');
     const chatToggleControl = document.getElementById('chat-toggle');
@@ -69,6 +70,8 @@
             const floatingNavigationObserver = new ResizeObserver(syncFloatingNavigationReserve);
             floatingNavigationObserver.observe(mobileBottomNavigation);
             if (chatToggleControl) floatingNavigationObserver.observe(chatToggleControl);
+            const assistantLauncherControl = document.querySelector('.assistant-launch');
+            if (assistantLauncherControl) floatingNavigationObserver.observe(assistantLauncherControl);
         }
         window.addEventListener('resize', syncFloatingNavigationReserve, { passive: true });
         window.addEventListener('orientationchange', syncFloatingNavigationReserve, { passive: true });
@@ -76,6 +79,8 @@
         window.visualViewport?.addEventListener('scroll', syncFloatingNavigationReserve, { passive: true });
         syncFloatingNavigationReserve();
     }
+    // Launchers use CSS-only fixed placement in the stable fallback. Click
+    // listeners remain owned by the Chat and Assistant widgets.
     const headerPageTitle = document.querySelector('.header-page-title');
     const headerTitleMedia = window.matchMedia?.('(max-width: 700px)');
     const reducedMotionMedia = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -159,6 +164,7 @@
         return { set, active: () => activeLayer };
     })();
     window.inventoryFloatingLayer = floatingLayerCoordinator;
+
     let notificationSoundEnabled = localStorage.getItem(soundPreferenceKey) !== '0';
     let notificationAudioContext = null;
     let notificationAudioReady = false;
@@ -584,8 +590,15 @@
             [...document.querySelectorAll('#sidebar a[href], .mobile-bottom-nav a[href]')]
                 .map(anchor => parseTab(anchor.href).path)
         )];
+        const allowedNavigationKeys = new Set(
+            [...document.querySelectorAll('#sidebar a[href], .mobile-bottom-nav a[href]')]
+                .map(anchor => tabKey(anchor.href))
+        );
         const isAllowedStoredTab = item => {
             const path = parseTab(item.url).path;
+            if (path === '/reports') {
+                return allowedNavigationKeys.has(tabKey(item.url));
+            }
             if (path === currentPath) return true;
             return allowedNavigationPaths.some(base => path === base || (base !== '/' && path.startsWith(base + '/')));
         };
@@ -601,14 +614,19 @@
             || cleanTitle(document.title)
             || uiI18n.currentPage;
         const localizedTitlesByPath = new Map();
+        const localizedTitlesByKey = new Map();
         [...document.querySelectorAll('#sidebar a[href], .mobile-bottom-nav a[href]')].forEach(anchor => {
             const path = parseTab(anchor.href).path;
+            const key = tabKey(anchor.href);
             const title = cleanTitle(anchor.querySelector('span:last-child')?.textContent || anchor.textContent);
 
             if (title && !localizedTitlesByPath.has(path)) localizedTitlesByPath.set(path, title);
+            if (title && !localizedTitlesByKey.has(key)) localizedTitlesByKey.set(key, title);
         });
         localizedTitlesByPath.set(currentPath, getTitle());
-        const localizedTitleForUrl = (url, fallback) => localizedTitlesByPath.get(parseTab(url).path)
+        localizedTitlesByKey.set(currentKey, getTitle());
+        const localizedTitleForUrl = (url, fallback) => localizedTitlesByKey.get(tabKey(url))
+            || localizedTitlesByPath.get(parseTab(url).path)
             || cleanTitle(fallback)
             || uiI18n.currentPage;
         const uniqueStoredTabs = tabs => {
@@ -899,9 +917,19 @@
         messagesBox.addEventListener('scroll', refreshJumpLatest, {passive: true});
         jumpLatest.addEventListener('click', scrollToLatest);
         const setOpen = (open, coordinate = true) => {
+            if (!open && panel?.contains(document.activeElement)) {
+                document.activeElement.blur?.();
+                chatRoot.dataset.open = '0';
+                toggle.setAttribute('aria-expanded', 'false');
+                if (coordinate) window.inventoryFloatingLayer?.set('chat', false);
+                panel.setAttribute('aria-hidden', 'true');
+                queueMicrotask(() => requestAnimationFrame(() => toggle.focus({preventScroll: true})));
+                localStorage.setItem('inventory-chat-open', '0');
+                return;
+            }
             chatRoot.dataset.open = open ? '1' : '0';
-            if (openControl) openControl.checked = open;
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            panel?.setAttribute('aria-hidden', open ? 'false' : 'true');
             localStorage.setItem('inventory-chat-open', open ? '1' : '0');
             if (coordinate) window.inventoryFloatingLayer?.set('chat', open);
             if (open && activeConversation) loadMessages(false, true);
@@ -996,6 +1024,10 @@
                 setUnread(data.unread, false);
                 conversations = conversations.map(item => item.id === activeConversation.id ? {...item, unread:0} : item);
                 renderList();
+                if (!onlyNew) {
+                    const marked = await fetch(`${chatConfig.messagesBase}/${activeConversation.id}/read`, {method:'POST', headers});
+                    if (marked.ok) setUnread((await marked.json()).unread, false);
+                }
             } catch (_) {
                 showChatError(chatI18n.connection_failed);
             }
@@ -1070,14 +1102,13 @@
             input.focus();
         }));
         filter.addEventListener('input', renderList);
-        openControl?.addEventListener('change', () => setOpen(openControl.checked));
-        toggle.addEventListener('click', () => setTimeout(() => setOpen(openControl ? openControl.checked : chatRoot.dataset.open !== '1'), 0));
+        toggle.onclick = () => setOpen(chatRoot.dataset.open !== '1');
         hide.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); setOpen(false); });
         document.addEventListener('keydown', event => {
             if (event.key !== 'Escape' || chatRoot.dataset.open !== '1') return;
             event.preventDefault();
+            event.stopImmediatePropagation();
             setOpen(false);
-            toggle.focus();
         });
         bootstrap().then(() => setOpen(localStorage.getItem('inventory-chat-open') === '1'));
         pollTimer = setInterval(async () => {
